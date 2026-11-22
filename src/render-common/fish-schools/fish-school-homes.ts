@@ -50,6 +50,18 @@ const hasWaterRing = (water: FishWater, x: number, z: number) => {
 };
 
 /**
+ * Whether a fixed fish home still passes the same water/land rules after a terrain edit. The
+ * editor's active-school check calls this only every quarter second for occupied homes.
+ */
+export const isFishHomeValid = (water: FishWater, home: FishHome) => {
+  const depth = water.depth(home.x, home.z);
+  const species = FISH_SPECIES[home.species]!;
+  return depth >= BAND[0] && depth <= BAND[1] &&
+    depth >= species.depth[0]! && depth <= species.depth[1]! &&
+    hasWaterRing(water, home.x, home.z) && isNearLand(water, home.x, home.z);
+};
+
+/**
  * A weighted species pick among those whose depth band holds the home's depth (only cold-water
  * fish around the snowy islands).
  */

@@ -2,7 +2,7 @@ import { createRandom, deriveSeed } from "../../shared/world/rng";
 import type { WorldData } from "../../shared/world/world-data";
 import { type BoidContext, pickSchoolTarget, stepSchool } from "./fish-boids";
 import { getDriftPhase, getSchoolDepthShare, getSwimHeight, LAYER_REACH, resetDart } from "./fish-depth";
-import { createFishHomes, FISH_MIN_DEPTH } from "./fish-school-homes";
+import { createFishHomes, FISH_MIN_DEPTH, isFishHomeValid } from "./fish-school-homes";
 import { countFree, createFishPool, createSchoolPool, findFreeSlot } from "./fish-school-pool";
 import { FISH_SPECIES, MAX_SCHOOL } from "./fish-species";
 import { createFishThreats } from "./fish-threats";
@@ -100,10 +100,10 @@ export const createFishSchools = (world: WorldData, capacity: number, winter = f
     schools.memberCount[school] = 0;
   };
 
-  /** A new school arrives only where the player sees (fog) and the water is still deep enough. */
+  /** A new school arrives only where the player sees and the edited terrain still fits the home. */
   const canSettle = (homeIndex: number) => {
-    const { x, z } = homes[homeIndex]!;
-    return water.fog(x, z) >= 1 && water.depth(x, z) >= FISH_MIN_DEPTH + 0.1;
+    const home = homes[homeIndex]!;
+    return water.fog(home.x, home.z) >= 1 && isFishHomeValid(water, home);
   };
 
   /** Homes in focus, nearest first (insertion sort: a few dozen at most). */
@@ -126,8 +126,17 @@ export const createFishSchools = (world: WorldData, capacity: number, winter = f
     return count;
   };
 
+  /** Edited terrain may have buried or drained a home: release its fish before choosing again. */
+  const releaseInvalidSchools = () => {
+    for (let school = 0; school < schools.capacity; school += 1) {
+      if (schools.active[school] === 0) continue;
+      if (!isFishHomeValid(water, homes[schools.home[school]!]!)) release(school);
+    }
+  };
+
   /** The nearest homes in focus within the budget stay or arrive; the others leave. */
   const choose = (focus: FishFocus) => {
+    releaseInvalidSchools();
     const count = rankCandidates(focus);
     let budget = capacity;
     for (let rank = 0; rank < count; rank += 1) {

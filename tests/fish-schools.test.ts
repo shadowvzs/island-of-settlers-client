@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { getFishExtent } from "../src/render-common/fish-schools/fish-depth";
-import { createFishHomes, FISH_MIN_DEPTH } from "../src/render-common/fish-schools/fish-school-homes";
+import {
+  createFishHomes, FISH_MIN_DEPTH, isFishHomeValid
+} from "../src/render-common/fish-schools/fish-school-homes";
 import { MAX_SCHOOL } from "../src/render-common/fish-schools/fish-species";
 import { createFishSchools, type FishFocus } from "../src/render-common/fish-schools/fish-school-sim";
 import { createFishWater } from "../src/render-common/fish-schools/fish-water";
@@ -79,6 +81,28 @@ describe("fish schools", () => {
     const spread = Math.max(...members.map((index) => Math.hypot(
       schools.fish.x[index]! - schools.schools.centerX[school]!, schools.fish.z[index]! - schools.schools.centerZ[school]!)));
     expect(spread).toBeLessThan(2.5);
+  });
+
+  it("releases fish when a terrain edit leaves their home on dry land", () => {
+    const world = createCritterWorld();
+    const schools = createFishSchools(world, 40);
+    const homeIndex = schools.homes.findIndex(home => home.count > 0);
+    const home = schools.homes[homeIndex]!;
+    const focus = focusOn(home.x, home.z, 12);
+    run(schools, focus, 0, 6);
+    const school = Array.from(schools.schools.active.keys()).find(index =>
+      schools.schools.active[index] === 1 && schools.schools.home[index] === homeIndex);
+    expect(school).toBeDefined();
+    expect(schools.schools.memberCount[school!]!).toBeGreaterThan(0);
+    const stride = world.cellsX + 1;
+    const cellX = Math.floor(home.x), cellZ = Math.floor(home.z);
+    for (let z = cellZ - 2; z <= cellZ + 2; z += 1)
+      for (let x = cellX - 2; x <= cellX + 2; x += 1) world.heights[z * stride + x] = 20;
+    expect(isFishHomeValid(schools.water, home)).toBe(false);
+    run(schools, focus, 6, 0.5);
+    expect(schools.schools.active[school!]).toBe(0);
+    expect(Array.from(schools.schools.active.keys()).some(index =>
+      schools.schools.active[index] === 1 && schools.schools.home[index] === homeIndex)).toBe(false);
   });
 
   it("swims at varied depths without clipping through the surface or the seabed", () => {
