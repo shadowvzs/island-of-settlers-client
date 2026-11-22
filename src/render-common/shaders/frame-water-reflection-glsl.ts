@@ -197,6 +197,8 @@ export const createWaterReflectionFragmentGlsl = (winter: boolean, iceFloes = fa
 precision highp sampler2D;
 in vec3 vWorld;
 in vec4 vWater;
+/** Terrain normal xf/zf at the vertex: seaward on a rising beach (SHORE_SWELL slope). */
+in vec2 vSeaward;
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 uniform vec3 cameraPosition;
@@ -246,6 +248,7 @@ void main() {
   vec4 field = sampleWaterField(vWorld.xz);
   float depth = max(field.x, 0.0);
   vec2 swell = getSwell(vWorld.xz, uTime).yz * getSwellSlopeWeight(depth, vWater.zw);
+  vec2 shoreSwell = getShoreSwellSlope(vWorld.xz, field.y, depth, vWater.zw, vSeaward, uTime);
   vec3 viewDirection = isOrthographic ? uViewDirection : normalize(cameraPosition - vWorld);
   vec3 ripple = waterNormal(vWorld.xz, vWater.zw, uTime);
   // A tilt doubles in the mirror ray: at a grazing view it would throw rays far above and below the
@@ -255,7 +258,9 @@ void main() {
   // The swell's slope tilts the mirror too; at eye level it keeps less than half of it, so the
   // reflection stays attached to the waterline of what it mirrors.
   swell *= mix(0.4, 1.0, elevation);
-  vec3 normal = normalize(vec3(ripple.x * rippleShare - swell.x, ripple.y, ripple.z * rippleShare - swell.y));
+  shoreSwell *= mix(0.4, 1.0, elevation);
+  vec3 normal = normalize(vec3(ripple.x * rippleShare - swell.x - shoreSwell.x, ripple.y,
+    ripple.z * rippleShare - swell.y - shoreSwell.y));
   float foamCover = waterFoamCover(vWorld.xz, depth, field.y, vWater.zw, uTime);
   float weight = reflectionWeight(normal, viewDirection, foamCover, depth);
   if (weight <= 0.004) {

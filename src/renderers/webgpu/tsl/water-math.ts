@@ -1,7 +1,7 @@
-import { clamp, cos, dot, float, length, mix, sin, smoothstep, vec2, vec3 } from "three/tsl";
+import { clamp, cos, dot, float, length, max, mix, sin, smoothstep, vec2, vec3 } from "three/tsl";
 
 import { FOAM_GLARE_FLOOR } from "../../../render-common/highlights";
-import { SURF_TIMING, WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
+import { SHORE_SWELL, SURF_TIMING, WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -69,8 +69,55 @@ export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
     return smoothstep(-0.25, 0.75, along.mul(0.6).add(across.mul(0.4))) as TslNode;
   };
 
+  /** Coastal swell bands, V1 of water-glsl.ts (getShoreSwellMask/Profile/Slope/Line/WaterlineFoam). */
+  const shoreSwellMask = (depth: TslNode, flow: TslNode, coast: TslNode): TslNode => {
+    if (!SHORE_SWELL.enabled) return float(0);
+    const offshore = max(coast.negate(), 0) as TslNode;
+    const reach = smoothstep(SHORE_SWELL.reach[0], SHORE_SWELL.reach[1], offshore) as TslNode;
+    const shoal = smoothstep(SHORE_SWELL.depth[0], 0.35, depth)
+      .mul(float(1).sub(smoothstep(3.2, SHORE_SWELL.depth[1], depth))) as TslNode;
+    const sea = float(1).sub(smoothstep(0.02, 0.2, length(flow))) as TslNode;
+    return reach.mul(shoal).mul(sea) as TslNode;
+  };
+  const shoreSwellProfile = (xz: TslNode, coast: TslNode, depth: TslNode, flow: TslNode): TslNode =>
+    SHORE_SWELL.enabled ? cos(surfPhase(xz, coast)).mul(shoreSwellMask(depth, flow, coast)) as TslNode : float(0);
+  const shoreSwellSlope = (xz: TslNode, coast: TslNode, depth: TslNode, flow: TslNode,
+    shoreNormalXZ: TslNode): TslNode => {
+    if (!SHORE_SWELL.enabled) return vec2(0);
+    const facing = length(shoreNormalXZ) as TslNode;
+    const weight = shoreSwellMask(depth, flow, coast).mul(smoothstep(0.02, 0.12, facing)) as TslNode;
+    const seaward = shoreNormalXZ.div(max(facing, 1e-4)) as TslNode;
+    return seaward.mul(sin(surfPhase(xz, coast))).mul(weight)
+      .mul(SHORE_SWELL.normal) as TslNode;
+  };
+  const shoreSwellLine = (xz: TslNode, coast: TslNode, depth: TslNode, age: TslNode, lace: TslNode,
+    sections: TslNode): TslNode => {
+    if (!SHORE_SWELL.enabled) return float(0);
+    const offshore = max(coast.negate(), 0) as TslNode;
+    const reach = smoothstep(SHORE_SWELL.lineReach[0], 3, offshore)
+      .mul(float(1).sub(smoothstep(SHORE_SWELL.lineReach[1], SHORE_SWELL.lineReach[1] + 4, offshore))) as TslNode;
+    const shoal = smoothstep(SHORE_SWELL.lineDepth[0], 0.7, depth)
+      .mul(float(1).sub(smoothstep(3.5, SHORE_SWELL.lineDepth[1], depth))) as TslNode;
+    const front = float(1).sub(smoothstep(0, SHORE_SWELL.lineWidth, age)) as TslNode;
+    const broken = smoothstep(0.28, 0.7, sections)
+      .mul(float(0.35).add(float(0.65).mul(smoothstep(0.34, 0.58, lace)))) as TslNode;
+    return reach.mul(shoal).mul(front).mul(broken).mul(SHORE_SWELL.lineStrength) as TslNode;
+  };
+  const shoreWaterlineFoam = (depth: TslNode, age: TslNode, lace: TslNode, sea: TslNode): TslNode => {
+    if (!SHORE_SWELL.enabled) return float(0);
+    const band = smoothstep(SHORE_SWELL.waterlineDepth[0], 0.06, depth)
+      .mul(float(1).sub(smoothstep(0.16, SHORE_SWELL.waterlineDepth[1], depth))) as TslNode;
+    const pulse = float(0.45).add(float(0.55).mul(surfFreshness(age))) as TslNode;
+    const bubbles = float(0.3).add(float(0.7).mul(smoothstep(0.38, 0.6, lace))) as TslNode;
+    return band.mul(pulse).mul(bubbles).mul(SHORE_SWELL.waterlineStrength).mul(sea) as TslNode;
+  };
+
   return {
     foamGlare,
+    shoreSwellLine,
+    shoreSwellProfile,
+    shoreSwellSlope,
+    shoreWaterlineFoam,
     surfAge,
     surfFreshness,
     surfSections,

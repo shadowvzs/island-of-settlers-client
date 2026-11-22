@@ -238,11 +238,14 @@ ${shore.freeze}  color = applyFogOfWar(color, field.z, xz);
 export const WATER_VERTEX_GLSL = `
 precision highp float;
 in vec3 position;
+in vec3 normal;
 in vec4 water;
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
 out vec3 vWorld;
 out vec4 vWater;
+/** Terrain normal xf/zf at the vertex: on a rising beach it points seaward (SHORE_SWELL slope). */
+out vec2 vSeaward;
 ${COMMON_UNIFORMS_GLSL}
 ${WATER_SWELL_GLSL}
 
@@ -251,6 +254,7 @@ void main() {
   vec3 moved = position + vec3(0.0, lift * getMapInterior(position.xz), 0.0);
   vWorld = moved;
   vWater = water;
+  vSeaward = normal.xz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(moved, 1.0);
 }
 `;
@@ -263,6 +267,8 @@ const createWaterFragmentGlsl = (winter: boolean) => `
 precision highp float;
 in vec3 vWorld;
 in vec4 vWater;
+/** Terrain normal xf/zf at the vertex: seaward on a rising beach (SHORE_SWELL slope). */
+in vec2 vSeaward;
 uniform sampler2D uRefraction;
 uniform vec2 uViewport;
 uniform vec3 cameraPosition;
@@ -313,7 +319,9 @@ void main() {
   float depth = max(field.x, 0.0);
   // The same swell as the vertex lift; the shallows keep a gentle share of its slope.
   vec2 swell = getSwell(vWorld.xz, uTime).yz * getSwellSlopeWeight(depth, vWater.zw);
-  vec3 normal = normalize(waterNormal(vWorld.xz, vWater.zw, uTime) + vec3(-swell.x, 0.0, -swell.y));
+  // The broad shore-parallel bands tilt the surface along the bed's seaward normal.
+  vec2 shoreSwell = getShoreSwellSlope(vWorld.xz, field.y, depth, vWater.zw, vSeaward, uTime);
+  vec3 normal = normalize(waterNormal(vWorld.xz, vWater.zw, uTime) + vec3(-swell.x - shoreSwell.x, 0.0, -swell.y - shoreSwell.y));
   vec3 viewDirection = isOrthographic ? uViewDirection : normalize(cameraPosition - vWorld);
   // A shadow on water darkens the sunlit seabed and body light: deep in the shallows over bright sand,
   // softer over deep water, where the sky reflection carries more of the colour (R18b-land).
