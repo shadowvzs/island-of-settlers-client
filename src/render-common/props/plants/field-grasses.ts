@@ -6,7 +6,7 @@ import { MeshBuilder, normalize, type Vec3 } from "../mesh-builder";
 import { add, fromAngles } from "../tree-parts";
 import { addRosette } from "./field-flowers";
 import { addHeadBody } from "./flower-heads";
-import { BARK, CARD_TINTS, FIELD_GREENS, pickTone, shaded } from "./plant-colors";
+import { BARK, CARD_TINTS, FIELD_GREENS, FOREST_GREENS, pickTone, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
 import {
   addBlade,
@@ -143,6 +143,104 @@ export const createDryTuft = (random: Random, variant: number) => {
     random
   );
   return shapePlantMesh(builder.finish({ flex: 0.8 }), "grass", variant);
+};
+
+/**
+ * Savanna: one separated dry grain-like stalk with a few basal blades, not a compact tuft. The painted
+ * density scatters several of these stalks through a cell, like the flax/grain field pieces.
+ */
+export const createSavannaGrass = (random: Random, variant: number) => {
+  const builder = new MeshBuilder();
+  const angle = random() * Math.PI * 2;
+  const height = 0.58 + variant / 7 * 0.22 + random() * 0.16;
+  const start: Vec3 = [0, -0.01, 0];
+  const stalk = growStem(
+    {
+      bend: 0.02 + random() * 0.04,
+      direction: fromAngles(angle, 1.3 + random() * 0.18),
+      length: height,
+      start,
+      steps: 3,
+      wobble: 0.03
+    },
+    random
+  );
+  addStemTube(builder, stalk, [0.006, 0.003], 3, shaded(SEED, random, GRASS_SHADE));
+  addHeadBody(builder, attachAlong(stalk, 0.84), getHeading(stalk, 0.9), [height * 0.18, 0.012],
+    shaded([0.72, 0.66, 0.42], random));
+  for (const side of [-1, 1])
+    addBlade(
+      builder,
+      { path: 0, position: start },
+      {
+        arch: 0.3 + random() * 0.25,
+        azimuth: angle + side * (0.9 + random() * 0.4),
+        lean: 0.35 + random() * 0.2,
+        length: 0.14 + random() * 0.1,
+        segments: 1,
+        tipFlutter: 0.6,
+        width: 0.024
+      },
+      shaded(pickTone(FIELD_GREENS, random, 0.65), random, GRASS_SHADE)
+    );
+  const mesh = builder.finish({ flex: 0.9 });
+  mesh.castsShadow = true;
+  return shapePlantMesh(mesh, "grass", variant);
+};
+
+/**
+ * Low broadleaf understory mixed into jungle/forest grass: two or three short stems with large
+ * untextured leaves and a few grass blades, so the cover has depth without a separate shrub mesh.
+ */
+export const createUnderstoryPlant = (random: Random, variant: number) => {
+  const builder = new MeshBuilder();
+  const stems = 2 + (variant % 3);
+  for (let index = 0; index < stems; index += 1) {
+    const angle = random() * Math.PI * 2;
+    const distance = 0.03 + random() * 0.12;
+    const start: Vec3 = [Math.cos(angle) * distance, -0.01, Math.sin(angle) * distance];
+    const stem = growStem(
+      {
+        bend: 0.03 + random() * 0.04,
+        direction: fromAngles(angle, 0.62 + random() * 0.35),
+        length: 0.17 + random() * 0.13,
+        start,
+        steps: 2,
+        wobble: 0.08
+      },
+      random
+    );
+    addStemTube(builder, stem, [0.008, 0.004], 3, shaded(BARK.woody, random));
+    const leaves = 2 + (variant % 2);
+    for (let leaf = 0; leaf < leaves; leaf += 1) {
+      const t = 0.38 + (0.55 * leaf) / Math.max(1, leaves - 1);
+      const direction = normalize(add(horizontal(angle + leaf * 1.8), [0, 0.32, 0]));
+      const length = 0.1 + random() * 0.07;
+      addLeaf(
+        builder,
+        attachAlong(stem, t),
+        { direction, droop: 0.025, length, width: length * 0.8 },
+        shaded(pickTone(FOREST_GREENS, random, 0.04), random, GRASS_SHADE),
+        0.6
+      );
+    }
+    for (const side of [-1, 1])
+      addBlade(
+        builder,
+        { path: 0, position: start },
+        {
+          arch: 0.35 + random() * 0.2,
+          azimuth: angle + side * (1 + random() * 0.4),
+          lean: 0.35 + random() * 0.2,
+          length: 0.12 + random() * 0.1,
+          segments: 1,
+          tipFlutter: 0.5,
+          width: 0.022
+        },
+        shaded(pickTone(FIELD_GREENS, random, 0.2), random, GRASS_SHADE)
+      );
+  }
+  return shapePlantMesh(builder.finish({ flex: 0.5 }), "shrub", variant);
 };
 
 /** Seed head grass: upright stems with narrow heads above a few short blades. */

@@ -420,6 +420,7 @@ export const MAP_EDITOR_MESSAGES = {
         message: "Lower: Mountain and Lake clicks take a level back (Ctrl flips it)"
       }),
       mountain: msg({ id: "mapEditor.catalog.tool.mountain", message: "Mountain" }),
+      naturalGrass: msg({ id: "mapEditor.catalog.tool.naturalGrass", message: "Natural grass" }),
       pickHeight: msg({ id: "mapEditor.catalog.tool.pickHeight", message: "Pick terrain height" }),
       quarryStoneBoulder: msg({
         id: "mapEditor.catalog.tool.quarryStoneBoulder",
@@ -736,6 +737,10 @@ export const MAP_EDITOR_MESSAGES = {
     coverPainted: msg({
       id: "mapEditor.hints.coverPainted",
       message: "Grass painted. The doodad eraser clears it."
+    }),
+    coverNatural: msg({
+      id: "mapEditor.hints.coverNatural",
+      message: "Natural grass restored; the island's own cover grows here again."
     }),
     contourInspectionFailed: msg({
       id: "mapEditor.hints.contourInspectionFailed",
@@ -1175,7 +1180,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     grassCover: msg({
       id: "mapEditor.help.grassCover",
-      message: "Paint field grass with the brush. The map author overrides ground suitability: grass may cover sand, dirt or rock, as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
+      message: "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
     }),
     coast: msg({
       id: "mapEditor.help.coast",

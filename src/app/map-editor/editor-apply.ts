@@ -238,6 +238,12 @@ const coverBrushCells = (world: WorldData, brush: Brush) => {
 
 /** Paints a cover kind where the author wants it; density is stored in the coverPaint byte. */
 const paintCoverTool = (context: EditContext, brush: Brush, kind: number): EditOutcome => {
+  if (kind === 0) {
+    const region = getCircleRegion(context.world, brush.x, brush.z, brush.radius);
+    const cleared = clearCoverPaintRegion(context.world, region);
+    return { ...NOTHING, cells: region, ground: true,
+      notice: cleared ? M.hints.coverNatural : M.hints.coverNone };
+  }
   const { cells, region } = coverBrushCells(context.world, brush);
   const painted = paintCoverCells(context.world, cells, kind, context.coverDensity);
   if (!painted) return { ...refuse("blocked"), notice: M.hints.coverNone };

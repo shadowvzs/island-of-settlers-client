@@ -28572,7 +28572,15 @@ msgstr "Grass painted. The doodad eraser clears it."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.help.grassCover"
-msgstr "Paint field grass with the brush. The map author overrides ground suitability: grass may cover sand, dirt or rock, as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
+msgstr "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
+
+#. js-lingui-explicit-id
+msgid "mapEditor.hints.coverNatural"
+msgstr "Natural grass restored; the island's own cover grows here again."
+
+#. js-lingui-explicit-id
+msgid "mapEditor.catalog.tool.naturalGrass"
+msgstr "Natural grass"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.fields.coverDensity"

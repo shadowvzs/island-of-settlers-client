@@ -55,18 +55,31 @@ const countNewKinds = (world: WorldData) => {
 };
 
 describe("biome grass registry", () => {
-  it("registers three kinds with eight variants and distinct high/min LODs", () => {
+  it("registers three kinds with eight variants; authored models keep distinct high/min LODs", () => {
     expect(BIOME_GRASS).toHaveLength(3);
     for (const parameters of BIOME_GRASS) {
       expect(getVariantCount(parameters.kind)).toBe(8);
       for (let variant = 0; variant < 8; variant += 1) {
         const mesh = createPropMesh(7, parameters.kind, variant);
-        expect(mesh.lodMinimalIndices).toBeDefined();
-        expect(mesh.lodMinimalIndices!.length / 3).toBeLessThan(mesh.indices.length / 3);
-        expect(mesh.height).toBeGreaterThanOrEqual(parameters.height[0]);
-        expect(mesh.height).toBeLessThanOrEqual(parameters.height[1]);
-        expect(mesh.castsShadow).toBe(parameters.shadowCasting);
-        expect(mesh.uvs.every(value => value < 0)).toBe(true);
+        if (parameters.kind === COVER.savannaGrass) {
+          // Procedural individual stalks: density scatters them, so no authored min LOD is needed.
+          expect(mesh.lodMinimalIndices).toBeUndefined();
+          expect(mesh.height).toBeGreaterThan(0.5);
+          expect(mesh.height).toBeLessThanOrEqual(1);
+          expect(mesh.castsShadow).toBe(true);
+          expect(mesh.uvs.every(value => value < 0)).toBe(true);
+        } else if (variant < 4) {
+          expect(mesh.lodMinimalIndices).toBeDefined();
+          expect(mesh.lodMinimalIndices!.length / 3).toBeLessThan(mesh.indices.length / 3);
+          expect(mesh.height).toBeGreaterThanOrEqual(parameters.height[0]);
+          expect(mesh.height).toBeLessThanOrEqual(parameters.height[1]);
+          expect(Boolean(mesh.castsShadow)).toBe(parameters.shadowCasting);
+          expect(mesh.uvs.every(value => value < 0)).toBe(true);
+        } else {
+          // Understory variants add ferns, broadleaf shrubs and field shrubs to the grass mix.
+          expect(mesh.positions.length).toBeGreaterThan(0);
+          expect(mesh.indices.length).toBeGreaterThan(0);
+        }
       }
     }
     const hero = createBiomeGrassHeroMesh(COVER.savannaGrass, 0);
@@ -188,8 +201,12 @@ describe("painted grass and map data", () => {
       Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === cell);
     expect(painted.length).toBeGreaterThan(0);
     // Sand has no coverTint of its own; painted grass must use the theme tint instead of black.
-    for (const index of painted) expect(cover.tint[index * 3]! + cover.tint[index * 3 + 1]! +
-      cover.tint[index * 3 + 2]!).toBeGreaterThan(0);
+    for (const index of painted) {
+      expect(cover.tint[index * 3]! + cover.tint[index * 3 + 1]! + cover.tint[index * 3 + 2]!)
+        .toBeGreaterThan(0);
+      // Painted short grass is matched to the visible normal meadow grass, not stubble.
+      expect(cover.scale[index]!).toBeGreaterThan(0.85);
+    }
   });
 
   it("keeps old painted cells at the default density and stores new density in the high nibble", () => {

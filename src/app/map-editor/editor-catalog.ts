@@ -118,6 +118,15 @@ export const DOODAD_CHOICES: readonly ToolChoice[] = editorToolEntries("doodad")
 /** Cover choices paint the field cover; the other doodads place a world prop (stone, pebbles). */
 export const COVER_DOODAD_CHOICES: readonly ToolChoice[] =
   DOODAD_CHOICES.filter(choice => choice.layer === "cover");
+
+/** Restores the map's own meadow mix by clearing painted cover under the brush. */
+export const NATURAL_GRASS: ToolChoice = {
+  icon: "tile-grass",
+  label: "Natural grass",
+  layer: "cover",
+  message: M.catalog.tool.naturalGrass,
+  value: 0
+};
 export const STONE_DOODAD_CHOICES: readonly ToolChoice[] =
   DOODAD_CHOICES.filter(choice => choice.layer !== "cover");
 

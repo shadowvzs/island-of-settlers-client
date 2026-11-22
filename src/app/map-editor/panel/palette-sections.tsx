@@ -7,8 +7,8 @@ import { translateMessage } from "../../../shared/i18n/translate";
 import { MAX_ANIMAL_STAMP_POPULATION } from "../../../shared/world/authored-animals";
 import { MATERIAL, PROP } from "../../../shared/world/world-data";
 import {
-  ANIMAL_CHOICES, COVER_DOODAD_CHOICES, GROUND_CHOICES, MINE_REMOVER, ORE_CHOICES, PLANT_REMOVER,
-  STONE_DOODAD_CHOICES, TREE_CHOICES, TREE_REMOVER
+  ANIMAL_CHOICES, COVER_DOODAD_CHOICES, GROUND_CHOICES, MINE_REMOVER, NATURAL_GRASS, ORE_CHOICES,
+  PLANT_REMOVER, STONE_DOODAD_CHOICES, TREE_CHOICES, TREE_REMOVER
 } from "../editor-catalog";
 import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
@@ -21,7 +21,10 @@ import { useAnimalAuthoring, useBiomeControls, useTreePalette } from "./use-pale
 
 const TILE_SPECS = toChoiceSpecs("ground", GROUND_CHOICES);
 const PEBBLE_SPECS = toChoiceSpecs("stone", STONE_DOODAD_CHOICES.filter(choice => choice.value !== PROP.largeRock));
-const GRASS_SPECS = toChoiceSpecs("cover", COVER_DOODAD_CHOICES);
+const GRASS_SPECS = [
+  ...toChoiceSpecs("cover", [NATURAL_GRASS]),
+  ...toChoiceSpecs("cover", COVER_DOODAD_CHOICES)
+];
 const ORE_SPECS = [
   ...toChoiceSpecs("ground", GROUND_CHOICES.filter(choice => choice.value === MATERIAL.mine)),
   ...toChoiceSpecs("ore", ORE_CHOICES),

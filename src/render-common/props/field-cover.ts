@@ -20,7 +20,6 @@ import {
   getBiomeGrassBlend,
   getBiomeGrassParameters,
   getBiomeGrassWeights,
-  isBiomeGrassKind,
   pickBiomeGrassKind
 } from "./biome-grass";
 import { getPaintedCoverDensity, getPaintedCoverKind } from "./cover-paint";
@@ -269,9 +268,19 @@ export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: num
 
 /** The new biome grasses read at twice their authored model size in the field. */
 const BIOME_GRASS_SCALE = 2;
-/** Savanna was too dominant at 2x; keep it at its authored size, half the previous field scale. */
-const getCoverScale = (kind: number) =>
-  kind === COVER.savannaGrass ? 1 : isBiomeGrassKind(kind) ? BIOME_GRASS_SCALE : 1;
+/** Jungle was reduced by 30% and forest by 20%; savanna stays at its authored size. */
+const JUNGLE_GRASS_SCALE = BIOME_GRASS_SCALE * 0.7;
+const FOREST_GRASS_SCALE = BIOME_GRASS_SCALE * 0.8;
+/** Painted short grass matches the visible normal meadow grass instead of reading as stubble. */
+const PAINTED_SHORT_GRASS_SCALE = 1.3;
+const getCoverScale = (kind: number) => {
+  if (kind === COVER.savannaGrass) return 1;
+  if (kind === COVER.jungleGrass) return JUNGLE_GRASS_SCALE;
+  if (kind === COVER.forestGrass) return FOREST_GRASS_SCALE;
+  return 1;
+};
+const getPaintedCoverScale = (kind: number) =>
+  getCoverScale(kind) * (kind === COVER.shortGrass ? PAINTED_SHORT_GRASS_SCALE : 1);
 
 /** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
 const appendPaintedCover = (
@@ -297,7 +306,7 @@ const appendPaintedCover = (
       meshId: getMeshId(kind, variant),
       phase: random() * Math.PI * 2,
       rotation: random() * Math.PI * 2,
-      scale: getCoverScale(kind) * (0.75 + random() * 0.35) * (0.9 + ground.moisture * 0.3),
+      scale: getPaintedCoverScale(kind) * (0.75 + random() * 0.35) * (0.9 + ground.moisture * 0.3),
       sourceIndex: -1,
       stretch: 0.9 + random() * 0.25,
       tint: getCoverTint(kind, ground, 0.9 + random() * 0.2),

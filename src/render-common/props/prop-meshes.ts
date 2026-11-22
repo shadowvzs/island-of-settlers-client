@@ -13,9 +13,11 @@ import {
   createDryTuft,
   createFieldShrub,
   createFieldWeed,
+  createSavannaGrass,
   createSeedGrass,
   createShortGrass,
-  createTallGrass
+  createTallGrass,
+  createUnderstoryPlant
 } from "./plants/field-grasses";
 import {
   createBerryBush,
@@ -45,6 +47,30 @@ export { COVER, getMeshId, getMeshKind, getMeshVariant, getVariantCount,GRASS_KI
 /** Trees come from the procedural species models (variant = growth stage). */
 const tree = (kind: number) => (random: Random, variant: number) =>
   createIslandTreePropMesh(kind, variant, treeModelSeed(random));
+
+/** Understory pieces are planted by the grass density, so keep them much smaller than a world shrub. */
+const scaleUnderstory = (mesh: PropMesh, scale: number) => {
+  for (let index = 0; index < mesh.positions.length; index += 1)
+    mesh.positions[index] = mesh.positions[index]! * scale;
+  mesh.height *= scale;
+  mesh.radius *= scale;
+  if (mesh.contactRadius !== undefined) mesh.contactRadius *= scale;
+  return mesh;
+};
+
+/** Jungle cover mixes the authored broad grass with broadleaf understory and small ferns. */
+const createJungleCover = (random: Random, variant: number) => {
+  if (variant < 4) return createBiomeGrassMesh(COVER.jungleGrass, variant);
+  if (variant < 6) return createUnderstoryPlant(random, variant);
+  return scaleUnderstory(createFern(random, variant), 0.42);
+};
+
+/** Forest cover mixes shade grass with small ferns and low broadleaf understory. */
+const createForestCover = (random: Random, variant: number) => {
+  if (variant < 4) return createBiomeGrassMesh(COVER.forestGrass, variant);
+  if (variant < 6) return scaleUnderstory(createFern(random, variant), 0.38);
+  return createUnderstoryPlant(random, variant);
+};
 
 const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [ADVENTURE_PROP.cactus]: createCactus,
@@ -78,9 +104,9 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.broadleafShrub]: createBroadleafShrub,
   [PROP.fieldShrub]: createFieldShrub,
   [PROP.waterLily]: createWaterLily,
-  [COVER.forestGrass]: (_random, variant) => createBiomeGrassMesh(COVER.forestGrass, variant),
-  [COVER.jungleGrass]: (_random, variant) => createBiomeGrassMesh(COVER.jungleGrass, variant),
-  [COVER.savannaGrass]: (_random, variant) => createBiomeGrassMesh(COVER.savannaGrass, variant),
+  [COVER.forestGrass]: createForestCover,
+  [COVER.jungleGrass]: createJungleCover,
+  [COVER.savannaGrass]: createSavannaGrass,
   [COVER.shortGrass]: createShortGrass,
   [COVER.tallGrass]: createTallGrass,
   [COVER.dryTuft]: createDryTuft,

@@ -266,6 +266,7 @@ describe("map editor panel markup", () => {
   });
 
   it("keeps painted grass in its own tab, separate from the decoration palette", () => {
+    expect(tabs.grass).toContain("Natural grass");
     expect(tabs.grass).toContain("Painted grass density (per cell)");
     expect(tabs.grass).not.toContain("Decoration palette");
     expect(tabs.objects).toContain("Decoration palette");

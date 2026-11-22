@@ -9,9 +9,9 @@ import { getCanopyField } from "../canopy-field";
 type Rgb = [number, number, number];
 
 /**
- * One biome grass kind. The model geometry is the owner's authored GLB (biome-grass-mesh.ts); the
- * numbers here are the selection/tint/LOD policy that the existing cover path reads, not a second
- * renderer. Height is the authored high-LOD range, so the kind reads as its model.
+ * One biome grass kind. The base geometry comes from the owner's authored GLBs
+ * (biome-grass-mesh.ts), with procedural savanna stalks and understory variants in the field; the
+ * numbers here are the selection/tint/LOD policy that the cover path reads, not a second renderer.
  */
 export interface BiomeGrassParameters {
   /** Base instance-colour multiplier over the ground tint. */
