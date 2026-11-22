@@ -145,6 +145,9 @@ const readGround = (
   const trodden = weight(MATERIAL.dirt);
   const [alpine, lichen] = getAlpineZoneAt(world, vertex);
   const zoneSparse = getZoneCoverKeep(alpine, lichen) * (1 - readBarePaint(world, x, z));
+  // A material without its own cover tint (sand, rock, snow) never grows natural cover, but the
+  // author may paint grass there; use the theme tint rather than leaving the instance black.
+  const themeTint = cover.tint.map(value => value * macro.brightness) as Rgb;
   return {
     density: (meadow * (1 - trodden * 0.8) + shaded * 0.18) * zoneSparse,
     dry: cover.dry,
@@ -152,7 +155,7 @@ const readGround = (
     moisture: world.moisture[vertex]! / 255,
     shaded,
     tint: total > 0 ? toAlpineTint(tint.map((value, channel) =>
-      (value / total) * cover.tint[channel]! * macro.brightness) as Rgb, alpine, lichen) : tint,
+      (value / total) * cover.tint[channel]! * macro.brightness) as Rgb, alpine, lichen) : themeTint,
     trodden
   };
 };

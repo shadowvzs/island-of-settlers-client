@@ -186,6 +186,9 @@ describe("painted grass and map data", () => {
       getMeshKind(cover.meshIds[index]!) === COVER.shortGrass &&
       Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === cell);
     expect(painted.length).toBeGreaterThan(0);
+    // Sand has no coverTint of its own; painted grass must use the theme tint instead of black.
+    for (const index of painted) expect(cover.tint[index * 3]! + cover.tint[index * 3 + 1]! +
+      cover.tint[index * 3 + 2]!).toBeGreaterThan(0);
   });
 
   it("keeps old painted cells at the default density and stores new density in the high nibble", () => {
