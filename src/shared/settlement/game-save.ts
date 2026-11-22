@@ -83,7 +83,8 @@ export const createGameSave = async (
 ): Promise<GameSaveV1> => {
   // Progress and runtime are read before the first await, as the map's own layers are.
   const game = assembleGameSave(world, settlement, input, runtime, "");
-  return { ...game, map: bytesToBase64(await writeMapFile(world, input)) };
+  // A game snapshot also carries the player-produced world layers; a plain `.island` map never does.
+  return { ...game, map: bytesToBase64(await writeMapFile(world, input, { profile: "game" })) };
 };
 
 const GAME_SAVE_VERSION_ERRORS: Readonly<Record<FormatVersionIssue, string>> = {

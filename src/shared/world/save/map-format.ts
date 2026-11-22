@@ -1,8 +1,7 @@
 import type { HeaderScriptFields } from "../../../../../island-of-settlers-shared/src/script/codec";
 import type { AuthoredAnimal as PlacedAnimal } from "../authored-animals";
 import type { TerrainStamp } from "../editing/terrain/terrain-stamps";
-import type { PlayableIslandLayout } from "../world-data";
-import type { MineZone, SunDirection, Waterfall } from "../world-data";
+import type { MineZone, PlayableIslandLayout, SunDirection, Waterfall } from "../world-data";
 
 /**
  * Saved map file (`.island`): the envelope (magic, version, codec byte, compressed payload of the
@@ -22,6 +21,18 @@ export const MAP_SIDE_RANGE = { max: 1024, min: 8 } as const;
 
 /** Initial authored wildlife; runtime growth and movement belong to game saves. */
 export type { AuthoredAnimal as PlacedAnimal } from "../authored-animals";
+
+/**
+ * What a file holds:
+ * - `map`: authored map content only (a shared/published `.island`).
+ * - `game`: a game save's world snapshot, which also carries the player-produced world layers
+ *   (cleared ground, graded road heights). Player entities/inventory/fog still live in the game
+ *   save's own progress/settlement sections.
+ *
+ * Files written before this field existed have no profile and are read leniently.
+ */
+export type MapSaveProfile = "map" | "game";
+export const MAP_SAVE_PROFILES: readonly MapSaveProfile[] = ["map", "game"];
 
 /** What the player names and the app adds to a saved map. */
 export interface MapMeta {
@@ -60,10 +71,11 @@ export interface SavedTerrain {
 }
 
 /**
- * The JSON header: the world's scalars and objects, the placed animals, the chunk table and the
- * optional map script (`script`, `scriptHash`, `scriptReadsEnvironment`; TRG1).
+ * The authored content of the header (new grouped layout): map data that belongs to the island,
+ * independent of who plays it. Runtime/player fields are deliberately absent; a `.island` map
+ * stores this section, not a save.
  */
-export interface MapHeader extends MapMeta, HeaderScriptFields {
+export interface MapContentHeader {
   restoreBaselineName?: string;
   colonyResourceTier?: import("../colony-resource-tiers").ColonyResourceTier;
   generationProvenance?: import("../generation/generation-provenance").GenerationProvenance;
@@ -76,25 +88,36 @@ export interface MapHeader extends MapMeta, HeaderScriptFields {
   authoredRivers?: import("../editing/authored-rivers").AuthoredRiver[];
   generatedRivers?: import("../editing/generated-river-types").GeneratedRiver[];
   generatedFeatureIdentities?: import("../generation/generated-feature-identities").GeneratedFeatureIdentity[];
-  /**
-   * Decoration models authored with the map (map content, independent of an authored scenario). The old
-   * `scenario.decorations` layout is retired and is not migrated.
-   */
+  /** Decoration models authored with the map (map content, independent of an authored scenario). */
   authoredDecorations?: import("../map-decorations").MapDecoration[];
   /** The map-authored object id counter shared by units, buildings and decoration models. */
   nextAuthoredObjectId?: number;
+  /** Authored gameplay setup: starts, enemies, stock, rules and availability. */
   scenario?: import("../map-scenario").MapScenario;
   playableIslands?: PlayableIslandLayout;
   animals: PlacedAnimal[];
-  cellsX: number;
-  cellsZ: number;
-  chunks: ChunkInfo[];
   mineZones: MineZone[];
-  propCount: number;
   seaLevel: number;
-  seed: number;
   start: { x: number; z: number };
   sun: SunDirection;
-  terrain?: SavedTerrain;
   waterfalls: Waterfall[];
+}
+
+/**
+ * The JSON header: the format envelope (meta, size identity, chunk table, script fields), the
+ * grouped map content and the editor's terrain stamps. `cellsX`, `cellsZ` and `seed` stay at the
+ * top level because the shared save-delta reader identifies a map by them.
+ *
+ * The reader normalizes older flat headers into `content`, so all client code can rely on it.
+ */
+export interface MapHeader extends MapMeta, HeaderScriptFields {
+  cellsX: number;
+  cellsZ: number;
+  seed: number;
+  propCount: number;
+  chunks: ChunkInfo[];
+  content: MapContentHeader;
+  /** Which snapshot a file holds; absent in files written before the profile existed. */
+  profile?: MapSaveProfile;
+  terrain?: SavedTerrain;
 }

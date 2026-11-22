@@ -254,7 +254,7 @@ it("retains stable road-grading source heights across map save and reload", asyn
   const x = Math.round(world.start.x), z = Math.round(world.start.z);
   const roads = [{ start: { x, z }, end: { x: x + .5, z }, tier: "dirt" as const }];
   levelRoadGround(world, roads, []);
-  const loaded = (await readMapFile(await writeMapFile(world, INPUT))).world;
+  const loaded = (await readMapFile(await writeMapFile(world, INPUT, { profile: "game" }))).world;
   expect(loaded.roadGradeBase).toEqual(world.roadGradeBase);
   expect(loaded.roadGradeApplied).toEqual(world.roadGradeApplied);
   const heights = loaded.heights.slice();
@@ -265,7 +265,7 @@ it("round-trips permanently cleared stone footprints independently of current ro
   const world = cachedWorld(SMALL_EDITOR_WORLD);
   world.clearedStoneGround = new Uint8Array(world.cellsX * world.cellsZ);
   world.clearedStoneGround[19] = 1;
-  const { world: restored } = await readMapFile(await writeMapFile(world, INPUT));
+  const { world: restored } = await readMapFile(await writeMapFile(world, INPUT, { profile: "game" }));
   expect(restored.clearedStoneGround).toEqual(world.clearedStoneGround);
 });
 it("round-trips authored starts/enemies and editable river originals separately from runtime state", async () => {
@@ -309,7 +309,7 @@ describe("predicted map layers (map format 3)", () => {
 
   it("restores every predicted layer bit for bit, also where it deviates", async () => {
     const world = createDeviatingWorld();
-    const { world: loaded } = await readMapFile(await writeMapFile(world, INPUT));
+    const { world: loaded } = await readMapFile(await writeMapFile(world, INPUT, { profile: "game" }));
     for (const name of ["waterDepth", "roadGradeBase", "roadGradeApplied", "restoreBaselineHeights"] as const) {
       expect(bitsOf(loaded[name]!), name).toEqual(bitsOf(world[name]!));
     }
@@ -317,7 +317,7 @@ describe("predicted map layers (map format 3)", () => {
 
   it("stores the predicted layers as residual chunks that compress far smaller", async () => {
     const world = createDeviatingWorld();
-    const file = await writeMapFile(world, INPUT, { codec: "gzip" });
+    const file = await writeMapFile(world, INPUT, { codec: "gzip", profile: "game" });
     const payload = await decompressBytes(file.subarray(MAP_PREFIX_BYTES), "gzip");
     const length = new DataView(payload.buffer).getUint32(0, true);
     const names = (JSON.parse(new TextDecoder().decode(payload.subarray(4, 4 + length))) as

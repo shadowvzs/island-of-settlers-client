@@ -52,8 +52,12 @@ const scenarioKind = (value: unknown): MapScenario["kind"] | undefined =>
 /** The map header's scenario kind and rules; a map that cannot be decoded has none (its replay reports why). */
 const readScenarioRules = async (map: string): Promise<ScenarioRules> => {
   try {
-    const header = await readMapFileHeader(base64ToBytes(map)) as { scenario?: { kind?: unknown; rules?: unknown } };
-    const scenario = header?.scenario;
+    const header = await readMapFileHeader(base64ToBytes(map)) as {
+      content?: { scenario?: { kind?: unknown; rules?: unknown } };
+      scenario?: { kind?: unknown; rules?: unknown };
+    };
+    // Headers written after the content split group the scenario under `content`; older files keep it flat.
+    const scenario = header?.content?.scenario ?? header?.scenario;
     if (!scenario || typeof scenario !== "object") return {};
     return { kind: scenarioKind(scenario.kind), rules: isMapRules(scenario.rules) ? scenario.rules : undefined };
   } catch {
