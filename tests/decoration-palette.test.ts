@@ -105,6 +105,14 @@ describe("decoration palette editor", () => {
     return { history, palette: createDecorationPaletteEditor(world, store, history, ground, noop), store, world };
   };
 
+  it("refuses the model ghost until an authored scenario exists", () => {
+    const { palette, world } = setup();
+    palette.select(findDecorationEntryForItem(ARCH)!.id);
+    expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: false });
+    world.scenario = createMapScenario();
+    expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: true });
+  });
+
   it("places and removes decoration models in the scenario with undo and redo", () => {
     const { history, palette, store, world } = setup();
     palette.select(findDecorationEntryForItem(ARCH)!.id);

@@ -153,12 +153,13 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
     const entry = selectedEntry();
     if (!hover || section.get().mode !== PALETTE_MODE.place || entry.source !== "placed") return null;
     const item = selectedItem(entry), yaw = rotation();
-    const key = `${item}:${hover.x.toFixed(2)}:${hover.z.toFixed(2)}:${yaw}:${layoutKey}:${revision}`;
+    const authored = world.scenario !== undefined;
+    const key = `${item}:${hover.x.toFixed(2)}:${hover.z.toFixed(2)}:${yaw}:${layoutKey}:${revision}:${authored}`;
     if (key === ghostKey && ghost) return ghost;
     const result = getLayout().plan(item, hover, yaw);
     const position = result.ok ? result.position :
       [hover.x, sampleSmooth(world, world.heights, hover.x, hover.z), hover.z] as const;
-    ghost = { item, position, valid: result.ok, yaw };
+    ghost = { item, position, valid: authored && result.ok, yaw };
     ghostKey = key;
     return ghost;
   };
