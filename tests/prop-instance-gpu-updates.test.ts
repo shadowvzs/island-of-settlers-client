@@ -39,6 +39,25 @@ it("uploads compacted prop matrices fully after an earlier partial ground refres
   layer.mesh.geometry.dispose(); material.dispose();
 });
 
+it("creates an empty field-cover mesh and fills it when the editor paints that kind", () => {
+  const mesh: PropMesh = {
+    colors: new Float32Array(), height: 1, indices: new Uint16Array(),
+    normals: new Float32Array(), positions: new Float32Array(), radius: 1,
+    uvs: new Float32Array(), wind: new Float32Array()
+  };
+  const material = new MeshBasicMaterial();
+  const [layer] = createThreePropMeshes([mesh], allocatePropInstances(0), 64,
+    { depth: null, main: material }, new Map([[0, 0]]));
+  expect(layer!.mesh.count).toBe(0);
+  const painted = allocatePropInstances(1);
+  painted.x[0] = 1; painted.z[0] = 1; painted.sourceIndex[0] = 10; painted.scale[0] = 1;
+  painted.stretch[0] = 1;
+  layer!.replaceChunks(new Set([0]), painted, [0]);
+  layer!.showChunks(new Uint8Array([1]));
+  expect(layer!.mesh.count).toBe(1);
+  layer!.mesh.geometry.dispose(); material.dispose();
+});
+
 it("uploads removed contact-shadow radii together with earlier partial height changes", () => {
   const instances = allocatePropInstances(1); instances.sourceIndex[0] = 10; instances.scale[0] = 1;
   const shadow = createContactShadows(instances, [{ contactRadius: .3 } as PropMesh], {});

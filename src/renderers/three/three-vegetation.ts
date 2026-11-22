@@ -16,7 +16,7 @@ import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { profileStep } from "../../render-common/load-profile";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
-  buildPropInstances, getPropInstanceHeight, type PropInstances
+  allocatePropInstances, buildPropInstances, getPropInstanceHeight, type PropInstances
 } from "../../render-common/props/prop-instances";
 import { PROP_MESH_SEED } from "../../render-common/props/prop-mesh-seed";
 import { COVER, getMeshKind } from "../../render-common/props/prop-meshes";
@@ -96,7 +96,16 @@ const createFieldCoverMeshes = (
   const shortGrassMaterial = createPropMaterial(uniforms, true);
   const grass = createThreePropMeshes(meshes, instances, cellsX, { depth: null, main: grassMaterial });
   for (const prop of grass) if (prop.kind === COVER.shortGrass) prop.mesh.material = shortGrassMaterial;
-  return { grass, grassMaterials: [grassMaterial, shortGrassMaterial], shortGrassMaterial };
+  /** A kind absent from the starting map gets its mesh only when the editor paints it. */
+  const ensureMesh = (meshId: number) => {
+    if (grass.some(prop => prop.meshId === meshId)) return null;
+    const material = getMeshKind(meshId) === COVER.shortGrass ? shortGrassMaterial : grassMaterial;
+    const [prop] = createThreePropMeshes(meshes, allocatePropInstances(0), cellsX,
+      { depth: null, main: material }, new Map([[meshId, 0]]));
+    if (prop) grass.push(prop);
+    return prop ?? null;
+  };
+  return { ensureMesh, grass, grassMaterials: [grassMaterial, shortGrassMaterial], shortGrassMaterial };
 };
 
 export interface VegetationFrame {
@@ -203,7 +212,7 @@ export const createThreeVegetation = async (
   /** Far tree layers that follow felling, growth and editor edits. */
   const farTrees = treeViews ? [impostors, treeViews] : [impostors];
   const grassInstances = await content.grass;
-  const { grass, grassMaterials, shortGrassMaterial } = profileStep("three field cover meshes", () =>
+  const { ensureMesh, grass, grassMaterials, shortGrassMaterial } = profileStep("three field cover meshes", () =>
     createFieldCoverMeshes(meshes, grassInstances, world.cellsX, uniforms));
   const setStaticVisible = (sourceIndex: number, visible: boolean) => {
     visible = visible && world.props.types[sourceIndex] !== PROP_REMOVED;
@@ -418,9 +427,20 @@ export const createThreeVegetation = async (
     if (content.visualWinter) instances = getSeasonalFieldCoverInstances(instances);
     const chunks = listCullChunks(region, Math.ceil(world.cellsX / CULL_CHUNK_CELLS));
     const byMesh = groupByMesh(instances);
+    const added = new Set<number>();
+    const sceneParent = () => grass.find(prop => prop.mesh.parent)?.mesh.parent ?? props[0]?.mesh.parent;
+    for (const meshId of byMesh.keys()) {
+      const prop = ensureMesh(meshId);
+      if (!prop) continue;
+      // The renderer already added the initial meshes to the scene; a kind created later joins them.
+      if (!prop.mesh.parent) sceneParent()?.add(prop.mesh);
+      added.add(meshId);
+    }
     for (const prop of grass) {
       if (!seasonExtras.isFlower(prop)) prop.replaceChunks(chunks, instances, byMesh.get(prop.meshId) ?? []);
+      if (added.has(prop.meshId)) prop.showChunks(visibility.visible);
     }
+    if (added.size > 0) all = [...props, ...grass];
     seasonExtras.replaceRegion(region);
   };
 
