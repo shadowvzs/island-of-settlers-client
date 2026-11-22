@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+
 import type { DecorationPaletteEditor } from "../decoration-palette-editor";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { PaletteCategoryTab, PaletteTile } from "./decoration-palette-helpers";
@@ -76,12 +78,17 @@ const PaletteOptions = ({ palette }: { palette: DecorationPaletteView }) => (
 
 interface DecorationPaletteSectionProps {
   editor: DecorationPaletteEditor;
+  info?: MessageDescriptor;
+  source?: "ground" | "placed";
+  title?: MessageDescriptor;
 }
-/** Every registered decoration as an icon grid: category filter, quick search, single select to place. */
-export const DecorationPaletteSection = ({ editor }: DecorationPaletteSectionProps) => {
-  const palette = useDecorationPalette(editor);
+/** A registered-decoration icon grid: category filter, quick search, single select to place. */
+export const DecorationPaletteSection = ({
+  editor, info = M.palette.help, source, title = M.palette.section
+}: DecorationPaletteSectionProps) => {
+  const palette = useDecorationPalette(editor, source);
   return (
-    <EditorSection info={M.palette.help} title={M.palette.section}>
+    <EditorSection info={info} title={title}>
       <div className="map-editor__palette-toolbar">
         <CategoryBar categories={palette.categories} label={palette.categoriesLabel}
           onCategory={palette.onCategory} />

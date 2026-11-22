@@ -4,9 +4,9 @@ import { assignAuthoredObjectIds } from "../authored-object-ids";
 import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import { createFog } from "../generation/sectors";
 import { computeNormals } from "../lighting";
-import { createTileBuildable } from "../tile-buildable";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
+import { createTileBuildable } from "../tile-buildable";
 import type { PropSet, WorldData } from "../world-data";
 import { fromBytePlanes } from "./map-bytes";
 import {
@@ -182,6 +182,7 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     lakeWater: layers.has("lakeWater") ? take.u8("lakeWater") : undefined,
     groundVariants: layers.has("groundVariants") ? take.u8("groundVariants") : undefined,
     coverPaint: layers.has("coverPaint") ? take.u8("coverPaint") : undefined,
+    coverDensity: layers.has("coverDensity") ? take.u8("coverDensity") : undefined,
     mineZone: take.u16("mineZone"),
     mineZones: header.mineZones,
     moisture: take.u8("moisture"),

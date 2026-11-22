@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { COVER_DOODAD_CHOICES } from "../src/app/map-editor/editor-catalog";
 import { createVertexFog } from "../src/render-common/chunk-sampling";
 import {
   BIOME_GRASS,
@@ -8,7 +9,8 @@ import {
   pickBiomeGrassKind
 } from "../src/render-common/props/biome-grass";
 import {
-  clearCoverPaintRegion, getPaintedCoverDensity, getPaintedCoverKind, getPaintedCoverValue, paintCoverCells
+  clearCoverPaintRegion, getPaintedCoverDensity, getPaintedCoverKind, getPaintedCoverValue, isCoverSuppressed,
+  paintCoverCells, suppressCoverRegion
 } from "../src/render-common/props/cover-paint";
 import {
   buildFieldCoverInstances,
@@ -55,6 +57,12 @@ const countNewKinds = (world: WorldData) => {
 };
 
 describe("biome grass registry", () => {
+  it("offers every catalog cover kind with a paint code", () => {
+    expect(COVER_DOODAD_CHOICES.length).toBeGreaterThanOrEqual(13);
+    for (const choice of COVER_DOODAD_CHOICES)
+      expect(getPaintedCoverValue(choice.value), choice.label).toBeGreaterThan(0);
+  });
+
   it("registers three kinds with eight variants; authored models keep distinct high/min LODs", () => {
     expect(BIOME_GRASS).toHaveLength(3);
     for (const parameters of BIOME_GRASS) {
@@ -164,10 +172,10 @@ describe("painted grass and map data", () => {
     const painted = Array.from({ length: cover.count }, (_, index) => index)
       .filter(index => getMeshKind(cover.meshIds[index]!) === kind &&
         Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === accepted);
-    // Savanna multiplies the density samples so one tile gets a small field of stalks, not one.
-    expect(painted.length).toBeGreaterThan(5);
-    // Savanna keeps its authored size after the 2x biome-grass review; the other new kinds stay 2x.
-    for (const index of painted) expect(cover.scale[index]!).toBeLessThan(1.35);
+    // One painted cell uses several density samples, so it gets multiple stalks, not one.
+    expect(painted.length).toBeGreaterThan(1);
+    // Savanna is reduced by 33% from its authored field size.
+    for (const index of painted) expect(cover.scale[index]!).toBeLessThan(0.9);
     const region = { maxX: accepted % world.cellsX, maxZ: Math.floor(accepted / world.cellsX),
       minX: accepted % world.cellsX, minZ: Math.floor(accepted / world.cellsX) };
     expect(clearCoverPaintRegion(world, region)).toBe(1);
@@ -260,13 +268,43 @@ describe("painted grass and map data", () => {
     expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(true);
   });
 
-  it("round-trips painted grass through a saved map", async () => {
+  it("removes natural and painted grass in a brush area until grass is painted again", () => {
+    const world = buildWorld("meadow");
+    const fog = createVertexFog(world);
+    const before = buildFieldCoverInstances(world, fog, 6);
+    const shells = new Set([COVER.openShell, COVER.seaSnailShell, COVER.seaStar, COVER.seashell, COVER.snailShell]);
+    let index = -1;
+    for (let at = 0; at < before.count; at += 1)
+      if (!shells.has(getMeshKind(before.meshIds[at]!))) { index = at; break; }
+    expect(index).toBeGreaterThanOrEqual(0);
+    const x = Math.floor(before.x[index]!), z = Math.floor(before.z[index]!);
+    const cell = z * world.cellsX + x;
+    const cellOf = (cover: ReturnType<typeof buildFieldCoverInstances>, at: number) =>
+      Math.floor(cover.z[at]!) * world.cellsX + Math.floor(cover.x[at]!);
+    expect(Array.from({ length: before.count }, (_, at) => at).some(at => cellOf(before, at) === cell))
+      .toBe(true);
+    expect(suppressCoverRegion(world, { maxX: x, maxZ: z, minX: x, minZ: z })).toBe(1);
+    expect(isCoverSuppressed(world, cell)).toBe(true);
+    const removed = buildFieldCoverInstances(world, fog, 6);
+    expect(Array.from({ length: removed.count }, (_, at) => at).some(at => cellOf(removed, at) === cell))
+      .toBe(false);
+    expect(paintCoverCells(world, [cell], COVER.shortGrass, 3)).toBe(1);
+    expect(isCoverSuppressed(world, cell)).toBe(false);
+    const restored = buildFieldCoverInstances(world, fog, 6);
+    expect(Array.from({ length: restored.count }, (_, at) => at).some(at => cellOf(restored, at) === cell))
+      .toBe(true);
+  });
+
+  it("round-trips painted grass and its full density through a saved map", async () => {
     const world = buildWorld("meadow");
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
-    paintCoverCells(world, [cell], COVER.jungleGrass);
+    expect(paintCoverCells(world, [cell], COVER.jungleGrass, 37)).toBe(1);
+    expect(world.coverDensity?.[cell]).toBe(37);
     const bytes = await writeMapFile(world, { animals: [], name: "biome-grass", savedAt: 1, source: "test" });
     const loaded = await readMapFile(bytes);
-    expect(loaded.world.coverPaint?.[cell]).toBe(getPaintedCoverValue(COVER.jungleGrass));
+    expect(loaded.world.coverPaint?.[cell]).toBe((15 << 4) | getPaintedCoverValue(COVER.jungleGrass));
+    expect(loaded.world.coverDensity?.[cell]).toBe(37);
+    expect(getPaintedCoverDensity(loaded.world, cell)).toBe(37);
   });
 
   it("keeps painted grass in the editor undo history", () => {

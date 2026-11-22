@@ -119,13 +119,22 @@ export const DOODAD_CHOICES: readonly ToolChoice[] = editorToolEntries("doodad")
 export const COVER_DOODAD_CHOICES: readonly ToolChoice[] =
   DOODAD_CHOICES.filter(choice => choice.layer === "cover");
 
-/** Restores the map's own meadow mix by clearing painted cover under the brush. */
+/** Paints the ordinary meadow grass under the brush. */
 export const NATURAL_GRASS: ToolChoice = {
   icon: "tile-grass",
   label: "Natural grass",
   layer: "cover",
   message: M.catalog.tool.naturalGrass,
   value: 0
+};
+
+/** Removes every grass kind (natural and painted) under the brush until grass is painted again. */
+export const GRASS_REMOVER: ToolChoice = {
+  icon: "remove-plants",
+  label: "Remove grass",
+  layer: "cover",
+  message: M.catalog.tool.removeGrass,
+  value: -1
 };
 export const STONE_DOODAD_CHOICES: readonly ToolChoice[] =
   DOODAD_CHOICES.filter(choice => choice.layer !== "cover");

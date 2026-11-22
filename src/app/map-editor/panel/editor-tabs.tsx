@@ -77,11 +77,17 @@ const TreesTab = ({ store, vegetation }: TabProps) => (
 
 const AnimalsTab = ({ store }: TabProps) => <AnimalsSection store={store} />;
 
-const GrassTab = ({ store }: TabProps) => <GrassSection store={store} />;
+const VegetationTab = ({ decorationPalette, store }: TabProps) => (
+  <>
+    <GrassSection store={store} />
+    <DecorationPaletteSection editor={decorationPalette} info={M.palette.vegetationHelp} source="ground"
+      title={M.palette.vegetationSection} />
+  </>
+);
 
 const ObjectsTab = ({ decorationPalette, decorations, store }: TabProps) => (
   <>
-    <DecorationPaletteSection editor={decorationPalette} />
+    <DecorationPaletteSection editor={decorationPalette} source="placed" />
     <ObjectEraserSection store={store} />
     <DecorationSection editor={decorations} />
   </>
@@ -112,7 +118,7 @@ const ScriptTab = ({ script }: TabProps) => <ScriptSection script={script} />;
 export const createTabContents = (controllers: EditorPanelControllers): Record<EditorTabId, ReactNode> => ({
   animals: <AnimalsTab {...controllers} />,
   deposits: <DepositsTab {...controllers} />,
-  grass: <GrassTab {...controllers} />,
+  grass: <VegetationTab {...controllers} />,
   map: <MapTab {...controllers} />,
   objects: <ObjectsTab {...controllers} />,
   script: <ScriptTab {...controllers} />,

@@ -6,8 +6,8 @@ import { findDecorationEntry, listDecorationEntries } from "../../../shared/worl
 import { type DecorationPaletteEditor, PALETTE_MODE } from "../decoration-palette-editor";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import {
-  filterPaletteTiles, getPaletteCategoryTabs, getPaletteStatus, getTileTitle, getVariantOptions, toPaletteRows,
-  toPaletteTile
+  ALL_CATEGORIES, filterPaletteTiles, getPaletteCategoryTabs, getPaletteStatus, getTileTitle, getVariantOptions,
+  toPaletteRows, toPaletteTile
 } from "./decoration-palette-helpers";
 import { useSection } from "./use-section";
 
@@ -18,17 +18,24 @@ const useFailedIcons = () => {
 };
 
 /** The palette's prepared view: category tabs, filtered tiles, the selected model's options and status. */
-export const useDecorationPalette = (editor: DecorationPaletteEditor) => {
+export const useDecorationPalette = (editor: DecorationPaletteEditor, source?: "ground" | "placed") => {
   const { i18n } = useLingui();
   const { field, view } = useSection(editor.section);
   const { failed, onIconError } = useFailedIcons();
-  const tiles = useMemo(() => listDecorationEntries().map(entry => toPaletteTile(entry, i18n)), [i18n]);
-  const shown = useMemo(() => filterPaletteTiles(tiles, view.category, view.search),
-    [tiles, view.category, view.search]);
+  const entries = useMemo(() => listDecorationEntries().filter(entry => !source || entry.source === source),
+    [source]);
+  const categoryIds = useMemo(() => [ALL_CATEGORIES, ...new Set(entries.map(entry => entry.category))], [entries]);
+  const activeCategory = categoryIds.includes(view.category) ? view.category : ALL_CATEGORIES;
+  const categories = useMemo(() => getPaletteCategoryTabs(activeCategory, i18n, entries),
+    [activeCategory, entries, i18n]);
+  const tiles = useMemo(() => entries.map(entry => toPaletteTile(entry, i18n)), [entries, i18n]);
+  const shown = useMemo(() => filterPaletteTiles(tiles, activeCategory, view.search),
+    [activeCategory, tiles, view.search]);
   const entry = findDecorationEntry(view.selected);
+  const visibleEntry = entry && (!source || entry.source === source) ? entry : undefined;
   const selectedTile = tiles.find(tile => tile.id === view.selected);
   return {
-    categories: getPaletteCategoryTabs(view.category, i18n),
+    categories,
     categoriesLabel: translateMessage(i18n, M.palette.categories),
     emptyText: translateMessage(i18n, M.palette.empty),
     gridLabel: translateMessage(i18n, M.palette.section),
@@ -36,7 +43,7 @@ export const useDecorationPalette = (editor: DecorationPaletteEditor) => {
     removeActive: view.mode === PALETTE_MODE.remove,
     rotation: field("rotation"),
     scale: field("scale"),
-    scaleLimits: entry?.source === "ground" ? entry.scale : null,
+    scaleLimits: visibleEntry?.source === "ground" ? visibleEntry.scale : null,
     search: view.search,
     searchLabel: translateMessage(i18n, M.palette.search),
     searchPlaceholder: translateMessage(i18n, M.palette.searchPlaceholder),
@@ -44,7 +51,7 @@ export const useDecorationPalette = (editor: DecorationPaletteEditor) => {
     status: getPaletteStatus(shown.length, tiles.length, view.placed, view.blocked),
     tiles: toPaletteRows(shown, view.selected, failed),
     variant: field("variant"),
-    variantOptions: getVariantOptions(entry, i18n),
+    variantOptions: getVariantOptions(visibleEntry, i18n),
     onCategory: editor.setCategory,
     onIconError,
     onPick: editor.select,

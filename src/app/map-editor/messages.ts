@@ -422,6 +422,7 @@ export const MAP_EDITOR_MESSAGES = {
       mountain: msg({ id: "mapEditor.catalog.tool.mountain", message: "Mountain" }),
       naturalGrass: msg({ id: "mapEditor.catalog.tool.naturalGrass", message: "Natural grass" }),
       pickHeight: msg({ id: "mapEditor.catalog.tool.pickHeight", message: "Pick terrain height" }),
+      removeGrass: msg({ id: "mapEditor.catalog.tool.removeGrass", message: "Remove grass" }),
       quarryStoneBoulder: msg({
         id: "mapEditor.catalog.tool.quarryStoneBoulder",
         message: "Quarry stone boulder"
@@ -740,7 +741,11 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     coverNatural: msg({
       id: "mapEditor.hints.coverNatural",
-      message: "Natural grass restored; the island's own cover grows here again."
+      message: "Natural grass painted. The doodad eraser clears it."
+    }),
+    coverRemoved: msg({
+      id: "mapEditor.hints.coverRemoved",
+      message: "Grass removed here; it stays bare until you paint grass again."
     }),
     contourInspectionFailed: msg({
       id: "mapEditor.hints.contourInspectionFailed",
@@ -1180,7 +1185,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     grassCover: msg({
       id: "mapEditor.help.grassCover",
-      message: "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Density 1–15 controls the sampled tufts; savanna scatters extra single stalks for open fields. The doodad eraser clears it."
+      message: "Paint field grass with the brush. Natural grass paints the ordinary meadow grass; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Remove grass clears every natural and painted kind in the brush until you paint it again. Density 1–50 is saved per cell and controls the sampled tufts; savanna paints individual stalks for open fields."
     }),
     coast: msg({
       id: "mapEditor.help.coast",
@@ -1686,8 +1691,13 @@ export const MAP_EDITOR_MESSAGES = {
     empty: msg({ id: "mapEditor.palette.empty", message: "No decoration matches the search." }),
     help: msg({
       id: "mapEditor.palette.help",
-      message: "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the map, so no authored scenario is needed. Remove deletes the nearest decoration at a click. Undo and redo cover both."
+      message: "Decoration models (arches, lanterns, columns and ornamental plants) from the game's one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural bushes, mushrooms, flowers and other ground vegetation live in the Vegetation tab. Remove deletes the nearest decoration at a click. Undo and redo cover both."
     }),
+    vegetationHelp: msg({
+      id: "mapEditor.palette.vegetationHelp",
+      message: "Natural ground vegetation: bushes, mushrooms, flowers, reeds, ferns and water plants. Pick one to place it with a click; the selection ring shows whether the spot passes the game's placement rules."
+    }),
+    vegetationSection: msg({ id: "mapEditor.palette.vegetationSection", message: "Natural vegetation" }),
     natural: msg({ id: "mapEditor.palette.natural", message: "Natural" }),
     placeLimit: msg({
       id: "mapEditor.palette.placeLimit",
@@ -2029,8 +2039,8 @@ export const MAP_EDITOR_MESSAGES = {
       name: msg({ id: "mapEditor.tabs.objects.name", message: "Plants and decorations" })
     },
     grass: {
-      label: msg({ id: "mapEditor.tabs.grass.label", message: "Grass" }),
-      name: msg({ id: "mapEditor.tabs.grass.name", message: "Painted grass" })
+      label: msg({ id: "mapEditor.tabs.grass.label", message: "Vegetation" }),
+      name: msg({ id: "mapEditor.tabs.grass.name", message: "Grass and natural vegetation" })
     },
     terrain: {
       label: msg({ id: "mapEditor.sections.terrain", message: "Terrain" }),

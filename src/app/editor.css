@@ -61,8 +61,8 @@ body.editor-mode #editor-bar img {
   width: 40px;
 }
 
-/* Preview checkbox and its editor-only weather toggles. */
-body.editor-mode #editor-bar .editor-bar__preview {
+/* Preview checkbox and its editor-only weather toggles, now in the Main selection panel. */
+body.editor-mode .editor-bar__preview {
   align-items: center;
   color: #e9f1f5;
   cursor: var(--cursor-pointer, pointer);
@@ -74,7 +74,7 @@ body.editor-mode #editor-bar .editor-bar__preview {
   white-space: nowrap;
 }
 
-body.editor-mode #editor-bar .editor-bar__preview input {
+body.editor-mode .editor-bar__preview input {
   accent-color: #d6a65c;
   cursor: inherit;
   height: 16px;
@@ -82,16 +82,16 @@ body.editor-mode #editor-bar .editor-bar__preview input {
   width: 16px;
 }
 
-body.editor-mode #editor-bar .editor-bar__weather {
+body.editor-mode .editor-bar__weather {
   display: flex;
   gap: 4px;
 }
 
-body.editor-mode #editor-bar .editor-bar__weather[hidden] {
+body.editor-mode .editor-bar__weather[hidden] {
   display: none;
 }
 
-body.editor-mode #editor-bar .editor-bar__weather button {
+body.editor-mode .editor-bar__weather button {
   color: #e9f1f5;
   font-family: system-ui, sans-serif;
   font-size: 12px;
@@ -100,9 +100,126 @@ body.editor-mode #editor-bar .editor-bar__weather button {
   width: auto;
 }
 
-body.editor-mode #editor-bar .editor-bar__weather button[aria-pressed="true"] {
+body.editor-mode .editor-bar__weather button[aria-pressed="true"] {
   background: rgb(214 166 92 / 24%);
   border-color: rgb(214 166 92 / 55%);
+}
+
+/* The editor's Main selection panel: settings, map generator and preview environment. */
+body.editor-mode .editor-menu {
+  background: rgb(14 28 39 / 96%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 14px;
+  bottom: 82px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 40%);
+  color: #e9f1f5;
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, sans-serif;
+  gap: 12px;
+  padding: 14px;
+  position: fixed;
+  right: 18px;
+  width: min(310px, calc(100vw - 36px));
+  z-index: 81;
+}
+
+body.editor-mode .editor-menu[hidden] {
+  display: none;
+}
+
+body.editor-mode .editor-menu__header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+body.editor-mode .editor-menu__header h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+body.editor-mode .editor-menu__close {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #e9f1f5;
+  cursor: pointer;
+  display: flex;
+  font-size: 20px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+  width: 28px;
+}
+
+body.editor-mode .editor-menu__close:hover,
+body.editor-mode .editor-menu__close:focus-visible {
+  background: rgb(255 255 255 / 10%);
+  border-color: rgb(255 255 255 / 18%);
+  outline: none;
+}
+
+body.editor-mode .editor-menu__entries {
+  display: grid;
+  gap: 6px;
+}
+
+body.editor-mode .editor-menu__entry {
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 10px;
+  color: #e9f1f5;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+body.editor-mode .editor-menu__entry:hover,
+body.editor-mode .editor-menu__entry:focus-visible {
+  background: rgb(214 166 92 / 16%);
+  border-color: rgb(214 166 92 / 45%);
+  outline: none;
+}
+
+body.editor-mode .editor-menu__entry span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body.editor-mode .editor-menu__entry small {
+  color: #aebec8;
+  font-size: 11px;
+}
+
+body.editor-mode .editor-menu__section {
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+body.editor-mode .editor-menu__section h3 {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+body.editor-mode .editor-menu__section .editor-bar__preview {
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  body.editor-mode .editor-menu {
+    bottom: 68px;
+    right: 8px;
+  }
 }
 
 body.editor-mode .map-editor {

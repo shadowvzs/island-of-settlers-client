@@ -191,6 +191,8 @@ export interface WorldData {
    * a cover kind. Render only; absent on generated islands.
    */
   coverPaint?: Uint8Array;
+  /** Painted cover density per cell (1..50); absent on legacy maps and generated islands. */
+  coverDensity?: Uint8Array;
   /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
   authoredTreeAges?: Record<number, number>;
   authoredRivers?: import("./editing/authored-rivers").AuthoredRiver[];
@@ -364,6 +366,7 @@ export const getWorldTransferables = (world: WorldData): ArrayBuffer[] => {
   ];
   if (world.clearedStoneGround) arrays.push(world.clearedStoneGround);
   if (world.coverPaint) arrays.push(world.coverPaint);
+  if (world.coverDensity) arrays.push(world.coverDensity);
   if (world.settlementGroundClearance) arrays.push(world.settlementGroundClearance);
   if (world.roadGradeBase) arrays.push(world.roadGradeBase);
   if (world.roadGradeApplied) arrays.push(world.roadGradeApplied);

@@ -5,7 +5,7 @@ import {
 } from "../../../../../island-of-settlers-shared/src/road-decoration-items";
 import { translateLabel, translateMessage } from "../../../shared/i18n/translate";
 import {
-  type DecorationEntry, listDecorationCategories, NATURAL_DECORATION_CATEGORY
+  type DecorationEntry, listDecorationEntries, NATURAL_DECORATION_CATEGORY
 } from "../../../shared/world/editing/decoration-registry";
 import { PLANT_ITEM_MESSAGES } from "../../player-inventory/plant-presentation";
 import {
@@ -50,9 +50,11 @@ const CATEGORY_LABELS: Readonly<Record<string, MessageDescriptor>> = {
   trees: DECORATION_SHOP_MESSAGES.trees
 };
 
-/** Category tabs: All first, then every category the registry holds (a new category gets its id as text). */
-export const getPaletteCategoryTabs = (active: string, i18n?: I18n): PaletteCategoryTab[] =>
-  [ALL_CATEGORIES, ...listDecorationCategories()].map(id => ({
+/** Category tabs: All first, then every category the palette's entries hold (a new category gets its id as text). */
+export const getPaletteCategoryTabs = (
+  active: string, i18n?: I18n, entries: readonly DecorationEntry[] = listDecorationEntries()
+): PaletteCategoryTab[] =>
+  [ALL_CATEGORIES, ...new Set(entries.map(entry => entry.category))].map(id => ({
     id, label: CATEGORY_LABELS[id] ? translateMessage(i18n, CATEGORY_LABELS[id]) : id, selected: id === active
   }));
 

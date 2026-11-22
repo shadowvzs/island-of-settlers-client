@@ -77,6 +77,7 @@ export const MAP_LAYERS: readonly LayerSpec[] = [
   worldLayer("lakeWater", "vertex", "u8", 1, true),
   worldLayer("groundVariants", "vertex", "u8", GROUND_VARIANT_COUNT, true),
   worldLayer("coverPaint", "cell", "u8", 1, true),
+  worldLayer("coverDensity", "cell", "u8", 1, true),
   worldLayer("blocking", "cell", "u8"),
   worldLayer("buildCap", "cell", "u8"),
   worldLayer("buildClass", "cell", "u8"),

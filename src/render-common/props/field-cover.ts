@@ -22,7 +22,7 @@ import {
   getBiomeGrassWeights,
   pickBiomeGrassKind
 } from "./biome-grass";
-import { getPaintedCoverDensity, getPaintedCoverKind } from "./cover-paint";
+import { getPaintedCoverDensity, getPaintedCoverKind, isCoverSuppressed } from "./cover-paint";
 import {
   fitRoadsideCover,
   getBuildingGroundCoverCounts,
@@ -268,13 +268,14 @@ export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: num
 
 /** The new biome grasses read at twice their authored model size in the field. */
 const BIOME_GRASS_SCALE = 2;
-/** Jungle was reduced by 30% and forest by 20%; savanna stays at its authored size. */
+/** Jungle was reduced by 30%, forest by 20%, and savanna by 33% from its authored field size. */
 const JUNGLE_GRASS_SCALE = BIOME_GRASS_SCALE * 0.7;
 const FOREST_GRASS_SCALE = BIOME_GRASS_SCALE * 0.8;
+const SAVANNA_GRASS_SCALE = 0.67;
 /** Painted short grass matches the visible normal meadow grass instead of reading as stubble. */
 const PAINTED_SHORT_GRASS_SCALE = 1.3;
 const getCoverScale = (kind: number) => {
-  if (kind === COVER.savannaGrass) return 1;
+  if (kind === COVER.savannaGrass) return SAVANNA_GRASS_SCALE;
   if (kind === COVER.jungleGrass) return JUNGLE_GRASS_SCALE;
   if (kind === COVER.forestGrass) return FOREST_GRASS_SCALE;
   return 1;
@@ -282,10 +283,7 @@ const getCoverScale = (kind: number) => {
 const getPaintedCoverScale = (kind: number) =>
   getCoverScale(kind) * (kind === COVER.shortGrass ? PAINTED_SHORT_GRASS_SCALE : 1);
 
-/** Savanna is single-stalk geometry, so one density sample needs several stalks for a field look. */
-const SAVANNA_DENSITY_MULTIPLIER = 3;
-
-/** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
+/** Authored grass of a map-editor painted cell; the per-cell density controls the tufts. */
 const appendPaintedCover = (
   world: WorldData,
   cell: number,
@@ -297,8 +295,7 @@ const appendPaintedCover = (
 ) => {
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
-  const density = getPaintedCoverDensity(world, cell);
-  const samples = kind === COVER.savannaGrass ? density * SAVANNA_DENSITY_MULTIPLIER : density;
+  const samples = getPaintedCoverDensity(world, cell);
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();
@@ -518,7 +515,8 @@ export const readCoverGround = (context: FieldCoverContext, x: number, z: number
 export const getCoverAcceptance = (context: FieldCoverContext, x: number, z: number) => {
   const { world } = context;
   const cell = Math.floor(z) * world.cellsX + Math.floor(x);
-  if (context.bare(cell) || isBareGround(world, x, z) || !isCoverSpot(world, x, z)) return 0;
+  if (context.bare(cell) || isCoverSuppressed(world, cell) || isBareGround(world, x, z) ||
+    !isCoverSpot(world, x, z)) return 0;
   if (roadsideCoverWeight(world, x, z) === null) return 0;
   const cover = context.theme.at(x, z).cover;
   const ground = readGround(world, cover, x, z, context.macro(x, z));
@@ -544,7 +542,7 @@ export const buildFieldCoverInstances = (
   const seed = deriveSeed(world.seed, "grass");
   const raw: RawInstance[] = collectRegionShoreDetails(world, region, bare);
   forEachRegionCell(world, region, (cell, cellX, cellZ) => {
-    if (bare(cell)) return;
+    if (bare(cell) || isCoverSuppressed(world, cell)) return;
     const random = createCellRandom(seed, cell);
     const macro = context.macro(cellX, cellZ);
     for (let sample = 0; sample < samplesPerCell; sample += 1) {

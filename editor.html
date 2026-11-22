@@ -41,22 +41,43 @@
         <button aria-label="Minimap" aria-pressed="false" data-editor-action="minimap" title="Minimap">
           <img alt="" draggable="false" src="/assets/ui-icons/actions/map.webp" />
         </button>
-        <label class="editor-bar__preview" title="Freeze time at clear noon and show preview weather">
-          <input checked data-editor-action="preview" type="checkbox" />
-          <span>Frozen daylight</span>
-        </label>
-        <div class="editor-bar__weather" data-editor-weather>
-          <button aria-label="Preview rain" aria-pressed="false" data-editor-weather="rain" title="Preview rain" type="button">
-            Rain
-          </button>
-          <button aria-label="Preview snow" aria-pressed="false" data-editor-weather="snow" title="Preview snow" type="button">
-            Snow
-          </button>
-        </div>
+        <button aria-label="Main selection" aria-pressed="false" data-editor-action="menu" title="Main selection">
+          <img alt="" draggable="false" src="/assets/ui-icons/actions/menu.webp" />
+        </button>
         <button aria-label="Campaign editor" data-editor-action="campaign" title="Campaign editor">
           <img alt="" draggable="false" src="/assets/ui-icons/actions/scroll.webp" />
         </button>
       </nav>
+      <aside aria-label="Main selection" class="editor-menu" hidden id="editor-menu">
+        <header class="editor-menu__header">
+          <h2>Main selection</h2>
+          <button aria-label="Close main selection" class="editor-menu__close" data-editor-menu-close
+            title="Close" type="button">×</button>
+        </header>
+        <div class="editor-menu__entries">
+          <button class="editor-menu__entry" data-editor-menu-action="settings" type="button">
+            <span>Game settings</span>
+            <small>Graphics, sound, camera and game options</small>
+          </button>
+          <button class="editor-menu__entry" data-editor-menu-action="generator" type="button">
+            <span>Map generator</span>
+            <small>Current island and replacement map settings</small>
+          </button>
+        </div>
+        <section class="editor-menu__section">
+          <h3>Preview environment</h3>
+          <label class="editor-bar__preview" title="Freeze time at clear noon and show preview weather">
+            <input checked data-editor-action="preview" type="checkbox" />
+            <span>Frozen daylight</span>
+          </label>
+          <div class="editor-bar__weather" data-editor-weather>
+            <button aria-label="Preview rain" aria-pressed="false" data-editor-weather="rain" title="Preview rain"
+              type="button">Rain</button>
+            <button aria-label="Preview snow" aria-pressed="false" data-editor-weather="snow" title="Preview snow"
+              type="button">Snow</button>
+          </div>
+        </section>
+      </aside>
     </div>
     <script type="module" src="/src/app/editor-main.ts"></script>
   </body>

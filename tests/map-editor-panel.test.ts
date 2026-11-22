@@ -265,11 +265,13 @@ describe("map editor panel markup", () => {
     expect(markup).toContain('<p class="map-editor__status" hidden="" role="status"></p>');
   });
 
-  it("keeps painted grass in its own tab, separate from the decoration palette", () => {
+  it("keeps painted grass and natural vegetation in their own tab, separate from decorations", () => {
     expect(tabs.grass).toContain("Natural grass");
+    expect(tabs.grass).toContain("Remove grass");
+    expect(tabs.grass).toContain("Natural vegetation");
     expect(tabs.grass).toContain("Painted grass density (per cell)");
-    expect(tabs.grass).not.toContain("Decoration palette");
     expect(tabs.objects).toContain("Decoration palette");
+    expect(tabs.objects).not.toContain("Natural vegetation");
     expect(tabs.objects).not.toContain("Painted grass density (per cell)");
   });
 

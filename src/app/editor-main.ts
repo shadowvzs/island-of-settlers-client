@@ -203,10 +203,34 @@ const start = async () => {
   bar.addEventListener("pointerdown", event => event.stopPropagation());
   const button = (action: string) => bar.querySelector<HTMLButtonElement>(`[data-editor-action="${action}"]`)!;
   const editorButton = button("editor"), generatorButton = button("generator"), minimapButton = button("minimap");
-  const previewToggle = bar.querySelector<HTMLInputElement>('[data-editor-action="preview"]')!;
-  const weatherBar = bar.querySelector<HTMLElement>("div[data-editor-weather]")!;
+  const menuButton = button("menu");
+  const menu = document.getElementById("editor-menu");
+  if (!menu) throw new Error("The editor main selection panel is missing");
+  menu.addEventListener("pointerdown", event => event.stopPropagation());
+  const closeMenu = () => {
+    menu.hidden = true;
+    menuButton.setAttribute("aria-pressed", "false");
+  };
+  const toggleMenu = () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    menuButton.setAttribute("aria-pressed", String(open));
+  };
+  menuButton.addEventListener("click", toggleMenu);
+  menu.querySelector("[data-editor-menu-close]")?.addEventListener("click", closeMenu);
+  menu.querySelector('[data-editor-menu-action="settings"]')?.addEventListener("click", () => {
+    closeMenu();
+    hooks.settings.toggle();
+  });
+  menu.querySelector('[data-editor-menu-action="generator"]')?.addEventListener("click", () => {
+    closeMenu();
+    hooks.settings.openMap();
+    sync();
+  });
+  const previewToggle = menu.querySelector<HTMLInputElement>('[data-editor-action="preview"]')!;
+  const weatherBar = menu.querySelector<HTMLElement>("div[data-editor-weather]")!;
   const weatherButton = (kind: "rain" | "snow") =>
-    bar.querySelector<HTMLButtonElement>(`button[data-editor-weather="${kind}"]`)!;
+    menu.querySelector<HTMLButtonElement>(`button[data-editor-weather="${kind}"]`)!;
   const rainButton = weatherButton("rain"), snowButton = weatherButton("snow");
   type PreviewEnvironment = ReturnType<typeof hooks.environment.getControls>;
   let previewPrior: PreviewEnvironment | null = null;

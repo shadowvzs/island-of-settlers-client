@@ -9587,7 +9587,7 @@ msgstr "every day"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1661
 msgid "mapEditor.palette.help"
-msgstr "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the map, so no authored scenario is needed. Remove deletes the nearest decoration at a click. Undo and redo cover both."
+msgstr "Decoration models (arches, lanterns, columns and ornamental plants) from the game's one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural bushes, mushrooms, flowers and other ground vegetation live in the Vegetation tab. Remove deletes the nearest decoration at a click. Undo and redo cover both."
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2287
@@ -28572,15 +28572,31 @@ msgstr "Grass painted. The doodad eraser clears it."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.help.grassCover"
-msgstr "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Density 1–15 controls the sampled tufts; savanna scatters extra single stalks for open fields. The doodad eraser clears it."
+msgstr "Paint field grass with the brush. Natural grass paints the ordinary meadow grass; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Remove grass clears every natural and painted kind in the brush until you paint it again. Density 1–50 is saved per cell and controls the sampled tufts; savanna paints individual stalks for open fields."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.hints.coverNatural"
-msgstr "Natural grass restored; the island's own cover grows here again."
+msgstr "Natural grass painted. The doodad eraser clears it."
+
+#. js-lingui-explicit-id
+msgid "mapEditor.hints.coverRemoved"
+msgstr "Grass removed here; it stays bare until you paint grass again."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.catalog.tool.naturalGrass"
 msgstr "Natural grass"
+
+#. js-lingui-explicit-id
+msgid "mapEditor.catalog.tool.removeGrass"
+msgstr "Remove grass"
+
+#. js-lingui-explicit-id
+msgid "mapEditor.palette.vegetationSection"
+msgstr "Natural vegetation"
+
+#. js-lingui-explicit-id
+msgid "mapEditor.palette.vegetationHelp"
+msgstr "Natural ground vegetation: bushes, mushrooms, flowers, reeds, ferns and water plants. Pick one to place it with a click; the selection ring shows whether the spot passes the game's placement rules."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.fields.coverDensity"
@@ -28588,9 +28604,9 @@ msgstr "Painted grass density (per cell)"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.tabs.grass.label"
-msgstr "Grass"
+msgstr "Vegetation"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.tabs.grass.name"
-msgstr "Painted grass"
+msgstr "Grass and natural vegetation"
 

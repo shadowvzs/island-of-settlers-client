@@ -1,6 +1,9 @@
 import { ZONE_REACH } from "../../render-common/mine-field";
-import { clearCoverPaintRegion, paintCoverCells } from "../../render-common/props/cover-paint";
+import {
+  clearCoverPaintRegion, paintCoverCells, suppressCoverRegion
+} from "../../render-common/props/cover-paint";
 import { createFieldCoverContext, isPaintedCoverCell } from "../../render-common/props/field-cover";
+import { COVER } from "../../render-common/props/prop-meshes";
 import { getSpecies, SPECIES_COUNT } from "../../render-common/wildlife/wildlife-species";
 import { TREE_GROWTH_SECONDS } from "../../shared/balance/economy";
 import { DEFAULT_AUTHORED_ANIMAL_AGE, MAX_ANIMAL_STAMP_POPULATION } from "../../shared/world/authored-animals";
@@ -238,16 +241,18 @@ const coverBrushCells = (world: WorldData, brush: Brush) => {
 
 /** Paints a cover kind where the author wants it; density is stored in the coverPaint byte. */
 const paintCoverTool = (context: EditContext, brush: Brush, kind: number): EditOutcome => {
-  if (kind === 0) {
+  if (kind === -1) {
     const region = getCircleRegion(context.world, brush.x, brush.z, brush.radius);
-    const cleared = clearCoverPaintRegion(context.world, region);
+    const removed = suppressCoverRegion(context.world, region);
     return { ...NOTHING, cells: region, ground: true,
-      notice: cleared ? M.hints.coverNatural : M.hints.coverNone };
+      notice: removed ? M.hints.coverRemoved : M.hints.coverNone };
   }
   const { cells, region } = coverBrushCells(context.world, brush);
-  const painted = paintCoverCells(context.world, cells, kind, context.coverDensity);
+  const painted = paintCoverCells(context.world, cells, kind === 0 ? COVER.shortGrass : kind,
+    context.coverDensity);
   if (!painted) return { ...refuse("blocked"), notice: M.hints.coverNone };
-  return { ...NOTHING, cells: region, ground: true, notice: M.hints.coverPainted };
+  return { ...NOTHING, cells: region, ground: true,
+    notice: kind === 0 ? M.hints.coverNatural : M.hints.coverPainted };
 };
 
 /** The doodad eraser clears world props and the painted grass under the brush. */
