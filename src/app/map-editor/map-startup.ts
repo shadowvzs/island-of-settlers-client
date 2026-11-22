@@ -1,6 +1,8 @@
+import { cloneWorldData } from "../../shared/world/clone-world";
 import { MapFileError } from "../../shared/world/save/map-format";
 import type { MapProvenance } from "../../shared/world/save/map-provenance";
 import { type LoadedMap,readMapFile } from "../../shared/world/save/map-reader";
+import type { WorldData } from "../../shared/world/world-data";
 import { islandBuildRevisions } from "../island-build-keys";
 import {
   formatIslandChoice,
@@ -16,7 +18,17 @@ export interface StartMap {
   loaded: LoadedMap | null;
   /** The immutable shared-catalog revision this map was selected from. */
   provenance?: MapProvenance;
+  /**
+   * The pristine authored map content as it was loaded, kept before the runtime mutates
+   * `loaded.world`. `.island` export writes this copy; a restored game save has none (its world is
+   * already player state).
+   */
+  sourceWorld?: WorldData;
 }
+
+/** Keeps a detached copy of a newly loaded map's authored world for a pristine map export. */
+export const withMapSource = (start: StartMap | null): StartMap | null =>
+  start?.loaded ? { ...start, sourceWorld: cloneWorldData(start.loaded.world) } : start;
 
 const NO_STORAGE = "The saved map could not be read: browser storage is not available.";
 const MISSING = "The saved map is gone (deleted, or the browser data was cleared).";

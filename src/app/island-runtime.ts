@@ -28,6 +28,7 @@ import { setFarPropsMode } from "../renderers/three/worker-far-props-mode";
 import { setCrowdMode } from "../renderers/three/worker-gpu-mode";
 import { setWorkerRingMode } from "../renderers/three/worker-ring-mode";
 import { START_SETTLERS } from "../shared/balance/population";
+import { cloneWorldData } from "../shared/world/clone-world";
 import { DEFAULT_WORLD_OPTIONS } from "../shared/world/generation/generate-world";
 import { DEFAULT_SUN } from "../shared/world/lighting";
 import type { WorldData } from "../shared/world/world-data";
@@ -203,6 +204,13 @@ export interface IslandRuntimeOptions {
   settlementEnabled: boolean;
   shared: SharedContentBuilders;
   foliage: Promise<PaintedTexture>;
+  /**
+   * Pristine map content retained by an in-page destination preparation, before its world was
+   * prepared. Absent: a loaded `startMap` supplies its own source, or a newly generated world is
+   * cloned before preparation. A restored save gets none unless a same-island refresh keeps the
+   * source it already had.
+   */
+  sourceWorld?: WorldData;
   startMap: StartMap | null;
   startedAt: number;
   toolRun: boolean;
@@ -241,6 +249,16 @@ export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
         seed: params.seed }, island)),
     profileAsync("load renderer chunk", () => loadRenderer(params.renderer))
   ]);
+  /**
+   * The authored map kept aside before play mutates the live world. A prepared in-page destination
+   * supplies the copy it took before its build preparation; a loaded map supplies its own source;
+   * a fresh generated world is cloned here, before `prepareIslandWorld` adds player-facing dressing.
+   * A restored game save has no source: its world is already player state. An explicit source still
+   * wins (a same-island graphics refresh keeps the one taken when the map started).
+   */
+  const sourceWorld = editorOnly
+    ? undefined
+    : options.sourceWorld ?? startMap?.sourceWorld ?? (restoredGame ? undefined : cloneWorldData(world));
   rendererModule.prefetch?.({
     buildingNation,
     builders: shared,
@@ -530,7 +548,7 @@ export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
       handoff,
       minimap, minimapShown, observation, params, playerNation, renderer,
       resetFrameTime: () => renderLoop?.resetTime(), restoredGame, saveStore, saving, sessionClock, settings,
-      shipObservation, startMap, viewport, workerNation, workers, world,
+      shipObservation, sourceWorld, startMap, viewport, workerNation, workers, world,
       onCreated: created => { settlement = created; } });
     if (cloud && settlement && settlementSession) {
       const unbindCloud = bindCloudSession({
@@ -779,7 +797,7 @@ export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
     }
   };
   return {
-    assets, camera, canvas, dispose, ready, renderer, renderLoop, settlementSession, world,
+    assets, camera, canvas, dispose, ready, renderer, renderLoop, settlementSession, sourceWorld, world,
     seasonSnow: options.seasonSnow === true,
     visualWinter: options.visualWinter === true,
     editorHooks

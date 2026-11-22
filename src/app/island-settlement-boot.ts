@@ -160,6 +160,11 @@ interface IslandSettlementBootOptions {
   market?: ServerMarket;
   settings: ReturnType<typeof createSettingsPanel>;
   shipObservation: ReturnType<typeof createShipObservation>;
+  /**
+   * The pristine authored map kept before play (loaded, starter, generated or charted). `.island`
+   * export writes this instead of the live player world; a restored save has none.
+   */
+  sourceWorld?: WorldData;
   startMap: StartMap | null;
   viewport: HTMLElement;
   workerNation: WorkerNation;
@@ -202,11 +207,16 @@ const finishIslandSettlement = (
     getSimulation: () => settlement.simulation, renderer, viewport, world
   });
   if (militaryAi) militaryAiDebug.set(militaryAi);
-  /** Development export: the same canonical `.island` file the standalone editor imports. */
+  /**
+   * Development export: the same canonical `.island` file the standalone editor imports. It writes
+   * the pristine authored map, never the live player world (felled props, graded heights, depleted
+   * ore, exploration); a restored save without a source keeps the old live-world behavior.
+   */
   const exportMapFile = async () => {
     try {
-      const map = toEditorMap(options.startMap, options.islandChoice, world.seed);
-      const bytes = await writeMapFile(world, {
+      const sourceWorld = options.sourceWorld ?? options.startMap?.sourceWorld ?? world;
+      const map = toEditorMap(options.startMap, options.islandChoice, sourceWorld.seed);
+      const bytes = await writeMapFile(sourceWorld, {
         ...mapEditor.saveInput(), name: map.name, provenance: options.startMap?.provenance,
         source: map.source, savedAt: settlement.simulation.gameNow()
       });
