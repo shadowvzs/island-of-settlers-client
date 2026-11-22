@@ -1,8 +1,8 @@
 import {
-  type TerrainGroundMaterial, tileEntries, type TileEntry, tileEntryByKey
+  type TerrainGroundMaterial, TILE_MATERIAL_COUNT, tileEntries, type TileEntry, tileEntryByKey
 } from "@shared/catalog";
 
-import { MATERIAL, MATERIAL_COUNT } from "./world-data";
+import { MATERIAL } from "./world-data";
 
 /**
  * Client ground material byte per tile material vocabulary id. The catalog keeps the vocabulary stable; the client
@@ -25,7 +25,7 @@ export const tileMaterialCode = (material: TerrainGroundMaterial): number => TIL
 
 /** The map editor's paint value of a tile: the material byte, or the material count plus the variant channel. */
 export const tilePaintValue = (entry: TileEntry): number => entry.tile.type === "variant"
-  ? MATERIAL_COUNT + entry.tile.channel
+  ? TILE_MATERIAL_COUNT + entry.tile.channel
   : tileMaterialCode(entry.tile.material);
 
 const RANDOM_PLACEMENT = new Map<number, boolean>();
