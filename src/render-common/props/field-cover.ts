@@ -282,6 +282,9 @@ const getCoverScale = (kind: number) => {
 const getPaintedCoverScale = (kind: number) =>
   getCoverScale(kind) * (kind === COVER.shortGrass ? PAINTED_SHORT_GRASS_SCALE : 1);
 
+/** Savanna is single-stalk geometry, so one density sample needs several stalks for a field look. */
+const SAVANNA_DENSITY_MULTIPLIER = 3;
+
 /** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
 const appendPaintedCover = (
   world: WorldData,
@@ -294,7 +297,8 @@ const appendPaintedCover = (
 ) => {
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
-  const samples = getPaintedCoverDensity(world, cell);
+  const density = getPaintedCoverDensity(world, cell);
+  const samples = kind === COVER.savannaGrass ? density * SAVANNA_DENSITY_MULTIPLIER : density;
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();

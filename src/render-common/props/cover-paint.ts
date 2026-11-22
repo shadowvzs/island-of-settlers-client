@@ -5,7 +5,7 @@ import { COVER } from "./prop-mesh-layout";
 
 /**
  * Map-editor painted grass (one byte per cell, `WorldData.coverPaint`): 0 keeps the island's own
- * biome mix, the low nibble forces one cover kind. The high nibble is the painted density 1..8;
+ * biome mix, the low nibble forces one cover kind. The high nibble is the painted density 1..15;
  * 0 is the legacy/default density. Values are independent of the runtime kind bytes so the
  * append-only COVER table never changes a saved map.
  */
@@ -21,7 +21,8 @@ const PAINTED_COVER_KINDS: readonly number[] = [
 const KIND_MASK = 0x0f;
 const DENSITY_SHIFT = 4;
 export const MIN_PAINTED_COVER_DENSITY = 1;
-export const MAX_PAINTED_COVER_DENSITY = 8;
+/** Four bits: the editor exposes the full 1..15 range for dense authored fields. */
+export const MAX_PAINTED_COVER_DENSITY = 15;
 /** Old maps have no density nibble; three samples is the historical painted patch. */
 export const DEFAULT_PAINTED_COVER_DENSITY = 3;
 

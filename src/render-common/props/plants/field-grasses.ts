@@ -149,6 +149,9 @@ export const createDryTuft = (random: Random, variant: number) => {
  * Savanna: one separated dry grain-like stalk with a few basal blades, not a compact tuft. The painted
  * density scatters several of these stalks through a cell, like the flax/grain field pieces.
  */
+const SAVANNA_GOLD: Vec3 = [0.88, 0.72, 0.28];
+const SAVANNA_HEAD: Vec3 = [0.95, 0.8, 0.32];
+
 export const createSavannaGrass = (random: Random, variant: number) => {
   const builder = new MeshBuilder();
   const angle = random() * Math.PI * 2;
@@ -165,9 +168,9 @@ export const createSavannaGrass = (random: Random, variant: number) => {
     },
     random
   );
-  addStemTube(builder, stalk, [0.006, 0.003], 3, shaded(SEED, random, GRASS_SHADE));
+  addStemTube(builder, stalk, [0.006, 0.003], 3, shaded(SAVANNA_GOLD, random, GRASS_SHADE));
   addHeadBody(builder, attachAlong(stalk, 0.84), getHeading(stalk, 0.9), [height * 0.18, 0.012],
-    shaded([0.72, 0.66, 0.42], random));
+    shaded(SAVANNA_HEAD, random));
   for (const side of [-1, 1])
     addBlade(
       builder,
@@ -181,7 +184,7 @@ export const createSavannaGrass = (random: Random, variant: number) => {
         tipFlutter: 0.6,
         width: 0.024
       },
-      shaded(pickTone(FIELD_GREENS, random, 0.65), random, GRASS_SHADE)
+      shaded(SAVANNA_GOLD, random, GRASS_SHADE)
     );
   const mesh = builder.finish({ flex: 0.9 });
   mesh.castsShadow = true;

@@ -1180,7 +1180,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     grassCover: msg({
       id: "mapEditor.help.grassCover",
-      message: "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
+      message: "Paint field grass with the brush. Natural grass restores the island's own meadow mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Density 1–15 controls the sampled tufts; savanna scatters extra single stalks for open fields. The doodad eraser clears it."
     }),
     coast: msg({
       id: "mapEditor.help.coast",

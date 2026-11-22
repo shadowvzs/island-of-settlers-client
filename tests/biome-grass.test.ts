@@ -164,8 +164,8 @@ describe("painted grass and map data", () => {
     const painted = Array.from({ length: cover.count }, (_, index) => index)
       .filter(index => getMeshKind(cover.meshIds[index]!) === kind &&
         Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === accepted);
-    // A painted cell uses the density samples, so one tile gets several savanna tufts, not one.
-    expect(painted.length).toBeGreaterThan(1);
+    // Savanna multiplies the density samples so one tile gets a small field of stalks, not one.
+    expect(painted.length).toBeGreaterThan(5);
     // Savanna keeps its authored size after the 2x biome-grass review; the other new kinds stay 2x.
     for (const index of painted) expect(cover.scale[index]!).toBeLessThan(1.35);
     const region = { maxX: accepted % world.cellsX, maxZ: Math.floor(accepted / world.cellsX),
