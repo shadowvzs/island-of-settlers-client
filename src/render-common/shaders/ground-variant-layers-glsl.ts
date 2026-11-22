@@ -316,8 +316,12 @@ float getRiverPebbles(float bank, float height, vec2 xz) {
 GroundDetail getGroundDetail(vec4 splatA, vec4 splatB, vec4 splatC, vec4 surface, vec4 themeWeights, vec4 paint,
   float tilled, float canopy, float signedDepth, float swamp, vec3 normal, vec3 world, vec2 alpine) {
   float height = -signedDepth;
-  float shore = surface.y * (1.0 - smoothstep(VARIANT_SHORE_HEIGHT.x, VARIANT_SHORE_HEIGHT.y, height))
-    * smoothstep(-0.3, 0.0, height) * (splatB.x + splatB.w) * ${glslLiteral(tuning.shoreGain)};
+  // Only the gravel share carries the rounded shore pebbles. This is the author's Pebble shore
+  // tile: it needs no stony coast type behind it, so a painted gravel beach reads as pebbles
+  // while sand, desert and inland gravel stay smooth. The height band keeps the pebbles at the
+  // waterline instead of covering every gravel cell.
+  float shore = (1.0 - smoothstep(VARIANT_SHORE_HEIGHT.x, VARIANT_SHORE_HEIGHT.y, height))
+    * smoothstep(-0.3, 0.0, height) * splatB.w * ${glslLiteral(tuning.shoreGain)};
   float river = getRiverPebbles(surface.x, height, world.xz);
   float scree = ${SCREE_DETAIL_ENABLED
     ? `getScreeMask(surface.z, clamp(splatB.w + splatB.y + splatC.x + splatA.w, 0.0, 1.0), normal, world.xz)`
@@ -328,7 +332,10 @@ GroundDetail getGroundDetail(vec4 splatA, vec4 splatB, vec4 splatC, vec4 surface
   float moss = getMossMask(splatA.z, splatB.y, canopy, surface.w, themeWeights, normal, world);
   float mud = getSeasonMud(splatA.w * max(surface.x * ${glslLiteral(tuning.mudWetGain)}, swamp), splatA.w,
     themeWeights.y, world.xz);
-  float cracked = splatA.w * themeWeights.y * smoothstep(VARIANT_CRACKED_DRY.x, VARIANT_CRACKED_DRY.y, surface.w);
+  // Cracked earth is bare dry soil: a raised slope can turn dry enough to trigger it, but a
+  // meadow cover must keep its ground instead of showing a cracked patch under the grass.
+  float cracked = splatA.w * themeWeights.y * smoothstep(VARIANT_CRACKED_DRY.x, VARIANT_CRACKED_DRY.y, surface.w)
+    * (1.0 - smoothstep(0.08, 0.35, sampleCoverField(world.xz)));
   vec4 variants = max(clamp(vec4(scree, moss, mud, cracked), 0.0, 1.0), paint);
   float pebbles = clamp(max(shore, river), 0.0, 1.0);
   // Painted stones on a beach take the sand palette, like the shore's.

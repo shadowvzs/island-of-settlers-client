@@ -121,7 +121,7 @@ describe("map editor panel helpers", () => {
   it("marks only the active tool and hides an empty hint", () => {
     const specs = toChoiceSpecs("ground", GROUND_CHOICES);
     const rows = toToolRows(specs, { kind: "ground", value: MATERIAL.sand });
-    expect(rows.filter(row => row.active).map(row => row.action.label)).toEqual(["Sand"]);
+    expect(rows.filter(row => row.active).map(row => row.action.label)).toEqual(["Sandy shore"]);
     expect(getStatusView({ hint: "", hintIsRefusal: false }).hidden).toBe(true);
     expect(getStatusView({ hint: "Too steep there.", hintIsRefusal: true }).className)
       .toBe("map-editor__status is-refusal");

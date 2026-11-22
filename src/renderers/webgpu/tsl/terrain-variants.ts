@@ -26,6 +26,8 @@ export const getVariantNoise = (xz: TslNode) => {
 
 interface VariantInputs {
   canopy: TslNode;
+  /** Cover acceptance (cover field R): cracked dry soil must not show through a meadow. */
+  cover: TslNode;
   context: GroundContextNodes;
   /** Crown litter attribute (pine needles, leaf litter, mountain foot, dune zone). */
   litter: TslNode;
@@ -112,18 +114,21 @@ const getRiverPebbles = (bank: TslNode, height: TslNode, xz: TslNode) => {
  * the rounded pebbles (shore and river) and the shore's share of them.
  */
 const getVariantMasks = (inputs: VariantInputs) => {
-  const { context, normal, paint, signedDepth, splats, surface, themeWeights, world } = inputs;
+  const { context, cover, normal, paint, signedDepth, splats, surface, themeWeights, world } = inputs;
   const [a, b, c] = splats as [TslNode, TslNode, TslNode];
   const height = signedDepth.negate() as TslNode;
-  const shore = surface.y.mul(float(1).sub(smoothstep(tuning.shoreHeight[0], tuning.shoreHeight[1], height)))
-    .mul(smoothstep(-0.3, 0, height)).mul(b.x.add(b.w)).mul(tuning.shoreGain) as TslNode;
+  // Matches the GLSL: only the gravel (Pebble shore) share carries rounded shore pebbles.
+  const shore = float(1).sub(smoothstep(tuning.shoreHeight[0], tuning.shoreHeight[1], height))
+    .mul(smoothstep(-0.3, 0, height)).mul(b.w).mul(tuning.shoreGain) as TslNode;
   const river = getRiverPebbles(surface.x, height, world.xz);
   const scree = max(getScreeMask(surface.z, clamp(b.w.add(b.y).add(c.x).add(a.w), 0, 1), normal, world.xz),
     getAlpineStones(clamp(a.x.add(a.y), 0, 1), getAlpineZone(world, inputs.litter.z), world.xz)) as TslNode;
   const moss = getMossMask(inputs);
   const mud = getTslSeasonMud(a.w.mul(max(surface.x.mul(tuning.mudWetGain), context.swamp)), a.w, themeWeights.y,
     getVariantNoise(world.xz.mul(0.3).add(41)), inputs.seasonCover) as TslNode;
-  const cracked = a.w.mul(themeWeights.y).mul(smoothstep(tuning.crackedDry[0], tuning.crackedDry[1], surface.w)) as TslNode;
+  const cracked = a.w.mul(themeWeights.y)
+    .mul(smoothstep(tuning.crackedDry[0], tuning.crackedDry[1], surface.w))
+    .mul(float(1).sub(smoothstep(0.08, 0.35, cover))) as TslNode;
   const masks = max(clamp(vec4(scree, moss, mud, cracked), 0, 1), paint) as TslNode;
   const screeShare = clamp(scree.div(max(max(scree, paint.x.mul(b.x.add(b.w))), 1e-3)), 0, 1) as TslNode;
   return {
@@ -157,7 +162,7 @@ interface DetailLayer { channel: TslNode; layer: number; noise?: boolean; tint: 
 
 /** The detail layers in the GLSL `applyGroundVariants` order. */
 const listDetailLayers = (inputs: VariantInputs): DetailLayer[] => {
-  const { masks, pebbleShore, pebbles, screeShare } = getVariantMasks(inputs);
+  const { masks, pebbles, pebbleShore, screeShare } = getVariantMasks(inputs);
   const [pine, leaf] = getLitterMasks(inputs);
   const [basaltLayer, pebbleLayer] = GROUND_DETAIL_LAYERS;
   const [stonesLayer, mossLayer, mudLayer, crackedLayer] = GROUND_VARIANT_LAYERS;

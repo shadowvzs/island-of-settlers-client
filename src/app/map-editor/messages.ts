@@ -392,7 +392,7 @@ export const MAP_EDITOR_MESSAGES = {
       dirt: msg({ id: "mapEditor.catalog.tile.dirt", message: "Dirt" }),
       forestFloor: msg({ id: "mapEditor.catalog.tile.forestFloor", message: "Forest floor" }),
       grass: msg({ id: "settings.graphics.toggle.grass", message: "Grass" }),
-      gravel: msg({ id: "mapEditor.catalog.tile.gravel", message: "Gravel" }),
+      gravel: msg({ id: "mapEditor.catalog.tile.gravel", message: "Pebble shore" }),
       lushGrass: msg({ id: "mapEditor.catalog.tile.lushGrass", message: "Clover meadow" }),
       coarseStones: msg({ id: "mapEditor.catalog.tile.coarseStones", message: "Coarse stones" }),
       moss: msg({ id: "mapEditor.catalog.tile.moss", message: "Moss" }),
@@ -401,7 +401,7 @@ export const MAP_EDITOR_MESSAGES = {
       tilledSoil: msg({ id: "mapEditor.catalog.tile.tilledSoil", message: "Tilled soil" }),
       mineGravel: msg({ id: "mapEditor.catalog.tile.mineGravel", message: "Mine gravel" }),
       rock: msg({ id: "mapEditor.catalog.tile.rock", message: "Rock" }),
-      sand: msg({ id: "mapEditor.catalog.tile.sand", message: "Sand" }),
+      sand: msg({ id: "mapEditor.catalog.tile.sand", message: "Sandy shore" }),
       snow: msg({ id: "settings.weather.snow", message: "Snow" })
     },
     tool: {
@@ -422,7 +422,7 @@ export const MAP_EDITOR_MESSAGES = {
       mountain: msg({ id: "mapEditor.catalog.tool.mountain", message: "Mountain" }),
       naturalGrass: msg({ id: "mapEditor.catalog.tool.naturalGrass", message: "Natural grass" }),
       pickHeight: msg({ id: "mapEditor.catalog.tool.pickHeight", message: "Pick terrain height" }),
-      removeGrass: msg({ id: "mapEditor.catalog.tool.removeGrass", message: "Remove grass" }),
+      removeGrass: msg({ id: "mapEditor.catalog.tool.removeGrass", message: "Remove grass and vegetation" }),
       quarryStoneBoulder: msg({
         id: "mapEditor.catalog.tool.quarryStoneBoulder",
         message: "Quarry stone boulder"
@@ -745,7 +745,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     coverRemoved: msg({
       id: "mapEditor.hints.coverRemoved",
-      message: "Grass removed here; it stays bare until you paint grass again."
+      message: "Grass, bushes and understory removed here; trees remain. Paint grass again to regrow it."
     }),
     contourInspectionFailed: msg({
       id: "mapEditor.hints.contourInspectionFailed",
@@ -1666,7 +1666,7 @@ export const MAP_EDITOR_MESSAGES = {
       grey: msg({ id: "mapEditor.option.sandPalette.grey", message: "Grey volcanic" }),
       pink: msg({ id: "mapEditor.option.sandPalette.pink", message: "Pink coral" }),
       red: msg({ id: "mapEditor.option.sandPalette.red", message: "Red ochre" }),
-      tan: msg({ id: "mapEditor.option.sandPalette.tan", message: "Tan" }),
+      tan: msg({ id: "mapEditor.option.sandPalette.tan", message: "Brown" }),
       white: msg({ id: "mapEditor.option.sandPalette.white", message: "White" })
     },
     soilPalette: {

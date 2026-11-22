@@ -1,5 +1,5 @@
 import {
-  type TerrainGroundMaterial, TILE_MATERIAL_COUNT, tileEntries, type TileEntry, tileEntryByKey
+  SAND_PALETTES, type TerrainGroundMaterial, TILE_MATERIAL_COUNT, tileEntries, type TileEntry, tileEntryByKey
 } from "@shared/catalog";
 
 import { MATERIAL } from "./world-data";
@@ -27,6 +27,17 @@ export const tileMaterialCode = (material: TerrainGroundMaterial): number => TIL
 export const tilePaintValue = (entry: TileEntry): number => entry.tile.type === "variant"
   ? TILE_MATERIAL_COUNT + entry.tile.channel
   : tileMaterialCode(entry.tile.material);
+
+/**
+ * Client-only Sandy shore colour tiles. They paint sand and switch the island's sand palette so
+ * the separate colour choices live in the Tiles palette itself. Values stay above the shared
+ * material/variant paint range, so saved maps still store only the sand material byte.
+ */
+export const SAND_COLOR_TILE_BASE = 100;
+export const getSandColorOfTile = (value: number) => {
+  const index = value - SAND_COLOR_TILE_BASE;
+  return index >= 0 && index < SAND_PALETTES.length ? index : -1;
+};
 
 const RANDOM_PLACEMENT = new Map<number, boolean>();
 for (const entry of tileEntries()) {

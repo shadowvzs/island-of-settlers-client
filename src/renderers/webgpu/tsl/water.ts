@@ -143,14 +143,15 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
       .mul(float(1).sub(sea)) as TslNode;
     return clamp(max(max(surf, swellLine), max(edge, waterline)).mul(0.9), 0, 1) as TslNode;
   };
-  const waterFoamCover = (xz: TslNode, depth: TslNode, coast: TslNode, flow: TslNode): TslNode => {
+  const waterFoamCover = (xz: TslNode, depth: TslNode, coast: TslNode, flow: TslNode,
+    still: TslNode): TslNode => {
     const speed = length(flow) as TslNode;
     const riverFoam = smoothstep(1.1, 2.2, speed)
       .mul(smoothstep(0.45, 0.8, valueNoise(xz.sub(flow.mul(time)).mul(2.2)))) as TslNode;
     const sea = float(1).sub(smoothstep(0.02, 0.2, speed)) as TslNode;
     const foam = max(shoreFoam(xz, coast, depth, sea), riverFoam)
       .mul(smoothstep(0, 0.03, depth)) as TslNode;
-    return foam.mul(0.8) as TslNode;
+    return foam.mul(float(1).sub(clamp(still, 0, 1))).mul(0.8) as TslNode;
   };
 
 
@@ -220,9 +221,10 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   };
 
   const shadeLayer = (xz: TslNode, depth: TslNode, coast: TslNode, flow: TslNode,
-    normal: TslNode, view: TslNode): { color: TslNode; transmit: TslNode } => {
+    still: TslNode, normal: TslNode, view: TslNode): { color: TslNode; transmit: TslNode } => {
     const lightTint = sunColor.mul(0.6).add(ambientSky.mul(0.6)) as TslNode;
-    const swellProfile = math.shoreSwellProfile(xz, coast, depth, flow) as TslNode;
+    const swellProfile = math.shoreSwellProfile(xz, coast, depth, flow)
+      .mul(float(1).sub(clamp(still, 0, 1))) as TslNode;
     const scatter = mix(scatterShallow, scatterDeep, smoothstep(1, 5.5, depth)).mul(lightTint)
       .mul(float(1).add(swellProfile.mul(SHORE_SWELL.tint))) as TslNode;
     const clouds = cloudShadow(xz) as TslNode;
@@ -236,7 +238,7 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
     const withReflection = color.mul(float(1).sub(reflection)).add(sky.mul(reflection))
       .add(sunGlint(normal, clouds, view)).add(daySunGlint(normal, clouds, view)) as TslNode;
     const reflectedTransmit = transmit.mul(float(1).sub(reflection)) as TslNode;
-    const foamCover = waterFoamCover(xz, depth, coast, flow) as TslNode;
+    const foamCover = waterFoamCover(xz, depth, coast, flow, still) as TslNode;
     const foamColor = FOAM.mul(lightTint).mul(float(0.75).add(float(0.25).mul(light)))
       .mul(math.foamGlare()) as TslNode;
     const colorWithFoam = mix(withReflection, foamColor, foamCover) as TslNode;
@@ -258,8 +260,12 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   const water = attribute("water", "vec4") as TslNode;
   const surfaceNormal = attribute("normal", "vec3") as TslNode;
   const flow = water.zw as TslNode;
+  // chunk-sampling packs calm fresh water (map-editor lakes, slow rivers) into normal.y; the
+  // surface's seaward direction stays in normal.xz.
+  const vertexStill = float(1).sub(clamp(surfaceNormal.y, 0, 1)) as TslNode;
   const lifted = worldPosition.add(vec3(0, math.swell(worldPosition.xz).x
-    .mul(math.swellCalm(water.x, flow)).mul(mapInterior(worldPosition.xz)), 0)) as TslNode;
+    .mul(math.swellCalm(water.x, flow)).mul(float(1).sub(vertexStill))
+    .mul(mapInterior(worldPosition.xz)), 0)) as TslNode;
   const vWorld = varying(lifted, "vWaterWorld") as TslNode;
   const vWater = varying(water, "vWaterData") as TslNode;
   const vSeaward = varying(vec2(surfaceNormal.x, surfaceNormal.z), "vWaterSeaward") as TslNode;
@@ -270,15 +276,18 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   const coast = field.y.sub(0.5).mul(16) as TslNode;
   const visibility = field.z as TslNode;
   const surfaceDepth = max(depth, 0) as TslNode;
-  const swellSlope = math.swell(vWaterWorld.xz).yz.mul(math.swellSlopeWeight(surfaceDepth, vWater.zw)) as TslNode;
-  const shoreSwellSlope = math.shoreSwellSlope(vWaterWorld.xz, coast, surfaceDepth, vWater.zw, vSeaward) as TslNode;
+  const still = clamp(field.w, 0, 1) as TslNode;
+  const swellSlope = math.swell(vWaterWorld.xz).yz.mul(math.swellSlopeWeight(surfaceDepth, vWater.zw))
+    .mul(float(1).sub(still)) as TslNode;
+  const shoreSwellSlope = math.shoreSwellSlope(vWaterWorld.xz, coast, surfaceDepth, vWater.zw, vSeaward)
+    .mul(float(1).sub(still)) as TslNode;
   const ripples = waterNormal(vWaterWorld.xz, vWater.zw) as TslNode;
   // GLSL: normalize(waterNormal + vec3(-swell.x, 0, -swell.y)); `ripples` is already the unit normal.
   const normal = normalize(ripples.sub(vec3(swellSlope.x.add(shoreSwellSlope.x), 0,
     swellSlope.y.add(shoreSwellSlope.y)))) as TslNode;
   const view = orthographic.greaterThan(0.5)
     .select(viewDirection, normalize(cameraPosition.sub(vWaterWorld))) as TslNode;
-  const layer = shadeLayer(vWaterWorld.xz, surfaceDepth, coast, vWater.zw, normal, view) as {
+  const layer = shadeLayer(vWaterWorld.xz, surfaceDepth, coast, vWater.zw, still, normal, view) as {
     color: TslNode; transmit: TslNode;
   };
   const interior = mapInterior(vWaterWorld.xz) as TslNode;

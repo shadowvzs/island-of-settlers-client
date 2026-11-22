@@ -6,8 +6,9 @@ import {
 
 import { contentDescriptor } from "../../shared/i18n/content-text";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
+import { SAND_PALETTES } from "../../shared/world/ground-palette";
 import { nationsTypicalOfGround, nationsTypicalOfVariant } from "../../shared/world/nation-terrain-affinity";
-import { tilePaintValue } from "../../shared/world/tile-materials";
+import { SAND_COLOR_TILE_BASE, tilePaintValue } from "../../shared/world/tile-materials";
 import type { EditorToolKind } from "./editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "./messages";
 
@@ -86,8 +87,25 @@ export const LOWER_TOGGLE: MapAction = {
   message: M.catalog.tool.lowerToggle
 };
 
+/**
+ * Sandy shore colours are individual palette tiles: each paints sand and selects the island's
+ * sand palette, so a map author picks the beach colour directly next to the shore tiles.
+ */
+const SAND_COLOR_LABELS: Readonly<Record<(typeof SAND_PALETTES)[number], string>> = {
+  black: "Black", golden: "Golden", grey: "Grey", pink: "Pink", red: "Red", tan: "Brown", white: "White"
+};
+export const SAND_COLOR_CHOICES: readonly ToolChoice[] = SAND_PALETTES.map((palette, index) => ({
+  icon: `tile-sand-${palette}`,
+  label: `${SAND_COLOR_LABELS[palette]} sandy shore`,
+  message: M.option.sandPalette[palette],
+  value: SAND_COLOR_TILE_BASE + index
+}));
+
 /** Ground tiles the brush paints (every splat material, then the render-only ground variants). */
-export const GROUND_CHOICES: readonly ToolChoice[] = tileEntries().map(tileChoice);
+export const GROUND_CHOICES: readonly ToolChoice[] = [
+  ...tileEntries().map(tileChoice),
+  ...SAND_COLOR_CHOICES
+];
 
 /** A tool choice of a catalog prop or deposit: its editor label (or name), editor icon and persisted byte. */
 const catalogChoice = (entry: EditorPlaceable): ToolChoice => {
@@ -128,10 +146,10 @@ export const NATURAL_GRASS: ToolChoice = {
   value: 0
 };
 
-/** Removes every grass kind (natural and painted) under the brush until grass is painted again. */
+/** Removes every grass kind and natural understory prop (except trees) under the brush. */
 export const GRASS_REMOVER: ToolChoice = {
   icon: "remove-plants",
-  label: "Remove grass",
+  label: "Remove grass and vegetation",
   layer: "cover",
   message: M.catalog.tool.removeGrass,
   value: -1

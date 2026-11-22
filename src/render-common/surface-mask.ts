@@ -106,13 +106,15 @@ const cache = new WeakMap<WorldData, { mask: Uint8Array; revision: number }>();
 
 /**
  * The world's surface mask, cached per world and rebuilt after a height or water edit
- * (`terrainRevision`). `preview` (the map editor's instant look at new heights) keeps a stale mask,
- * like the rock contact band; the region rebuild brings the fresh one.
+ * (`terrainRevision`). The map editor's instant preview must use the fresh mask as well: a stale
+ * coast/dryness mask shows cracked earth, dune grass or talus on the newly raised slope until the
+ * worker rebuild arrives. The whole mask is cheap enough for an editor stroke compared with a
+ * visibly wrong ground tile.
  */
-export const getSurfaceMask = (world: WorldData, preview = false) => {
+export const getSurfaceMask = (world: WorldData, _preview = false) => {
   const revision = world.terrainRevision ?? 0;
   const cached = cache.get(world);
-  if (cached && (cached.revision === revision || preview)) return cached.mask;
+  if (cached && cached.revision === revision) return cached.mask;
   const mask = buildSurfaceMask(world);
   cache.set(world, { mask, revision });
   return mask;

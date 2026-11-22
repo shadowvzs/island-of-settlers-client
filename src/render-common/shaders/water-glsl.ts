@@ -198,13 +198,13 @@ const SHORE_SWELL_GLSL = `
  * Mask of the broad coastal swell bands (SHORE_SWELL): zero on rivers, in the last half cell by
  * the waterline and over deep water; grows offshore and across the shallow shelf.
  */
-float getShoreSwellMask(float depth, vec2 flow, float coast) {
+float getShoreSwellMask(float depth, vec2 flow, float coast, float still) {
   if (SHORE_SWELL_ENABLED <= 0.0) return 0.0;
   float offshore = max(-coast, 0.0);
   float reach = smoothstep(SHORE_SWELL_REACH.x, SHORE_SWELL_REACH.y, offshore);
   float shoal = smoothstep(SHORE_SWELL_DEPTH.x, 0.35, depth)
     * (1.0 - smoothstep(3.2, SHORE_SWELL_DEPTH.y, depth));
-  float sea = 1.0 - smoothstep(0.02, 0.2, length(flow));
+  float sea = (1.0 - smoothstep(0.02, 0.2, length(flow))) * (1.0 - clamp(still, 0.0, 1.0));
   return reach * shoal * sea;
 }
 
@@ -212,9 +212,9 @@ float getShoreSwellMask(float depth, vec2 flow, float coast) {
  * Passing swell profile -1..1: one broad crest and trough per surf front, aligned with the surf
  * phase (a crest arrives just after a breaking front). Positive is a crest.
  */
-float getShoreSwellProfile(vec2 xz, float coast, float depth, vec2 flow, float time) {
+float getShoreSwellProfile(vec2 xz, float coast, float depth, vec2 flow, float still, float time) {
   if (SHORE_SWELL_ENABLED <= 0.0) return 0.0;
-  return cos(surfPhase(xz, coast, time)) * getShoreSwellMask(depth, flow, coast);
+  return cos(surfPhase(xz, coast, time)) * getShoreSwellMask(depth, flow, coast, still);
 }
 
 /**
@@ -224,10 +224,10 @@ float getShoreSwellProfile(vec2 xz, float coast, float depth, vec2 flow, float t
  * caller subtracts it from the surface normal, like the wind swell above.
  */
 vec2 getShoreSwellSlope(
-  vec2 xz, float coast, float depth, vec2 flow, vec2 shoreNormalXZ, float time
+  vec2 xz, float coast, float depth, vec2 flow, float still, vec2 shoreNormalXZ, float time
 ) {
   float facing = length(shoreNormalXZ);
-  float weight = getShoreSwellMask(depth, flow, coast) * smoothstep(0.02, 0.12, facing);
+  float weight = getShoreSwellMask(depth, flow, coast, still) * smoothstep(0.02, 0.12, facing);
   if (weight <= 0.0) return vec2(0.0);
   vec2 seaward = shoreNormalXZ / max(facing, 1e-4);
   return seaward * sin(surfPhase(xz, coast, time)) * weight * SHORE_SWELL_NORMAL;
@@ -516,12 +516,12 @@ vec3 weedBed(vec3 bed, vec2 xz, float plants, float depth, vec2 flow, float time
  * Share of the surface the foam covers (surf, swash and fast river water), 0..0.8; also the share
  * the screen-space reflection (R18b) leaves out, since foam does not mirror.
  */
-float waterFoamCover(vec2 xz, float depth, float coast, vec2 flow, float time) {
+float waterFoamCover(vec2 xz, float depth, float coast, vec2 flow, float still, float time) {
   float speed = length(flow);
   float riverFoam = smoothstep(1.1, 2.2, speed) * smoothstep(0.45, 0.8, valueNoise((xz - flow * time) * 2.2));
   float sea = 1.0 - smoothstep(0.02, 0.2, speed);
   float foam = max(shoreFoam(xz, coast, depth, time, sea), riverFoam) * smoothstep(0.0, 0.03, depth);
-  return foam * 0.8;
+  return foam * (1.0 - clamp(still, 0.0, 1.0)) * 0.8;
 }
 
 /**
@@ -551,7 +551,7 @@ float waterFresnel(float cosTheta) {
  * refraction blends it over the seabed already drawn.
  */
 WaterLayer shadeWaterLayer(
-  vec2 xz, float signedDepth, float coast, vec2 flow, float time, vec3 normal, vec3 viewDirection
+  vec2 xz, float signedDepth, float coast, vec2 flow, float still, float time, vec3 normal, vec3 viewDirection
 ) {
   float depth = max(signedDepth, 0.0);
   vec3 lightTint = uSunColor * 0.6 + uAmbientSky * 0.6;
@@ -562,7 +562,7 @@ WaterLayer shadeWaterLayer(
   vec3 scatter = mix(scatterShallow, scatterDeep, smoothstep(1.0, 5.5, depth)) * lightTint;
   // Passing coastal swell (SHORE_SWELL): crests pick up the turquoise scatter, troughs read a
   // little deeper; the body becomes very slightly more opaque on the crest, as a real wave does.
-  float swellProfile = getShoreSwellProfile(xz, coast, depth, flow, time);
+  float swellProfile = getShoreSwellProfile(xz, coast, depth, flow, still, time);
   scatter *= 1.0 + swellProfile * SHORE_SWELL_TINT;
   float clouds = cloudShadow(xz);
   float light = (0.65 + 0.45 * max(dot(normal, uSunDirection), 0.0)) * clouds;
@@ -578,7 +578,7 @@ WaterLayer shadeWaterLayer(
   color = color * (1.0 - reflection) + sky * reflection + sunGlint(normal, clouds, viewDirection)
     + daySunGlint(normal, clouds, viewDirection);
   transmit *= 1.0 - reflection;
-  float foamCover = waterFoamCover(xz, depth, coast, flow, time);
+  float foamCover = waterFoamCover(xz, depth, coast, flow, still, time);
   color = mix(color, FOAM_COLOR * lightTint * (0.75 + 0.25 * light) * foamGlare(), foamCover);
   transmit *= 1.0 - foamCover;
   float surface = smoothstep(0.0, 0.04, depth);
@@ -587,9 +587,10 @@ WaterLayer shadeWaterLayer(
 
 /** Final water colour over the given seabed colour. */
 vec3 shadeWater(
-  vec2 xz, float signedDepth, float coast, vec2 flow, float time, vec3 normal, vec3 viewDirection, vec3 bed
+  vec2 xz, float signedDepth, float coast, vec2 flow, float still, float time, vec3 normal,
+  vec3 viewDirection, vec3 bed
 ) {
-  WaterLayer water = shadeWaterLayer(xz, signedDepth, coast, flow, time, normal, viewDirection);
+  WaterLayer water = shadeWaterLayer(xz, signedDepth, coast, flow, still, time, normal, viewDirection);
   return water.color + bed * water.transmit;
 }
 `;

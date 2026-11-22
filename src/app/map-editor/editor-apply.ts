@@ -16,6 +16,7 @@ import { eraseMineLand, stampOreDeposit } from "../../shared/world/editing/mine-
 import { placeProp } from "../../shared/world/editing/prop-placement";
 import {
   clearPaintedProps,
+  PLANT_PROPS,
   removePropsInBrush,
   STONE_PROPS,
   TREE_PROPS
@@ -30,7 +31,9 @@ import {
   isRegionEmpty,
   unionRegions} from "../../shared/world/grid-geometry";
 import { GREEN_GROUNDS } from "../../shared/world/ground-buffer";
+import { SAND_PALETTES } from "../../shared/world/ground-palette";
 import { getGroundVariantOfTile } from "../../shared/world/ground-variants";
+import { getSandColorOfTile } from "../../shared/world/tile-materials";
 import { MATERIAL, type Ore, PROP, type WorldData } from "../../shared/world/world-data";
 import type { EditorTool, EditorToolKind } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
@@ -98,8 +101,12 @@ const NOTHING: EditOutcome = {
 
 const refuse = (refusal: EditRefusal): EditOutcome => ({ ...NOTHING, refusal });
 
-const paintGroundTool = (context: EditContext, brush: Brush, material: number): EditOutcome => {
+const paintGroundTool = (context: EditContext, brush: Brush, tile: number): EditOutcome => {
   const { world } = context;
+  const sandColor = getSandColorOfTile(tile);
+  const material = sandColor >= 0 ? MATERIAL.sand : tile;
+  if (sandColor >= 0)
+    world.groundPalette = { ...world.groundPalette, sand: SAND_PALETTES[sandColor]! };
   const paint = paintGround(world, { ...brush, material, strength: GROUND_STRENGTH });
   // Variants are an overlay of the ground below: they keep its props like the green grounds.
   const keepsProps = GREEN_GROUNDS.includes(material) || getGroundVariantOfTile(material) >= 0;
@@ -243,9 +250,15 @@ const coverBrushCells = (world: WorldData, brush: Brush) => {
 const paintCoverTool = (context: EditContext, brush: Brush, kind: number): EditOutcome => {
   if (kind === -1) {
     const region = getCircleRegion(context.world, brush.x, brush.z, brush.radius);
+    // Understory plants only: stones, trees and saplings keep their own removers.
+    const vegetation = removeTool(context, brush, index => {
+      const kind = context.world.props.types[index]!;
+      return PLANT_PROPS.has(kind) && !TREE_PROPS.has(kind);
+    });
     const removed = suppressCoverRegion(context.world, region);
-    return { ...NOTHING, cells: region, ground: true,
-      notice: removed ? M.hints.coverRemoved : M.hints.coverNone };
+    if (!removed && vegetation.removed.length === 0) return { ...NOTHING, notice: M.hints.coverNone };
+    return { ...vegetation, cells: unionRegions(vegetation.cells, region), ground: true,
+      notice: M.hints.coverRemoved };
   }
   const { cells, region } = coverBrushCells(context.world, brush);
   const painted = paintCoverCells(context.world, cells, kind === 0 ? COVER.shortGrass : kind,

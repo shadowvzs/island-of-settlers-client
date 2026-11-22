@@ -208,12 +208,14 @@ ${shore.splat}  float signedDepth = ${shore.waterlineDepth};
   // Step 7: the tropical jungle floor and the scorched ground around fresh ruins.
   applyJungleFloor(ground, vSplatA.z * seasonBare, groundContext.jungle);
   applyRuinScorch(ground, xz);
-  // The swash sheet runs up the sand with each surf front; High ripples its surface.
-  vec2 swashRipple = getSwashRipple(vWater.x, xz, vWater.zw, mountainSplatB, groundNormal, uTime);
+  // The swash sheet runs up the sand with each surf front; High ripples its surface. Still
+  // fresh water (lakes, calm river reaches) has no surf, so no swash sheet runs up its bank.
+  float shoreStill = clamp(field.w, 0.0, 1.0);
+  vec2 swashRipple = getSwashRipple(vWater.x, xz, vWater.zw, shoreStill, mountainSplatB, groundNormal, uTime);
   float shoreOpen = getShoreOpen(mountainSplatB, getShoreFrozen(${shore.frozen}));
   applyWrackLine(ground, getWrackLine(-signedDepth, vSurface.y, vSplatB.x, xz, shoreOpen), xz);
-  SwashSheet swash = getSwashSheet(signedDepth, field.y, xz, vWater.zw, groundNormal, shoreOpen, swashRipple,
-    uTime);
+  SwashSheet swash = getSwashSheet(signedDepth, field.y, xz, vWater.zw, groundNormal, shoreOpen, shoreStill,
+    swashRipple, uTime);
   // Wet shore before lighting (TT-1): darker, glossier sand and rock along the swash, a damp band;
   // river banks and fall spray from the surface mask (TT-2).
   vec2 wetFilm = wetShoreGround(ground, groundNormal, mountainSplatA, mountainSplatB, signedDepth, field.y, xz,
@@ -246,15 +248,21 @@ out vec3 vWorld;
 out vec4 vWater;
 /** Terrain normal xf/zf at the vertex: on a rising beach it points seaward (SHORE_SWELL slope). */
 out vec2 vSeaward;
+/** Calm fresh water 0..1 (map-editor lakes, slow river reaches): no sea swell or surf. */
+out float vStill;
 ${COMMON_UNIFORMS_GLSL}
 ${WATER_SWELL_GLSL}
 
 void main() {
-  float lift = getSwell(position.xz, uTime).x * getSwellCalm(water.x, water.zw);
+  // chunk-sampling packs the stillness inverted into normal.y for the water surface; normal.xz
+  // still carries the terrain's seaward direction, and open sea keeps its original normal y.
+  float still = 1.0 - clamp(normal.y, 0.0, 1.0);
+  float lift = getSwell(position.xz, uTime).x * getSwellCalm(water.x, water.zw) * (1.0 - still);
   vec3 moved = position + vec3(0.0, lift * getMapInterior(position.xz), 0.0);
   vWorld = moved;
   vWater = water;
   vSeaward = normal.xz;
+  vStill = still;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(moved, 1.0);
 }
 `;
@@ -269,6 +277,8 @@ in vec3 vWorld;
 in vec4 vWater;
 /** Terrain normal xf/zf at the vertex: seaward on a rising beach (SHORE_SWELL slope). */
 in vec2 vSeaward;
+/** Calm fresh water 0..1 (map-editor lakes, slow river reaches): no sea swell or surf. */
+in float vStill;
 uniform sampler2D uRefraction;
 uniform vec2 uViewport;
 uniform vec3 cameraPosition;
@@ -317,17 +327,19 @@ vec4 sampleRefraction(vec2 screenUv, vec2 offset) {
 void main() {
   vec4 field = sampleWaterField(vWorld.xz);
   float depth = max(field.x, 0.0);
-  // The same swell as the vertex lift; the shallows keep a gentle share of its slope.
-  vec2 swell = getSwell(vWorld.xz, uTime).yz * getSwellSlopeWeight(depth, vWater.zw);
+  // The same swell as the vertex lift; the shallows keep a gentle share of its slope. Still
+  // fresh water (the field's plant/stillness channel) keeps only its wind ripples.
+  float still = clamp(field.w, 0.0, 1.0);
+  vec2 swell = getSwell(vWorld.xz, uTime).yz * getSwellSlopeWeight(depth, vWater.zw) * (1.0 - still);
   // The broad shore-parallel bands tilt the surface along the bed's seaward normal.
-  vec2 shoreSwell = getShoreSwellSlope(vWorld.xz, field.y, depth, vWater.zw, vSeaward, uTime);
+  vec2 shoreSwell = getShoreSwellSlope(vWorld.xz, field.y, depth, vWater.zw, still, vSeaward, uTime);
   vec3 normal = normalize(waterNormal(vWorld.xz, vWater.zw, uTime) + vec3(-swell.x - shoreSwell.x, 0.0, -swell.y - shoreSwell.y));
   vec3 viewDirection = isOrthographic ? uViewDirection : normalize(cameraPosition - vWorld);
   // A shadow on water darkens the sunlit seabed and body light: deep in the shallows over bright sand,
   // softer over deep water, where the sky reflection carries more of the colour (R18b-land).
   float shade = mix(waterShadowFloor(depth), 1.0, sampleSunShadow(vWorld));
 #ifdef NO_REFRACTION
-  WaterLayer water = shadeWaterLayer(vWorld.xz, field.x, field.y, vWater.zw, uTime, normal, viewDirection);
+  WaterLayer water = shadeWaterLayer(vWorld.xz, field.x, field.y, vWater.zw, still, uTime, normal, viewDirection);
   float interior = getMapInterior(vWorld.xz);
   vec3 color = water.color + OPEN_SEA_BED * water.transmit * (1.0 - interior);
   // Premultiplied scalar-alpha fallback: average RGB attenuation because this path has no
@@ -351,7 +363,7 @@ void main() {
   vec4 refracted = sampleRefraction(screenUv, normal.xz * 0.25 * min(depth, 1.0));
   vec3 bed = blendOpenSeaBed(colorSrgbEncode(refracted.rgb), vWorld.xz);
   float seenDepth = field.x * refracted.a;
-  vec3 color = shadeWater(vWorld.xz, seenDepth, field.y, vWater.zw, uTime, normal, viewDirection, bed);
+  vec3 color = shadeWater(vWorld.xz, seenDepth, field.y, vWater.zw, still, uTime, normal, viewDirection, bed);
   // The capture excluded camera air; the opaque water surface applies it exactly once.
   fragColor = vec4(finishSurface(applyFogOfWar(color * shade, field.z, vWorld.xz), vWorld), 1.0);
 #endif

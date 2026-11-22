@@ -11308,7 +11308,7 @@ msgstr "Grass tufts on open ground. Medium GPU cost."
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:395
 msgid "mapEditor.catalog.tile.gravel"
-msgstr "Gravel"
+msgstr "Pebble shore"
 
 #. js-lingui-explicit-id
 #: src/app/settings/development/messages.ts:255
@@ -20949,7 +20949,7 @@ msgstr "Same event, the other sentence order (\"a hunter kills a deer\" or \"a d
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:404
 msgid "mapEditor.catalog.tile.sand"
-msgstr "Sand"
+msgstr "Sandy shore"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:651
@@ -24006,7 +24006,7 @@ msgstr "Tall yellow-groove bamboo"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1638
 msgid "mapEditor.option.sandPalette.tan"
-msgstr "Tan"
+msgstr "Brown"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/settlers.json:1857
@@ -28576,11 +28576,11 @@ msgstr "Paint field grass with the brush. Natural grass paints the ordinary mead
 
 #. js-lingui-explicit-id
 msgid "mapEditor.hints.coverNatural"
-msgstr "Natural grass painted. The doodad eraser clears it."
+msgstr "Natural grass painted. Remove grass and vegetation clears it."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.hints.coverRemoved"
-msgstr "Grass removed here; it stays bare until you paint grass again."
+msgstr "Grass, bushes and understory removed here; trees remain. Paint grass again to regrow it."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.catalog.tool.naturalGrass"
@@ -28588,7 +28588,7 @@ msgstr "Natural grass"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.catalog.tool.removeGrass"
-msgstr "Remove grass"
+msgstr "Remove grass and vegetation"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.palette.vegetationSection"

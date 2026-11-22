@@ -373,8 +373,9 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const basalt = basaltRock.mul(context.lava).mul(smoothstep(GROUND_VARIANT_TUNING.basaltNormal[0],
     GROUND_VARIANT_TUNING.basaltNormal[1], normalGeometry.y)) as TslNode;
   const seasonCover = bindVector(bindings, "uSeasonCover", 4) as TslNode;
+  const coverAcceptance = (coverField ? texture(coverField, xz.div(safeWorldSize)).r : float(0)) as TslNode;
   albedo = applyTslGroundVariants(albedo, albedoTexture, xz, {
-    basalt, canopy, context, fieldRows: fieldSoil, litter, normal: normalGeometry,
+    basalt, canopy, context, cover: coverAcceptance, fieldRows: fieldSoil, litter, normal: normalGeometry,
     paint: attribute("variant", "vec4") as TslNode, seasonCover, seasonLitter: bindVector(bindings, "uSeasonLitter", 4),
     signedDepth, splats, surface: surfaceMask, themeWeights,
     tilled: max((attribute("theme", "vec4") as TslNode).w, fieldSoil), world

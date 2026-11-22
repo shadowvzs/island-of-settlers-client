@@ -104,11 +104,11 @@ describe("surface mask on terrain chunks", () => {
     expect(water?.surface.every(value => value === 0) ?? true).toBe(true);
   });
 
-  it("is cached per world and rebuilt after a terrain edit, but not for the editor preview", () => {
+  it("is cached per world and rebuilt after a terrain edit, including the editor preview", () => {
     const first = getSurfaceMask(world);
     expect(getSurfaceMask(world)).toBe(first);
     world.terrainRevision = (world.terrainRevision ?? 0) + 1;
-    expect(getSurfaceMask(world, true)).toBe(first);
+    expect(getSurfaceMask(world, true)).not.toBe(first);
     expect(getSurfaceMask(world)).not.toBe(first);
   });
 });

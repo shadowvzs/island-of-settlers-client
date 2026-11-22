@@ -296,9 +296,10 @@ const appendPaintedCover = (
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
   const density = getPaintedCoverDensity(world, cell);
-  // One savanna model carries eight separated stalks; density is the number of those models, so
-  // the author's 30..50 density can fill a cell densely instead of being divided back down.
-  const samples = density;
+  // One savanna model carries eight separated stalks; density 30 is already a full field. Capping
+  // its effective sample count there keeps the 50-density UI useful for other kinds without
+  // exploding the savanna instance count.
+  const samples = kind === COVER.savannaGrass ? Math.min(density, 30) : density;
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();

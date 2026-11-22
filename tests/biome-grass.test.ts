@@ -182,6 +182,29 @@ describe("painted grass and map data", () => {
     expect(world.coverPaint![accepted]).toBe(0);
   });
 
+  it("turns each painted biome grass sample by a fresh random yaw", () => {
+    const world = buildWorld("meadow");
+    const context = createFieldCoverContext(world, {
+      maxX: world.cellsX - 1, maxZ: world.cellsZ - 1, minX: 0, minZ: 0
+    });
+    let cell = -1;
+    for (let z = 1; z < world.cellsZ - 1 && cell < 0; z += 1) {
+      for (let x = 1; x < world.cellsX - 1; x += 1) {
+        if (getCoverAcceptance(context, x + 0.5, z + 0.5) > 0.2) { cell = z * world.cellsX + x; break; }
+      }
+    }
+    expect(cell).toBeGreaterThanOrEqual(0);
+    expect(paintCoverCells(world, [cell], COVER.jungleGrass, 8)).toBe(1);
+    const cover = buildFieldCoverInstances(world, createVertexFog(world), 6);
+    const rotations = Array.from({ length: cover.count }, (_, index) => index)
+      .filter(index => getMeshKind(cover.meshIds[index]!) === COVER.jungleGrass &&
+        Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === cell)
+      .map(index => cover.rotation[index]!);
+    expect(rotations.length).toBeGreaterThan(2);
+    expect(new Set(rotations.map(value => value.toFixed(4))).size).toBeGreaterThan(1);
+    expect(Math.max(...rotations) - Math.min(...rotations)).toBeGreaterThan(1);
+  });
+
   it("lets the author paint dense grass on a desert cell", () => {
     const world = cachedWorld({ ...DEFAULT_WORLD_OPTIONS, cellsX: 64, cellsZ: 64, erosionDroplets: 1000,
       theme: "desert" });

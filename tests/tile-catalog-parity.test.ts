@@ -1,4 +1,4 @@
-import { tileEntries, tileEntryByKey, tileMaterialEntries, tileVariantEntries } from "@shared/catalog";
+import { SAND_PALETTES, tileEntries, tileEntryByKey, tileMaterialEntries, tileVariantEntries } from "@shared/catalog";
 import { describe, expect, it } from "vitest";
 
 import { GROUND_CHOICES } from "../src/app/map-editor/editor-catalog";
@@ -6,8 +6,8 @@ import { BIOME_GRASS } from "../src/render-common/props/biome-grass";
 import { COVER_GROUNDS, GROUND_TINTS } from "../src/render-common/props/field-cover";
 import { GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from "../src/shared/world/ground-variants";
 import {
-  isDecorativeRockPlacementEnabled, isRandomTileKeyPlacementEnabled, isRandomTilePlacementEnabled, TILE_MATERIAL_CODES,
-  tileMaterialCode, tilePaintValue
+  isDecorativeRockPlacementEnabled, isRandomTileKeyPlacementEnabled, isRandomTilePlacementEnabled, SAND_COLOR_TILE_BASE,
+  TILE_MATERIAL_CODES, tileMaterialCode, tilePaintValue
 } from "../src/shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../src/shared/world/world-data";
 
@@ -38,17 +38,26 @@ describe("tile catalog parity with the client enums", () => {
     expect(tilePaintValue(tileEntryByKey("tilledSoil")!)).toBe(MATERIAL_COUNT + TILLED_SOIL_VARIANT);
   });
 
-  it("keeps the map editor's fourteen tile choices in palette order", () => {
-    expect(GROUND_CHOICES.map(choice => choice.value)).toEqual(Array.from({ length: 14 }, (_, value) => value));
-    expect(GROUND_CHOICES.map(choice => choice.label)).toEqual([
-      "Grass", "Clover meadow", "Forest floor", "Dirt", "Sand", "Rock", "Snow", "Gravel", "Mine gravel",
-      "Coarse stones", "Moss", "Swamp mud", "Cracked earth", "Tilled soil"
+  it("keeps the tile choices in palette order and adds one Sandy shore colour tile per palette", () => {
+    expect(GROUND_CHOICES.map(choice => choice.value)).toEqual([
+      ...Array.from({ length: 14 }, (_, value) => value),
+      ...SAND_PALETTES.map((_, index) => SAND_COLOR_TILE_BASE + index)
     ]);
-    expect(GROUND_CHOICES.map(choice => choice.icon)).toEqual([
+    expect(GROUND_CHOICES.map(choice => choice.label).slice(0, 14)).toEqual([
+      "Grass", "Clover meadow", "Forest floor", "Dirt", "Sandy shore", "Rock", "Snow", "Pebble shore",
+      "Mine gravel", "Coarse stones", "Moss", "Swamp mud", "Cracked earth", "Tilled soil"
+    ]);
+    expect(GROUND_CHOICES.map(choice => choice.icon).slice(0, 14)).toEqual([
       "tile-grass", "tile-lush-grass", "tile-forest-floor", "tile-dirt", "tile-sand", "tile-rock", "tile-snow",
       "tile-gravel", "tile-mine-gravel", "tile-coarse-stones", "tile-moss", "tile-swamp-mud", "tile-cracked-earth",
       "tile-tilled-soil"
     ]);
+    expect(GROUND_CHOICES.slice(14).map(choice => choice.icon)).toEqual(
+      SAND_PALETTES.map(palette => `tile-sand-${palette}`)
+    );
+    expect(GROUND_CHOICES.slice(14).map(choice => choice.value)).toEqual(
+      SAND_PALETTES.map((_, index) => SAND_COLOR_TILE_BASE + index)
+    );
     expect(GROUND_CHOICES[MATERIAL.mine]!.value).toBe(MATERIAL.mine);
   });
 

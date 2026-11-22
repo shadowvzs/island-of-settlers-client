@@ -195,10 +195,11 @@ void addBackwashStreaks(inout SwashSheet sheet, vec2 xz, vec2 seaward, float dra
  * foam rides on the water instead of standing on the sand.
  */
 SwashSheet getSwashSheet(
-  float signedDepth, float coast, vec2 xz, vec2 flow, vec3 geometryNormal, float open, vec2 ripple, float time
+  float signedDepth, float coast, vec2 xz, vec2 flow, vec3 geometryNormal, float open, float still, vec2 ripple,
+  float time
 ) {
   float height = -signedDepth;
-  float sea = (1.0 - smoothstep(0.02, 0.2, length(flow))) * open;
+  float sea = (1.0 - smoothstep(0.02, 0.2, length(flow))) * open * (1.0 - clamp(still, 0.0, 1.0));
   if (sea <= 0.0 || coast > 3.0 || height < -0.1 || height > SWASH_BASE + SWASH_RISE + SWASH_EDGE_WOBBLE + 0.02)
     return noSwashSheet();
   float age = surfAge(xz, 0.0, time);
@@ -236,11 +237,12 @@ SwashSheet getSwashSheet(
  * only, no fetch. Snow, the cosmetic winter and the lite ground get none. (Refracting the ground sample
  * by it cost about 0.45 ms of the High terrain pass at 1600x900 and was dropped: lane/swash receipt.)
  */
-vec2 getSwashRipple(float vertexDepth, vec2 xz, vec2 flow, vec4 splatB, vec3 geometryNormal, float time) {
+vec2 getSwashRipple(float vertexDepth, vec2 xz, vec2 flow, float still, vec4 splatB, vec3 geometryNormal,
+  float time) {
 #if defined(SHORE_FOAM_FINE) && !defined(FROZEN_SHORE)
   float age = surfAge(xz, 0.0, time);
   float below = swashRunUp(age) + vertexDepth;
-  if (below <= 0.0 || vertexDepth > 0.1 || length(flow) > 0.2) return vec2(0.0);
+  if (below <= 0.0 || vertexDepth > 0.1 || length(flow) > 0.2 || still > 0.05) return vec2(0.0);
   float draining = smoothstep(SWASH_UPRUSH, SWASH_UPRUSH + SWASH_BACKWASH, age);
   vec2 seaward = normalize(geometryNormal.xz + vec2(1e-4, 0.0));
   float thickness = clamp(below / SWASH_FULL_DEPTH, 0.0, 1.0) * (1.0 - getGroundSnowShare(splatB));

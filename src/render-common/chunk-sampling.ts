@@ -5,6 +5,7 @@ import { sampleSmooth } from "../shared/world/grid-geometry";
 import { GROUND_VARIANT_COUNT } from "../shared/world/ground-variants";
 import { removePlanarOcclusion } from "../shared/world/lighting";
 import { clamp } from "../shared/world/noise";
+import { sampleStillWater } from "../shared/world/still-water";
 import { isRandomTilePlacementEnabled } from "../shared/world/tile-materials";
 import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/world-data";
 import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field";
@@ -283,6 +284,12 @@ export const createVertexSampler = (
     attributes.positions[local * 3 + 1] = getSurfaceY(mode, ground, water);
     attributes.positions[local * 3 + 2] = z;
     writeNormal(attributes.normals, local * 3, world, bilinear);
+    // The water shader reads the normal's xz as its seaward direction and its y as the calm-water
+    // mask: still fresh water (map-editor lakes and slow river reaches) must not carry the sea
+    // swell. Sea water keeps the original normal y (1); the stillness is packed inverted so any
+    // ordinary normal use outside the mask stays unchanged.
+    if (mode === "water")
+      attributes.normals[local * 3 + 1] = 1 - sampleStillWater(world, world, x, z);
     const occlusion = removePlanarOcclusion(mixValue(world.ambientOcclusion, bilinear),
       attributes.normals[local * 3]!, attributes.normals[local * 3 + 1]!, attributes.normals[local * 3 + 2]!);
     if (upright?.active) applyFaceUpright(upright, world, attributes, local, shift);
