@@ -1,7 +1,7 @@
 import { getRoadDecorationItem, type RoadDecorationItemId } from "../../../../island-of-settlers-shared/src/road-decoration-items";
 import { MOUNTED_NAVIGATION_RADIUS } from "../../render-common/mounts/horse-dimensions";
 import type { RoadDecorationBounds } from "../../render-common/road-decoration-clearance";
-import type { ScenarioDecoration } from "../world/scenario-decorations";
+import type { MapDecoration } from "../world/map-decorations";
 import {
   type AuthoredDecorationState, createAuthoredDecorationState, toAuthoredDecorationSave
 } from "./authored-decorations";
@@ -33,7 +33,7 @@ const NO_FRAMES: readonly RoadDecorationFrame[] = [];
 const createMapScenery = (context: SettlementContext) => {
   // Created on the first spawn: maps without authored decorations keep no extra owner or checks.
   let state: AuthoredDecorationState | undefined;
-  let rows: readonly ScenarioDecoration[] = [];
+  let rows: readonly MapDecoration[] = [];
   let cached = NO_FRAMES, cachedRevision = -1;
   return {
     framesNear: (bounds: RoadDecorationBounds) => state?.framesNear(bounds) ?? NO_FRAMES,
@@ -42,7 +42,7 @@ const createMapScenery = (context: SettlementContext) => {
     revision: () => state?.revision() ?? 0,
     rows: () => rows,
     /** Spawns the rows once (map start or save restore); refused rows are dropped deterministically. */
-    spawn: (next: readonly ScenarioDecoration[]) => {
+    spawn: (next: readonly MapDecoration[]) => {
       rows = structuredClone([...next]);
       if (!rows.length && !state) return;
       state ??= createAuthoredDecorationState(context);

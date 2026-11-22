@@ -1,18 +1,19 @@
 import type { RoadDecorationItemId } from "../../../../island-of-settlers-shared/src/road-decoration-items";
+import { mapDecorations } from "../world/map-decorations";
 import type { WorldData } from "../world/world-data";
 import { createAuthoredDecorationState, toAuthoredDecorationSave } from "./authored-decorations";
 import { createScenarioInspectionContext } from "./settlement-map-scenario";
 
 /**
  * The editor's view of the authored decorations: the shared authored owner (see `authored-decorations`)
- * on the scenario's scratch inspection context. A refused row stays in the map data and is reported by
+ * on the map's scratch inspection context. A refused row stays in the map data and is reported by
  * index (its later edits may make it valid again).
  */
-export const createScenarioDecorationLayout = (world: WorldData) => {
+export const createMapDecorationLayout = (world: WorldData) => {
   const state = createAuthoredDecorationState(createScenarioInspectionContext(world));
-  state.load(toAuthoredDecorationSave(world.scenario?.decorations ?? []));
+  state.load(toAuthoredDecorationSave(mapDecorations(world)));
   return {
-    /** Indexes (into `scenario.decorations`) of rows the placement rules refuse. */
+    /** Indexes (into `world.authoredDecorations`) of rows the placement rules refuse. */
     blocked: () => state.returns().map(row => row.source - 1),
     /** Centres of the accepted rows near a point (ground decoration props keep their spacing to them). */
     centresNear: (point: { x: number; z: number }) => state.framesNear({ max: [point.x + 1, 0, point.z + 1],
@@ -23,4 +24,4 @@ export const createScenarioDecorationLayout = (world: WorldData) => {
   };
 };
 
-export type ScenarioDecorationLayout = ReturnType<typeof createScenarioDecorationLayout>;
+export type MapDecorationLayout = ReturnType<typeof createMapDecorationLayout>;

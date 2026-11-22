@@ -131,6 +131,7 @@ const createBuildRevision = (world: WorldData) => {
   hash.view("stone clearance", world.settlementGroundClearance ?? world.clearedStoneGround);
   hash.json("mineZones", world.mineZones);
   hash.json("colonyStoneDeposits", world.colonyStoneDeposits);
+  hash.json("authoredDecorations", world.authoredDecorations);
   hash.json("scenario", world.scenario);
   hash.number(world.colonyResourceTier);
   hash.text(world.expeditionKind ?? "");

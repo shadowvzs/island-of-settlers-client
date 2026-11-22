@@ -1,8 +1,9 @@
 import type { RoadDecorationItemId } from "../../../../island-of-settlers-shared/src/road-decoration-items";
 import type { RoadDecorationGhostFrame } from "../../render-common/renderer-contract";
 import {
-  createScenarioDecorationLayout, type ScenarioDecorationLayout
-} from "../../shared/settlement/scenario-decoration-layout";
+  createMapDecorationLayout, type MapDecorationLayout
+} from "../../shared/settlement/map-decoration-layout";
+import { allocateAuthoredObjectId } from "../../shared/world/authored-object-ids";
 import {
   type DecorationEntry, findDecorationEntry, listDecorationEntries, type PlacedDecorationEntry
 } from "../../shared/world/editing/decoration-registry";
@@ -10,9 +11,7 @@ import {
   isGroundDecorationSpacingClear, isPointSpacingClear
 } from "../../shared/world/editing/decoration-spacing";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
-import type { MapScenario } from "../../shared/world/map-scenario";
-import { MAX_SCENARIO_DECORATIONS, type ScenarioDecoration } from "../../shared/world/scenario-decorations";
-import { allocateScenarioObjectId } from "../../shared/world/scenario-object-ids";
+import { type MapDecoration, mapDecorations, MAX_MAP_DECORATIONS } from "../../shared/world/map-decorations";
 import type { WorldData } from "../../shared/world/world-data";
 import type { DecorationEditor } from "./decoration-editor";
 import type { EditorHistory } from "./editor-history";
@@ -25,7 +24,7 @@ import { createSectionStore } from "./section-store";
 export const PALETTE_MODE = { place: 0, remove: 1 } as const;
 /** Click radius that finds a placed decoration model to remove (world units). */
 const REMOVE_RADIUS = 1.5;
-const NO_FRAMES: ReturnType<ScenarioDecorationLayout["frames"]> = [];
+const NO_FRAMES: ReturnType<MapDecorationLayout["frames"]> = [];
 
 const REFUSALS: Readonly<Record<string, EditorText>> = {
   "decoration-obstructed": M.palette.refusal.obstructed,
@@ -38,10 +37,10 @@ const refusalMessage = (reason: string) => REFUSALS[reason] ?? M.palette.refusal
 const toRadians = (degrees: number) => (((degrees % 360) + 360) % 360) * Math.PI / 180;
 
 /** The nearest authored decoration model within the remove radius, or -1. */
-const findScenarioDecoration = (scenario: MapScenario | undefined, point: { x: number; z: number }) => {
+const findMapDecoration = (decorations: readonly MapDecoration[], point: { x: number; z: number }) => {
   let found = -1;
   let best = REMOVE_RADIUS * REMOVE_RADIUS;
-  (scenario?.decorations ?? []).forEach((decoration, index) => {
+  decorations.forEach((decoration, index) => {
     const distance = (decoration.x - point.x) ** 2 + (decoration.z - point.z) ** 2;
     if (distance > best) return;
     found = index;
@@ -55,8 +54,8 @@ const defaultVariant = (entry: DecorationEntry) => (entry.source === "placed" ? 
 
 /**
  * The decoration palette: one single-select list of every registered decoration. Natural props go
- * through the ground decoration editor (world props); decoration models are authored scenario rows
- * measured with the game's own decoration placement rules. Both share the editor's undo history.
+ * through the ground decoration editor (world props); decoration models are authored map rows measured
+ * with the game's own decoration placement rules. Both share the editor's undo history.
  */
 export const createDecorationPaletteEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
   ground: DecorationEditor, onEdit: () => boolean | void) => {
@@ -64,21 +63,22 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
     blocked: 0, category: "", mode: -1, placed: 0, rotation: "0", scale: "1", search: "",
     selected: firstEntry.id, variant: defaultVariant(firstEntry)
   });
-  let layout: ScenarioDecorationLayout | undefined;
+  let layout: MapDecorationLayout | undefined;
   let layoutKey = "";
-  let layoutScenario = world.scenario;
+  let layoutRows: readonly MapDecoration[] | undefined;
   let revision = 0;
   const getLayout = () => {
     const key = `${revision}:${world.buildRevision ?? 0}:${world.terrainRevision ?? 0}`;
-    if (!layout || key !== layoutKey || layoutScenario !== world.scenario) {
-      layout = createScenarioDecorationLayout(world);
+    const rows = mapDecorations(world);
+    if (!layout || key !== layoutKey || rows !== layoutRows) {
+      layout = createMapDecorationLayout(world);
       layoutKey = key;
-      layoutScenario = world.scenario;
+      layoutRows = rows;
     }
     return layout;
   };
   const refreshCounts = () => {
-    const placed = world.scenario?.decorations?.length ?? 0;
+    const placed = mapDecorations(world).length;
     section.update({ blocked: placed ? getLayout().blocked().length : 0, placed });
   };
   const selectedEntry = () => findDecorationEntry(section.get().selected) ?? firstEntry;
@@ -95,27 +95,33 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
   history.subscribe(() => { revision++; refreshCounts(); });
   refreshCounts();
 
-  const writeDecorations = (scenario: MapScenario, decorations: MapScenario["decorations"]) => {
-    if (onEdit() === false) return;
-    history.transaction(() => { world.scenario = { ...scenario, decorations }; });
-  };
-  /** Adds a model row with a new map-file id (never a deleted row's id); false when the id space is full. */
-  const addDecoration = (scenario: MapScenario, row: Omit<ScenarioDecoration, "id">) => {
-    const next = { ...scenario };
-    const id = allocateScenarioObjectId(next);
-    if (id === null) return false;
-    writeDecorations(next, [...scenario.decorations ?? [], { id, ...row }]);
+  /** Writes the map's authored decoration rows (one canonical source, no scenario copy). */
+  const writeDecorations = (decorations: MapDecoration[]) => {
+    if (onEdit() === false) return false;
+    history.transaction(() => {
+      world.authoredDecorations = decorations;
+    });
     return true;
   };
+  /** Adds a model row with a new map-file id (never a deleted row's id); false when the id space is full. */
+  const addDecoration = (row: Omit<MapDecoration, "id">) => {
+    if (onEdit() === false) return false;
+    let added = false;
+    history.transaction(() => {
+      const id = allocateAuthoredObjectId(world);
+      if (id === null) return;
+      world.authoredDecorations = [...mapDecorations(world), { id, ...row }];
+      added = true;
+    });
+    return added;
+  };
   const placeModel = (entry: PlacedDecorationEntry, point: { x: number; z: number }) => {
-    const scenario = world.scenario;
-    if (!scenario) { store.setHint(M.hints.scenarioConfigureFirst, true); return; }
-    const decorations = scenario.decorations ?? [];
-    if (decorations.length >= MAX_SCENARIO_DECORATIONS) { store.setHint(M.palette.placeLimit, true); return; }
+    const decorations = mapDecorations(world);
+    if (decorations.length >= MAX_MAP_DECORATIONS) { store.setHint(M.palette.placeLimit, true); return; }
     const item = selectedItem(entry), yaw = rotation();
     const result = getLayout().plan(item, point, yaw);
     if (!result.ok) { store.setHint(refusalMessage(result.reason), true); return; }
-    if (!addDecoration(scenario, { item, x: point.x, yaw, z: point.z })) {
+    if (!addDecoration({ item, x: point.x, yaw, z: point.z })) {
       store.setHint(M.palette.placeLimit, true);
       return;
     }
@@ -134,11 +140,11 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
     });
   };
   const removeAt = (point: { x: number; z: number }) => {
-    const scenario = world.scenario;
-    const index = findScenarioDecoration(scenario, point);
-    if (scenario && index >= 0) {
-      const objectId = scenario.decorations![index]!.id;
-      writeDecorations(scenario, scenario.decorations!.filter((_, row) => row !== index));
+    const decorations = mapDecorations(world);
+    const index = findMapDecoration(decorations, point);
+    if (index >= 0) {
+      const objectId = decorations[index]!.id;
+      writeDecorations(decorations.filter((_, row) => row !== index));
       store.setHint(M.palette.removed);
       warnScriptObjectRemoved(world, store, objectId);
       return;
@@ -164,7 +170,7 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
   };
   return {
     /** Placed decoration models for the renderer (only rows the placement rules accept). */
-    frames: () => (world.scenario?.decorations?.length ? getLayout().frames() : NO_FRAMES),
+    frames: () => (mapDecorations(world).length ? getLayout().frames() : NO_FRAMES),
     getGhost,
     section,
     /** Picks a palette entry and its place tool (picking the active entry again puts the tool away). */

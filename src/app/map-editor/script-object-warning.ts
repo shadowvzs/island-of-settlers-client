@@ -1,3 +1,4 @@
+import { listAuthoredObjects } from "../../shared/world/authored-object-ids";
 import { worldScriptUsersOfObject } from "../../shared/world/placed-object-fingerprint";
 import type { WorldData } from "../../shared/world/world-data";
 import type { EditorStore } from "./editor-store";
@@ -8,11 +9,11 @@ import { editorMessage, MAP_EDITOR_MESSAGES as M } from "./messages";
  * delete stays allowed (undo restores the object); the Ready check reports the missing binding until it is fixed.
  */
 export const warnScriptObjectRemoved = (
-  world: Pick<WorldData, "scenario" | "script">, store: Pick<EditorStore, "setHint">, objectId: number | undefined
+  world: Pick<WorldData, "authoredDecorations" | "scenario" | "script">,
+  store: Pick<EditorStore, "setHint">, objectId: number | undefined
 ) => {
   if (objectId === undefined || !world.script) return;
-  if (world.scenario && [...world.scenario.units, ...world.scenario.buildings, ...world.scenario.decorations ?? []]
-    .some(row => row.id === objectId)) return;
+  if (listAuthoredObjects(world).some(row => row.id === objectId)) return;
   const users = worldScriptUsersOfObject(world, objectId);
   if (!users.length) return;
   store.setHint(editorMessage(M.hints.scriptObjectRemoved, { id: objectId, users: users.join(", ") }), true);

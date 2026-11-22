@@ -273,13 +273,15 @@ it("round-trips authored starts/enemies and editable river originals separately 
   const { editAuthoredRiver } = await import("../src/shared/world/editing/authored-rivers");
   const world = cachedWorld({ ...SMALL_EDITOR_WORLD, rivers: 0 });
   world.scenario = { ...createMapScenario(), kind: "adventure", landing: { x: 20, z: 20 },
-    units: [{ id: 1, x: 24, z: 24, type: "shield", faction: 1, rank: 0, group: 1, heading: 0 }],
-    decorations: [{ item: "roadDecoration:roman-rusticated-arch:marble", x: 30.25, yaw: 1.5, z: 31.75 }] };
+    units: [{ id: 1, x: 24, z: 24, type: "shield", faction: 1, rank: 0, group: 1, heading: 0 }] };
+  world.authoredDecorations = [{ id: 2, item: "roadDecoration:roman-rusticated-arch:marble",
+    x: 30.25, yaw: 1.5, z: 31.75 }];
+  world.nextAuthoredObjectId = 3;
   editAuthoredRiver(world, { id: 1, points: [{ x: 24, z: 28 }, { x: 40, z: 43 }], width: 2, depth: .8 });
   const { world: restored } = await readMapFile(await writeMapFile(world, INPUT));
-  // ACT1: the legacy decoration row gets the next stable id and the counter starts once, on read.
-  expect(restored.scenario).toEqual({ ...world.scenario, nextObjectId: 3,
-    decorations: [{ ...world.scenario.decorations![0], id: 2 }] });
+  expect(restored.scenario).toEqual(world.scenario);
+  expect(restored.authoredDecorations).toEqual(world.authoredDecorations);
+  expect(restored.nextAuthoredObjectId).toBe(3);
   expect(restored.authoredRivers).toEqual(world.authoredRivers);
   expect(restored.heights).toEqual(world.heights);
   editAuthoredRiver(restored, null, 1);

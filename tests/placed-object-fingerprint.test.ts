@@ -15,13 +15,16 @@ import { validateWorldScript } from "../src/shared/world/world-script-ready";
 const ARCH = "roadDecoration:roman-rusticated-arch:limestone" as RoadDecorationItemId;
 
 const scenario = (): MapScenario => ({
-  ...createMapScenario(), kind: "adventure", nextObjectId: 4,
+  ...createMapScenario(), kind: "adventure",
   buildings: [{ defenders: 0, faction: 1, id: 2, rotation: 0, type: 1, x: 20.5, z: 30.5 }],
-  decorations: [{ id: 3, item: ARCH, x: 8.2, yaw: 0, z: 9.9 }],
   units: [{ faction: 1, group: 0, heading: 0, id: 1, rank: 0, type: "shield", x: 12.4, z: 5.6 }]
 });
 
-const worldOf = () => ({ cellsX: 64, scenario: scenario() });
+const worldOf = () => ({
+  authoredDecorations: [{ id: 3, item: ARCH, x: 8.2, yaw: 0, z: 9.9 }],
+  cellsX: 64,
+  scenario: scenario()
+});
 
 describe("placed object fingerprints", () => {
   it("derives the catalog content id and cell of units, buildings and decoration models", () => {
@@ -47,7 +50,7 @@ describe("placed object fingerprints", () => {
     const store = { setHint: (hint: unknown, refusal?: boolean) => { hints.push([hint, refusal]); } };
     warnScriptObjectRemoved(scripted, store, 3);
     expect(hints).toEqual([]);
-    scripted.scenario.decorations = [];
+    scripted.authoredDecorations = [];
     expect(checkWorldPlacedObjects(scripted).map(issue => issue.code)).toEqual(["placedObjectMissing"]);
     const ready = validateWorldScript(scripted, { mapKind: "adventure" })!;
     expect(ready.ready).toBe(false);

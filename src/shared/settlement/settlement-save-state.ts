@@ -10,8 +10,8 @@ import { type CampaignMapProgress, campaignMapProgressError } from "../campaign/
 import { tradeCustodyReason } from "../trade/trade-custody";
 import { validateTradeSave } from "../trade/trade-save";
 import { colonyResourcePair } from "../world/colony-resource-tiers";
+import { validMapDecorations } from "../world/map-decorations";
 import { MAX_MARBLE_DEPOSITS } from "../world/marble-deposit";
-import { validScenarioDecorations } from "../world/scenario-decorations";
 import { validAuthoredObjectUids } from "./authored-object-uids";
 import { validAuthoredPatrolProgress } from "./authored-scenario-patrol";
 import type { AuthoredScenarioProgress } from "./authored-scenario-progress";
@@ -22,6 +22,7 @@ import type { BridgeRemoval } from "./bridge-dismantling";
 import { bridgeRemovalsProblem } from "./bridge-removal-save";
 import { savedBridgeBankProblem } from "./bridge-river-banks";
 import { bridgeRoadProblem } from "./bridge-road";
+import { isHomeBuildingRules } from "./building-availability-rules";
 import { type MarbleDeposit,validMarbleDeposits } from "./colony-marble-deposits";
 import { type DifficultyLevel,isDifficultyLevel } from "./difficulty";
 import {
@@ -73,7 +74,6 @@ import type {
 import { validStoragePools } from "./shared-storage";
 import { isValidShoreShellLedger, type ShoreShellLedger } from "./shore-shell-collection";
 import { gameRulesProblem } from "./sim-rules";
-import { isHomeBuildingRules } from "./building-availability-rules";
 import type { StockLandLinks } from "./stock-lands";
 import { validateTransferOrderClaims } from "./transport-reuse-save";
 
@@ -89,7 +89,7 @@ const SETTLEMENT_SAVE_VERSION_ERRORS: Readonly<Record<FormatVersionIssue, string
 export interface SettlementSaveV1 {
   roadDecorations?: import("./road-decoration-state").RoadDecorationSave;
   /** Fixed map scenery: the authored decoration rows spawned at the map start (owned by nobody). */
-  roadDecorationScenery?: import("../world/scenario-decorations").ScenarioDecoration[];
+  roadDecorationScenery?: import("../world/map-decorations").MapDecoration[];
   /** Paths already rounded/lane-offset, including actors still waiting at waypoint zero. */
   preparedRoadActors?: number[];
   /** Stores that recently found no idle settler; consumed by the next newborn's walk. */
@@ -227,7 +227,7 @@ export const validateSettlementSave = (
   if (!isSafeTree(value, SAVE_TREE_DEPTH.settlement)) return "Save contains invalid numeric or object data";
   const decorationProblem = roadDecorationSaveProblem(value.roadDecorations);
   if (decorationProblem) return decorationProblem;
-  if (!validScenarioDecorations(value.roadDecorationScenery, context.options.world.cellsX,
+  if (!validMapDecorations(value.roadDecorationScenery, context.options.world.cellsX,
     context.options.world.cellsZ)) return "Invalid map scenery decorations";
   if (value.playerNation !== undefined && !isWorkerNation(value.playerNation)) return "Invalid player nation";
   if (value.difficulty !== undefined && !isDifficultyLevel(value.difficulty))

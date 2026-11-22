@@ -208,7 +208,7 @@ describe("TRG3a bindings, gates and catch-up", () => {
     } as unknown as WorldData;
     world.scenario = { ...createMapScenario(), buildings: [{ defenders: 0, faction: 2, id: 5, rotation: 0, type: 1,
       x: 29, z: 12 }], headquarters: { rotation: 0, x: 8, z: 8 }, kind: "colony", landing: { x: 14, z: 14 },
-    nextObjectId: 8, stock: { ...STARTER_STOCK }, units: [
+    stock: { ...STARTER_STOCK }, units: [
       { faction: 2, group: 3, heading: 1, id: 7, rank: 1, type: "archer", x: 25, z: 25 },
       { faction: 2, group: 3, heading: 0, id: 3, rank: 0, type: "shield", x: 26, z: 27 }
     ] };

@@ -41,7 +41,7 @@ describe("editor authored scenario integration matrix", () => {
   it("roundtrips all six authored road tiers, patrols, harbour reservation and each weather default", async () => {
     const world = cachedWorld(SMALL_EDITOR_WORLD);
     world.scenario = { ...createMapScenario(), kind: "adventure", harbourPlot: { x: 12, z: 15, rotation: 2 },
-      nextObjectId: 2, roads: ROAD_TIERS.map((tier, index) => ({ tier, start: { x: 20 + index, z: 20 },
+      roads: ROAD_TIERS.map((tier, index) => ({ tier, start: { x: 20 + index, z: 20 },
         end: { x: 20.5 + index, z: 20 } })),
       units: [{ id: 1, type: "archer", rank: 2, x: 30, z: 30, faction: 2, group: 0, heading: 0,
         patrol: [{ x: 33, z: 30 }, { x: 33, z: 33 }] }] };

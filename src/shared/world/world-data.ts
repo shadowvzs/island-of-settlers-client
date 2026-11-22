@@ -192,6 +192,13 @@ export interface WorldData {
   authoredRivers?: import("./editing/authored-rivers").AuthoredRiver[];
   generatedRivers?: import("./editing/generated-river-types").GeneratedRiver[];
   generatedFeatureIdentities?: import("./generation/generated-feature-identities").GeneratedFeatureIdentity[];
+  /** Decoration models authored with the map. Map content, independent of an authored scenario. */
+  authoredDecorations?: import("./map-decorations").MapDecoration[];
+  /**
+   * The never-decreasing map-authored object id counter (ACT1, `authored-object-ids.ts`): units, buildings
+   * and decoration models share one id space. Absent on maps without authored objects.
+   */
+  nextAuthoredObjectId?: number;
   scenario?: import("./map-scenario").MapScenario;
   /**
    * The map script of the map file header (TRG1): triggers, quests, regions, cinematics and actors. Deep-frozen

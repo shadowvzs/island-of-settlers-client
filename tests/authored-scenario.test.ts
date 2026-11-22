@@ -153,7 +153,7 @@ it("records the map-file id → runtime uid spawn table deterministically and ke
   const create = () => {
     const world = worldFixture();
     world.scenario = { ...createMapScenario(), kind: "colony", headquarters: { x: 8, z: 8, rotation: 0 },
-      landing: { x: 14, z: 14 }, stock: { ...STARTER_STOCK }, nextObjectId: 8, units: [
+      landing: { x: 14, z: 14 }, stock: { ...STARTER_STOCK }, units: [
         { id: 7, x: 25, z: 25, type: "archer", rank: 1, heading: 1, faction: 2, group: 3 },
         { id: 3, x: 26, z: 27, type: "shield", rank: 0, heading: 0, faction: 2, group: 3 }
       ], buildings: [{ id: 5, x: 29, z: 12, rotation: 0, type: 1, faction: 2, defenders: 0 }] };
