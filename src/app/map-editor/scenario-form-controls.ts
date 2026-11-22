@@ -1,4 +1,8 @@
+import { entriesOfKind } from "@shared/catalog";
+
 import { getBuildingDefinition } from "../../render-common/buildings/building-catalog";
+import { contentDescriptor } from "../../shared/i18n/content-text";
+import { DOMAIN_MESSAGES } from "../../shared/i18n/domain-messages";
 import { type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import type { FieldOption } from "./section-store";
 
@@ -10,12 +14,12 @@ export const SCENARIO_KINDS = labeled([
   ["adventure", M.option.scenarioKind.adventure],
   ["colony", M.option.scenarioKind.colony]
 ]);
-export const SCENARIO_NATIONS = labeled([
-  ["roman", M.option.nation.roman],
-  ["viking", M.option.nation.viking],
-  ["nubian", M.option.nation.nubian],
-  ["japanese", M.option.nation.japanese]
-]);
+const NATION_LABELS: Readonly<Record<string, EditorText>> = DOMAIN_MESSAGES.names.nation;
+/** Every active nation in the shared catalog (`nations.json`), not a hand-picked list. */
+export const SCENARIO_NATIONS: readonly FieldOption[] = entriesOfKind("nation").map(entry => ({
+  label: NATION_LABELS[entry.key] ?? contentDescriptor(entry.text.name),
+  value: entry.key
+}));
 export const SCENARIO_THEMES = labeled([
   ["forest", M.option.scenarioTheme.forest],
   ["tropical", M.option.scenarioTheme.tropical],

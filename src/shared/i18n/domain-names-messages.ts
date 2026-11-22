@@ -25,8 +25,12 @@ export const DOMAIN_NAME_MESSAGES = {
     walnut: msg({ id: "domain.material.walnut", message: "walnut" })
   },
   nation: {
+    chinese: msg({ id: "account.race.chinese", message: "Chinese" }),
+    indigenous: msg({ id: "account.race.indigenous", message: "Indigenous" }),
     japanese: msg({ id: "domain.nation.japanese", message: "Japanese" }),
+    maya: msg({ id: "account.race.maya", message: "Classic Maya" }),
     nubian: msg({ id: "domain.nation.nubian", message: "Nubian" }),
+    persian: msg({ id: "account.race.persian", message: "Persian" }),
     roman: msg({ id: "domain.nation.roman", message: "Roman" }),
     viking: msg({ id: "domain.nation.viking", message: "Viking" })
   }
