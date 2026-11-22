@@ -269,7 +269,9 @@ export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: num
 
 /** The new biome grasses read at twice their authored model size in the field. */
 const BIOME_GRASS_SCALE = 2;
-const getCoverScale = (kind: number) => isBiomeGrassKind(kind) ? BIOME_GRASS_SCALE : 1;
+/** Savanna was too dominant at 2x; keep it at its authored size, half the previous field scale. */
+const getCoverScale = (kind: number) =>
+  kind === COVER.savannaGrass ? 1 : isBiomeGrassKind(kind) ? BIOME_GRASS_SCALE : 1;
 
 /** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
 const appendPaintedCover = (
