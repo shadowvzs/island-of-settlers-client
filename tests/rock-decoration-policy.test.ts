@@ -11,6 +11,10 @@ import {
   ROCK_ROLE
 } from "../src/render-common/rocks/rock-instances";
 import { placeRocks } from "../src/render-common/rocks/rock-placement";
+import {
+  GROUND_VARIANT_LAYERS_GLSL,
+  SCREE_DETAIL_ENABLED
+} from "../src/render-common/shaders/ground-variant-layers-glsl";
 
 const cliff = { erosion: 0.1, geology: "mountain" as const, height: 10, seed: 38192 };
 const mountainTerrain = createLabCliffTerrain(cliff);
@@ -37,6 +41,12 @@ describe("decorative rock generator policy", () => {
     expect(structuralOnly).toEqual(all.filter(({ role }) => !isDecorativeRockRole(role)));
     // The catalog's `tile:rock` default (`decorative: false`) is what production uses.
     expect(placeRocks(cliffTerrain, { geology: "layered", seed: cliffFace.seed })).toEqual(structuralOnly);
+  });
+
+  it("folds the shader scree detail with the same tile:rock policy", () => {
+    expect(SCREE_DETAIL_ENABLED).toBe(false);
+    expect(GROUND_VARIANT_LAYERS_GLSL).toContain("float scree = 0.0;");
+    expect(GROUND_VARIANT_LAYERS_GLSL).not.toContain("getScreeMask(surface.z");
   });
 
   it("removes the mountain scree but keeps the summit masses", () => {
