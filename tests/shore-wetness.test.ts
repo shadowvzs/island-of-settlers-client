@@ -27,6 +27,12 @@ describe("shore wetness (TT-1)", () => {
     }
   });
 
+  it("limits the swash sheet to the sandy shore, never grass or rock", () => {
+    const source = createTerrainMaterial({}, texture, texture, "full").fragmentShader;
+    expect(source).toMatch(/float getShoreOpen\(vec4 splatB, float frozen\) \{[\s\S]*splatB\.x/);
+    expect(source).toContain("smoothstep(0.05, 0.35, splatB.x)");
+  });
+
   it("builds the swash sheet after the ground sample and before the wet shore", () => {
     for (const variant of ["full", "lite"] as const) {
       const source = createTerrainMaterial({}, texture, texture, variant).fragmentShader;

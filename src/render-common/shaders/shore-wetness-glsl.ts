@@ -356,9 +356,13 @@ vec3 rollOffSwashFoam(vec3 color, float foam) {
   return color * mix(1.0, rolled / luma, clamp(foam * 1.5, 0.0, 1.0));
 }
 
-/** 1 where the swash sheet may show: 0 on snow and on frozen shores (they stay matte). */
+/**
+ * 1 where the swash sheet may show: only sandy shore, never snow or a frozen shore. The sand
+ * share gate keeps the run-up and foam off grass, dirt and rock that meet the water.
+ */
 float getShoreOpen(vec4 splatB, float frozen) {
-  return 1.0 - max(getGroundSnowShare(splatB), frozen);
+  float sand = smoothstep(0.05, 0.35, splatB.x);
+  return sand * (1.0 - max(getGroundSnowShare(splatB), frozen));
 }
 
 /**
