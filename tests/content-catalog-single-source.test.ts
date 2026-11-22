@@ -31,7 +31,11 @@ const UNSCANNED_KINDS = new Set(["commander", "nation"]);
  * catalog codes by content-catalog-codes.test.ts, and TypeScript unions of persisted keys (type-level names).
  */
 const TYPED_NAMES: readonly { file: string; kinds: readonly string[] }[] = [
-  { file: "island-of-settlers-client/src/shared/world/world-data.ts", kinds: ["plant", "tree"] },
+  { file: "island-of-settlers-client/src/shared/world/world-data.ts", kinds: ["plant", "tile", "tree"] },
+  // Tile labels are Lingui message descriptors for the editor palette, not a second tile definition.
+  { file: "island-of-settlers-client/src/app/map-editor/messages.ts", kinds: ["tile"] },
+  // Ground-material names in the micro-detail atlas preview tool, not tile content.
+  { file: "island-of-settlers-client/tools/assets/micro-detail/atlas-preview.ts", kinds: ["tile"] },
   { file: "island-of-settlers-client/src/render-common/props/prop-mesh-layout.ts", kinds: ["plant", "shell"] },
   { file: "island-of-settlers-client/src/render-common/critters/critter-species.ts", kinds: ["critter"] },
   // Typed value maps keyed by the CRITTER enum: model builders/asset URLs, not content definitions.

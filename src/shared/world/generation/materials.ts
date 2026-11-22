@@ -3,6 +3,7 @@ import { getVertexCount, getVertexSlope, type GridSize } from "../grid-geometry"
 import { writeSplatWeights } from "../ground-buffer";
 import { clamp, createFbm, smoothstep } from "../noise";
 import { deriveSeed } from "../rng";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../world-data";
 import { applyGroundChain } from "./ground-chain";
 import type { ThemeParameters } from "./island-themes";
@@ -133,14 +134,22 @@ interface VertexSample {
   underwater: boolean;
 }
 
+/**
+ * Decorative gravel is off when the tile catalog says `tile:gravel` is not randomly placed. The structural mountain
+ * rock stays: this flag only governs the loose stony ground sprinkled over grass and slopes.
+ */
+const RANDOM_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.gravel);
+
 /** Exposed stony soil between the soil and the rock: steeper ground and high mountain sides. */
-const getStony = (sample: VertexSample) =>
-  Math.min(
+const getStony = (sample: VertexSample) => {
+  if (!RANDOM_GRAVEL) return 0;
+  return Math.min(
     1,
     smoothstep(0.5, 0.85, sample.slope + sample.dirtNoise * 0.12) * 0.85 +
       smoothstep(4.8, 6.2, sample.height) * 0.45 +
       smoothstep(0.3, 0.8, sample.exposure) * smoothstep(3, 5, sample.height) * 0.4
   );
+};
 
 /** Winter snow on open land: ground shows only in sheltered spots (under trees, river banks). */
 const getSnowGround = (sample: VertexSample, theme: ThemeParameters) => {
@@ -165,7 +174,9 @@ const addThemeGround = (
   const grassPatch = 1 - smoothstep(-0.45, -0.15, sample.dirtNoise);
   const dune = theme.sand * dry * (1 - sample.forest * 0.7) * (1 - grassPatch * 0.65);
   const snow = getSnowGround(sample, theme) * (1 - dune);
-  const stony = theme.gravel * smoothstep(0.1, 0.5, sample.dirtNoise) * (1 - dune) * (1 - snow);
+  const stony = RANDOM_GRAVEL
+    ? theme.gravel * smoothstep(0.1, 0.5, sample.dirtNoise) * (1 - dune) * (1 - snow)
+    : 0;
   weights[MATERIAL.sand] = weights[MATERIAL.sand]! + vegetated * dune;
   weights[MATERIAL.snow] = weights[MATERIAL.snow]! + vegetated * snow;
   weights[MATERIAL.gravel] = weights[MATERIAL.gravel]! + vegetated * stony;
@@ -350,6 +361,7 @@ export const createSplat = (
     writeSplatWeights(splat, index, weights);
   }
   blurLandSplat(grid, splat, inputs.coastDistance);
-  applyGroundChain(grid, seed, splat, inputs.theme);
+  // The chain is the decorative rock -> pebbles -> soil transition; tile:gravel's generator policy owns it.
+  if (RANDOM_GRAVEL) applyGroundChain(grid, seed, splat, inputs.theme);
   return splat;
 };

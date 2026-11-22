@@ -9,11 +9,13 @@ import { placeProp } from "../editing/prop-placement";
 import { removePropsInBrush } from "../editing/prop-removal";
 import { expandRegion } from "../grid-geometry";
 import { createRandom, deriveSeed } from "../rng";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
 import {
   BLOCKING, BUILD, MATERIAL, NO_MINE_ZONE, ORE, type Ore, PROP, SLOPE, type WorldData
 } from "../world-data";
 import { reservedIslandGround } from "./archipelago-rules";
 import { addLateRockPropPatches } from "./ground-chain";
+import { isPropRandomlyPlaced } from "./prop-rules";
 import { createThemeSampler } from "./theme-field";
 
 interface Point { x: number; z: number }
@@ -51,6 +53,8 @@ const BOULDER_CLUSTERS = {
 } as const;
 type BoulderCluster = (typeof BOULDER_CLUSTERS)[keyof typeof BOULDER_CLUSTERS];
 
+/** Decorative soil patches around the late home boulders follow the gravel tile's generator policy. */
+const RANDOM_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.gravel);
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -148,13 +152,17 @@ const placeBoulders = (
   const random = createRandom(deriveSeed(world.seed, `home-boulders-${site.x}-${site.z}`));
   const away = Math.atan2(site.z - world.start.z, site.x - world.start.x);
   const { arc, count, kinds } = cluster;
+  // Catalog opt-outs keep a decorative companion kind out; the functional large boulders still spawn.
+  const allowedKinds = kinds.filter(isPropRandomlyPlaced);
+  if (allowedKinds.length === 0) return false;
+  const target = Math.ceil(count / kinds.length) * allowedKinds.length;
   let placed = 0;
-  for (let attempt = 0; attempt < count * 3 && placed < count; attempt++) {
-    const share = count > 1 ? (attempt % count) / (count - 1) - .5 : 0;
+  for (let attempt = 0; attempt < target * 3 && placed < target; attempt++) {
+    const share = target > 1 ? (attempt % target) / (target - 1) - .5 : 0;
     const angle = away + share * arc + (random() - .5) * .25;
-    const offset = rim + cluster.rim + Math.floor(attempt / count) * .7 + random() * .4;
+    const offset = rim + cluster.rim + Math.floor(attempt / target) * .7 + random() * .4;
     const spot = { x: site.x + Math.cos(angle) * offset, z: site.z + Math.sin(angle) * offset };
-    const kind = kinds[attempt % kinds.length]!;
+    const kind = allowedKinds[attempt % allowedKinds.length]!;
     const seed = Math.floor(random() * 2 ** 31);
     if (distance(spot, world.start) > reach) continue;
     if (typeof placeProp(world, { kind, seed, ...spot }) === "number") placed++;
@@ -197,8 +205,10 @@ export const ensureHomeResources = (world: WorldData) => {
   if (missing.ores.length === 0 && !missing.stone) return false;
   const revision = world.buildRevision, firstProp = world.props.count;
   addOutcrops(world, missing);
-  addLateRockPropPatches(world, world.seed, { first: firstProp, props: world.props, splat: world.splat },
-    createThemeSampler(world, world.themeWeights));
+  if (RANDOM_GRAVEL) {
+    addLateRockPropPatches(world, world.seed, { first: firstProp, props: world.props, splat: world.splat },
+      createThemeSampler(world, world.themeWeights));
+  }
   // Generation edits are part of the fresh world, not later changes the overlays redraw for.
   world.buildRevision = revision;
   return true;

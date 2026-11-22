@@ -2,16 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { MINE_FOOTPRINT } from "../src/shared/world/building-footprints";
 import { countFootprints } from "../src/shared/world/building-space";
-import { computeDistanceField } from "../src/shared/world/generation/distance-field";
 import { isBlockingProp } from "../src/shared/world/generation/gameplay";
 import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-world";
-import {
-  createFlankRock,
-  createMassifRock,
-  createRockRelief,
-  isBetweenRock,
-  isGravelGround
-} from "../src/shared/world/generation/mine-apron";
+import { createMineApron } from "../src/shared/world/generation/mine-apron";
 import { MINE_GRAVEL_COAST, shiftToMineGround } from "../src/shared/world/generation/mine-ground";
 import { getDominantMaterial } from "../src/shared/world/ground-buffer";
 import { createMountainField } from "../src/shared/world/rock-cover";
@@ -24,7 +17,6 @@ import {
   type WorldData
 } from "../src/shared/world/world-data";
 import { cachedWorld, freshWorldBeforeAll, preloadWorlds } from "./helpers/cached-worlds";
-import { listRockNeighbours } from "./mountain-ground";
 
 const SMALL = { ...DEFAULT_WORLD_OPTIONS, cellsX: 96, cellsZ: 96, erosionDroplets: 8000 };
 
@@ -63,43 +55,17 @@ describe("mine zones", () => {
   const freshSmall = freshWorldBeforeAll(SMALL);
   preloadWorlds({ ...SMALL, mountains: 0 });
 
-  it("borders the massif rock with mine gravel only (rock -> mine gravel -> soil or green)", () => {
-    for (const island of [world, big]) {
-      const mountain = createMountainField(island, island.heights);
-      const rock = createMassifRock(island, island.heights, mountain);
-      // Near the water the gravel fades out: rock meets the beach's sand or soil (MINE_GRAVEL_COAST).
-      const neighbours = listRockNeighbours(island, (vertex) => rock[vertex] === 1)
-        .filter(({ vertex }) => island.coastDistance[vertex]! >= MINE_GRAVEL_COAST.far);
-      expect(neighbours.length).toBeGreaterThan(20);
-      const other = neighbours.filter(({ material }) => material !== MATERIAL.mine);
-      expect(other).toEqual([]);
-    }
-  });
-
-  it("lays mine gravel between two rock steps of a massif (shelves, gullies of its flank)", () => {
+  it("keeps the ore deposit band but no decorative apron or rock contact", () => {
     const mountain = createMountainField(big, big.heights);
-    const massif = createMassifRock(big, big.heights, mountain);
-    const flank = createFlankRock(big, big, massif);
-    const rock = flank.map((step, vertex) => Math.max(step, massif[vertex]!));
-    const stride = big.cellsX + 1;
-    const isOpenShelf = (vertex: number) => {
-      const x = vertex % stride;
-      const z = Math.floor(vertex / stride);
-      return (
-        rock[vertex] === 0 &&
-        isGravelGround(big, big, vertex) &&
-        big.riverDistance[vertex]! >= 1.5 &&
-        big.coastDistance[vertex]! >= MINE_GRAVEL_COAST.far &&
-        Math.hypot(x - big.start.x, z - big.start.z) >= 12 &&
-        isBetweenRock(big, rock, vertex)
-      );
+    const terrain = {
+      ...big,
+      isNearOpenBorder: () => false,
+      plateauMask: new Float32Array(big.heights.length)
     };
-    const shelves = [...big.heights.keys()].filter(isOpenShelf);
-    expect(shelves.length).toBeGreaterThan(100);
-    const soil = shelves.filter(
-      (vertex) => getDominantMaterial(big.splat, vertex) !== MATERIAL.mine
-    );
-    expect(soil).toEqual([]);
+    const { apron, contact, deposit } = createMineApron(big, big.seed, terrain, mountain);
+    expect(apron.some(value => value === 1)).toBe(false);
+    expect(contact.some(value => value > 0)).toBe(false);
+    expect(deposit.some(value => value === 1)).toBe(true);
   });
 
   it("keeps the beach free of mine gravel near the water (owner 2026-11-13)", () => {
@@ -142,11 +108,18 @@ describe("mine zones", () => {
     }
   });
 
-  it("serves the mountains with ore deposits, barren gravel and mine ground", () => {
+  it("serves the mountains with ore deposits and their own mine ground", () => {
     const mineCells = [...big.mineZone].filter((zone) => zone !== NO_MINE_ZONE).length;
     const depositCells = deposits.reduce((sum, zone) => sum + zone.cellCount, 0);
     expect(depositCells).toBeGreaterThan(400);
-    expect(mineCells - depositCells).toBeGreaterThan(50);
+    expect(mineCells).toBe(depositCells);
+    expect(deposits).toHaveLength(big.mineZones.length);
+    const painted = deposits.flatMap((zone) => getZoneCells(big, zone.id)).filter((cell) => {
+      const vertex = Math.floor(cell / big.cellsX) * (big.cellsX + 1) + (cell % big.cellsX);
+      return getDominantMaterial(big.splat, vertex) === MATERIAL.mine;
+    });
+    expect(painted.length / depositCells).toBeGreaterThan(0.8);
+
     const mountain = createMountainField(big, big.heights);
     const stride = big.cellsX + 1;
     const isNear = (vertex: number, isMine: (x: number, z: number) => boolean) => {
@@ -161,44 +134,12 @@ describe("mine zones", () => {
       return false;
     };
     const isZone = (x: number, z: number) => big.mineZone[z * big.cellsX + x] !== NO_MINE_ZONE;
-    const isGround = (x: number, z: number) =>
-      getDominantMaterial(big.splat, z * stride + x) === MATERIAL.mine;
     const massif = [...mountain.keys()].filter(
       (vertex, index) => mountain[vertex]! >= 0.9 && index % 7 === 0
     );
     const share = (isMine: (x: number, z: number) => boolean) =>
       massif.filter((vertex) => isNear(vertex, isMine)).length / massif.length;
-    // Mine land (deposits, barren band) near most massifs, mine gravel ground near all.
-    expect(share(isZone)).toBeGreaterThan(0.75);
-    expect(share(isGround)).toBeGreaterThan(0.95);
-  });
-
-  it("keeps the barren gravel narrow below low rock, wider and broken below tall rock", () => {
-    const mountain = createMountainField(big, big.heights);
-    const rock = createMassifRock(big, big.heights, mountain);
-    const relief = createRockRelief(big, big.heights, rock);
-    const distance = computeDistanceField(big, (vertex) => rock[vertex] === 1);
-    const stride = big.cellsX + 1;
-    const ores = new Map(big.mineZones.map((zone) => [zone.id, zone.ore]));
-    const isBarren = (vertex: number) => {
-      const cellX = Math.min(vertex % stride, big.cellsX - 1);
-      const cellZ = Math.min(Math.floor(vertex / stride), big.cellsZ - 1);
-      const zone = big.mineZone[cellZ * big.cellsX + cellX]!;
-      return zone !== NO_MINE_ZONE && ores.get(zone) === ORE.none;
-    };
-    const barren = [...big.heights.keys()].filter(isBarren);
-    const lowRock = barren.filter((vertex) => relief[vertex]! < 1.5);
-    expect(lowRock.every((vertex) => distance[vertex]! <= 2.5)).toBe(true);
-    expect(barren.some((vertex) => distance[vertex]! > 3)).toBe(true);
-    const tallFoot = [...big.heights.keys()].filter(
-      (vertex) =>
-        distance[vertex]! >= 3 &&
-        distance[vertex]! <= 5 &&
-        relief[vertex]! >= 4 &&
-        isGravelGround(big, big, vertex)
-    );
-    expect(tallFoot.length).toBeGreaterThan(100);
-    expect(tallFoot.filter(isBarren).length).toBeLessThan(tallFoot.length * 0.5);
+    expect(share(isZone)).toBeGreaterThan(0.5);
   });
 
   it("guarantees ore near the start, even without mountains", () => {
@@ -211,15 +152,6 @@ describe("mine zones", () => {
   it("gives the deposits nearest the start coal, iron and granite", () => {
     const ordered = [...deposits].sort((a, b) => distanceToStart(big, a) - distanceToStart(big, b));
     expect(ordered.slice(0, 3).map((zone) => zone.ore)).toEqual([ORE.coal, ORE.iron, ORE.granite]);
-  });
-
-  it("keeps barren gravel without ore", () => {
-    const barren = big.mineZones.filter((zone) => zone.ore === ORE.none);
-    expect(barren.length).toBeGreaterThan(0);
-    for (const zone of barren) {
-      expect(zone.richness).toBe(0);
-      expect(getZoneCells(big, zone.id).every((cell) => big.oreAmount[cell] === 0)).toBe(true);
-    }
   });
 
   it("allows mines only inside the zones, nothing else there", () => {

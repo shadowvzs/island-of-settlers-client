@@ -5,7 +5,8 @@ import { sampleSmooth } from "../shared/world/grid-geometry";
 import { GROUND_VARIANT_COUNT } from "../shared/world/ground-variants";
 import { removePlanarOcclusion } from "../shared/world/lighting";
 import { clamp } from "../shared/world/noise";
-import { FOG, MATERIAL_COUNT, type WorldData } from "../shared/world/world-data";
+import { isRandomTilePlacementEnabled } from "../shared/world/tile-materials";
+import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/world-data";
 import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field";
 import { getGroundZoneField, GROUND_ZONE_CHANNELS } from "./ground-zone-field";
 import { getMineVertexField, type MineVertexField } from "./mine-field";
@@ -15,6 +16,10 @@ import { getSurfaceMask, SURFACE_CHANNELS } from "./surface-mask";
 
 /** Render mesh vertices per gameplay cell edge (2 = four render quads per cell). */
 export const RENDER_SUBDIVISION = 2;
+
+/** The decorative rock-contact splat band follows the two generated gravel tiles' generator policy. */
+const ROCK_CONTACT_BUFFER = isRandomTilePlacementEnabled(MATERIAL.gravel) ||
+  isRandomTilePlacementEnabled(MATERIAL.mine);
 
 const FOG_BLUR = 2;
 
@@ -283,8 +288,9 @@ export const createVertexSampler = (
     if (upright?.active) applyFaceUpright(upright, world, attributes, local, shift);
     mixSplat(world, bilinear);
     const contact = rockContact.contact(x, z);
-    // Where rock meets the ground, green turns into pebbles and soil (the ground chain).
-    if (contact > 0) {
+    // Where rock meets the ground, green turns into pebbles and soil (the ground chain), unless the gravel tile's
+    // generator policy has turned those decorative bands off.
+    if (ROCK_CONTACT_BUFFER && contact > 0) {
       shiftToRockBuffer(splatScratch, contact, theme.at(x, z).rockBuffer, rockContact.mountain(x, z));
     }
     writeSplat(attributes, local);

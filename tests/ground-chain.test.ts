@@ -21,7 +21,9 @@ import {
   GREEN_GROUNDS,
   shiftGreenToBuffer
 } from "../src/shared/world/ground-buffer";
-import { MATERIAL, MATERIAL_COUNT, PROP, type PropSet } from "../src/shared/world/world-data";
+import {
+  MATERIAL, MATERIAL_COUNT, ORE, PROP, type PropSet, type WorldData
+} from "../src/shared/world/world-data";
 import { cachedWorld, preloadWorlds } from "./helpers/cached-worlds";
 
 const SMALL = { ...DEFAULT_WORLD_OPTIONS, cellsX: 128, cellsZ: 128 };
@@ -197,55 +199,36 @@ describe("ground chain on the splat", () => {
   });
 });
 
-describe("ground chain on generated islands", () => {
+describe("ground generator tile policy on generated islands", () => {
   const cases: [IslandTheme, number][] = [
     ["meadow", 1234],
     ["meadow", 77],
     ["desert", 1234],
     ["dirt", 77]
   ];
-  const pebbleSeed = 99;
-  preloadWorlds(SMALL, ...cases.map(([theme, seed]) => ({ ...SMALL, seed, theme })),
-    ...(["desert", "meadow"] as const).map(theme => ({ ...SMALL, seed: pebbleSeed, theme })));
+  preloadWorlds(SMALL, ...cases.map(([theme, seed]) => ({ ...SMALL, seed, theme })));
 
-  it.each(cases)("%s %i: no green next to rock or pebbles, stones on soil", (theme, seed) => {
-    const world = cachedWorld({ ...SMALL, seed, theme });
-    expect(countGreenNeighbours(world, world.splat, MATERIAL.rock)).toBe(0);
-    expect(countGreenNeighbours(world, world.splat, MATERIAL.gravel)).toBe(0);
-    for (let index = 0; index < world.props.count; index += 1) {
-      if (world.props.types[index] !== PROP.smallRock) continue;
-      const near = hasGreenCorner(world, world.splat, world.props.x[index]!, world.props.z[index]!);
-      expect(near).toBe(false);
+  const gravelWeight = (world: WorldData) => {
+    let total = 0;
+    for (let vertex = 0; vertex < getVertexCount(world); vertex += 1) {
+      total += world.splat[vertex * MATERIAL_COUNT + MATERIAL.gravel]!;
     }
+    return total;
+  };
+
+  it.each(cases)("%s %i: places no decorative gravel and no random meadow stones", (theme, seed) => {
+    const world = cachedWorld({ ...SMALL, seed, theme });
+    expect(gravelWeight(world)).toBe(0);
+    expect([...world.props.types].filter(type => type === PROP.smallRock)).toEqual([]);
   });
 
-  it("buffers the desert rock with sand, the meadow rock with dirt", () => {
-    /**
-     * Most pebble rims of the default seed lie on its massif's terraced flank, which is mine
-     * gravel (the mountain ground chain); this island keeps enough of them on open land.
-     */
-    const soilNextToPebbles = (theme: IslandTheme) => {
-      const world = cachedWorld({ ...SMALL, seed: pebbleSeed, theme });
-      const stride = world.cellsX + 1;
-      const counts = { dirt: 0, sand: 0 };
-      for (let vertex = 0; vertex < getVertexCount(world); vertex += 1) {
-        if (getDominantMaterial(world.splat, vertex) !== MATERIAL.gravel) continue;
-        for (const neighbour of [vertex - 1, vertex + 1, vertex - stride, vertex + stride]) {
-          const material = getDominantMaterial(world.splat, neighbour);
-          if (material === MATERIAL.dirt) counts.dirt += 1;
-          if (material === MATERIAL.sand) counts.sand += 1;
-        }
-      }
-      return counts;
-    };
-    const desert = soilNextToPebbles("desert");
-    const meadow = soilNextToPebbles("meadow");
-    // The desert has some dirt of its own (theme dirt); the chain adds sand only.
-    expect(desert.sand).toBeGreaterThan(desert.dirt * 2);
-    expect(meadow.dirt).toBeGreaterThan(meadow.sand * 3);
+  it("keeps ore deposits and their functional mine ground", () => {
+    const world = cachedWorld(SMALL);
+    expect(world.mineZones.some(zone => zone.ore !== ORE.none)).toBe(true);
+    expect(world.oreAmount.some(amount => amount > 0)).toBe(true);
   });
 
-  it("gives every rock slab, lip and rubble on the ground a pebble / soil rim", () => {
+  it("leaves rock contact to the base ground (no decorative pebble / soil rim)", () => {
     const world = cachedWorld(SMALL);
     const sample = createVertexSampler(world, createVertexFog(world), "terrain");
     const attributes = createVertexAttributes(1);
@@ -266,7 +249,7 @@ describe("ground chain on generated islands", () => {
         const angle = (step / 8) * Math.PI * 2;
         const x = centre[0] + Math.cos(angle) * rim;
         const z = centre[2] + Math.sin(angle) * rim;
-        expect(isGreen(dominantAt(x, z))).toBe(false);
+        expect(dominantAt(x, z)).not.toBe(MATERIAL.gravel);
         rims += 1;
       }
     }

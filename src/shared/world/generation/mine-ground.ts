@@ -1,6 +1,7 @@
 import { getVertexCount, type GridSize } from "../grid-geometry";
 import { readSplatWeights, shiftGreenToBuffer, writeSplatWeights } from "../ground-buffer";
 import { smoothstep } from "../noise";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../world-data";
 
 /** Mine ground share from the vertex mine field: full a little inside the zone edge. */
@@ -9,6 +10,8 @@ const MINE_SHARE = { full: 0.7, start: 0.1 } as const;
 const SNOW_KEPT = 0.55;
 /** Pebble rim just outside the mine ground (green ground turns to gravel there). */
 const RIM = { full: 0.3, start: 0.02, strength: 0.8 } as const;
+/** The pebble rim is decoration; the mine ground itself always follows the functional mine zones. */
+const RANDOM_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.gravel);
 const NO_SOIL = { dirt: 0, sand: 0, snow: 0 } as const;
 /**
  * Coast distance (cells) where painted mine gravel is gone and where it is full: a deposit or band
@@ -52,8 +55,10 @@ export const applyMineGround = (
     if (ground <= RIM.start) continue;
     readSplatWeights(splat, vertex, weights);
     const share = smoothstep(MINE_SHARE.start, MINE_SHARE.full, ground);
-    const rim = smoothstep(RIM.start, RIM.full, ground) * (1 - share) * RIM.strength;
-    shiftGreenToBuffer(weights, rim, 0, NO_SOIL);
+    if (RANDOM_GRAVEL) {
+      const rim = smoothstep(RIM.start, RIM.full, ground) * (1 - share) * RIM.strength;
+      shiftGreenToBuffer(weights, rim, 0, NO_SOIL);
+    }
     shiftToMineGround(weights, share);
     writeSplatWeights(splat, vertex, weights);
   }

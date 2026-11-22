@@ -1,6 +1,8 @@
 import { createBuildCap, createBuildClass } from "../build-class";
 import { getFootprintShortfall } from "../building-space";
 import type { GridSize } from "../grid-geometry";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
+import { MATERIAL } from "../world-data";
 import { type Clearing,paintClearings, pickClearings, planClearings } from "./clearings";
 import { createCellTerrain } from "./gameplay";
 import { addRockPropPatches } from "./ground-chain";
@@ -8,6 +10,9 @@ import { type BiomeFields, createSplat, fadeForest, type MaterialInputs } from "
 import { addMineClearing, applyMineGround } from "./mine-ground";
 import { placeProps, TREE_SPACING } from "./props";
 import { createRoughGround } from "./rough-ground";
+
+/** Decorative rock-prop soil patches follow the gravel tile's generator policy. */
+const RANDOM_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.gravel);
 
 /**
  * Ground (with the mine fields), props (stones in their soil patches) and the gameplay layers
@@ -29,7 +34,7 @@ const growVegetation = (
   applyMineGround(grid, splat,
     { coastDistance: inputs.coastDistance, contact: inputs.massifContact, mineGround: inputs.mineGround });
   const props = placeProps(grid, seed, { ...inputs, clearing }, meadowBiome, splat, treeDensity, treeSpacing);
-  addRockPropPatches(grid, seed, { props, splat }, inputs.theme);
+  if (RANDOM_GRAVEL) addRockPropPatches(grid, seed, { props, splat }, inputs.theme);
   const { heights, mineZone, riverDistance, waterDepth } = inputs;
   const { blocking, slopeClass } = createCellTerrain(grid, { heights, props, waterDepth });
   const rough = createRoughGround(grid, { heights, riverDistance, splat });

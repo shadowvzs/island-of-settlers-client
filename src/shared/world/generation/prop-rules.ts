@@ -132,8 +132,8 @@ export const chooseUndergrowth = (sample: PropSample, random: Random) => {
   return chooseUnderstoryKind(sample, random);
 };
 
-/** Catalog opt-out from random generation (editor placement is separate). */
-const isRandomlyPlaced = (kind: number) =>
+/** Catalog opt-out from random generation (editor placement and explicit resource passes are separate). */
+export const isPropRandomlyPlaced = (kind: number) =>
   propEntryByCode(kind)?.prop.generator?.randomPlacement !== false;
 
 /**
@@ -150,7 +150,7 @@ export const chooseMeadowProp = (sample: PropSample, random: Random) => {
   if (roll < flowerChance) return PROP.flowers;
   if (roll < flowerChance + tufts * getClusterFactor(sample)) return PROP.sedge;
   if (roll > 0.988 - getClusterFactor(sample) * 0.012) return PROP.fieldShrub;
-  return roll > 0.978 && isRandomlyPlaced(PROP.smallRock) ? PROP.smallRock : NONE;
+  return roll > 0.978 && isPropRandomlyPlaced(PROP.smallRock) ? PROP.smallRock : NONE;
 };
 
 /**
