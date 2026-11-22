@@ -7,6 +7,8 @@ import {
 } from "../grid-geometry";
 import { createFbm, smoothstep } from "../noise";
 import { deriveSeed } from "../rng";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
+import { MATERIAL } from "../world-data";
 import { computeDistanceField } from "./distance-field";
 import { REFERENCE_CELLS, scaleCount } from "./world-scale";
 
@@ -67,6 +69,11 @@ const FLANK = { gap: 3, reach: 20, stepRise: 0.9 } as const;
 const FLANK_LINE_REACH = FLANK.gap * Math.SQRT2;
 /** Gravel pieces smaller than this (cells) are dropped. */
 const MIN_PIECE_CELLS = 6;
+/**
+ * The broken visible apron and its rock contact are decoration. The deposit band and the ore zones' own mine ground
+ * stay: `tile:mineGravel`'s generator policy never removes gameplay resources.
+ */
+const RANDOM_MINE_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.mine);
 
 /**
  * Hill tops for a map without rock faces: the highest land vertices, KNOLL.spacing apart, up to
@@ -444,9 +451,13 @@ export const createMineApron = (
 ) => {
   const rock = createMassifRock(grid, terrain.heights, mountain);
   const bands = createVertexBands(grid, seed, terrain, rock);
+  const deposit = toBandCells(grid, bands.deposit);
+  if (!RANDOM_MINE_GRAVEL) {
+    return { apron: new Uint8Array(deposit.length), contact: new Float32Array(terrain.heights.length), deposit };
+  }
   return {
     apron: toBandCells(grid, bands.apron),
     contact: createMassifContact(grid, terrain, rock),
-    deposit: toBandCells(grid, bands.deposit)
+    deposit
   };
 };

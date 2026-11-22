@@ -6,19 +6,20 @@ import { ownedDecorationFrames } from "../src/shared/settlement/map-scenery";
 import { countOwnedPlacedRoadDecorations } from "../src/shared/settlement/road-decoration-owned";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
+import type { MapDecoration } from "../src/shared/world/map-decorations";
 import { createMapScenario } from "../src/shared/world/map-scenario";
-import type { ScenarioDecoration } from "../src/shared/world/scenario-decorations";
 import { huntingWorld } from "./helpers/hunting-world";
 
 const ARCH = "roadDecoration:roman-rusticated-arch:marble" as RoadDecorationItemId;
 const LANTERN = "roadDecoration:japanese-stone-lantern:granite" as RoadDecorationItemId;
 const POT = "roadDecoration:indigenous-flower-pot:native" as RoadDecorationItemId;
 
-const fixture = (decorations: ScenarioDecoration[] = [
+const fixture = (decorations: MapDecoration[] = [
   { item: ARCH, x: 24, yaw: 0, z: 18 }, { item: LANTERN, x: 22, yaw: 1, z: 22 }
 ]) => {
   const world = huntingWorld();
-  world.scenario = { ...createMapScenario(), decorations, headquarters: { rotation: 0, x: 10, z: 10 } };
+  world.authoredDecorations = decorations;
+  world.scenario = { ...createMapScenario(), headquarters: { rotation: 0, x: 10, z: 10 } };
   let consumed = 0, received = 0;
   const simulation = createSettlementSimulation({ initialSettlers: 0, roads: createRoadNetwork(world), world,
     roadDecorationCustody: { consume: () => { consumed++; return true; }, receive: () => { received++; return true; } } });
@@ -32,6 +33,14 @@ describe("map decorations as fixed scenery", () => {
     expect(frames.map(frame => [frame.uid, frame.item])).toEqual([[-1, ARCH], [-2, LANTERN]]);
     expect(custody()).toEqual({ consumed: 0, received: 0 });
     expect(simulation.saveState().roadDecorations).toBeUndefined();
+  });
+
+  it("spawns map decorations without an authored scenario", () => {
+    const world = huntingWorld();
+    world.authoredDecorations = [{ item: ARCH, x: 24, yaw: 0, z: 18 }];
+    const simulation = createSettlementSimulation({ initialSettlers: 0, roads: createRoadNetwork(world), world,
+      roadDecorationCustody: { consume: () => true, receive: () => true } });
+    expect(simulation.roadDecorations().map(frame => frame.uid)).toEqual([-1]);
   });
 
   it("maps a decoration's map-file id to its scenery uid, also after a save restore (ACT1)", () => {
@@ -73,10 +82,10 @@ describe("map decorations as fixed scenery", () => {
     const { simulation, world } = fixture();
     expect(simulation.placeRoadDecoration({ item: POT, position: { x: 20, z: 14 }, yaw: 0 }).ok).toBe(true);
     const saved = simulation.saveState();
-    expect(saved.roadDecorationScenery).toEqual(world.scenario!.decorations);
+    expect(saved.roadDecorationScenery).toEqual(world.authoredDecorations);
     expect(saved.roadDecorations!.placed).toHaveLength(1);
     const before = simulation.roadDecorations();
-    world.scenario = { ...world.scenario!, decorations: [] };
+    world.authoredDecorations = [];
     expect(simulation.loadState(structuredClone(saved)).ok).toBe(true);
     expect(simulation.roadDecorations().map(frame => frame.uid)).toEqual(before.map(frame => frame.uid));
     expect(simulation.saveState().roadDecorationScenery).toEqual(saved.roadDecorationScenery);

@@ -96,6 +96,8 @@ const createHeader = (world: WorldData, input: MapSaveInput, chunks: ChunkInfo[]
     authoredRivers: world.authoredRivers && structuredClone(world.authoredRivers),
     generatedRivers: world.generatedRivers && structuredClone(world.generatedRivers),
     generatedFeatureIdentities: world.generatedFeatureIdentities && structuredClone(world.generatedFeatureIdentities),
+    authoredDecorations: world.authoredDecorations && structuredClone(world.authoredDecorations),
+    nextAuthoredObjectId: world.nextAuthoredObjectId,
     scenario: world.scenario && structuredClone(world.scenario),
     playableIslands: world.playableIslands,
     animals: animals.map(({ age, species, x, z }) => ({ species, x, z, ...(age === undefined ? {} : { age }) })),

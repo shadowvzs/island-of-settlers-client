@@ -61,6 +61,50 @@ body.editor-mode #editor-bar img {
   width: 40px;
 }
 
+/* Preview checkbox and its editor-only weather toggles. */
+body.editor-mode #editor-bar .editor-bar__preview {
+  align-items: center;
+  color: #e9f1f5;
+  cursor: var(--cursor-pointer, pointer);
+  display: flex;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  gap: 6px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+body.editor-mode #editor-bar .editor-bar__preview input {
+  accent-color: #d6a65c;
+  cursor: inherit;
+  height: 16px;
+  margin: 0;
+  width: 16px;
+}
+
+body.editor-mode #editor-bar .editor-bar__weather {
+  display: flex;
+  gap: 4px;
+}
+
+body.editor-mode #editor-bar .editor-bar__weather[hidden] {
+  display: none;
+}
+
+body.editor-mode #editor-bar .editor-bar__weather button {
+  color: #e9f1f5;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  height: 34px;
+  padding: 0 8px;
+  width: auto;
+}
+
+body.editor-mode #editor-bar .editor-bar__weather button[aria-pressed="true"] {
+  background: rgb(214 166 92 / 24%);
+  border-color: rgb(214 166 92 / 55%);
+}
+
 body.editor-mode .map-editor {
   bottom: 82px;
 }

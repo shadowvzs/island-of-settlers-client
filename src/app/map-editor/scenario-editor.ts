@@ -5,16 +5,16 @@ import {
 } from "../../render-common/buildings/bandit-camp-plan";
 import { getBuildingDefinition } from "../../render-common/buildings/building-catalog";
 import { validateMapScenario } from "../../shared/settlement/settlement-map-scenario";
+import { allocateAuthoredObjectId } from "../../shared/world/authored-object-ids";
 import { type ScenarioFormation,scenarioGroupPoints } from "../../shared/world/editing/scenario-group";
-import { activeFactionAi } from "../../shared/world/scenario-faction-ai";
 import { createMapScenario, type MapScenario, type ScenarioPoint } from "../../shared/world/map-scenario";
 import type { ScenarioCatapult } from "../../shared/world/scenario-catapult";
+import { activeFactionAi } from "../../shared/world/scenario-faction-ai";
 import { scenarioGarrisonCapacity } from "../../shared/world/scenario-garrison";
-import { allocateScenarioObjectId } from "../../shared/world/scenario-object-ids";
 import type { WorldData } from "../../shared/world/world-data";
+import { createBuildingAvailabilityControls } from "./building-availability/building-availability-controls";
 import type { EditorHistory } from "./editor-history";
 import type { EditorStore } from "./editor-store";
-import { createBuildingAvailabilityControls } from "./building-availability/building-availability-controls";
 import { bumpBuildRevision } from "./helpers";
 import { dropForbiddenRules } from "./map-rules/helpers";
 import { createMapRulesControls } from "./map-rules/map-rules-controls";
@@ -272,7 +272,7 @@ export const createScenarioEditor = (world: WorldData, store: EditorStore, histo
       store.setHint(M.hints.scenarioObjectFirst, true); return;
     }
     mutate(scenario => {
-      const nextId = () => allocateScenarioObjectId(scenario);
+      const nextId = () => allocateAuthoredObjectId(world);
       if (mode === "hq") { scenario.headquarters = { ...snap(world, point, 0, rotation()), rotation: rotation() }; selected = "hq"; }
       if (mode === "landing") { scenario.landing = { ...point }; selected = "landing"; }
       if (mode === "move") {

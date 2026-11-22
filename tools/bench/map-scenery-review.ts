@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
 import type { Page } from "playwright-core";
 
 import { launchBrowser, startDevServer } from "./browser";
 
 /**
- * Played-map scenery review: an authored map whose scenario holds decoration models (arches, lanterns,
- * ornamental trees) is played through the editor's Play button; the capture checks the fixed scenery in
- * the live game (spawned, not owned, not pickable) and shoots close/normal views on each quality.
+ * Played-map scenery review: a map whose authored decorations (arches, lanterns, ornamental trees) are
+ * played through the editor's Play button; the capture checks the fixed scenery in the live game (spawned,
+ * not owned, not pickable) and shoots close/normal views on each quality.
  * Run: npx tsx --env-file=<file> tools/bench/map-scenery-review.ts (OUTPUT_DIR, QUALITIES=high,minimal).
  */
 const OUTPUT = process.env.OUTPUT_DIR ?? "/tmp/map-scenery-review";
@@ -30,13 +29,13 @@ const exposeRuntime = async (page: Page) => {
   });
 };
 
-/** Fixture: a peaceful home scenario with a valid headquarters and the decoration rows around it. */
+/** Fixture: a peaceful home scenario with a valid headquarters and the map decoration rows around it. */
 const authorScenario = (page: Page) => page.evaluate(async items => {
   const { world } = (window as any).__editorReview;
   const { createMapScenario } = await import(/* @vite-ignore */ String("/src/shared/world/map-scenario.ts"));
   const { validateMapScenario } = await import(/* @vite-ignore */ String("/src/shared/settlement/settlement-map-scenario.ts"));
-  const { createScenarioDecorationLayout } = await import(/* @vite-ignore */
-    String("/src/shared/settlement/scenario-decoration-layout.ts"));
+  const { createMapDecorationLayout } = await import(/* @vite-ignore */
+    String("/src/shared/settlement/map-decoration-layout.ts"));
   const start = { x: Math.round(world.start.x), z: Math.round(world.start.z) };
   let lastProblem = "";
   for (let radius = 0; radius < 30 && !world.scenario?.headquarters; radius++)
@@ -53,12 +52,12 @@ const authorScenario = (page: Page) => page.evaluate(async items => {
   for (const item of items) for (let attempt = 0; attempt < 400; attempt++) {
     const angle = attempt * 2.399, radius = 7 + attempt * .04;
     const point = { x: hq.x + Math.cos(angle) * radius, z: hq.z + Math.sin(angle) * radius };
-    world.scenario = { ...world.scenario, decorations: [...decorations, { item, x: point.x, yaw: angle % 6, z: point.z }] };
-    const layout = createScenarioDecorationLayout(world);
-    if (layout.blocked().length === 0) { decorations.push(world.scenario.decorations.at(-1)); break; }
+    world.authoredDecorations = [...decorations, { item, x: point.x, yaw: angle % 6, z: point.z }];
+    const layout = createMapDecorationLayout(world);
+    if (layout.blocked().length === 0) { decorations.push(world.authoredDecorations.at(-1)); break; }
   }
-  world.scenario = { ...world.scenario, decorations };
-  return { decorations: world.scenario.decorations, headquarters: hq };
+  world.authoredDecorations = decorations;
+  return { decorations: world.authoredDecorations, headquarters: hq };
 }, ITEMS);
 
 const review = async (quality: string) => {
@@ -93,7 +92,7 @@ const review = async (quality: string) => {
     const state = await page.evaluate(() => {
       const simulation = (window as any).__settlement.simulation;
       const world = (window as any).__editorReview?.world;
-      return { url: location.href, scenarioRows: world?.scenario?.decorations?.length ?? null,
+      return { url: location.href, decorationRows: world?.authoredDecorations?.length ?? null,
         hq: world?.scenario?.headquarters ?? null, size: world && [world.cellsX, world.cellsZ],
         frames: simulation.roadDecorations().map((frame: any) => ({ item: frame.item, uid: frame.uid,
         x: frame.position[0], z: frame.position[2] })), save: simulation.saveState().roadDecorationScenery?.length,

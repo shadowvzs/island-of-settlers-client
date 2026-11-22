@@ -1,13 +1,13 @@
 import type { MessageDescriptor } from "@lingui/core";
 import {
-  editorChoice, type EditorPlaceable, editorToolEntries, type TerrainGroundMaterial
+  editorChoice, type EditorPlaceable, editorToolEntries, tileEntries,
+  type TileEntry
 } from "@shared/catalog";
 
 import { contentDescriptor } from "../../shared/i18n/content-text";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
-import { GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT, toGroundVariantTile } from "../../shared/world/ground-variants";
 import { nationsTypicalOfGround, nationsTypicalOfVariant } from "../../shared/world/nation-terrain-affinity";
-import { MATERIAL } from "../../shared/world/world-data";
+import { tilePaintValue } from "../../shared/world/tile-materials";
 import type { EditorToolKind } from "./editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "./messages";
 
@@ -38,24 +38,23 @@ const toIconName = (group: string, label: string) => `${group}-${label.toLowerCa
 /** The editor icon of a ground decoration model (the doodad icons, by its English name). */
 export const toGroundDecorationIcon = (name: string) => toIconName("doodad", name);
 
-const choice = (
-  group: string, label: string, message: MessageDescriptor, value: number, nations?: readonly string[]
-): ToolChoice => ({
-  icon: toIconName(group, label),
-  label,
-  message,
-  ...(nations?.length ? { nations } : {}),
-  value
-});
+/** Icon name of a catalog asset path (`editor-icons/tree-oak.webp` → `tree-oak`). */
+const ICON_NAME = /^editor-icons\/(.+)\.[a-z]+$/;
 
-/** A ground tile choice with the nations whose homeland typically shows that material. */
-const groundChoice = (
-  label: string, message: MessageDescriptor, value: number, ground: TerrainGroundMaterial
-) => choice("tile", label, message, value, nationsTypicalOfGround(ground));
-
-/** A ground variant choice (paint channel index) with the nations its landscape is typical of. */
-const variantChoice = (label: string, message: MessageDescriptor, index: number) =>
-  choice("tile", label, message, toGroundVariantTile(index), nationsTypicalOfVariant(GROUND_VARIANT_IDS[index]!));
+/** A ground choice from the tile catalog: paint value, label, icon and nation tooltip. */
+const tileChoice = (entry: TileEntry): ToolChoice => {
+  const text = entry.text.name;
+  const nations = entry.tile.type === "material"
+    ? nationsTypicalOfGround(entry.tile.material)
+    : nationsTypicalOfVariant(entry.tile.variant);
+  return {
+    icon: ICON_NAME.exec(entry.icon?.path ?? "")?.[1] ?? "",
+    label: text.en,
+    ...(nations.length ? { nations } : {}),
+    message: contentDescriptor(text),
+    value: tilePaintValue(entry)
+  };
+};
 
 /** Relief tools: raise a mountain, dig a lake, bring the ground back. */
 export const RELIEF_TOOLS: readonly ToolEntry[] = [
@@ -88,26 +87,7 @@ export const LOWER_TOGGLE: MapAction = {
 };
 
 /** Ground tiles the brush paints (every splat material, then the render-only ground variants). */
-export const GROUND_CHOICES: readonly ToolChoice[] = [
-  groundChoice("Grass", M.catalog.tile.grass, MATERIAL.grass, "grass"),
-  groundChoice("Lush grass", M.catalog.tile.lushGrass, MATERIAL.lushGrass, "lushGrass"),
-  groundChoice("Forest floor", M.catalog.tile.forestFloor, MATERIAL.forestFloor, "forestFloor"),
-  groundChoice("Dirt", M.catalog.tile.dirt, MATERIAL.dirt, "dirt"),
-  groundChoice("Sand", M.catalog.tile.sand, MATERIAL.sand, "sand"),
-  groundChoice("Rock", M.catalog.tile.rock, MATERIAL.rock, "rock"),
-  groundChoice("Snow", M.catalog.tile.snow, MATERIAL.snow, "snow"),
-  groundChoice("Gravel", M.catalog.tile.gravel, MATERIAL.gravel, "gravel"),
-  choice("tile", "Mine gravel", M.catalog.tile.mineGravel, MATERIAL.mine),
-  // Render-only variants over the ground below (GROUND-PALETTE step 2): paint keeps the splat and its props.
-  variantChoice("Coarse stones", M.catalog.tile.coarseStones, 0),
-  variantChoice("Moss", M.catalog.tile.moss, 1),
-  variantChoice("Swamp mud", M.catalog.tile.swampMud, 2),
-  variantChoice("Cracked earth", M.catalog.tile.crackedEarth, 3),
-  variantChoice("Tilled soil", M.catalog.tile.tilledSoil, TILLED_SOIL_VARIANT)
-];
-
-/** Icon name of a catalog asset path (`editor-icons/tree-oak.webp` → `tree-oak`). */
-const ICON_NAME = /^editor-icons\/(.+)\.[a-z]+$/;
+export const GROUND_CHOICES: readonly ToolChoice[] = tileEntries().map(tileChoice);
 
 /** A tool choice of a catalog prop or deposit: its editor label (or name), editor icon and persisted byte. */
 const catalogChoice = (entry: EditorPlaceable): ToolChoice => {

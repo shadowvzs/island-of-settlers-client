@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
 import type { Page } from "playwright-core";
 
 import { PROP } from "../../src/shared/world/world-data";
@@ -28,14 +27,12 @@ const exposeEditor = async (page: Page) => {
   });
 };
 
-/** Fixture setup: an empty home scenario (the decoration models are authored scenario rows). */
+/** Fixture setup: the decoration models are authored map rows; no scenario is needed. */
 const findSpots = (page: Page) => page.evaluate(async item => {
   const review = (window as any).__editorReview, world = review.world;
-  const { createMapScenario } = await import(/* @vite-ignore */ String("/src/shared/world/map-scenario.ts"));
-  const { createScenarioDecorationLayout } = await import(/* @vite-ignore */
-    String("/src/shared/settlement/scenario-decoration-layout.ts"));
-  world.scenario = createMapScenario();
-  const layout = createScenarioDecorationLayout(world);
+  const { createMapDecorationLayout } = await import(/* @vite-ignore */
+    String("/src/shared/settlement/map-decoration-layout.ts"));
+  const layout = createMapDecorationLayout(world);
   const centre = { x: world.cellsX / 2, z: world.cellsZ / 2 };
   for (let radius = 0; radius < world.cellsX / 2; radius += 2)
     for (let angle = 0; angle < Math.PI * 2; angle += .3) {
@@ -156,8 +153,8 @@ const review = async (quality: string) => {
     await page.mouse.move(5, 500);
     await focus(page, { x: spot.x + 5.5, z: spot.z + 5.3 }, 3.2);
     await page.screenshot({ path: resolve(output, "packed-close.png") });
-    rows.push({ name: "scenario", decorations: await page.evaluate(() =>
-      (window as any).__editorReview.world.scenario.decorations) });
+    rows.push({ name: "decorations", count: await page.evaluate(() =>
+      (window as any).__editorReview.world.authoredDecorations.length) });
     await focus(page, { x: spot.x, z: spot.z + 1.5 }, 2.6);
     await page.screenshot({ path: resolve(output, "placed-close.png") });
     await focus(page, { x: spot.x, z: spot.z + 1.5 }, 1);
@@ -165,7 +162,7 @@ const review = async (quality: string) => {
     await page.getByRole("button", { name: "Undo (Ctrl+Z)", exact: true }).click();
     await page.waitForTimeout(500);
     rows.push({ name: "after-undo", count: await page.evaluate(() =>
-      (window as any).__editorReview.world.scenario.decorations.length) });
+      (window as any).__editorReview.world.authoredDecorations.length) });
     await page.getByRole("button", { name: "Redo (Ctrl+Y / Ctrl+Shift+Z)", exact: true }).click();
     await page.waitForTimeout(500);
   } finally {

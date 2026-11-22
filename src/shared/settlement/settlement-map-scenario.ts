@@ -1,6 +1,7 @@
 import { banditSiteRef, isOpenArcherTower, placedBanditCamp } from "../../render-common/buildings/bandit-camp-plan";
 import { GARRISON_CAPACITIES } from "../balance/military";
 import { DMath } from "../math/deterministic-math";
+import { mapDecorations } from "../world/map-decorations";
 import type { MapScenario, ScenarioBuilding } from "../world/map-scenario";
 import { isMapScenario } from "../world/map-scenario";
 import { factionAiErrorMessages } from "../world/scenario-faction-ai-issues";
@@ -274,11 +275,12 @@ const spawnAuthoredUnits = (
 
 /**
  * The played map's authored decorations as fixed scenery (owner 2026-11-10): spawned once at a new start,
- * after the authored roads and headquarters; the save keeps the snapshot from then on.
+ * after the authored roads and headquarters; the save keeps the snapshot from then on. Decoration models are
+ * map content, so no authored scenario is required.
  */
 export const spawnMapScenery = (context: SettlementContext) => {
-  const decorations = context.options.world.scenario?.decorations;
-  if (!decorations?.length || context.options.scenarioDraft) return;
+  const decorations = mapDecorations(context.options.world);
+  if (!decorations.length) return;
   context.roadDecorations?.spawnScenery(decorations);
 };
 

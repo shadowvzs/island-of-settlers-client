@@ -755,7 +755,7 @@ export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
     world
   });
   const screenshotInput = createScreenshotInput(() => renderLoop?.requestScreenshot());
-  const editorHooks = editorOnly ? { mapEditor, mapPanel, minimap, settings } : undefined;
+  const editorHooks = editorOnly ? { environment, mapEditor, mapPanel, minimap, settings, weather } : undefined;
   const dispose = async () => {
     screenshotInput.dispose();
     renderLoop?.stop();

@@ -1,6 +1,7 @@
 import { checkMapAudioAssets } from "../../../../../island-of-settlers-shared/src/script/audio";
 import { isFiniteNumber, isPlainObject } from "../../../../../island-of-settlers-shared/src/validation/index";
 import { validAuthoredAnimals } from "../authored-animals";
+import { isAuthoredObjectCounter, validAuthoredObjectIds } from "../authored-object-ids";
 import { colonyResourcePair,isColonyResourceTier } from "../colony-resource-tiers";
 import { isAuthoredRiverList } from "../editing/authored-rivers";
 import { isGeneratedRiverList } from "../editing/generated-river-types";
@@ -9,6 +10,7 @@ import { validEnvironmentDefaults } from "../environment-defaults";
 import { validGeneratedFeatureIdentities } from "../generation/generated-feature-identities";
 import { validGenerationProvenance } from "../generation/generation-provenance";
 import { validGroundPalette } from "../ground-palette";
+import { validMapDecorations } from "../map-decorations";
 import { isMapScenario } from "../map-scenario";
 import { validMarbleDeposits } from "../marble-deposit";
 import { convertRetiredScenarioBanditSites } from "../scenario-bandit-sites";
@@ -94,6 +96,16 @@ export const checkMapHeader = (header: unknown): MapHeader => {
   convertRetiredScenarioBanditSites(header.scenario);
   if (header.scenario !== undefined && !isMapScenario(header.scenario, header.cellsX as number, header.cellsZ as number))
     throw new MapFileError(`${MAP_DAMAGED} (scenario)`);
+  if (header.authoredDecorations !== undefined &&
+    !validMapDecorations(header.authoredDecorations, header.cellsX as number, header.cellsZ as number))
+    throw new MapFileError(`${MAP_DAMAGED} (authoredDecorations)`);
+  if (header.nextAuthoredObjectId !== undefined && !isAuthoredObjectCounter(header.nextAuthoredObjectId))
+    throw new MapFileError(`${MAP_DAMAGED} (nextAuthoredObjectId)`);
+  if (!validAuthoredObjectIds({
+    authoredDecorations: header.authoredDecorations,
+    nextAuthoredObjectId: header.nextAuthoredObjectId,
+    scenario: header.scenario
+  })) throw new MapFileError(`${MAP_DAMAGED} (authored object ids)`);
   if (header.colonyResourceTier !== undefined && !isColonyResourceTier(header.colonyResourceTier))
     throw new MapFileError(`${MAP_DAMAGED} (colony resource tier)`);
   if (!validMarbleDeposits(header.colonyStoneDeposits, header.cellsX as number, header.cellsZ as number) ||

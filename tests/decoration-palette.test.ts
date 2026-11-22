@@ -19,7 +19,6 @@ import {
   findDecorationEntryForItem, isEditorPaletteItem, listDecorationCategories, listDecorationEntries, NATURAL_DECORATION_CATEGORY
 } from "../src/shared/world/editing/decoration-registry";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
-import { createMapScenario } from "../src/shared/world/map-scenario";
 import { PROP } from "../src/shared/world/world-data";
 import { huntingWorld } from "./helpers/hunting-world";
 import { createTestI18n } from "./helpers/render-with-i18n";
@@ -105,41 +104,30 @@ describe("decoration palette editor", () => {
     return { history, palette: createDecorationPaletteEditor(world, store, history, ground, noop), store, world };
   };
 
-  it("refuses the model ghost until an authored scenario exists", () => {
-    const { palette, world } = setup();
-    palette.select(findDecorationEntryForItem(ARCH)!.id);
-    expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: false });
-    world.scenario = createMapScenario();
-    expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: true });
-  });
-
-  it("places and removes decoration models in the scenario with undo and redo", () => {
+  it("places and removes decoration models on the map without a scenario, with undo and redo", () => {
     const { history, palette, store, world } = setup();
     palette.select(findDecorationEntryForItem(ARCH)!.id);
     expect(store.getState().tool).toEqual({ kind: "decorationPalette", value: PALETTE_MODE.place });
-    palette.stamp({ x: 20, z: 20 });
-    expect(store.getState().hintIsRefusal).toBe(true);
-    world.scenario = createMapScenario();
     palette.section.update({ rotation: "90", variant: "roadDecoration:roman-rusticated-arch:marble" });
     palette.stamp({ x: 20, z: 20 });
-    expect(world.scenario.decorations).toEqual([{ id: 1, item: "roadDecoration:roman-rusticated-arch:marble", x: 20,
+    expect(world.authoredDecorations).toEqual([{ id: 1, item: "roadDecoration:roman-rusticated-arch:marble", x: 20,
       yaw: Math.PI / 2, z: 20 }]);
     expect(palette.frames()).toHaveLength(1);
     expect(palette.getGhost({ x: 20.2, z: 20 })).toMatchObject({ valid: false });
     expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: true });
     palette.startRemoving();
     palette.stamp({ x: 20.5, z: 20.5 });
-    expect(world.scenario!.decorations).toEqual([]);
+    expect(world.authoredDecorations).toEqual([]);
     expect(palette.getGhost({ x: 40, z: 40 })).toBeNull();
     history.undo();
-    expect(world.scenario!.decorations).toHaveLength(1);
+    expect(world.authoredDecorations).toHaveLength(1);
     history.redo();
-    expect(world.scenario!.decorations).toEqual([]);
+    expect(world.authoredDecorations).toEqual([]);
     // ACT1: the deleted model's id is never handed out again.
     palette.startPlacing();
     palette.stamp({ x: 20, z: 20 });
-    expect(world.scenario!.decorations!.map(row => row.id)).toEqual([2]);
-    expect(world.scenario!.nextObjectId).toBe(3);
+    expect(world.authoredDecorations!.map(row => row.id)).toEqual([2]);
+    expect(world.nextAuthoredObjectId).toBe(3);
   });
 
   it("places natural props as world props with rotation and clamped scale", () => {

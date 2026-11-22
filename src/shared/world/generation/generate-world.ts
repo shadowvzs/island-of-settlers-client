@@ -8,6 +8,7 @@ import type { GridSize } from "../grid-geometry";
 import { bakeTerrainLight, computeNormals, DEFAULT_SUN } from "../lighting";
 import { createRandom, deriveSeed } from "../rng";
 import { createStillWater } from "../still-water";
+import { createTileBuildable } from "../tile-buildable";
 import type { WorldData } from "../world-data";
 import { PROP, PROP_REMOVED } from "../world-data";
 import {
@@ -449,6 +450,8 @@ const generateWorldAttempt = (
     placeHarbourSpots(world);
   }
   applyCloverMeadows(grid, seed, world.splat, inputs, biome);
+  // Derived from the final splat (after home resources and clover), never stored in the map file.
+  world.tileBuildable = createTileBuildable(world);
   onPhase?.("Finalizing editable source metadata");
   world.generatedRivers = shape.riverCapture.finish(world);
   world.generatedFeatureIdentities = shape.featureIdentities;

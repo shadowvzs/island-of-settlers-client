@@ -1,3 +1,5 @@
+import { tileMaterialEntries } from "@shared/catalog";
+
 import type { ThemeCover } from "../../shared/world/generation/island-themes";
 import { createThemeSampler } from "../../shared/world/generation/theme-field";
 import {
@@ -9,6 +11,7 @@ import { GROUND_VARIANT_COUNT, GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from ".
 import { favoredCoverKinds, getWorldNationAffinity } from "../../shared/world/nation-terrain-affinity";
 import { createFbm, type Noise2,smoothstep } from "../../shared/world/noise";
 import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rng";
+import { tileMaterialCode } from "../../shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/world/world-data";
 import { getAlpineZoneAt } from "../ground-zone-field";
 import { getRockContact } from "../rocks/rock-contact";
@@ -33,16 +36,18 @@ import { type MeadowMacro,sampleMeadowMacro } from "./terrain-tint";
 
 type Rgb = [number, number, number];
 
+const TILE_MATERIALS = tileMaterialEntries();
+
 /**
  * Ground colour multiplier per material: grass blends into what it grows on. Meadow grass stays
  * the lightest, warmest green layer (bushes olive, crowns deeper / bluer, conifers darkest).
+ * The tile catalog owns the values (`coverTint`); this is the dense module-level table hot paths read.
  */
-const GROUND_TINTS: Record<number, Rgb> = {
-  [MATERIAL.grass]: [0.84, 0.89, 0.56],
-  [MATERIAL.lushGrass]: [0.68, 0.87, 0.47],
-  [MATERIAL.forestFloor]: [0.5, 0.55, 0.36],
-  [MATERIAL.dirt]: [0.78, 0.72, 0.48]
-};
+export const GROUND_TINTS: Readonly<Record<number, Rgb>> = Object.fromEntries(
+  TILE_MATERIALS.flatMap(entry => entry.tile.coverTint === undefined
+    ? []
+    : [[tileMaterialCode(entry.tile.material), [...entry.tile.coverTint] as Rgb] as const])
+);
 
 interface Ground {
   density: number;
@@ -151,8 +156,10 @@ const readGround = (
   };
 };
 
-/** Ground that grows cover: meadow grass and forest floor (sand, dirt, rock, snow do not). */
-const COVER_GROUNDS: number[] = [MATERIAL.grass, MATERIAL.lushGrass, MATERIAL.forestFloor];
+/** Ground that grows cover: the tile catalog's `grassable` materials (sand, dirt, rock, snow do not). */
+export const COVER_GROUNDS: readonly number[] = TILE_MATERIALS
+  .filter(entry => entry.tile.grassable === true)
+  .map(entry => tileMaterialCode(entry.tile.material));
 /** Distance (cells) cover keeps from the edge of its ground, and the weight counted as inside. */
 const EDGE_MARGIN = 0.75;
 const INSIDE_WEIGHT: [number, number] = [0.6, 0.92];

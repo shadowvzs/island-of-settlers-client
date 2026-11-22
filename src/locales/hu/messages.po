@@ -9587,7 +9587,7 @@ msgstr "minden nap"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1661
 msgid "mapEditor.palette.help"
-msgstr "A játék összes díszítése, egyetlen nyilvántartásból. Válassz egy modellt, és kattintással helyezd el; a szellemkép mutatja, hogy a hely megfelel-e a játék elhelyezési szabályainak. A természetes elemek (kövek, cserjék, nád) a világ részei; a díszítőmodellek (kapuívek, lámpások, oszlopok, dísznövények) a megírt forgatókönyvvel mentődnek, ezért előbb állítsd be a forgatókönyvet. Az Eltávolítás a kattintáshoz legközelebbi díszítést törli. A visszavonás és az újra mindkettőre érvényes."
+msgstr "A játék összes díszítése, egyetlen nyilvántartásból. Válassz egy modellt, és kattintással helyezd el; a szellemkép mutatja, hogy a hely megfelel-e a játék elhelyezési szabályainak. A természetes elemek (kövek, cserjék, nád) a világ részei; a díszítőmodellek (kapuívek, lámpások, oszlopok, dísznövények) a térképpel mentődnek, ezért nincs szükség megírt forgatókönyvre. Az Eltávolítás a kattintáshoz legközelebbi díszítést törli. A visszavonás és az újra mindkettőre érvényes."
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2287

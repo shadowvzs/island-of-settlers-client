@@ -7,6 +7,7 @@ import type {
 } from "../../../../../island-of-settlers-shared/src/script/types/actors";
 import type { QuestText } from "../../../../../island-of-settlers-shared/src/script/types/quest-text";
 import type { MapScript } from "../../../../../island-of-settlers-shared/src/script/types/script";
+import { mapDecorations } from "../../../shared/world/map-decorations";
 import type { ScenarioPoint } from "../../../shared/world/map-scenario";
 import { createPlacedObjectFingerprint } from "../../../shared/world/placed-object-fingerprint";
 import type { WorldData } from "../../../shared/world/world-data";
@@ -19,19 +20,20 @@ import { allocateId } from "./script-document";
  * map click.
  */
 
-type ScenarioWorld = Pick<WorldData, "cellsX" | "scenario">;
+type ScenarioWorld = Pick<WorldData, "authoredDecorations" | "cellsX" | "scenario">;
 
 const DEFAULT_SPAWN_TYPE = "soldier:shield";
 
 /** Authored objects with a map-file id: [id, position, owner]. */
 const authoredObjects = (world: ScenarioWorld): [number, ScenarioPoint, ActorOwner][] => {
   const scenario = world.scenario;
-  if (!scenario) return [];
   const slot = (faction: number): ActorOwner => ({ faction, kind: "slot" });
   return [
-    ...scenario.units.map(unit => [unit.id, unit, slot(unit.faction)] as [number, ScenarioPoint, ActorOwner]),
-    ...scenario.buildings.map(site => [site.id, site, slot(site.faction)] as [number, ScenarioPoint, ActorOwner]),
-    ...(scenario.decorations ?? []).flatMap(row => (row.id === undefined ? []
+    ...(scenario?.units ?? []).map(unit =>
+      [unit.id, unit, slot(unit.faction)] as [number, ScenarioPoint, ActorOwner]),
+    ...(scenario?.buildings ?? []).map(site =>
+      [site.id, site, slot(site.faction)] as [number, ScenarioPoint, ActorOwner]),
+    ...mapDecorations(world).flatMap(row => (row.id === undefined ? []
       : [[row.id, row, { kind: "neutral" }] as [number, ScenarioPoint, ActorOwner]]))
   ];
 };

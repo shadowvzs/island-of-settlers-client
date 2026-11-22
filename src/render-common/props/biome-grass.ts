@@ -1,9 +1,10 @@
+import { grassEntries, type GrassPlantEntry } from "@shared/catalog";
+
 import { ISLAND_THEMES, THEME_COUNT } from "../../shared/world/generation/island-themes";
 import { sampleBilinear } from "../../shared/world/grid-geometry";
 import { smoothstep } from "../../shared/world/noise";
 import type { WorldData } from "../../shared/world/world-data";
 import { getCanopyField } from "../canopy-field";
-import { COVER } from "./prop-mesh-layout";
 
 type Rgb = [number, number, number];
 
@@ -14,9 +15,9 @@ type Rgb = [number, number, number];
  */
 export interface BiomeGrassParameters {
   /** Base instance-colour multiplier over the ground tint. */
-  tint: Rgb;
+  tint: readonly [number, number, number];
   /** Dry-season pull of that tint (open, dry ground). */
-  dryTint: Rgb;
+  dryTint: readonly [number, number, number];
   /** Authored high-LOD height range (world units), from the GLB bounds. */
   height: readonly [number, number];
   kind: number;
@@ -32,47 +33,37 @@ export interface BiomeGrassParameters {
   windFlutter: number;
 }
 
-const SAVANNA: BiomeGrassParameters = {
-  dryTint: [1.3, 1.04, 0.52],
-  height: [0.83, 1],
-  kind: COVER.savannaGrass,
-  name: "Savanna grass",
-  selection: 0.7,
-  shadowCasting: true,
-  sway: 0.72,
-  tint: [1.16, 1.0, 0.58],
-  variants: 8,
-  windFlutter: 0.04
+/** The plant entry's persisted cover code plus its `prop.grass` tuning (the catalog owns both). */
+const toBiomeGrass = (entry: GrassPlantEntry): BiomeGrassParameters => {
+  const grass = entry.prop.grass;
+  return {
+    dryTint: grass.dryTint,
+    height: grass.height,
+    kind: entry.code,
+    name: entry.text.name.en,
+    selection: grass.selection,
+    shadowCasting: grass.shadowCasting,
+    sway: grass.sway,
+    tint: grass.tint,
+    variants: grass.variants,
+    windFlutter: grass.windFlutter
+  };
 };
 
-const JUNGLE: BiomeGrassParameters = {
-  dryTint: [0.86, 0.94, 0.58],
-  height: [0.43, 0.55],
-  kind: COVER.jungleGrass,
-  name: "Jungle grass",
-  selection: 0.55,
-  shadowCasting: false,
-  sway: 1.12,
-  tint: [0.7, 1.02, 0.6],
-  variants: 8,
-  windFlutter: 0.22
+/** Biome grass kinds in catalog mix order (`prop.grass.order`); the entries own code, name and tuning. */
+export const BIOME_GRASS: readonly BiomeGrassParameters[] = grassEntries().map(toBiomeGrass);
+
+const BIOME_GRASS_BY_KEY = new Map(grassEntries().map(entry => [entry.key, toBiomeGrass(entry)]));
+
+const requireGrass = (key: string) => {
+  const parameters = BIOME_GRASS_BY_KEY.get(key);
+  if (!parameters) throw new Error(`Missing biome grass plant:${key} in the content catalog`);
+  return parameters;
 };
 
-const FOREST: BiomeGrassParameters = {
-  dryTint: [0.84, 0.78, 0.56],
-  height: [0.23, 0.35],
-  kind: COVER.forestGrass,
-  name: "Forest grass",
-  selection: 0.58,
-  shadowCasting: false,
-  sway: 0.62,
-  tint: [0.64, 0.8, 0.64],
-  variants: 8,
-  windFlutter: 0.12
-};
-
-/** Append-only registry of the three biome cover kinds (data, never code branches). */
-export const BIOME_GRASS: readonly BiomeGrassParameters[] = [FOREST, JUNGLE, SAVANNA];
+const SAVANNA = requireGrass("savannaGrass");
+const JUNGLE = requireGrass("jungleGrass");
+const FOREST = requireGrass("forestGrass");
 
 const BIOME_GRASS_BY_KIND = new Map<number, BiomeGrassParameters>(
   BIOME_GRASS.map((parameters) => [parameters.kind, parameters])

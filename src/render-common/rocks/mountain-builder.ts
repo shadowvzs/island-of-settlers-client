@@ -1,6 +1,7 @@
 import { smoothstep } from "../../shared/world/noise";
 import type { Random } from "../../shared/world/rng";
 import { pickFrom } from "../../shared/world/rng";
+import { isDecorativeRockPlacementEnabled } from "../../shared/world/tile-materials";
 import type { Vec3 } from "../props/mesh-builder";
 import type { GeologyMap } from "./geology";
 import {
@@ -49,6 +50,8 @@ import { groundScreeStone } from "./scree-grounding";
 export interface MountainBuilderOptions {
   /** Size multiplier of the stones (1 = default). */
   blockScale: number;
+  /** Add the loose scree of the talus fans (default: `tile:rock`'s generator.decorative). */
+  decorative?: boolean;
   /** Spots kept free of render-only stones (island: tree trunks). */
   isKeptClear?: (x: number, z: number) => boolean;
   seed: number;
@@ -275,7 +278,7 @@ const buildTileMasses = (ground: BuildGround, tile: RockTile) => {
     random: createTileRandom(ground.options.seed, "mountain-builder", tile)
   };
   placeSummitStones(context, tile);
-  placeScree(context, tile);
+  if (ground.options.decorative ?? isDecorativeRockPlacementEnabled()) placeScree(context, tile);
   return claimForTile(context.masses, tile);
 };
 

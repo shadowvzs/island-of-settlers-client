@@ -6,18 +6,17 @@ import { START_SETTLERS } from "../balance/population";
 import { isOrdinaryTroopType, type MilitaryTroopType } from "../settlement/military-combat-rules";
 import type { RoadSegment } from "../settlement/road-types";
 import { isSaveObject } from "../settlement/save-validation";
+import { validScenarioObjectIds } from "./authored-object-ids";
 import { MAX_SCENARIO_BUILDINGS } from "./constants";
 import { type MarbleDeposit,validMarbleDeposits } from "./marble-deposit";
 import { type BuildingAvailability, validScenarioAvailability } from "./scenario-availability";
 import { validScenarioBanditSite } from "./scenario-bandit-sites";
 import { validScenarioCampaignRules } from "./scenario-campaign-rules";
 import { type ScenarioCatapult, validScenarioCatapult } from "./scenario-catapult";
-import { type ScenarioDecoration, validScenarioDecorations } from "./scenario-decorations";
 import { activeFactionAi, type ScenarioFactionAi } from "./scenario-faction-ai";
 import { validScenarioFactionAi } from "./scenario-faction-ai-issues";
 import { type ScenarioGarrisonGroup,validScenarioGarrison } from "./scenario-garrison";
 import { type MapRules, validScenarioMapRules } from "./scenario-map-rules";
-import { validScenarioObjectIds } from "./scenario-object-ids";
 import { validScenarioPatrols } from "./scenario-patrol";
 import type { ScenarioPlayerSlot } from "./scenario-players";
 import { validScenarioRoads } from "./scenario-roads";
@@ -61,8 +60,6 @@ export interface MapScenario {
   headquarters?: ScenarioHeadquarters;
   /** Initial public road graph. Game saves replace this graph with their runtime roads. */
   roads?: RoadSegment[];
-  /** Authored decoration models (editor palette); validated with the game's decoration placement rules. */
-  decorations?: ScenarioDecoration[];
   /**
    * Reservation only: never grants a completed harbour or stock. On a `campaign` map it is the landing harbour, the
    * player's start (review R4: no player HQ there); the run builds it there on a stored harbour spot (C9a).
@@ -115,11 +112,6 @@ export interface MapScenario {
   commanderAllowed?: boolean;
   /** Campaign maps only: one human slot (faction 0) and up to four others (plan item 42). */
   players?: ScenarioPlayerSlot[];
-  /**
-   * The never-decreasing map-file object id counter (ACT1, `scenario-object-ids.ts`): units, buildings and
-   * decoration models share its id space. Absent on maps without authored objects; filled once on load.
-   */
-  nextObjectId?: number;
 }
 export const createMapScenario = (): MapScenario => ({
   version: 1, kind: "home", nation: "roman", theme: "forest", stock: {}, settlers: START_SETTLERS,
@@ -156,7 +148,6 @@ export const isMapScenario = (value: unknown, width: number, height: number): va
   if (!validScenarioFactionAi({ factionAi: value.factionAi, kind: value.kind })) return false;
   if (!validMarbleDeposits(value.marbleDeposits, width, height)) return false;
   if (!validScenarioRoads(value.roads, width, height)) return false;
-  if (!validScenarioDecorations(value.decorations, width, height)) return false;
   if (value.harbourPlot !== undefined && (!point(value.harbourPlot, width, height) ||
     !isSaveObject(value.harbourPlot) || !integer(value.harbourPlot.rotation, 0, 3))) return false;
   if (value.theme !== undefined && (typeof value.theme !== "string" || !["tropical", "forest", "winter", "desert", "swamp"].includes(value.theme))) return false;

@@ -9,11 +9,14 @@ import { placeProp } from "../editing/prop-placement";
 import { removePropsInBrush } from "../editing/prop-removal";
 import { expandRegion } from "../grid-geometry";
 import { createRandom, deriveSeed } from "../rng";
+import { isRandomTilePlacementEnabled } from "../tile-materials";
 import {
   BLOCKING, BUILD, MATERIAL, NO_MINE_ZONE, ORE, type Ore, PROP, SLOPE, type WorldData
 } from "../world-data";
 import { reservedIslandGround } from "./archipelago-rules";
+import { getCellMaterial } from "../tile-buildable";
 import { addLateRockPropPatches } from "./ground-chain";
+import { getPropResourcePlacement, isResourcePlacementAllowed } from "./prop-rules";
 import { createThemeSampler } from "./theme-field";
 
 interface Point { x: number; z: number }
@@ -51,8 +54,12 @@ const BOULDER_CLUSTERS = {
 } as const;
 type BoulderCluster = (typeof BOULDER_CLUSTERS)[keyof typeof BOULDER_CLUSTERS];
 
+/** Decorative soil patches around the late home boulders follow the gravel tile's generator policy. */
+const RANDOM_GRAVEL = isRandomTilePlacementEnabled(MATERIAL.gravel);
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const cellAt = (world: WorldData, point: Point) =>
+  Math.floor(point.z) * world.cellsX + Math.floor(point.x);
 
 /** A deposit cell of the ore with ore left inside the reach of the start. */
 export const hasOreNearHome = (world: WorldData, ore: Ore, reach = HOME_RESOURCE_REACH) => {
@@ -141,6 +148,39 @@ const placeOreOutcrop = (
   return true;
 };
 
+/** Whether this boulder kind may stand on the ground under `point` (never on the ore plot itself). */
+const boulderAllowedAt = (world: WorldData, kind: number, point: Point) => {
+  const material = getCellMaterial(world, cellAt(world, point));
+  return material !== MATERIAL.mine &&
+    isResourcePlacementAllowed(getPropResourcePlacement(kind), material);
+};
+
+/**
+ * The requested spot, or the nearest cell centre nearby whose ground accepts the boulder policy.
+ * A decorative boulder must not force a resource boulder onto grass: search the local outcrop rim
+ * for dirt/gravel/rock, and skip the boulder when the site has no suitable ground.
+ */
+const findBoulderSpot = (
+  world: WorldData, kind: number, spot: Point, reach: number, site: Point, minSiteDistance: number
+): Point | null => {
+  const fits = (candidate: Point) =>
+    distance(candidate, world.start) <= reach &&
+    distance(candidate, site) >= minSiteDistance &&
+    boulderAllowedAt(world, kind, candidate);
+  if (fits(spot)) return spot;
+  const radius = 6;
+  for (let ring = 1; ring <= radius; ring += 1) {
+    for (let dz = -ring; dz <= ring; dz += 1) {
+      for (let dx = -ring; dx <= ring; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+        const candidate = { x: Math.floor(spot.x) + dx + .5, z: Math.floor(spot.z) + dz + .5 };
+        if (fits(candidate)) return candidate;
+      }
+    }
+  }
+  return null;
+};
+
 /** A boulder cluster around the site on its far side from the HQ, within the reach. */
 const placeBoulders = (
   world: WorldData, site: Point, cluster: BoulderCluster, rim: number, reach: number
@@ -148,15 +188,22 @@ const placeBoulders = (
   const random = createRandom(deriveSeed(world.seed, `home-boulders-${site.x}-${site.z}`));
   const away = Math.atan2(site.z - world.start.z, site.x - world.start.x);
   const { arc, count, kinds } = cluster;
+  // The resource policy (not randomPlacement) keeps decorative companions out; functional boulders still spawn
+  // on their allowed ground, which may be a nearby dirt/gravel/rock patch rather than the open site.
+  const allowedKinds = kinds.filter(kind => getPropResourcePlacement(kind) !== "none");
+  if (allowedKinds.length === 0) return false;
+  const target = Math.ceil(count / kinds.length) * allowedKinds.length;
   let placed = 0;
-  for (let attempt = 0; attempt < count * 3 && placed < count; attempt++) {
-    const share = count > 1 ? (attempt % count) / (count - 1) - .5 : 0;
+  for (let attempt = 0; attempt < target * 6 && placed < target; attempt++) {
+    const share = target > 1 ? (attempt % target) / (target - 1) - .5 : 0;
     const angle = away + share * arc + (random() - .5) * .25;
-    const offset = rim + cluster.rim + Math.floor(attempt / count) * .7 + random() * .4;
-    const spot = { x: site.x + Math.cos(angle) * offset, z: site.z + Math.sin(angle) * offset };
-    const kind = kinds[attempt % kinds.length]!;
+    const offset = rim + cluster.rim + Math.floor(attempt / target) * .7 + random() * .4;
+    const requested = { x: site.x + Math.cos(angle) * offset, z: site.z + Math.sin(angle) * offset };
+    const kind = allowedKinds[attempt % allowedKinds.length]!;
+    // Keep the mine foundation clear: an ore outcrop's boulders sit outside its ore radius.
+    const spot = findBoulderSpot(world, kind, requested, reach, site, rim > 0 ? rim + 1.5 : 0);
+    if (!spot) continue;
     const seed = Math.floor(random() * 2 ** 31);
-    if (distance(spot, world.start) > reach) continue;
     if (typeof placeProp(world, { kind, seed, ...spot }) === "number") placed++;
   }
   return placed > 0;
@@ -197,8 +244,10 @@ export const ensureHomeResources = (world: WorldData) => {
   if (missing.ores.length === 0 && !missing.stone) return false;
   const revision = world.buildRevision, firstProp = world.props.count;
   addOutcrops(world, missing);
-  addLateRockPropPatches(world, world.seed, { first: firstProp, props: world.props, splat: world.splat },
-    createThemeSampler(world, world.themeWeights));
+  if (RANDOM_GRAVEL) {
+    addLateRockPropPatches(world, world.seed, { first: firstProp, props: world.props, splat: world.splat },
+      createThemeSampler(world, world.themeWeights));
+  }
   // Generation edits are part of the fresh world, not later changes the overlays redraw for.
   world.buildRevision = revision;
   return true;

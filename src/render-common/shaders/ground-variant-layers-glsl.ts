@@ -1,6 +1,7 @@
 import {
   GROUND_DETAIL_IDS, GROUND_LITTER_IDS, GROUND_VARIANT_TILE_IDS
 } from "../../shared/world/ground-variants";
+import { isDecorativeRockPlacementEnabled } from "../../shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../../shared/world/world-data";
 import { glslLiteral } from "./glsl-literal";
 import { SEASON_GROUND_UNIFORMS_GLSL, SEASON_WETNESS_GLSL } from "./season-ground-glsl";
@@ -25,6 +26,13 @@ export const GROUND_LITTER_LAYERS = GROUND_LITTER_IDS.map((_, index) =>
 /** Texture array layer of each climate detail tile (after the litter). */
 export const GROUND_DETAIL_LAYERS = GROUND_DETAIL_IDS.map((_, index) =>
   MATERIAL_COUNT + GROUND_VARIANT_TILE_IDS.length + GROUND_LITTER_IDS.length + index);
+
+/**
+ * The catalog's loose-rock/talus policy also owns the shader scree detail. When `tile:rock`
+ * disables decorative placement, the angular scree overlay is folded out; structural rock shading
+ * and the river/shore pebble detail remain.
+ */
+export const SCREE_DETAIL_ENABLED = isDecorativeRockPlacementEnabled();
 
 export const GROUND_VARIANT_TUNING = {
   /** World units per tile repeat (stones coarser than the gravel tile, the moss finer). */
@@ -311,9 +319,12 @@ GroundDetail getGroundDetail(vec4 splatA, vec4 splatB, vec4 splatC, vec4 surface
   float shore = surface.y * (1.0 - smoothstep(VARIANT_SHORE_HEIGHT.x, VARIANT_SHORE_HEIGHT.y, height))
     * smoothstep(-0.3, 0.0, height) * (splatB.x + splatB.w) * ${glslLiteral(tuning.shoreGain)};
   float river = getRiverPebbles(surface.x, height, world.xz);
-  float scree = getScreeMask(surface.z, clamp(splatB.w + splatB.y + splatC.x + splatA.w, 0.0, 1.0), normal,
-    world.xz);
-  scree = max(scree, getAlpineStones(clamp(splatA.x + splatA.y, 0.0, 1.0), alpine, world.xz));
+  float scree = ${SCREE_DETAIL_ENABLED
+    ? `getScreeMask(surface.z, clamp(splatB.w + splatB.y + splatC.x + splatA.w, 0.0, 1.0), normal, world.xz)`
+    : "0.0"};
+  ${SCREE_DETAIL_ENABLED
+    ? "scree = max(scree, getAlpineStones(clamp(splatA.x + splatA.y, 0.0, 1.0), alpine, world.xz));"
+    : ""}
   float moss = getMossMask(splatA.z, splatB.y, canopy, surface.w, themeWeights, normal, world);
   float mud = getSeasonMud(splatA.w * max(surface.x * ${glslLiteral(tuning.mudWetGain)}, swamp), splatA.w,
     themeWeights.y, world.xz);

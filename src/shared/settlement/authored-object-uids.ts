@@ -1,4 +1,4 @@
-import { isScenarioObjectId } from "../world/scenario-object-ids";
+import { isAuthoredObjectId } from "../world/authored-object-ids";
 import { toMapSceneryUid } from "./map-scenery";
 import { isSaveInteger, isSaveObject } from "./save-validation";
 import type { SettlementContext } from "./settlement-types";
@@ -59,7 +59,7 @@ const validPairs = (value: unknown, max: number) => {
   const ids = new Set<number>();
   for (let index = 0; index < value.length; index += 2) {
     const id = value[index], uid = value[index + 1];
-    if (!isScenarioObjectId(id) || ids.has(id) || !isSaveInteger(uid)) return false;
+    if (!isAuthoredObjectId(id) || ids.has(id) || !isSaveInteger(uid)) return false;
     ids.add(id);
   }
   return true;

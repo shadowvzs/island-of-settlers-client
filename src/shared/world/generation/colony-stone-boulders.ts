@@ -1,7 +1,9 @@
 import { COLONY_STONE_BOULDER_COUNT } from "../../balance/resources";
 import { placeProp } from "../editing/prop-placement";
 import { createRandom, deriveSeed, shuffle } from "../rng";
+import { getCellMaterial } from "../tile-buildable";
 import { BUILD, PROP, PROP_REMOVED, type WorldData } from "../world-data";
+import { isResourcePlacementAllowed, getPropResourcePlacement } from "./prop-rules";
 
 const SITE_RADIUS = 1;
 /** Mine plots extend past their zone's ore cells; a boulder keeps out of the whole mining shelf. */
@@ -89,6 +91,9 @@ export const placeColonyStoneBoulders = (world: WorldData) => {
   for (const site of shuffle(sites, random)) {
     if (placed.some(other => Math.hypot(other.x - site.x, other.z - site.z) < BOULDER_SPACING)) continue;
     if (!isClearOfProps(world, site.x, site.z)) continue;
+    const cell = Math.floor(site.z) * world.cellsX + Math.floor(site.x);
+    if (!isResourcePlacementAllowed(getPropResourcePlacement(PROP.largeRock), getCellMaterial(world, cell)))
+      continue;
     const index = placeProp(world, { kind: PROP.largeRock, seed: Math.floor(random() * 2 ** 31), ...site });
     if (typeof index !== "number") continue;
     placed.push(site);

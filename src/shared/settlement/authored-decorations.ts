@@ -2,7 +2,7 @@ import { isDecorationKind } from "../world/editing/decoration-editing";
 import {
   DECORATION_MIN_SPACING, isDecorationOnlyCell, isGroundDecorationSpacingClear
 } from "../world/editing/decoration-spacing";
-import type { ScenarioDecoration } from "../world/scenario-decorations";
+import type { MapDecoration } from "../world/map-decorations";
 import { BLOCKING } from "../world/world-data";
 import { createRoadDecorationContext } from "./road-decoration-context";
 import { createRoadDecorationState, type RoadDecorationSave } from "./road-decoration-state";
@@ -37,7 +37,7 @@ export const createAuthoredDecorationState = (context: SettlementContext) => {
 export type AuthoredDecorationState = ReturnType<typeof createAuthoredDecorationState>;
 
 /** Authored rows as an owner save: stable uids are the row order (1-based); refused rows return once. */
-export const toAuthoredDecorationSave = (rows: readonly ScenarioDecoration[]): RoadDecorationSave => ({
+export const toAuthoredDecorationSave = (rows: readonly MapDecoration[]): RoadDecorationSave => ({
   nextReturn: 1, nextUid: rows.length + 1, returns: [],
   placed: rows.map((row, index) => ({ item: row.item, position: { x: row.x, z: row.z }, uid: index + 1, yaw: row.yaw }))
 });

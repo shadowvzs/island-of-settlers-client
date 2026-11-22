@@ -17,6 +17,16 @@ export const ROCK_ROLE = {
 } as const;
 export type RockRole = (typeof ROCK_ROLE)[keyof typeof ROCK_ROLE];
 
+/** Loose decorative rock roles: hidden when `tile:rock` turns off decorative placement. */
+export const DECORATIVE_ROCK_ROLES: ReadonlySet<RockRole> = new Set([
+  ROCK_ROLE.rubble,
+  ROCK_ROLE.outcrop,
+  ROCK_ROLE.pebble
+]);
+
+/** Whether a rock is loose decoration (rubble, outcrop boulder, pebble) rather than structural mountain rock. */
+export const isDecorativeRockRole = (role: RockRole) => DECORATIVE_ROCK_ROLES.has(role);
+
 /** One placed rock: a library shape stretched along three world axes. */
 export interface RockInstance {
   /** Shape axes in world space, already scaled (unit shape x, y, z map onto these). */

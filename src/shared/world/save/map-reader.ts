@@ -1,11 +1,12 @@
 import { inflateMapPayload, splitMapHeader } from "../../../../../island-of-settlers-shared/src/map-file";
 import { decodeHeaderScript } from "../../../../../island-of-settlers-shared/src/script/codec";
+import { assignAuthoredObjectIds } from "../authored-object-ids";
 import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import { createFog } from "../generation/sectors";
 import { computeNormals } from "../lighting";
+import { createTileBuildable } from "../tile-buildable";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
-import { assignScenarioObjectIds } from "../scenario-object-ids";
 import type { PropSet, WorldData } from "../world-data";
 import { fromBytePlanes } from "./map-bytes";
 import {
@@ -126,9 +127,11 @@ const assembleProps = (take: LayerReader, count: number, seed: number, hasPhase:
   z: take.f32("props.z")
 });
 
-/** Legacy maps get their stable object ids once, deterministically, when they are read (ACT1). */
-const withScenarioObjectIds = (scenario: MapScenario) => {
-  assignScenarioObjectIds(scenario);
+/** The retired scenario decoration/counter fields are map-level data now; never carry them into a read world. */
+const dropRetiredScenarioFields = (scenario: MapScenario) => {
+  const retired = scenario as MapScenario & { decorations?: unknown; nextObjectId?: unknown };
+  delete retired.decorations;
+  delete retired.nextObjectId;
   return scenario;
 };
 
@@ -139,7 +142,9 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
   const heights = take.f32("heights");
   const sector = take.u16("sector");
   const startSector = sector[Math.floor(start.z) * cellsX + Math.floor(start.x)] ?? 0;
-  return {
+  const scenario = header.scenario && dropRetiredScenarioFields(structuredClone(header.scenario));
+  const authoredDecorations = header.authoredDecorations && structuredClone(header.authoredDecorations);
+  const world: WorldData = {
     restoreBaselineName: header.restoreBaselineName,
     colonyResourceTier: header.colonyResourceTier,
     generationProvenance: header.generationProvenance && structuredClone(header.generationProvenance),
@@ -151,9 +156,11 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     authoredRivers: header.authoredRivers && structuredClone(header.authoredRivers),
     generatedRivers: header.generatedRivers && structuredClone(header.generatedRivers),
     generatedFeatureIdentities: header.generatedFeatureIdentities && structuredClone(header.generatedFeatureIdentities),
+    authoredDecorations,
+    nextAuthoredObjectId: header.nextAuthoredObjectId,
     environmentDefaults: header.environmentDefaults && { ...header.environmentDefaults },
     groundPalette: header.groundPalette && { ...header.groundPalette },
-    scenario: header.scenario && withScenarioObjectIds(structuredClone(header.scenario)),
+    scenario,
     script: header.script,
     authoredTreeAges: header.authoredTreeAges && { ...header.authoredTreeAges },
     audioAssets: header.audioAssets?.map(asset => ({ ...asset })),
@@ -197,6 +204,10 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     waterfalls: header.waterfalls,
     wetRock: take.u8("wetRock")
   };
+  assignAuthoredObjectIds(world);
+  // Derived from the saved splat; deliberately not a map layer.
+  world.tileBuildable = createTileBuildable(world);
+  return world;
 };
 
 /**

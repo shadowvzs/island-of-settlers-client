@@ -1,5 +1,6 @@
 import { refreshBuildClassRegion } from "../world/build-class";
 import { refreshWalkCost } from "../world/editing/build-refresh";
+import { refreshTileBuildableRegion } from "../world/tile-buildable";
 import { getCellTerrain } from "../world/generation/gameplay";
 import { refreshNormals } from "../world/lighting";
 import { bumpTerrainRevision, markWorldChanged } from "../world/save/world-change-journal";
@@ -37,6 +38,7 @@ export const refreshFoundationTerrain = (world: WorldData, bounds: FoundationReg
         if (world.blocking[cell] !== BLOCKING.prop) world.blocking[cell] = terrain.blocking;
       }
     refreshWalkCost(world, cells);
+    refreshTileBuildableRegion(world, cells);
     refreshBuildClassRegion(world, cells);
   }
   return cells;

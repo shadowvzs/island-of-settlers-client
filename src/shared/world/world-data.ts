@@ -60,7 +60,11 @@ export const PROP_REMOVED = 255;
 
 export const SLOPE = { flat: 0, gentle: 1, steep: 2, cliff: 3 } as const;
 
-/** Building quality per cell (largest building that fits). */
+/**
+ * Terrain-only building suitability grade per cell, not building size: `flag` is access/field/mine-approach
+ * ground, `small`..`large` are normal foundation grades and `mine` is mine-class ground. A building's actual
+ * footprint comes from its geometry (`gridFootprint`), e.g. 5x4 for mines and 9x9 for the monument.
+ */
 export const BUILD = { none: 0, flag: 1, small: 2, medium: 3, large: 4, mine: 5 } as const;
 
 export const BLOCKING = { free: 0, water: 1, cliff: 2, prop: 3 } as const;
@@ -192,6 +196,13 @@ export interface WorldData {
   authoredRivers?: import("./editing/authored-rivers").AuthoredRiver[];
   generatedRivers?: import("./editing/generated-river-types").GeneratedRiver[];
   generatedFeatureIdentities?: import("./generation/generated-feature-identities").GeneratedFeatureIdentity[];
+  /** Decoration models authored with the map. Map content, independent of an authored scenario. */
+  authoredDecorations?: import("./map-decorations").MapDecoration[];
+  /**
+   * The never-decreasing map-authored object id counter (ACT1, `authored-object-ids.ts`): units, buildings
+   * and decoration models share one id space. Absent on maps without authored objects.
+   */
+  nextAuthoredObjectId?: number;
   scenario?: import("./map-scenario").MapScenario;
   /**
    * The map script of the map file header (TRG1): triggers, quests, regions, cinematics and actors. Deep-frozen
@@ -276,6 +287,12 @@ export interface WorldData {
    */
   buildCap: Uint8Array;
   buildClass: Uint8Array;
+  /**
+   * Derived per-cell catalog building policy from the dominant splat material: 0 none, 1 normal buildings,
+   * 2 mine-class buildings. Not saved in a map file; created from the splat on generation/load and refreshed
+   * around ground edits. Ground variants inherit their base material's policy.
+   */
+  tileBuildable?: Uint8Array;
   /** Changes whenever the build class changes while playing (a felled tree). */
   buildRevision?: number;
   /** Derived height/water edit revision; independent of trees and construction. */
@@ -350,5 +367,6 @@ export const getWorldTransferables = (world: WorldData): ArrayBuffer[] => {
   if (world.settlementGroundClearance) arrays.push(world.settlementGroundClearance);
   if (world.roadGradeBase) arrays.push(world.roadGradeBase);
   if (world.roadGradeApplied) arrays.push(world.roadGradeApplied);
+  if (world.tileBuildable) arrays.push(world.tileBuildable);
   return arrays.map((array) => array.buffer as ArrayBuffer);
 };

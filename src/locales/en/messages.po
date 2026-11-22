@@ -9587,7 +9587,7 @@ msgstr "every day"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1661
 msgid "mapEditor.palette.help"
-msgstr "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the authored scenario, so configure the scenario first. Remove deletes the nearest decoration at a click. Undo and redo cover both."
+msgstr "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the map, so no authored scenario is needed. Remove deletes the nearest decoration at a click. Undo and redo cover both."
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2287

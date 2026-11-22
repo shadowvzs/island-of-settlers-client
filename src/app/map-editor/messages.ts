@@ -1680,7 +1680,7 @@ export const MAP_EDITOR_MESSAGES = {
     empty: msg({ id: "mapEditor.palette.empty", message: "No decoration matches the search." }),
     help: msg({
       id: "mapEditor.palette.help",
-      message: "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the authored scenario, so configure the scenario first. Remove deletes the nearest decoration at a click. Undo and redo cover both."
+      message: "Every decoration of the game, from its one registry. Pick a model to place it with a click; the ghost shows whether the spot passes the game's placement rules. Natural props (stones, shrubs, reeds) are world props; decoration models (arches, lanterns, columns, ornamental plants) are saved with the map, so no authored scenario is needed. Remove deletes the nearest decoration at a click. Undo and redo cover both."
     }),
     natural: msg({ id: "mapEditor.palette.natural", message: "Natural" }),
     placeLimit: msg({

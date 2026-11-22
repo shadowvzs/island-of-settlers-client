@@ -76,6 +76,13 @@ export interface MapHeader extends MapMeta, HeaderScriptFields {
   authoredRivers?: import("../editing/authored-rivers").AuthoredRiver[];
   generatedRivers?: import("../editing/generated-river-types").GeneratedRiver[];
   generatedFeatureIdentities?: import("../generation/generated-feature-identities").GeneratedFeatureIdentity[];
+  /**
+   * Decoration models authored with the map (map content, independent of an authored scenario). The old
+   * `scenario.decorations` layout is retired and is not migrated.
+   */
+  authoredDecorations?: import("../map-decorations").MapDecoration[];
+  /** The map-authored object id counter shared by units, buildings and decoration models. */
+  nextAuthoredObjectId?: number;
   scenario?: import("../map-scenario").MapScenario;
   playableIslands?: PlayableIslandLayout;
   animals: PlacedAnimal[];
