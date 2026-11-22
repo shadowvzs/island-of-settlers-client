@@ -203,6 +203,13 @@ const start = async () => {
   bar.addEventListener("pointerdown", event => event.stopPropagation());
   const button = (action: string) => bar.querySelector<HTMLButtonElement>(`[data-editor-action="${action}"]`)!;
   const editorButton = button("editor"), generatorButton = button("generator"), minimapButton = button("minimap");
+  const previewToggle = bar.querySelector<HTMLInputElement>('[data-editor-action="preview"]')!;
+  const weatherBar = bar.querySelector<HTMLElement>("div[data-editor-weather]")!;
+  const weatherButton = (kind: "rain" | "snow") =>
+    bar.querySelector<HTMLButtonElement>(`button[data-editor-weather="${kind}"]`)!;
+  const rainButton = weatherButton("rain"), snowButton = weatherButton("snow");
+  type PreviewEnvironment = ReturnType<typeof hooks.environment.getControls>;
+  let previewPrior: PreviewEnvironment | null = null;
   button("campaign").addEventListener("click", () => {
     if (!confirm(LEAVE_FOR_CAMPAIGN_QUESTION)) return;
     location.assign(campaignEditorUrl(location.href, campaignSlot?.campaignId ?? null, campaignSlot?.mapId ?? null));
@@ -211,6 +218,23 @@ const start = async () => {
     editorButton.setAttribute("aria-pressed", String(hooks.mapEditor.isEnabled()));
     generatorButton.setAttribute("aria-pressed", String(hooks.settings.isMapOpen()));
     minimapButton.setAttribute("aria-pressed", String(hooks.minimap.isVisible()));
+    const environment = hooks.environment.getControls();
+    rainButton.setAttribute("aria-pressed", String(environment.raining));
+    snowButton.setAttribute("aria-pressed", String(environment.snowing));
+    weatherBar.hidden = !previewToggle.checked;
+  };
+  const setPreview = (enabled: boolean) => {
+    if (enabled) {
+      if (!previewPrior) previewPrior = hooks.environment.getControls();
+      hooks.environment.setDayMode("sun");
+    } else if (previewPrior) {
+      const prior = previewPrior;
+      previewPrior = null;
+      hooks.environment.setDayMode(prior.mode);
+      if (prior.raining) hooks.weather.actions.toggleRain();
+      if (prior.snowing) hooks.weather.actions.toggleSnow();
+    }
+    sync();
   };
   editorButton.addEventListener("click", () => {
     hooks.mapEditor.setEnabled(!hooks.mapEditor.isEnabled());
@@ -224,8 +248,13 @@ const start = async () => {
     hooks.minimap.setVisible(!hooks.minimap.isVisible());
     sync();
   });
+  previewToggle.addEventListener("change", () => setPreview(previewToggle.checked));
+  rainButton.addEventListener("click", () => hooks.weather.actions.toggleRain());
+  snowButton.addEventListener("click", () => hooks.weather.actions.toggleSnow());
   hooks.mapEditor.onEnabledChange(sync);
-  hooks.minimap.setVisible(true);
+  hooks.environment.onChange(sync);
+  hooks.minimap.setVisible(false);
+  setPreview(previewToggle.checked);
   sync();
   await runtime.ready;
   // Keep the authoring bar off-screen until the loading screen has actually gone.

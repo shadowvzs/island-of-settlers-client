@@ -1,3 +1,5 @@
+import { propEntryByCode } from "@shared/catalog";
+
 import { createFbm, smoothstep } from "../noise";
 import { deriveSeed, type Random } from "../rng";
 import { PROP } from "../world-data";
@@ -130,6 +132,10 @@ export const chooseUndergrowth = (sample: PropSample, random: Random) => {
   return chooseUnderstoryKind(sample, random);
 };
 
+/** Catalog opt-out from random generation (editor placement is separate). */
+const isRandomlyPlaced = (kind: number) =>
+  propEntryByCode(kind)?.prop.generator?.randomPlacement !== false;
+
 /**
  * Open ground: flower clumps in patches, a few low shrubs and stones. Rock ground and steep
  * slopes stay free: the rock library (render-common/rocks) dresses mountains and cliffs.
@@ -144,7 +150,7 @@ export const chooseMeadowProp = (sample: PropSample, random: Random) => {
   if (roll < flowerChance) return PROP.flowers;
   if (roll < flowerChance + tufts * getClusterFactor(sample)) return PROP.sedge;
   if (roll > 0.988 - getClusterFactor(sample) * 0.012) return PROP.fieldShrub;
-  return roll > 0.978 ? PROP.smallRock : NONE;
+  return roll > 0.978 && isRandomlyPlaced(PROP.smallRock) ? PROP.smallRock : NONE;
 };
 
 /**

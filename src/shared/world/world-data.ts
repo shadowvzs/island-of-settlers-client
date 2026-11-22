@@ -60,7 +60,11 @@ export const PROP_REMOVED = 255;
 
 export const SLOPE = { flat: 0, gentle: 1, steep: 2, cliff: 3 } as const;
 
-/** Building quality per cell (largest building that fits). */
+/**
+ * Terrain-only building suitability grade per cell, not building size: `flag` is access/field/mine-approach
+ * ground, `small`..`large` are normal foundation grades and `mine` is mine-class ground. A building's actual
+ * footprint comes from its geometry (`gridFootprint`), e.g. 5x4 for mines and 9x9 for the monument.
+ */
 export const BUILD = { none: 0, flag: 1, small: 2, medium: 3, large: 4, mine: 5 } as const;
 
 export const BLOCKING = { free: 0, water: 1, cliff: 2, prop: 3 } as const;
