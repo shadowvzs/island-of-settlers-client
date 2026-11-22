@@ -1,3 +1,6 @@
+import {
+  DEFAULT_PAINTED_COVER_DENSITY, MAX_PAINTED_COVER_DENSITY, MIN_PAINTED_COVER_DENSITY
+} from "../../render-common/props/cover-paint";
 import { DEFAULT_AUTHORED_ANIMAL_AGE, MAX_ANIMAL_STAMP_POPULATION } from "../../shared/world/authored-animals";
 import { createExternalStore } from "../components/ui-store";
 import type { EditorTabId } from "./editor-catalog";
@@ -43,6 +46,8 @@ export interface EditorState {
   hardwoodForm: number;
   animalAge: number;
   animalPopulation: number;
+  /** Painted grass tufts per cell (1..8); legacy painted cells use 3. */
+  coverDensity: number;
   /** Last message for the hint line (a refused edit, a notice), empty when none. */
   hint: EditorText;
   /** A refused edit (warning tone) or a notice. */
@@ -67,6 +72,7 @@ const INITIAL_STATE: EditorState = {
   hardwoodForm: -1,
   animalAge: DEFAULT_AUTHORED_ANIMAL_AGE,
   animalPopulation: 1,
+  coverDensity: DEFAULT_PAINTED_COVER_DENSITY,
   hint: "",
   hintIsRefusal: false,
   lowerMode: false,
@@ -81,7 +87,8 @@ export const isSameTool = (tool: EditorTool | null, kind: EditorToolKind, value:
 export const getToolSettings = (state: EditorState, kind: EditorToolKind) => ({
   brushStrength: state.brushStrength,
   ...(kind === "tree" ? { hardwoodForm: state.hardwoodForm, treeAge: state.treeAge } : {}),
-  ...(kind === "animal" ? { animalAge: state.animalAge, animalPopulation: state.animalPopulation } : {})
+  ...(kind === "animal" ? { animalAge: state.animalAge, animalPopulation: state.animalPopulation } : {}),
+  ...(kind === "cover" ? { coverDensity: state.coverDensity } : {})
 });
 
 /**
@@ -118,6 +125,13 @@ export const createEditorStore = () => {
       if (!Number.isFinite(value)) return;
       const animalPopulation = Math.max(1, Math.min(MAX_ANIMAL_STAMP_POPULATION, Math.round(value)));
       update({ animalPopulation });
+    },
+    setCoverDensity: (value: number) => {
+      if (!Number.isFinite(value)) return;
+      update({
+        coverDensity: Math.max(MIN_PAINTED_COVER_DENSITY,
+          Math.min(MAX_PAINTED_COVER_DENSITY, Math.round(value)))
+      });
     },
     setBrushSize: (brushSize: number) => update({ brushSize }),
     setHint: (hint: EditorText, hintIsRefusal = false) => {

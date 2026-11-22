@@ -562,6 +562,7 @@ export const MAP_EDITOR_MESSAGES = {
     defenders: msg({ id: "mapEditor.fields.defenders", message: "Defenders" }),
     catapultStones: msg({ id: "mapEditor.fields.catapultStones", message: "Initial Catapult stones (finite)" }),
     density: msg({ id: "mapEditor.fields.regrowthDensity", message: "Vegetation regrowth density" }),
+    coverDensity: msg({ id: "mapEditor.fields.coverDensity", message: "Painted grass density (per cell)" }),
     spacing: msg({ id: "mapEditor.fields.regrowthSpacing", message: "Minimum tree spacing" }),
     depositAmount: msg({ id: "mapEditor.fields.depositAmount", message: "Deposit amount" }),
     depositMaterial: msg({ id: "mapEditor.fields.depositMaterial", message: "Deposit material" }),
@@ -730,7 +731,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     coverNone: msg({
       id: "mapEditor.hints.coverNone",
-      message: "No grass grows here: paint grass on meadow, lush or forest ground away from roads, plots and water."
+      message: "No painted grass here: choose dry ground away from roads, plots, buildings and water."
     }),
     coverPainted: msg({
       id: "mapEditor.hints.coverPainted",
@@ -1174,7 +1175,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     grassCover: msg({
       id: "mapEditor.help.grassCover",
-      message: "Paint field grass with the brush. It grows only where the island's own grass grows (meadow, lush or forest ground away from roads, plots, tilled soil, yards and water). The doodad eraser clears it."
+      message: "Paint field grass with the brush. The map author overrides ground suitability: grass may cover sand, dirt or rock, as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
     }),
     coast: msg({
       id: "mapEditor.help.coast",
@@ -2021,6 +2022,10 @@ export const MAP_EDITOR_MESSAGES = {
     objects: {
       label: msg({ id: "mapEditor.tabs.objects.label", message: "Objects" }),
       name: msg({ id: "mapEditor.tabs.objects.name", message: "Plants and decorations" })
+    },
+    grass: {
+      label: msg({ id: "mapEditor.tabs.grass.label", message: "Grass" }),
+      name: msg({ id: "mapEditor.tabs.grass.name", message: "Painted grass" })
     },
     terrain: {
       label: msg({ id: "mapEditor.sections.terrain", message: "Terrain" }),

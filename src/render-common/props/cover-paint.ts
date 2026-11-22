@@ -5,7 +5,8 @@ import { COVER } from "./prop-mesh-layout";
 
 /**
  * Map-editor painted grass (one byte per cell, `WorldData.coverPaint`): 0 keeps the island's own
- * biome mix, 1..6 force one cover kind. Values are independent of the runtime kind bytes so the
+ * biome mix, the low nibble forces one cover kind. The high nibble is the painted density 1..8;
+ * 0 is the legacy/default density. Values are independent of the runtime kind bytes so the
  * append-only COVER table never changes a saved map.
  */
 const PAINTED_COVER_KINDS: readonly number[] = [
@@ -17,12 +18,27 @@ const PAINTED_COVER_KINDS: readonly number[] = [
   COVER.dryTuft
 ];
 
+const KIND_MASK = 0x0f;
+const DENSITY_SHIFT = 4;
+export const MIN_PAINTED_COVER_DENSITY = 1;
+export const MAX_PAINTED_COVER_DENSITY = 8;
+/** Old maps have no density nibble; three samples is the historical painted patch. */
+export const DEFAULT_PAINTED_COVER_DENSITY = 3;
+
 export const getPaintedCoverValue = (kind: number) => PAINTED_COVER_KINDS.indexOf(kind) + 1;
 
 export const getPaintedCoverKind = (world: WorldData, cell: number) => {
   const value = world.coverPaint?.[cell] ?? 0;
-  if (value <= 0) return null;
-  return PAINTED_COVER_KINDS[value - 1] ?? null;
+  const kindValue = value & KIND_MASK;
+  if (kindValue <= 0) return null;
+  return PAINTED_COVER_KINDS[kindValue - 1] ?? null;
+};
+
+/** Density of a painted cell (1..8); legacy cells without a high nibble use the default 3. */
+export const getPaintedCoverDensity = (world: WorldData, cell: number) => {
+  const value = world.coverPaint?.[cell] ?? 0;
+  if (value === 0) return 0;
+  return (value >> DENSITY_SHIFT) || DEFAULT_PAINTED_COVER_DENSITY;
 };
 
 const ensureCoverPaint = (world: WorldData) => {
@@ -31,9 +47,15 @@ const ensureCoverPaint = (world: WorldData) => {
 };
 
 /** Paints one kind into the accepted cells; returns how many cells changed. */
-export const paintCoverCells = (world: WorldData, cells: Iterable<number>, kind: number) => {
-  const value = getPaintedCoverValue(kind);
-  if (value === 0) return 0;
+export const paintCoverCells = (
+  world: WorldData, cells: Iterable<number>, kind: number, density = 0
+) => {
+  const kindValue = getPaintedCoverValue(kind);
+  if (kindValue === 0) return 0;
+  const encodedDensity = density > 0
+    ? Math.max(MIN_PAINTED_COVER_DENSITY, Math.min(MAX_PAINTED_COVER_DENSITY, Math.round(density)))
+    : 0;
+  const value = (encodedDensity << DENSITY_SHIFT) | kindValue;
   const paint = ensureCoverPaint(world);
   let changed = 0;
   for (const cell of cells) {

@@ -1,5 +1,8 @@
 import { useLingui } from "@lingui/react";
 
+import {
+  MAX_PAINTED_COVER_DENSITY, MIN_PAINTED_COVER_DENSITY
+} from "../../../render-common/props/cover-paint";
 import { translateMessage } from "../../../shared/i18n/translate";
 import { MAX_ANIMAL_STAMP_POPULATION } from "../../../shared/world/authored-animals";
 import { MATERIAL, PROP } from "../../../shared/world/world-data";
@@ -13,6 +16,7 @@ import { ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection,
 import { toChoiceSpecs, toEntrySpec } from "./helpers";
 import { ANIMAL_AGE_OPTIONS, BIOME_OPTIONS, getCoverNationsInfo, TREE_AGE_OPTIONS } from "./palette-helpers";
 import { ToolGrid } from "./tool-grid";
+import { useCoverDensity } from "./use-editor-store";
 import { useAnimalAuthoring, useBiomeControls, useTreePalette } from "./use-palettes";
 
 const TILE_SPECS = toChoiceSpecs("ground", GROUND_CHOICES);
@@ -59,10 +63,30 @@ export const PebbleSection = ({ store }: StoreProps) => (
   <EditorSection title={M.sections.pebbles}><ToolGrid specs={PEBBLE_SPECS} store={store} /></EditorSection>
 );
 
-/** Hand-painted grass: the biome kinds and the existing meadow tufts; the brush follows grass rules. */
+const GrassDensity = ({ store }: StoreProps) => {
+  const { density } = useCoverDensity(store);
+  return (
+    <AuthoringControls>
+      <NumberField
+        ariaLabel={M.fields.coverDensity}
+        label={M.fields.coverDensity}
+        max={String(MAX_PAINTED_COVER_DENSITY)}
+        min={String(MIN_PAINTED_COVER_DENSITY)}
+        size="narrow"
+        step="1"
+        value={density.text}
+        onBlur={density.onBlur}
+        onChange={density.onChange}
+      />
+    </AuthoringControls>
+  );
+};
+
+/** Hand-painted grass: the author chooses any dry cell and the tuft density. */
 export const GrassSection = ({ store }: StoreProps) => (
   <EditorSection info={M.help.grassCover} title={M.sections.grass}>
     <ToolGrid specs={GRASS_SPECS} store={store} />
+    <GrassDensity store={store} />
   </EditorSection>
 );
 

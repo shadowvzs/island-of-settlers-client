@@ -91,6 +91,18 @@ export const useTerrainOptions = (store: EditorStore) => {
   return { height, protectCoast: useEditorState(store, selectProtectCoast), onProtectCoast: store.setProtectCoast };
 };
 
+const selectCoverDensity = (state: EditorState) => state.coverDensity;
+
+/** Painted-grass density per cell (1..8), with the draft text field behaviour of the other numbers. */
+export const useCoverDensity = (store: EditorStore) => {
+  const value = useEditorState(store, selectCoverDensity);
+  const density = useDraftNumber(value, String, text => {
+    store.setCoverDensity(Number(text));
+    return store.getState().coverDensity;
+  });
+  return { density, value };
+};
+
 const selectLowerMode = (state: EditorState) => state.lowerMode;
 
 export const useLowerMode = (store: EditorStore) => useEditorState(store, selectLowerMode);

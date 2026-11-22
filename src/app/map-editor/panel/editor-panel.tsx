@@ -13,7 +13,7 @@ import { createTabContents } from "./editor-tabs";
 import { useEditorTabs } from "./use-editor-store";
 
 /** Tabs whose controls edit with the shared brush size/strength. */
-const BRUSH_TABS: ReadonlySet<EditorTabId> = new Set(["deposits", "objects", "terrain", "tiles", "trees"]);
+const BRUSH_TABS: ReadonlySet<EditorTabId> = new Set(["deposits", "grass", "objects", "terrain", "tiles", "trees"]);
 
 /**
  * The map editor panel: title, history and category tabs on a sticky toolbar, the shared brush where

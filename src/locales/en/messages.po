@@ -28564,7 +28564,7 @@ msgstr "Grass"
 
 #. js-lingui-explicit-id
 msgid "mapEditor.hints.coverNone"
-msgstr "No grass grows here: paint grass on meadow, lush or forest ground away from roads, plots and water."
+msgstr "No painted grass here: choose dry ground away from roads, plots, buildings and water."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.hints.coverPainted"
@@ -28572,5 +28572,17 @@ msgstr "Grass painted. The doodad eraser clears it."
 
 #. js-lingui-explicit-id
 msgid "mapEditor.help.grassCover"
-msgstr "Paint field grass with the brush. It grows only where the island's own grass grows (meadow, lush or forest ground away from roads, plots, tilled soil, yards and water). The doodad eraser clears it."
+msgstr "Paint field grass with the brush. The map author overrides ground suitability: grass may cover sand, dirt or rock, as long as the cell is dry and clear of roads, plots, buildings and water. Set the per-cell density beside the grass choices. The doodad eraser clears it."
+
+#. js-lingui-explicit-id
+msgid "mapEditor.fields.coverDensity"
+msgstr "Painted grass density (per cell)"
+
+#. js-lingui-explicit-id
+msgid "mapEditor.tabs.grass.label"
+msgstr "Grass"
+
+#. js-lingui-explicit-id
+msgid "mapEditor.tabs.grass.name"
+msgstr "Painted grass"
 

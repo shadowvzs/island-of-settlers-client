@@ -179,6 +179,8 @@ export const EDITOR_TABS = [
     nameMessage: M.tabs.terrain.name, icon: "relief-mountain" },
   { id: "tiles", label: "Tiles", labelMessage: M.tabs.tiles.label, name: "Tiles and biomes",
     nameMessage: M.tabs.tiles.name, icon: "tile-grass" },
+  { id: "grass", label: "Grass", labelMessage: M.tabs.grass.label, name: "Painted grass",
+    nameMessage: M.tabs.grass.name, icon: "tile-lush-grass" },
   { id: "units", label: "Units", labelMessage: M.tabs.units.label, name: "Units and camps",
     nameMessage: M.tabs.units.name, icon: "" },
   { id: "deposits", label: "Deposits", labelMessage: M.tabs.deposits.label,

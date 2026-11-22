@@ -7,13 +7,19 @@ import {
   getBiomeGrassWeights,
   pickBiomeGrassKind
 } from "../src/render-common/props/biome-grass";
-import { clearCoverPaintRegion, getPaintedCoverValue, paintCoverCells } from "../src/render-common/props/cover-paint";
+import {
+  clearCoverPaintRegion, getPaintedCoverDensity, getPaintedCoverKind, getPaintedCoverValue, paintCoverCells
+} from "../src/render-common/props/cover-paint";
 import {
   buildFieldCoverInstances,
   createFieldCoverContext,
-  getCoverAcceptance
+  getCoverAcceptance,
+  isPaintedCoverCell
 } from "../src/render-common/props/field-cover";
-import { getFieldCoverExclusions, roadsideCoverWeight } from "../src/render-common/props/field-cover-exclusions";
+import {
+  clearBuildingGroundCoverCells, excludeRoadFieldCover, getFieldCoverExclusions, roadsideCoverWeight,
+  setBuildingGroundCoverCells, setFieldCropCoverCells
+} from "../src/render-common/props/field-cover-exclusions";
 import { createBiomeGrassHeroMesh } from "../src/render-common/props/plants/biome-grass-mesh";
 import {
   COVER,
@@ -29,7 +35,7 @@ import { ISLAND_THEMES, THEME_COUNT } from "../src/shared/world/generation/islan
 import { sampleBilinear } from "../src/shared/world/grid-geometry";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
-import type { WorldData } from "../src/shared/world/world-data";
+import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../src/shared/world/world-data";
 import { cachedWorld } from "./helpers/cached-worlds";
 
 const NEW_KINDS = new Set<number>([COVER.savannaGrass, COVER.jungleGrass, COVER.forestGrass]);
@@ -150,6 +156,85 @@ describe("painted grass and map data", () => {
       minX: accepted % world.cellsX, minZ: Math.floor(accepted / world.cellsX) };
     expect(clearCoverPaintRegion(world, region)).toBe(1);
     expect(world.coverPaint![accepted]).toBe(0);
+  });
+
+  it("lets the author paint dense grass on a desert cell", () => {
+    const world = cachedWorld({ ...DEFAULT_WORLD_OPTIONS, cellsX: 64, cellsZ: 64, erosionDroplets: 1000,
+      theme: "desert" });
+    const context = createFieldCoverContext(world, {
+      maxX: world.cellsX - 1, maxZ: world.cellsZ - 1, minX: 0, minZ: 0
+    });
+    const stride = world.cellsX + 1;
+    let cell = -1;
+    for (let z = 1; z < world.cellsZ - 1 && cell < 0; z += 1) {
+      for (let x = 1; x < world.cellsX - 1; x += 1) {
+        const vertex = z * stride + x;
+        if (world.splat[(vertex * MATERIAL_COUNT) + MATERIAL.sand]! < 200) continue;
+        if (!isPaintedCoverCell(context, x + 0.5, z + 0.5)) continue;
+        cell = z * world.cellsX + x;
+        break;
+      }
+    }
+    expect(cell).toBeGreaterThanOrEqual(0);
+    expect(paintCoverCells(world, [cell], COVER.shortGrass, 6)).toBe(1);
+    expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
+    expect(getPaintedCoverDensity(world, cell)).toBe(6);
+    const cover = buildFieldCoverInstances(world, createVertexFog(world), 6);
+    const painted = Array.from({ length: cover.count }, (_, index) => index).filter(index =>
+      getMeshKind(cover.meshIds[index]!) === COVER.shortGrass &&
+      Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === cell);
+    expect(painted.length).toBeGreaterThan(0);
+  });
+
+  it("keeps old painted cells at the default density and stores new density in the high nibble", () => {
+    const world = buildWorld("meadow");
+    const cell = Math.floor(world.cellsX * world.cellsZ / 2);
+    expect(paintCoverCells(world, [cell], COVER.shortGrass)).toBe(1);
+    expect(world.coverPaint![cell]).toBe(getPaintedCoverValue(COVER.shortGrass));
+    expect(getPaintedCoverDensity(world, cell)).toBe(3);
+    expect(paintCoverCells(world, [cell], COVER.shortGrass, 8)).toBe(1);
+    expect(world.coverPaint![cell]).toBe((8 << 4) | getPaintedCoverValue(COVER.shortGrass));
+    expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
+    expect(getPaintedCoverDensity(world, cell)).toBe(8);
+  });
+
+  it("keeps painted grass out of water, cliffs, roads, plots and buildings", () => {
+    const world = buildWorld("meadow");
+    const full = { maxX: world.cellsX - 1, maxZ: world.cellsZ - 1, minX: 0, minZ: 0 };
+    let cell = -1;
+    const context = createFieldCoverContext(world, full);
+    for (let z = 1; z < world.cellsZ - 1 && cell < 0; z += 1) {
+      for (let x = 1; x < world.cellsX - 1; x += 1) {
+        if (isPaintedCoverCell(context, x + 0.5, z + 0.5)) {
+          cell = z * world.cellsX + x;
+          break;
+        }
+      }
+    }
+    expect(cell).toBeGreaterThanOrEqual(0);
+    const x = cell % world.cellsX, z = Math.floor(cell / world.cellsX);
+    const point = { x: x + 0.5, z: z + 0.5 };
+    const stride = world.cellsX + 1;
+    const vertices = [z * stride + x, z * stride + x + 1, (z + 1) * stride + x, (z + 1) * stride + x + 1];
+    const savedDepth = vertices.map(index => world.waterDepth[index]!);
+    for (const index of vertices) world.waterDepth[index] = 255;
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(false);
+    vertices.forEach((index, saved) => { world.waterDepth[index] = savedDepth[saved]!; });
+    const savedSlope = world.slopeClass[cell]!;
+    world.slopeClass[cell] = SLOPE.steep;
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(false);
+    world.slopeClass[cell] = savedSlope;
+    excludeRoadFieldCover(world, [{ end: { x: x + 1.5, z: point.z }, start: { x: x - 0.5, z: point.z },
+      tier: "dirt" }]);
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(false);
+    excludeRoadFieldCover(world, []);
+    setFieldCropCoverCells(world, new Set([cell]));
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(false);
+    setFieldCropCoverCells(world, new Set());
+    setBuildingGroundCoverCells(world, 1, [cell]);
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(false);
+    clearBuildingGroundCoverCells(world, 1);
+    expect(isPaintedCoverCell(createFieldCoverContext(world, full), point.x, point.z)).toBe(true);
   });
 
   it("round-trips painted grass through a saved map", async () => {

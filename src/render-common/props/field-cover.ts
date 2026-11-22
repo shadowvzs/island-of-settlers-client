@@ -22,7 +22,7 @@ import {
   getBiomeGrassWeights,
   pickBiomeGrassKind
 } from "./biome-grass";
-import { getPaintedCoverKind } from "./cover-paint";
+import { getPaintedCoverDensity, getPaintedCoverKind } from "./cover-paint";
 import {
   fitRoadsideCover,
   getBuildingGroundCoverCounts,
@@ -247,9 +247,23 @@ const createPatches = (seed: number): CoverPatches => {
   };
 };
 
-/** Authored grass of a map-editor painted cell: a small dense patch of its chosen kind. */
-const PAINTED_COVER_SAMPLES = 3;
+/**
+ * A map-authored painted tuft may grow on any dry, non-cliff cell: the author overrides the
+ * island's ground-suitability rules. Water, cliffs, roads, plots and buildings still exclude it.
+ */
+export const isPaintedCoverSpot = (world: WorldData, x: number, z: number) =>
+  sampleBilinear(world, world.waterDepth, x, z) <= 0 &&
+  world.slopeClass[Math.floor(z) * world.cellsX + Math.floor(x)]! < SLOPE.steep;
 
+/** Editor acceptance: painted grass ignores ground suitability, but not water, cliffs, roads or plots. */
+export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: number) => {
+  const { world } = context;
+  const cell = Math.floor(z) * world.cellsX + Math.floor(x);
+  return !context.bare(cell) && isPaintedCoverSpot(world, x, z) &&
+    roadsideCoverWeight(world, x, z) !== null;
+};
+
+/** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
 const appendPaintedCover = (
   world: WorldData,
   cell: number,
@@ -261,13 +275,13 @@ const appendPaintedCover = (
 ) => {
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
+  const samples = getPaintedCoverDensity(world, cell);
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
-  for (let sample = 0; sample < PAINTED_COVER_SAMPLES; sample += 1) {
+  for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();
-    if (!isCoverSpot(world, x, z) || isBareGround(world, x, z)) continue;
+    if (!isPaintedCoverSpot(world, x, z)) continue;
     if (roadsideCoverWeight(world, x, z) === null) continue;
     const ground = readGround(world, theme.at(x, z).cover, x, z, macro);
-    if (ground.density <= 0) continue;
     const variant = Math.floor(random() * getVariantCount(kind));
     raw.push({
       meshId: getMeshId(kind, variant),

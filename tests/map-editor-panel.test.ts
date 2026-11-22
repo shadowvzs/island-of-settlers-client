@@ -112,10 +112,10 @@ describe("map editor panel helpers", () => {
   it("selects one tab with the roving tab index and shows the scenario nation's soldier on Units", () => {
     const rows = getEditorTabRows("map-editor-x", "units", "viking");
     expect(rows.filter(row => row.selected).map(row => row.id)).toEqual(["units"]);
-    expect(rows.map(row => row.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1, -1, -1, -1]);
-    expect(rows[2]).toMatchObject({ className: "map-editor__tab is-active", name: "Units and camps",
+    expect(rows.map(row => row.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1, -1, -1, -1, -1]);
+    expect(rows[3]).toMatchObject({ className: "map-editor__tab is-active", name: "Units and camps",
       panelId: "map-editor-x-panel-units", tabId: "map-editor-x-tab-units" });
-    expect(rows[2]!.icon!.src).toContain("viking");
+    expect(rows[3]!.icon!.src).toContain("viking");
   });
 
   it("marks only the active tool and hides an empty hint", () => {
@@ -247,7 +247,7 @@ describe("map editor panel markup", () => {
   });
   afterAll(() => { vi.unstubAllGlobals(); });
 
-  it("renders the shell: title, close, history, eight icon tabs, brush levels and a hidden hint", () => {
+  it("renders the shell: title, close, history, ten category tabs, brush levels and a hidden hint", () => {
     const markup = render(createElement(EditorPanel, controllers));
     expect(markup).toContain("<h2>Map editor</h2>");
     expect(markup).toContain('aria-label="Close map editor"');
@@ -255,14 +255,21 @@ describe("map editor panel markup", () => {
     expect(markup).toContain('aria-label="Undo (Ctrl+Z)" class="map-editor__tool map-editor__history-button" '
       + 'disabled=""');
     // The Map tab's start setup picker adds its own two tabs (wares, people).
-    expect(markup.match(/class="map-editor__tab[ "]/g)).toHaveLength(9);
+    expect(markup.match(/class="map-editor__tab[ "]/g)).toHaveLength(10);
     expect(markup).toMatch(/aria-label="Relief and water" aria-selected="true" class="map-editor__tab is-active"/);
     const editorPanels = markup.replace(/<section aria-labelledby="map-rules-start-tab[^>]*>/g, "");
-    expect(editorPanels.match(/role="tabpanel"/g)).toHaveLength(9);
-    expect(editorPanels.match(/role="tabpanel" hidden=""|hidden="" id="[^"]+" role="tabpanel"/g)).toHaveLength(8);
+    expect(editorPanels.match(/role="tabpanel"/g)).toHaveLength(10);
+    expect(editorPanels.match(/role="tabpanel" hidden=""|hidden="" id="[^"]+" role="tabpanel"/g)).toHaveLength(9);
     expect(markup).toContain("<span>Brush size: 3 cells</span>");
     expect(markup).toContain("<span>Brush strength: 100 %</span>");
     expect(markup).toContain('<p class="map-editor__status" hidden="" role="status"></p>');
+  });
+
+  it("keeps painted grass in its own tab, separate from the decoration palette", () => {
+    expect(tabs.grass).toContain("Painted grass density (per cell)");
+    expect(tabs.grass).not.toContain("Decoration palette");
+    expect(tabs.objects).toContain("Decoration palette");
+    expect(tabs.objects).not.toContain("Painted grass density (per cell)");
   });
 
   it("shows the content version warning panel only for a map authored with another catalog version", () => {

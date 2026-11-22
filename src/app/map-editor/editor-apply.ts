@@ -1,6 +1,6 @@
 import { ZONE_REACH } from "../../render-common/mine-field";
 import { clearCoverPaintRegion, paintCoverCells } from "../../render-common/props/cover-paint";
-import { createFieldCoverContext, getCoverAcceptance } from "../../render-common/props/field-cover";
+import { createFieldCoverContext, isPaintedCoverCell } from "../../render-common/props/field-cover";
 import { getSpecies, SPECIES_COUNT } from "../../render-common/wildlife/wildlife-species";
 import { TREE_GROWTH_SECONDS } from "../../shared/balance/economy";
 import { DEFAULT_AUTHORED_ANIMAL_AGE, MAX_ANIMAL_STAMP_POPULATION } from "../../shared/world/authored-animals";
@@ -40,8 +40,6 @@ const ORE_PLACED_NOTICE = M.hints.orePlaced;
 const QUARRY_STONE_NOTICE = M.hints.quarryStonePlaced;
 /** Cells a tree's crown shades around its trunk (the ground's canopy shade follows it). */
 const CROWN_REACH = 3;
-/** Smallest field-cover acceptance a brush cell needs before painted grass may grow there. */
-const MIN_PAINTED_COVER_ACCEPTANCE = 0.01;
 
 /** What an edit needs besides the world. */
 export interface EditContext {
@@ -57,6 +55,8 @@ export interface EditContext {
   hardwoodForm?: number;
   animalAge?: number;
   animalPopulation?: number;
+  /** Painted grass tufts per cell (1..8). */
+  coverDensity?: number;
   brushStrength?: number;
 }
 
@@ -222,21 +222,24 @@ const placeAnimalTool = (context: EditContext, brush: Brush, species: number): E
     : editorMessage(M.hints.animalsPartial, { count, placed }) };
 };
 
-/** Paint acceptance at cell centres; the same field-cover rules decide where grass may grow. */
+/**
+ * Paint acceptance at cell centres. The author may place grass on sand, dirt or rock; only water,
+ * cliffs, roads, crop/buildings and other physical exclusions refuse a cell.
+ */
 const coverBrushCells = (world: WorldData, brush: Brush) => {
   const region = getCircleRegion(world, brush.x, brush.z, brush.radius);
   const context = createFieldCoverContext(world, expandRegion(world, region, 1));
   const cells: number[] = [];
   forEachRegionCell(world, region, (cell, cellX, cellZ) => {
-    if (getCoverAcceptance(context, cellX + 0.5, cellZ + 0.5) > MIN_PAINTED_COVER_ACCEPTANCE) cells.push(cell);
+    if (isPaintedCoverCell(context, cellX + 0.5, cellZ + 0.5)) cells.push(cell);
   });
   return { cells, region };
 };
 
-/** Paints a cover kind where grass is allowed (one shared acceptance with the generated cover). */
+/** Paints a cover kind where the author wants it; density is stored in the coverPaint byte. */
 const paintCoverTool = (context: EditContext, brush: Brush, kind: number): EditOutcome => {
   const { cells, region } = coverBrushCells(context.world, brush);
-  const painted = paintCoverCells(context.world, cells, kind);
+  const painted = paintCoverCells(context.world, cells, kind, context.coverDensity);
   if (!painted) return { ...refuse("blocked"), notice: M.hints.coverNone };
   return { ...NOTHING, cells: region, ground: true, notice: M.hints.coverPainted };
 };
