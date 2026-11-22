@@ -172,8 +172,8 @@ describe("painted grass and map data", () => {
     const painted = Array.from({ length: cover.count }, (_, index) => index)
       .filter(index => getMeshKind(cover.meshIds[index]!) === kind &&
         Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === accepted);
-    // One painted cell uses several density samples, so it gets multiple stalks, not one.
-    expect(painted.length).toBeGreaterThan(1);
+    // The savanna mesh itself carries eight separated stalks; density controls how many models.
+    expect(painted.length).toBeGreaterThan(0);
     // Savanna is reduced by 33% from its authored field size.
     for (const index of painted) expect(cover.scale[index]!).toBeLessThan(0.9);
     const region = { maxX: accepted % world.cellsX, maxZ: Math.floor(accepted / world.cellsX),

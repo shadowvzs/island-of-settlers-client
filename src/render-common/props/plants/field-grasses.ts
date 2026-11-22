@@ -154,38 +154,43 @@ const SAVANNA_HEAD: Vec3 = [0.95, 0.8, 0.32];
 
 export const createSavannaGrass = (random: Random, variant: number) => {
   const builder = new MeshBuilder();
-  const angle = random() * Math.PI * 2;
-  const height = 0.58 + variant / 7 * 0.22 + random() * 0.16;
-  const start: Vec3 = [0, -0.01, 0];
-  const stalk = growStem(
-    {
-      bend: 0.02 + random() * 0.04,
-      direction: fromAngles(angle, 1.3 + random() * 0.18),
-      length: height,
-      start,
-      steps: 3,
-      wobble: 0.03
-    },
-    random
-  );
-  addStemTube(builder, stalk, [0.006, 0.003], 3, shaded(SAVANNA_GOLD, random, GRASS_SHADE));
-  addHeadBody(builder, attachAlong(stalk, 0.84), getHeading(stalk, 0.9), [height * 0.18, 0.012],
-    shaded(SAVANNA_HEAD, random));
-  for (const side of [-1, 1])
-    addBlade(
-      builder,
-      { path: 0, position: start },
+  // Eight separated stalks give the density slider a useful base without a solid bundle:
+  // a few authored samples already read as a golden savanna field.
+  for (let stem = 0; stem < 8; stem += 1) {
+    const angle = random() * Math.PI * 2;
+    const distance = Math.sqrt(random()) * 0.24;
+    const start: Vec3 = [Math.cos(angle) * distance, -0.01, Math.sin(angle) * distance];
+    const height = 0.46 + variant / 7 * 0.2 + random() * 0.2;
+    const stalk = growStem(
       {
-        arch: 0.3 + random() * 0.25,
-        azimuth: angle + side * (0.9 + random() * 0.4),
-        lean: 0.35 + random() * 0.2,
-        length: 0.14 + random() * 0.1,
-        segments: 1,
-        tipFlutter: 0.6,
-        width: 0.024
+        bend: 0.02 + random() * 0.04,
+        direction: fromAngles(angle, 1.3 + random() * 0.18),
+        length: height,
+        start,
+        steps: 3,
+        wobble: 0.03
       },
-      shaded(SAVANNA_GOLD, random, GRASS_SHADE)
+      random
     );
+    addStemTube(builder, stalk, [0.006, 0.003], 3, shaded(SAVANNA_GOLD, random, GRASS_SHADE));
+    addHeadBody(builder, attachAlong(stalk, 0.84), getHeading(stalk, 0.9), [height * 0.18, 0.012],
+      shaded(SAVANNA_HEAD, random));
+    for (const side of [-1, 1])
+      addBlade(
+        builder,
+        { path: 0, position: start },
+        {
+          arch: 0.3 + random() * 0.25,
+          azimuth: angle + side * (0.9 + random() * 0.4),
+          lean: 0.35 + random() * 0.2,
+          length: 0.12 + random() * 0.1,
+          segments: 1,
+          tipFlutter: 0.6,
+          width: 0.024
+        },
+        shaded(SAVANNA_GOLD, random, GRASS_SHADE)
+      );
+  }
   const mesh = builder.finish({ flex: 0.9 });
   mesh.castsShadow = true;
   return shapePlantMesh(mesh, "grass", variant);

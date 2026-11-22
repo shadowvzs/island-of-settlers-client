@@ -295,7 +295,10 @@ const appendPaintedCover = (
 ) => {
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
-  const samples = getPaintedCoverDensity(world, cell);
+  const density = getPaintedCoverDensity(world, cell);
+  // One savanna model already carries eight separated stalks; density counts those stalks, not
+  // whole models, so a max-density cell stays a dense field instead of 50 overlapping clumps.
+  const samples = kind === COVER.savannaGrass ? Math.max(1, Math.ceil(density / 8)) : density;
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();
