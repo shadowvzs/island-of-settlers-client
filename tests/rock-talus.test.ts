@@ -55,12 +55,13 @@ describe("talus at the mountain foot", () => {
 
   it("places angular blocks (no round boulders) and scree only on the talus", () => {
     const { geology, talus, terrain } = createCliff(6);
-    const blocks = placeRocks(terrain, { geology: "mountain", seed: SEED }).filter(
+    const blocks = placeRocks(terrain, { decorative: true, geology: "mountain", seed: SEED }).filter(
       ({ role }) => role === ROCK_ROLE.outcrop || role === ROCK_ROLE.rubble
     );
     expect(blocks.length).toBeGreaterThan(5);
     const masses = buildMountainMasses(terrain, geology, {
       ...DEFAULT_MOUNTAIN_BUILDER,
+      decorative: true,
       seed: SEED
     });
     const scree = masses.filter(({ role }) => role !== ROCK_ROLE.mass);

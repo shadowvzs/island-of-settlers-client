@@ -1,8 +1,8 @@
-import { propEntryByCode } from "@shared/catalog";
+import { propEntryByCode, type ResourcePlacement } from "@shared/catalog";
 
 import { createFbm, smoothstep } from "../noise";
 import { deriveSeed, type Random } from "../rng";
-import { PROP } from "../world-data";
+import { MATERIAL, PROP } from "../world-data";
 import type { ThemeVegetation } from "./island-themes";
 
 export const NONE = -1;
@@ -135,6 +135,32 @@ export const chooseUndergrowth = (sample: PropSample, random: Random) => {
 /** Catalog opt-out from random generation (editor placement and explicit resource passes are separate). */
 export const isPropRandomlyPlaced = (kind: number) =>
   propEntryByCode(kind)?.prop.generator?.randomPlacement !== false;
+
+/** Ground a `rocky` resource-boulder policy accepts: rock, dirt, gravel or mine ground. */
+const ROCKY_BOULDER_GROUNDS: ReadonlySet<number> = new Set([
+  MATERIAL.dirt,
+  MATERIAL.gravel,
+  MATERIAL.mine,
+  MATERIAL.rock
+]);
+
+/** Whether a resource-guarantee policy allows a boulder on a ground material. */
+export const isResourcePlacementAllowed = (policy: ResourcePlacement, material: number): boolean =>
+  policy !== "none" && (policy !== "rocky" || ROCKY_BOULDER_GROUNDS.has(material));
+
+/** The catalog resource-guarantee policy of a prop kind (default `any`). */
+export const getPropResourcePlacement = (kind: number): ResourcePlacement =>
+  propEntryByCode(kind)?.prop.generator?.resourcePlacement ?? "any";
+
+/**
+ * Resource-guarantee kinds allowed on a ground material. `policyOf` is injectable for tests; the home and colony
+ * boulder passes use the catalog. Random scatter/editor placement never goes through this (randomPlacement).
+ */
+export const filterResourceBoulderKinds = (
+  kinds: readonly number[],
+  material: number,
+  policyOf: (kind: number) => ResourcePlacement = getPropResourcePlacement
+) => kinds.filter(kind => isResourcePlacementAllowed(policyOf(kind), material));
 
 /**
  * Open ground: flower clumps in patches, a few low shrubs and stones. Rock ground and steep

@@ -2,6 +2,7 @@ import { DMath } from "../../math/deterministic-math";
 import { type CellRegion, EMPTY_REGION, getCellsRegion, unionRegions } from "../grid-geometry";
 import { readSplatWeights, writeSplatWeights } from "../ground-buffer";
 import { GROUND_VARIANT_COUNT, getGroundVariantOfTile } from "../ground-variants";
+import { refreshTileBuildableRegion } from "../tile-buildable";
 import { MATERIAL, MATERIAL_COUNT, NO_MINE_ZONE, type WorldData } from "../world-data";
 import { type Brush,getBrushWeight, getVertexRangeCells, listPaintedCells } from "./brush";
 import { addMineLand, removeMineLand } from "./mine-land";
@@ -100,5 +101,7 @@ export const paintGround = (world: WorldData, brush: GroundBrush): GroundPaint =
     return { cells: getVertexRangeCells(world, vertices), mineCells: EMPTY_REGION, zoneIds: new Set() };
   const { mineCells, zoneIds } = paintMineLand(world, brush);
   const cells = unionRegions(getVertexRangeCells(world, vertices), mineCells);
+  // Keep the derived catalog policy in step even when a caller paints without the build-layer refresh.
+  refreshTileBuildableRegion(world, cells);
   return { cells, mineCells, zoneIds };
 };

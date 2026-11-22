@@ -42,3 +42,11 @@ export const isRandomTilePlacementEnabled = (material: number): boolean =>
 /** Whether the generator may randomly use a tile entry by key (materials and render-only variants). */
 export const isRandomTileKeyPlacementEnabled = (key: string): boolean =>
   tileEntryByKey(key)?.tile.generator?.randomPlacement !== false;
+
+/**
+ * Whether the rock layer may add loose decorative stones (rubble, outcrop boulders, talus and contact pebbles).
+ * `tile:rock`'s generator policy owns this; the structural mountain rock (slabs, plates, lips, masses) and the
+ * rock terrain/material itself are never removed by it.
+ */
+export const isDecorativeRockPlacementEnabled = (): boolean =>
+  tileEntryByKey("rock")?.tile.generator?.decorative !== false;

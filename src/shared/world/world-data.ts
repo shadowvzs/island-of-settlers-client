@@ -287,6 +287,12 @@ export interface WorldData {
    */
   buildCap: Uint8Array;
   buildClass: Uint8Array;
+  /**
+   * Derived per-cell catalog building policy from the dominant splat material: 0 none, 1 normal buildings,
+   * 2 mine-class buildings. Not saved in a map file; created from the splat on generation/load and refreshed
+   * around ground edits. Ground variants inherit their base material's policy.
+   */
+  tileBuildable?: Uint8Array;
   /** Changes whenever the build class changes while playing (a felled tree). */
   buildRevision?: number;
   /** Derived height/water edit revision; independent of trees and construction. */
@@ -361,5 +367,6 @@ export const getWorldTransferables = (world: WorldData): ArrayBuffer[] => {
   if (world.settlementGroundClearance) arrays.push(world.settlementGroundClearance);
   if (world.roadGradeBase) arrays.push(world.roadGradeBase);
   if (world.roadGradeApplied) arrays.push(world.roadGradeApplied);
+  if (world.tileBuildable) arrays.push(world.tileBuildable);
   return arrays.map((array) => array.buffer as ArrayBuffer);
 };

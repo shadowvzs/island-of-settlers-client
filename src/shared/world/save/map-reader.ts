@@ -4,6 +4,7 @@ import { assignAuthoredObjectIds } from "../authored-object-ids";
 import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import { createFog } from "../generation/sectors";
 import { computeNormals } from "../lighting";
+import { createTileBuildable } from "../tile-buildable";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
 import type { PropSet, WorldData } from "../world-data";
@@ -204,6 +205,8 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     wetRock: take.u8("wetRock")
   };
   assignAuthoredObjectIds(world);
+  // Derived from the saved splat; deliberately not a map layer.
+  world.tileBuildable = createTileBuildable(world);
   return world;
 };
 

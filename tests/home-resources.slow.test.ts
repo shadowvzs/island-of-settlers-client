@@ -8,7 +8,8 @@ import {
   hasOreNearHome,
   hasStoneNearHome
 } from "../src/shared/world/generation/home-resources";
-import { BLOCKING, ORE, PROP, PROP_REMOVED, type WorldData } from "../src/shared/world/world-data";
+import { getCellMaterial } from "../src/shared/world/tile-buildable";
+import { BLOCKING, MATERIAL, ORE, PROP, PROP_REMOVED, type WorldData } from "../src/shared/world/world-data";
 import { cachedWorld, freshWorldBeforeAll, preloadWorlds } from "./helpers/cached-worlds";
 
 /** Flat islands (no mountains, so no mountain deposits or rock seams) and two mountain islands. */
@@ -54,7 +55,7 @@ describe("home island resources", () => {
     }
   });
 
-  it("rims added outcrops with boulders yet keeps a usable mine plot", () => {
+  it("keeps added outcrops clear of the mine plot and puts resource boulders only on rocky ground", () => {
     for (const options of [FLAT, FLAT_ISLANDS]) {
       const world = cachedWorld(options);
       for (const ore of [ORE.coal, ORE.iron]) {
@@ -66,13 +67,13 @@ describe("home island resources", () => {
       }
       const added = world.mineZones.filter(zone => zone.richness === .8 && zone.cellCount > 0);
       for (const zone of added) {
-        let boulders = 0;
         for (let index = 0; index < world.props.count; index++) {
           const type = world.props.types[index];
           if (type !== PROP.largeRock && type !== PROP.smallRock) continue;
-          if (Math.hypot(world.props.x[index]! - zone.centreX, world.props.z[index]! - zone.centreZ) < 7) boulders++;
+          if (Math.hypot(world.props.x[index]! - zone.centreX, world.props.z[index]! - zone.centreZ) >= 7) continue;
+          const cell = Math.floor(world.props.z[index]!) * world.cellsX + Math.floor(world.props.x[index]!);
+          expect([MATERIAL.dirt, MATERIAL.gravel, MATERIAL.rock]).toContain(getCellMaterial(world, cell));
         }
-        expect(boulders).toBeGreaterThanOrEqual(3);
       }
     }
   });

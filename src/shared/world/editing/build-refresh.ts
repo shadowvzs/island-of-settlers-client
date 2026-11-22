@@ -4,6 +4,7 @@ import { addPropWalkCost, getGroundWalkCost } from "../generation/walkability";
 import { type CellRegion,expandRegion, forEachRegionCell } from "../grid-geometry";
 import { somePropInCell } from "../prop-cell-index";
 import { markWorldChanged } from "../save/world-change-journal";
+import { refreshTileBuildableRegion } from "../tile-buildable";
 import type { WorldData } from "../world-data";
 
 /**
@@ -105,5 +106,6 @@ export const refreshBuildLayers = (world: WorldData, ground: EditGround, region:
     world.buildCap[cell] = getTerrainCap(layers, cell);
   });
   refreshWalkCost(world, region);
+  refreshTileBuildableRegion(world, region);
   refreshBuildClassRegion(world, expandRegion(world, region, PROP_CLEARANCE));
 };

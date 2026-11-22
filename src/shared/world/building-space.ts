@@ -1,3 +1,5 @@
+import { TILE_BUILDABLE } from "@shared/catalog";
+
 import { DMath } from "../math/deterministic-math";
 import {
   BUILDING_FOOTPRINTS,
@@ -10,10 +12,12 @@ import {
 import { getCellCount, type GridSize,readVertex } from "./grid-geometry";
 import { BUILD } from "./world-data";
 
-/** What footprint packing reads: the cell build classes and the vertex heights. */
+/** What footprint packing reads: the cell build classes, the vertex heights and the optional material policy. */
 export interface BuildSite extends GridSize {
   buildClass: Uint8Array;
   heights: Float32Array;
+  /** Derived catalog policy per cell; absent keeps the legacy build-class-only foundation rule. */
+  tileBuildable?: Uint8Array;
 }
 
 export type FootprintCounts = Record<FootprintKind, number>;
@@ -32,9 +36,17 @@ interface Point {
 
 /**
  * Foundation cells: buildable ground (no mine land, no flag-only steep cell), or mine land for a
- * mine.
+ * mine. With the derived catalog policy present, the material must also allow that building class
+ * (normal 1, mine 2); the build class still supplies slope/clearance/quality.
  */
-const isFoundationCell = (buildClass: number, footprint: BuildingFootprint) => {
+const isFoundationCell = (buildClass: number, tileBuildable: number | undefined, footprint: BuildingFootprint) => {
+  if (tileBuildable !== undefined) {
+    // A mine footprint may extend over ordinary ground; it only needs the deposit itself. Mine
+    // ground (2) is mine-only, ordinary ground (1) accepts either class, rock/none (0) refuses both.
+    if (footprint.ground === "mine")
+      return tileBuildable !== TILE_BUILDABLE.none && buildClass !== BUILD.none;
+    return tileBuildable === TILE_BUILDABLE.normal && buildClass >= BUILD.small && buildClass <= BUILD.large;
+  }
   if (footprint.ground === "mine") return buildClass === BUILD.mine;
   return buildClass >= BUILD.small && buildClass <= BUILD.large;
 };
@@ -77,7 +89,7 @@ const areCellsUsable = (
       if (taken[index] === 1) return false;
       const buildClass = site.buildClass[index]!;
       const isCore = dx < dimensions.width && dz < dimensions.depth;
-      if (isCore && !isFoundationCell(buildClass, footprint)) return false;
+      if (isCore && !isFoundationCell(buildClass, site.tileBuildable?.[index], footprint)) return false;
       if (!isAccessCell(buildClass)) return false;
     }
   }

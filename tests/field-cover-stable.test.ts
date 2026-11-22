@@ -10,14 +10,19 @@ import { cachedWorld } from "./helpers/cached-worlds";
 // (2026-11-17): the grass cover thins out in the alpine and lichen zones at the mountain foot.
 // 536 since biome-grass (2026-11-18): temperate shade grass grows under the canopy; the meadow mix
 // and every other kind keep their positions (the new tufts are inserted by their far-to-near order).
-// 634 since the tile catalog generator policy (2026-11-22): decorative gravel, its soil rim and the barren
-// mine-gravel apron are no longer generated, so more grass tufts are accepted; the first 50 keep their order.
-const BASELINE_COUNT = 634;
+// 640 since the tile catalog generator policy (2026-11-22): decorative gravel, its soil rim, the barren
+// mine-gravel apron and loose rock/talus no longer thin the cover, so more grass tufts are accepted; the
+// first 50 keep their order.
+const BASELINE_COUNT = 640;
 const BASELINE_FIRST = [
   [7.206118583679199, 19.162763595581055, 252],
   [16.24920082092285, 10.155135154724121, 208],
   [36.869747161865234, 7.762443542480469, 253],
   [38.41713333129883, 9.179240226745605, 208],
+  [19.27366065979004, 31.910417556762695, 179],
+  [19.275022506713867, 31.941709518432617, 179],
+  [20.031532287597656, 31.679872512817383, 180],
+  [19.97966766357422, 32.66129684448242, 177],
   [12.123896598815918, 41.16924285888672, 209],
   [6.308367729187012, 50.13175582885742, 255],
   [6.120147228240967, 51.097103118896484, 208],
@@ -59,11 +64,7 @@ const BASELINE_FIRST = [
   [11.510272979736328, 52.65251541137695, 179],
   [19.0234432220459, 45.21802520751953, 179],
   [12.399521827697754, 51.89902877807617, 302],
-  [20.14977264404297, 44.299293518066406, 183],
-  [17.667434692382813, 46.79125213623047, 178],
-  [18.85724449157715, 45.62493896484375, 178],
-  [13.776432037353516, 50.70733642578125, 192],
-  [9.89565372467041, 54.604122161865234, 178]
+  [20.14977264404297, 44.299293518066406, 183]
 ];
 
 describe("field cover determinism", () => {

@@ -66,9 +66,16 @@ const createEditedWorld = () => {
   return { lake: lake!, mountain: mountain!, state, world };
 };
 
+/** The derived catalog build policy is not a map layer (the splat recreates it on read). */
+const withoutTileBuildable = (world: WorldData) => {
+  const { tileBuildable: _tileBuildable, ...rest } = world;
+  return rest;
+};
+
 /** The world as a save keeps it (survey state and the build revision are runtime state). */
 const toSavedShape = (world: WorldData) => {
-  const { buildRevision: _revision, fogRevision: _fog, terrainRevision: _terrainRevision, ...rest } = world;
+  const { buildRevision: _revision, fogRevision: _fog, terrainRevision: _terrainRevision, ...rest } =
+    withoutTileBuildable(world);
   return {
     ...rest,
     mineZones: world.mineZones.map((zone) => ({ ...zone, surveyed: false })),
@@ -129,7 +136,7 @@ describe("map save / load", () => {
     expect(loaded.meta).toEqual({ name: INPUT.name, savedAt: INPUT.savedAt, source: "forest=2" });
     expect(loaded.animals).toEqual(INPUT.animals);
     expect(world.lakeWater).toBeDefined();
-    expect(loaded.world).toEqual(toSavedShape(world));
+    expect(withoutTileBuildable(loaded.world)).toEqual(toSavedShape(world));
   });
 
   it("keeps exact shared-catalog provenance in the canonical map file", async () => {
@@ -201,7 +208,8 @@ describe("map save / load", () => {
     // Terrain edits may append props with a local phase; saved maps derive every phase (S05b).
     loaded.world.props.phase = Float32Array.from({ length: loaded.world.props.count },
       (_, id) => propPhase(loaded.world.seed, id));
-    const { buildRevision: _revision, terrainRevision: _terrainRevision, ...lowered } = loaded.world;
+    const { buildRevision: _revision, terrainRevision: _terrainRevision, tileBuildable: _tileBuildable, ...lowered } =
+      loaded.world;
     expect(lowered).toEqual(toSavedShape(original.world));
     expect(loaded.terrain).toEqual(original.state);
   });
@@ -211,7 +219,7 @@ describe("map save / load", () => {
     expect(new DataView(plain.buffer).getUint16(4, true)).toBe(MAP_FORMAT_VERSION);
     const versionOne = await readMapFile(setVersion(plain, 1));
     expect(versionOne.terrain).toBeNull();
-    expect(versionOne.world).toEqual(toSavedShape(world));
+    expect(withoutTileBuildable(versionOne.world)).toEqual(toSavedShape(world));
     const empty = await writeMapFile(world, { ...INPUT, terrain: createTerrainEditState() });
     expect(empty.length).toBe(plain.length);
   });

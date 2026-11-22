@@ -1,5 +1,6 @@
 import { isLedgeFall } from "../../shared/world/generation/river-falls";
 import { smoothstep } from "../../shared/world/noise";
+import { isDecorativeRockPlacementEnabled } from "../../shared/world/tile-materials";
 import type { Random } from "../../shared/world/rng";
 import { shuffle } from "../../shared/world/rng";
 import type { Waterfall } from "../../shared/world/world-data";
@@ -429,6 +430,8 @@ const placeFallLips = (context: PlacementContext, tile: RockTile) => {
 };
 
 export interface RockPlacementOptions {
+  /** Add loose rubble, talus outcrops and pebbles (default: `tile:rock`'s generator.decorative). */
+  decorative?: boolean;
   /** Force one geology everywhere (lab-cliff test terrain); island: regional. */
   geology?: Geology;
   /** Ground points no rock may cover (island tree trunks). */
@@ -456,6 +459,8 @@ const reserveClearings = (points: Vec3[]) => {
  */
 interface PlacementGround {
   clearings: SpatialHash;
+  /** Loose decorative rubble/outcrop/talus is placed (structural slabs, plates and lips always are). */
+  decorative: boolean;
   /** Talus stone family per spot (rock-talus.ts). */
   family: TalusFamilyPicker;
   geology: GeologyMap;
@@ -490,8 +495,10 @@ const placeTileRocks = (ground: PlacementGround, tile: RockTile) => {
   const faces = placeMacroSlabs(context, points);
   placeMesoPlates(context, points);
   placeLip(context, faces);
-  placeRubble(context, faces);
-  context.rocks.push(...placeTileApron(context, ground, tile));
+  if (ground.decorative) {
+    placeRubble(context, faces);
+    context.rocks.push(...placeTileApron(context, ground, tile));
+  }
   placeFallLips({ ...context, random: createTileRandom(seed, "fall-lips", tile) }, tile);
   return claimForTile(context.rocks, tile);
 };
@@ -510,6 +517,7 @@ export const placeRocks = (terrain: RockTerrain, options: RockPlacementOptions) 
   const { seed } = options;
   const ground: PlacementGround = {
     clearings: reserveClearings(options.keepClear ?? []),
+    decorative: options.decorative ?? isDecorativeRockPlacementEnabled(),
     family: createTalusFamilies(seed),
     geology,
     seed,

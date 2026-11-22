@@ -1,6 +1,6 @@
 import { sampleBilinear } from "../../shared/world/grid-geometry";
 import type { Random } from "../../shared/world/rng";
-import { isRandomTilePlacementEnabled } from "../../shared/world/tile-materials";
+import { isDecorativeRockPlacementEnabled, isRandomTilePlacementEnabled } from "../../shared/world/tile-materials";
 import { BUILD, MATERIAL, type WorldData } from "../../shared/world/world-data";
 import type { Vec3 } from "../props/mesh-builder";
 import type { RockContact } from "./rock-contact";
@@ -29,6 +29,8 @@ const FAMILIES = [ROCK_FAMILY.broken, ROCK_FAMILY.blocky, ROCK_FAMILY.weathered]
 const CONTACT_PEBBLES = isRandomTilePlacementEnabled(MATERIAL.gravel);
 
 export interface PebbleOptions {
+  /** Add the contact pebbles (default: `tile:rock`'s generator.decorative). */
+  decorative?: boolean;
   seed: number;
   terrain: RockTerrain;
   tint: (x: number, z: number) => number;
@@ -139,7 +141,7 @@ export const placeContactPebbles = (
   contact: RockContact,
   options: PebbleOptions
 ): RockInstance[] => {
-  if (!CONTACT_PEBBLES) return [];
+  if (!CONTACT_PEBBLES || !(options.decorative ?? isDecorativeRockPlacementEnabled())) return [];
   const isNearTrunk = createTrunkTest(world, options.trunks);
   const isFree: PebbleSpotTest = (x, z) =>
     contact.rockness(x, z) <= MAX_ROCKNESS &&

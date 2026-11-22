@@ -165,6 +165,8 @@ describe("map editor ore deposits", () => {
       candidate.walkCost[z * candidate.cellsX + x] = 10;
     }
     candidate.buildClass.fill(BUILD.large); candidate.buildCap.fill(BUILD.large);
+    // The synthetic mine land needs the matching catalog policy (mine gravel = 2).
+    candidate.tileBuildable = new Uint8Array(candidate.cellsX * candidate.cellsZ).fill(2);
     candidate.slopeClass.fill(0); candidate.props.count = 0;
     candidate.mineZone.fill(NO_MINE_ZONE); candidate.oreAmount.fill(0); candidate.mineZones = [];
     candidate.mineZone[0] = 1;

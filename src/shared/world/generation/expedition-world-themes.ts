@@ -2,6 +2,7 @@ import type { ExpeditionTheme } from "../../settlement/island-discovery-policy";
 import { removePropsAt } from "../editing/prop-removal";
 import { createFbm } from "../noise";
 import { createRandom, deriveSeed } from "../rng";
+import { refreshTileBuildable } from "../tile-buildable";
 import { BIRCH, BROADLEAF, COMPETITION, encodeTreeForm,PALM } from "../tree-forms";
 import { MATERIAL, MATERIAL_COUNT, PROP, PROP_REMOVED, type WorldData } from "../world-data";
 import { clearAdventureDeposits } from "./adventure-deposits";
@@ -98,6 +99,7 @@ export const applyExpeditionWorldTheme = (world: WorldData, theme: ExpeditionThe
   }
   if (theme === "desert") applyDesertOases(world, protection);
   world.walkCost = createWalkCost(world, world.slopeClass, world.blocking, world.splat, props);
+  refreshTileBuildable(world);
   return world;
 };
 

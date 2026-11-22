@@ -1,6 +1,7 @@
 import { type CellRegion } from "../../grid-geometry";
 import { clearTerrainLightCache } from "../../lighting";
 import { type LayerArray,type LayerShape,MAP_LAYERS } from "../../save/map-layers";
+import { refreshTileBuildable } from "../../tile-buildable";
 import { type MineZone, PROP_REMOVED, type WorldData } from "../../world-data";
 import { resizeProps } from "../prop-set";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
@@ -485,6 +486,9 @@ export const applyWorldDiff = (
   // bypasses them, so the next bake must rebuild it from the restored heights and water.
   if (diff.layers.some((layer) => layer.name === "heights" || layer.name === "waterSurface"))
     clearTerrainLightCache(world);
+  // The derived build policy follows every restored splat (a bounded refresh is not worth the branch here).
+  if (diff.layers.some(layer => layer.name === "splat" || layer.name === "terrain.base.splat"))
+    refreshTileBuildable(world);
   world.buildRevision = (world.buildRevision ?? 0) + 1;
   if (diff.layers.some(layer => ["heights", "waterDepth", "lakeWater"].includes(layer.name)))
     world.terrainRevision = (world.terrainRevision ?? 0) + 1;

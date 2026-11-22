@@ -29,17 +29,25 @@ describe("rock shapes", () => {
 describe("cliff rocks", () => {
   const options = { erosion: 0.3, geology: "layered" as const, height: 5, seed: 38192 };
   const terrain = createLabCliffTerrain(options);
-  const rocks = placeRocks(terrain, { geology: options.geology, seed: options.seed });
+  const rocks = placeRocks(terrain, { decorative: true, geology: options.geology, seed: options.seed });
 
   it("are deterministic per seed and differ between seeds", () => {
-    expect(placeRocks(terrain, { geology: "layered", seed: 38192 })).toEqual(rocks);
-    expect(placeRocks(terrain, { geology: "layered", seed: 7 })).not.toEqual(rocks);
+    expect(placeRocks(terrain, { decorative: true, geology: "layered", seed: 38192 })).toEqual(rocks);
+    expect(placeRocks(terrain, { decorative: true, geology: "layered", seed: 7 })).not.toEqual(rocks);
   });
 
   it("cover the face with slabs, a lip and rubble at the foot", () => {
     const roles = new Set(rocks.map((rock) => rock.role));
     expect(rocks.length).toBeGreaterThan(40);
     for (const role of [0, 2, 3]) expect(roles.has(role as 0 | 2 | 3)).toBe(true);
+  });
+
+  it("suppresses only loose decorative roles when the catalog policy is off", () => {
+    const structural = placeRocks(terrain, { decorative: false, geology: "layered", seed: 38192 });
+    const roles = new Set(structural.map((rock) => rock.role));
+    for (const role of [0, 1, 2]) expect(roles.has(role as 0 | 1 | 2)).toBe(true);
+    for (const role of [3, 4, 5]) expect(roles.has(role as 3 | 4 | 5)).toBe(false);
+    expect(structural).toEqual(rocks.filter(({ role }) => role <= 2));
   });
 
   it("drop rubble and detail at the far LOD", () => {

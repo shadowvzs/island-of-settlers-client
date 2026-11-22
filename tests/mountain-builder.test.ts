@@ -15,6 +15,7 @@ const geology = createGeologyMap(terrain, cliff.seed, { forced: "mountain" });
 const build = (overrides = {}) =>
   buildMountainMasses(terrain, geology, {
     ...DEFAULT_MOUNTAIN_BUILDER,
+    decorative: true,
     seed: cliff.seed,
     ...overrides
   });
@@ -38,6 +39,14 @@ describe("mountain builder", () => {
       expect(slope).toBeLessThan(0.6);
     }
     expect(talus.every((stone) => Math.hypot(...stone.axes[0]) < 1.25)).toBe(true);
+  });
+
+  it("skips the loose scree but keeps the structural summit masses when decoration is off", () => {
+    const structural = build({ decorative: false, summit: 1 });
+    const decorated = build({ decorative: true, summit: 1 });
+    expect(structural.length).toBeGreaterThan(0);
+    expect(structural.every(({ role }) => role === ROCK_ROLE.mass)).toBe(true);
+    expect(structural).toEqual(decorated.filter(({ role }) => role === ROCK_ROLE.mass));
   });
 
   it("scales the summit and scree stones with the block size", () => {

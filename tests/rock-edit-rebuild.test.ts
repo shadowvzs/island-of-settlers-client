@@ -83,18 +83,19 @@ describe("rock rebuild of an edited area", () => {
     expect(describeRocks(outside(rebuild.placed))).toEqual(describeRocks(outside(before)));
   });
 
-  it("builds the same rock meshes (slabs, apron, scree, pebbles, stones) in the area", () => {
+  it("builds the same rock meshes (structural rock, mine chips, meadow stones) in the area", () => {
     const area = full.chunks.filter(({ chunk }) => rebuilt.has(chunk));
     const smallRocks = rebuild.rocks.filter(({ small }) => small);
     expect(smallRocks.length).toBeGreaterThan(0);
     expect(sortMeshes(rebuild.rocks)).toEqual(sortMeshes(area));
   });
 
-  it("has mountain foot boulders on the edited mountain", () => {
-    const apron = rebuild.placed.filter(
-      ({ role, tile }) => role === ROCK_ROLE.outcrop && rebuilt.has(tile!)
+  it("has structural mountain rock on the edited mountain", () => {
+    const structural = rebuild.placed.filter(
+      ({ role, tile }) => rebuilt.has(tile!) &&
+        (role === ROCK_ROLE.slab || role === ROCK_ROLE.plate || role === ROCK_ROLE.lip)
     );
-    expect(apron.length).toBeGreaterThan(0);
+    expect(structural.length).toBeGreaterThan(0);
   });
 
   it("adds no skin meshes, so the editor schedules only the main region job", () => {

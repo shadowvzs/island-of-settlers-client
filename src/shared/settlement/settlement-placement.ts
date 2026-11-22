@@ -1,3 +1,5 @@
+import { TILE_BUILDABLE } from "@shared/catalog";
+
 import { isOpenArcherTower } from "../../render-common/buildings/bandit-camp-plan";
 import { getBuildingDefinition } from "../../render-common/buildings/building-catalog";
 import { getPlacedBuildingLogistics } from "../../render-common/buildings/building-grid-metrics";
@@ -101,10 +103,14 @@ const MINE_TYPES: ReadonlySet<number> = new Set([
 export const isMineType = (typeId: number) => MINE_TYPES.has(typeId);
 /** Why one plot cell cannot carry the foundation (water, cliff, ground class or slope), or null. */
 export const foundationCellReason = (
-  world: Pick<WorldData, "blocking" | "buildCap" | "buildClass" | "slopeClass">, cell: number, mine: boolean
+  world: Pick<WorldData, "blocking" | "buildCap" | "buildClass" | "slopeClass" | "tileBuildable">,
+  cell: number, mine: boolean
 ) => {
   if (world.blocking[cell] === BLOCKING.water || world.blocking[cell] === BLOCKING.cliff ||
     world.slopeClass?.[cell] === SLOPE.cliff) return "Foundation is not buildable";
+  const policy = world.tileBuildable?.[cell];
+  if (policy !== undefined && (mine ? policy === TILE_BUILDABLE.none : policy !== TILE_BUILDABLE.normal))
+    return mine ? "A mine requires usable mountain ground" : "Foundation is not buildable";
   const ground = world.buildCap?.[cell] ?? world.buildClass[cell]!;
   if (mine ? ground < BUILD.flag : ground < BUILD.small || ground > BUILD.large)
     return mine ? "A mine requires usable mountain ground" : "Foundation is not buildable";

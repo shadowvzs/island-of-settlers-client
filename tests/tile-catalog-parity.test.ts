@@ -6,8 +6,8 @@ import { BIOME_GRASS } from "../src/render-common/props/biome-grass";
 import { COVER_GROUNDS, GROUND_TINTS } from "../src/render-common/props/field-cover";
 import { GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from "../src/shared/world/ground-variants";
 import {
-  isRandomTileKeyPlacementEnabled, isRandomTilePlacementEnabled, TILE_MATERIAL_CODES, tileMaterialCode,
-  tilePaintValue
+  isDecorativeRockPlacementEnabled, isRandomTileKeyPlacementEnabled, isRandomTilePlacementEnabled, TILE_MATERIAL_CODES,
+  tileMaterialCode, tilePaintValue
 } from "../src/shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../src/shared/world/world-data";
 
@@ -78,5 +78,8 @@ describe("tile catalog parity with the client enums", () => {
     expect(isRandomTileKeyPlacementEnabled("grass")).toBe(true);
     expect(tileEntries().filter(entry => entry.tile.generator?.randomPlacement === false).map(entry => entry.key))
       .toEqual(["gravel", "mineGravel"]);
+    // Rock keeps its structural mountain roles; the catalog turns its loose decorative stones off.
+    expect(tileEntryByKey("rock")?.tile.generator?.decorative).toBe(false);
+    expect(isDecorativeRockPlacementEnabled()).toBe(false);
   });
 });
