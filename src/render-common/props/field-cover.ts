@@ -20,6 +20,7 @@ import {
   getBiomeGrassBlend,
   getBiomeGrassParameters,
   getBiomeGrassWeights,
+  isBiomeGrassKind,
   pickBiomeGrassKind
 } from "./biome-grass";
 import { getPaintedCoverDensity, getPaintedCoverKind } from "./cover-paint";
@@ -263,6 +264,10 @@ export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: num
     roadsideCoverWeight(world, x, z) !== null;
 };
 
+/** The new biome grasses read at twice their authored model size in the field. */
+const BIOME_GRASS_SCALE = 2;
+const getCoverScale = (kind: number) => isBiomeGrassKind(kind) ? BIOME_GRASS_SCALE : 1;
+
 /** Authored grass of a map-editor painted cell; the per-cell density nibble controls the tufts. */
 const appendPaintedCover = (
   world: WorldData,
@@ -287,7 +292,7 @@ const appendPaintedCover = (
       meshId: getMeshId(kind, variant),
       phase: random() * Math.PI * 2,
       rotation: random() * Math.PI * 2,
-      scale: (0.75 + random() * 0.35) * (0.9 + ground.moisture * 0.3),
+      scale: getCoverScale(kind) * (0.75 + random() * 0.35) * (0.9 + ground.moisture * 0.3),
       sourceIndex: -1,
       stretch: 0.9 + random() * 0.25,
       tint: getCoverTint(kind, ground, 0.9 + random() * 0.2),
@@ -543,7 +548,8 @@ export const buildFieldCoverInstances = (
         meshId: getMeshId(kind, world.expeditionKind && kind === COVER.clover ? 0 : variant),
         phase: random() * Math.PI * 2,
         rotation: random() * Math.PI * 2,
-        scale: (0.7 + random() * 0.4) * (0.85 + ground.moisture * 0.4) * (0.85 + clump * 0.3),
+        scale: getCoverScale(kind) * (0.7 + random() * 0.4) * (0.85 + ground.moisture * 0.4) *
+          (0.85 + clump * 0.3),
         sourceIndex: -1,
         stretch: 0.86 + random() * 0.3,
         tint: getCoverTint(kind, ground, 0.88 + random() * 0.24),

@@ -152,6 +152,8 @@ describe("painted grass and map data", () => {
       .filter(index => getMeshKind(cover.meshIds[index]!) === kind &&
         Math.floor(cover.z[index]!) * world.cellsX + Math.floor(cover.x[index]!) === accepted);
     expect(painted.length).toBeGreaterThan(0);
+    // Savanna is one of the new biome grasses; its field instances are deliberately twice as large.
+    for (const index of painted) expect(cover.scale[index]!).toBeGreaterThan(1.3);
     const region = { maxX: accepted % world.cellsX, maxZ: Math.floor(accepted / world.cellsX),
       minX: accepted % world.cellsX, minZ: Math.floor(accepted / world.cellsX) };
     expect(clearCoverPaintRegion(world, region)).toBe(1);
