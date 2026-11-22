@@ -19,13 +19,16 @@ interface StampProp {
   z: number;
 }
 
-/** Boulders of a low mountain stamp: one big boulder (level 1), an outcrop cluster (level 2). */
+/**
+ * Boulders of a mountain stamp. Level 1 is the transition marker and deliberately adds no prop:
+ * the first click only reserves the stamp, so no stone appears before the mountain itself. Level 2
+ * is the first visible outcrop cluster; higher levels are shaped by the rock layer.
+ */
 const planBoulders = (world: WorldData, stamp: TerrainStamp): StampProp[] => {
-  if (isLake(stamp) || stamp.level > 2) return [];
+  if (isLake(stamp) || stamp.level !== 2) return [];
   const random = createRandom(stamp.seed);
   const at = (x: number, z: number) => ({ x, y: sampleSmooth(world, world.heights, x, z), z });
   const centre = { scale: 1.3 + random() * 0.3, type: PROP.largeRock, ...at(stamp.x, stamp.z) };
-  if (stamp.level !== 2) return [centre];
   const around = Array.from({ length: 3 + Math.floor(random() * 2) }, (_, index) => {
     const angle = (index / 4) * Math.PI * 2 + random() * 0.9;
     const reach = 1.2 + random() * 0.8;

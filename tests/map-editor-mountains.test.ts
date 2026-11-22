@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyStampChange,
+  applyStampChanges,
   checkStampChange
 } from "../src/shared/world/editing/terrain/terrain-apply";
 import {
@@ -61,7 +62,7 @@ const findOpenSpot = (world: WorldData) => {
 };
 
 describe("mountain stamp shapes", () => {
-  it("grow wider and higher with every level, a boulder and an outcrop below", () => {
+  it("grow wider and higher with every level, with level 1 as a marker and level 2 as the first outcrop", () => {
     expect(getStampRise(peak(1), 0, 0)).toBe(0);
     expect(getStampRise(peak(2), 0, 0)).toBeGreaterThan(0.4);
     for (let level = 3; level <= MAX_MOUNTAIN_LEVEL; level += 1) {
@@ -138,11 +139,33 @@ describe("mountain stamps on the world", () => {
     expect(checkStampChange(world, createTerrainEditState(), change)).toBe("deepWater");
   });
 
-  it("stands a boulder at level 1 and clears the props under it", () => {
+  it("adds no boulder at level 1 and clears the props under it", () => {
     const change = raiseStampAt(state, spot.x, spot.z, 3);
     const applied = applyStampChange(world, state, change);
-    expect(applied.added).toHaveLength(1);
-    expect(world.props.types[applied.added[0]!]).toBe(PROP.largeRock);
+    expect(applied.added).toHaveLength(0);
+  });
+
+  it("stands the first outcrop cluster at level 2", () => {
+    const localWorld = cachedWorld(SMALL), localState = createTerrainEditState();
+    const localSpot = findOpenSpot(localWorld);
+    applyStampChange(localWorld, localState, raiseStampAt(localState, localSpot.x, localSpot.z, 3));
+    const applied = applyStampChange(localWorld, localState, raiseStampAt(localState, localSpot.x, localSpot.z, 3));
+    expect(applied.added.length).toBeGreaterThanOrEqual(3);
+    expect(applied.added.some(index => localWorld.props.types[index] === PROP.largeRock)).toBe(true);
+  });
+
+  it("does not add boulders from lake stamps or sculpt brushes", () => {
+    const localWorld = cachedWorld(SMALL), localState = createTerrainEditState();
+    const localSpot = findOpenSpot(localWorld);
+    const lake = raiseStampAt(localState, localSpot.x, localSpot.z, 3, "lake");
+    const lakeApplied = applyStampChange(localWorld, localState, lake);
+    expect(lakeApplied.added.filter(index => {
+      const type = localWorld.props.types[index];
+      return type === PROP.largeRock || type === PROP.smallRock;
+    })).toHaveLength(0);
+    const sculpted = applyStampChanges(localWorld, localState, [], null,
+      [{ ...localSpot, radius: 5, mode: "raise" }]);
+    expect(sculpted.added).toHaveLength(0);
   });
 
   it("raises a snowy mountain with a gravel ring by level 6 and clears its footprint", () => {
