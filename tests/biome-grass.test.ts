@@ -16,6 +16,7 @@ import {
   buildFieldCoverInstances,
   createFieldCoverContext,
   getCoverAcceptance,
+  getPaintedCoverSamples,
   isPaintedCoverCell
 } from "../src/render-common/props/field-cover";
 import {
@@ -250,6 +251,18 @@ describe("painted grass and map data", () => {
     expect(world.coverPaint![cell]).toBe((8 << 4) | getPaintedCoverValue(COVER.shortGrass));
     expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
     expect(getPaintedCoverDensity(world, cell)).toBe(8);
+  });
+
+  it("scales painted density with the preset's grass samples and clamps damaged bytes", () => {
+    expect(getPaintedCoverSamples(COVER.jungleGrass, 50, 14)).toBe(50);
+    expect(getPaintedCoverSamples(COVER.jungleGrass, 50, 2)).toBe(7);
+    expect(getPaintedCoverSamples(COVER.jungleGrass, 1, 2)).toBe(1);
+    expect(getPaintedCoverSamples(COVER.savannaGrass, 50, 14)).toBe(30);
+    const world = buildWorld("meadow");
+    const cell = Math.floor(world.cellsX * world.cellsZ / 2);
+    paintCoverCells(world, [cell], COVER.shortGrass, 20);
+    world.coverDensity![cell] = 255;
+    expect(getPaintedCoverDensity(world, cell)).toBe(50);
   });
 
   it("keeps painted grass out of water, cliffs, roads, plots and buildings", () => {

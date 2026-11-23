@@ -14,6 +14,7 @@ import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rn
 import { tileMaterialCode } from "../../shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/world/world-data";
 import { getAlpineZoneAt } from "../ground-zone-field";
+import { QUALITY_PRESETS } from "../quality";
 import { getRockContact } from "../rocks/rock-contact";
 import { GROUND_VARIANT_TUNING } from "../shaders/ground-variant-layers-glsl";
 import {
@@ -283,6 +284,19 @@ const getCoverScale = (kind: number) => {
 const getPaintedCoverScale = (kind: number) =>
   getCoverScale(kind) * (kind === COVER.shortGrass ? PAINTED_SHORT_GRASS_SCALE : 1);
 
+/** The High preset's natural grass samples: a painted density is its tuft count at this detail. */
+const FULL_GRASS_SAMPLES = QUALITY_PRESETS.high.grassSamples;
+
+/**
+ * Painted tufts of a cell at this preset: the density scaled like the natural grass (`samplesPerCell`
+ * against High), at least one, so Minimal keeps a readable painted patch within its triangle budget.
+ */
+export const getPaintedCoverSamples = (kind: number, density: number, samplesPerCell: number) => {
+  // One savanna model carries eight separated stalks; density 30 is already a full field.
+  const capped = kind === COVER.savannaGrass ? Math.min(density, 30) : density;
+  return Math.max(1, Math.round(capped * Math.min(1, samplesPerCell / FULL_GRASS_SAMPLES)));
+};
+
 /** Authored grass of a map-editor painted cell; the per-cell density controls the tufts. */
 const appendPaintedCover = (
   world: WorldData,
@@ -291,15 +305,12 @@ const appendPaintedCover = (
   cellZ: number,
   macro: MeadowMacro,
   theme: ReturnType<typeof createThemeSampler>,
-  raw: RawInstance[]
+  raw: RawInstance[],
+  samplesPerCell: number
 ) => {
   const kind = getPaintedCoverKind(world, cell);
   if (kind === null) return;
-  const density = getPaintedCoverDensity(world, cell);
-  // One savanna model carries eight separated stalks; density 30 is already a full field. Capping
-  // its effective sample count there keeps the 50-density UI useful for other kinds without
-  // exploding the savanna instance count.
-  const samples = kind === COVER.savannaGrass ? Math.min(density, 30) : density;
+  const samples = getPaintedCoverSamples(kind, getPaintedCoverDensity(world, cell), samplesPerCell);
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();
@@ -578,7 +589,7 @@ export const buildFieldCoverInstances = (
         z
       });
     }
-    appendPaintedCover(world, cell, cellX, cellZ, macro, theme, raw);
+    appendPaintedCover(world, cell, cellX, cellZ, macro, theme, raw, samplesPerCell);
   });
   // Construction and roads apply last, so an edit never reshuffles the cell streams of other tufts.
   const grown: RawInstance[] = [];

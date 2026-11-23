@@ -45,11 +45,12 @@ export const getPaintedCoverKind = (world: WorldData, cell: number) => {
   return PAINTED_COVER_KINDS[kindValue - 1] ?? null;
 };
 
-/** Density of a painted cell (1..50); legacy cells use the high nibble, then the default 3. */
+/** Density of a painted cell, clamped to 1..50 (a damaged byte never multiplies the tufts). */
 export const getPaintedCoverDensity = (world: WorldData, cell: number) => {
   const value = world.coverPaint?.[cell] ?? 0;
   if (value === 0 || (value & KIND_MASK) === SUPPRESSED_COVER_KIND) return 0;
-  return world.coverDensity?.[cell] || (value >> DENSITY_SHIFT) || DEFAULT_PAINTED_COVER_DENSITY;
+  const density = world.coverDensity?.[cell] || (value >> DENSITY_SHIFT) || DEFAULT_PAINTED_COVER_DENSITY;
+  return Math.min(MAX_PAINTED_COVER_DENSITY, density);
 };
 
 /** True where the map author has explicitly cleared every kind of cover. */
