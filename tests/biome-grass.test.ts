@@ -71,8 +71,8 @@ describe("biome grass registry", () => {
       for (let variant = 0; variant < 8; variant += 1) {
         const mesh = createPropMesh(7, parameters.kind, variant);
         if (parameters.kind === COVER.savannaGrass) {
-          // Procedural individual stalks: density scatters them, so no authored min LOD is needed.
-          expect(mesh.lodMinimalIndices).toBeUndefined();
+          // Procedural stalks: two blades per root are the LOD core, the third blade and the head detail.
+          expect(mesh.coreIndexCount! / 3).toBeLessThanOrEqual(56);
           expect(mesh.height).toBeGreaterThan(0.5);
           expect(mesh.height).toBeLessThanOrEqual(1);
           expect(mesh.castsShadow).toBe(true);
@@ -85,9 +85,11 @@ describe("biome grass registry", () => {
           expect(Boolean(mesh.castsShadow)).toBe(parameters.shadowCasting);
           expect(mesh.uvs.every(value => value < 0)).toBe(true);
         } else {
-          // Understory variants add ferns, broadleaf shrubs and field shrubs to the grass mix.
+          // Understory variants add ferns, broadleaf shrubs and field shrubs to the grass mix; the grass
+          // density plants them, so each stays near the authored grass budget.
           expect(mesh.positions.length).toBeGreaterThan(0);
-          expect(mesh.indices.length).toBeGreaterThan(0);
+          expect(mesh.indices.length / 3).toBeGreaterThan(0);
+          expect(mesh.indices.length / 3).toBeLessThanOrEqual(240);
         }
       }
     }

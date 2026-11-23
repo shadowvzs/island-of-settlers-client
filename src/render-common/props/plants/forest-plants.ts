@@ -133,9 +133,25 @@ export const createBerryBush = (random: Random, variant: number) => {
   return shapePlantMesh(builder.finish({ contactRadius: 0.32, flex: 0.4 }), "shrub", variant);
 };
 
+/** The frond layout of a fern: frond count, leaflet pairs per frond and rachis segments. */
+export interface FernShape {
+  fronds: number;
+  pairs: number;
+  steps: number;
+}
+
+/** The world fern prop: 6..8 full fronds by variant. */
+const getWorldFernShape = (variant: number): FernShape => ({ fronds: 6 + variant, pairs: 10, steps: 5 });
+
+/**
+ * A ground-cover fern (jungle/forest understory, planted by the grass density): four or five lighter
+ * fronds with fewer leaflets, so a dense understory stays inside the phone triangle budget.
+ */
+export const getUnderstoryFernShape = (variant: number): FernShape =>
+  ({ fronds: 4 + (variant % 2), pairs: 6, steps: 3 });
+
 /** Pairs of leaflets along a frond, longest in the middle, shortest at the tip. */
-const addPinnae = (builder: MeshBuilder, rachis: Stem, random: Random) => {
-  const pairs = 10;
+const addPinnae = (builder: MeshBuilder, rachis: Stem, random: Random, pairs: number) => {
   for (let pair = 0; pair < pairs; pair += 1) {
     builder.detail = pair % 2 === 1;
     const t = 0.14 + (0.84 * pair) / pairs;
@@ -158,9 +174,9 @@ const addPinnae = (builder: MeshBuilder, rachis: Stem, random: Random) => {
 };
 
 /** Fern: fronds from one root crown, curved rachis, leaflets in a radial arching fan. */
-export const createFern = (random: Random, variant: number) => {
+export const createFern = (random: Random, variant: number, shape = getWorldFernShape(variant)) => {
   const builder = new MeshBuilder();
-  const fronds = 6 + variant;
+  const { fronds, pairs, steps } = shape;
   const turn = random() * Math.PI * 2;
   for (let index = 0; index < fronds; index += 1) {
     const azimuth = turn + (index / fronds) * Math.PI * 2 + (random() - 0.5) * 0.5;
@@ -170,13 +186,13 @@ export const createFern = (random: Random, variant: number) => {
         direction: fromAngles(azimuth, 0.95 + random() * 0.35),
         length: 0.32 + random() * 0.14,
         start: [(random() - 0.5) * 0.03, -0.01, (random() - 0.5) * 0.03],
-        steps: 5,
+        steps,
         wobble: 0.04
       },
       random
     );
     addStemTube(builder, rachis, [0.006, 0.002], 3, shaded([0.24, 0.3, 0.12], random, BASE_SHADE));
-    addPinnae(builder, rachis, random);
+    addPinnae(builder, rachis, random, pairs);
   }
   return builder.finish({ contactRadius: 0.26, flex: 0.45 });
 };

@@ -24,7 +24,8 @@ import {
   createBroadleafShrub,
   createFern,
   createSapling,
-  createWoodyShrub
+  createWoodyShrub,
+  getUnderstoryFernShape
 } from "./plants/forest-plants";
 import { createMushrooms } from "./plants/mushrooms";
 import {
@@ -62,13 +63,13 @@ const scaleUnderstory = (mesh: PropMesh, scale: number) => {
 const createJungleCover = (random: Random, variant: number) => {
   if (variant < 4) return createBiomeGrassMesh(COVER.jungleGrass, variant);
   if (variant < 6) return createUnderstoryPlant(random, variant);
-  return scaleUnderstory(createFern(random, variant), 0.42);
+  return scaleUnderstory(createFern(random, variant, getUnderstoryFernShape(variant)), 0.42);
 };
 
 /** Forest cover mixes shade grass with small ferns and low broadleaf understory. */
 const createForestCover = (random: Random, variant: number) => {
   if (variant < 4) return createBiomeGrassMesh(COVER.forestGrass, variant);
-  if (variant < 6) return scaleUnderstory(createFern(random, variant), 0.38);
+  if (variant < 6) return scaleUnderstory(createFern(random, variant, getUnderstoryFernShape(variant)), 0.38);
   return createUnderstoryPlant(random, variant);
 };
 

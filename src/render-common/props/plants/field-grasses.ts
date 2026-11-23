@@ -162,6 +162,9 @@ export const createSavannaGrass = (random: Random, variant: number) => {
     const start: Vec3 = [Math.cos(angle) * distance, -0.01, Math.sin(angle) * distance];
     const height = 0.46 + variant / 7 * 0.2 + random() * 0.2;
     for (let blade = 0; blade < 3; blade += 1) {
+      // LOD core: two crossed blades per root keep the field silhouette; the third blade and the
+      // grain head are detail the Minimal and far draws drop.
+      builder.detail = blade === 2;
       addBlade(
         builder,
         { path: 0, position: start },
@@ -177,6 +180,7 @@ export const createSavannaGrass = (random: Random, variant: number) => {
         shaded(SAVANNA_GOLD, random, GRASS_SHADE)
       );
     }
+    builder.detail = true;
     if (stem === 0) {
       const stalk = growStem(
         {
@@ -194,6 +198,7 @@ export const createSavannaGrass = (random: Random, variant: number) => {
         shaded(SAVANNA_HEAD, random));
     }
   }
+  builder.detail = false;
   const mesh = builder.finish({ flex: 0.9 });
   mesh.castsShadow = true;
   return shapePlantMesh(mesh, "grass", variant);
