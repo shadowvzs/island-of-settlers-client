@@ -39,6 +39,14 @@ export const WATER_WAVE_TRAINS = [
 export const MONSOON_RIPPLE = 0.08;
 
 /**
+ * Seabed refraction through the waves (the High refraction capture): the screen-space offset per unit
+ * wave slope and water depth. A fixed screen offset smears the bed more the farther the camera is, so it
+ * fades with the camera distance (full within `nearDistance`, never below `farFloor`). The old offset
+ * was 0.25 at every distance.
+ */
+export const WATER_REFRACTION = { farFloor: 0.3, nearDistance: 18, strength: 0.13 } as const;
+
+/**
  * Coastal swell bands (lane/shore-water-motion, render-only prototype): broad, shore-parallel
  * waves that visibly cross the turquoise shallows, with a thin foam line at their leading edge and
  * a soft foam band on the waterline. They reuse the surf phase (so they stay in step with the

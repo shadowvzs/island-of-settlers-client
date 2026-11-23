@@ -25,6 +25,7 @@ import {
   LIGHTING_GLSL,
   NOISE_GLSL
 } from "../../render-common/shaders/common-glsl";
+import { glslLiteral } from "../../render-common/shaders/glsl-literal";
 import { GROUND_CLIMATE_GLSL } from "../../render-common/shaders/ground-climate-glsl";
 import { GROUND_PALETTE_APPLY_GLSL } from "../../render-common/shaders/ground-palette-glsl";
 import { GROUND_SCORCH_GLSL } from "../../render-common/shaders/ground-scorch-glsl";
@@ -35,7 +36,9 @@ import { RIVER_BED_GLSL } from "../../render-common/shaders/river-bed-glsl";
 import { SEASON_SNOW_GROUND_GLSL } from "../../render-common/shaders/season-ground-glsl";
 import { SHORE_WETNESS_GLSL } from "../../render-common/shaders/shore-wetness-glsl";
 import { SNOWY_SHORE_GLSL } from "../../render-common/shaders/snowy-shore-glsl";
-import { createWaterGlsl, WATER_GLSL, WATER_SWELL_GLSL } from "../../render-common/shaders/water-glsl";
+import {
+  createWaterGlsl, WATER_GLSL, WATER_REFRACTION, WATER_SWELL_GLSL
+} from "../../render-common/shaders/water-glsl";
 import type { SnowMap } from "../../render-common/snow-map";
 import { WATER_FIELD_GLSL } from "../../render-common/water-field";
 import { createGroundPaletteUniforms } from "./three-ground-palette";
@@ -356,7 +359,12 @@ void main() {
   vec2 screenUv = gl_FragCoord.xy / uViewport;
   // The capture holds linear seabed radiance (sRGB target, ungraded); back to the display-authored
   // values the water optics are tuned on, so the bed is graded once, by this surface.
-  vec4 refracted = sampleRefraction(screenUv, normal.xz * 0.25 * min(depth, 1.0));
+  // The bed shifts with the wave slope and depth, less the farther the camera is (WATER_REFRACTION).
+  float refractionFade = isOrthographic ? 1.0 : clamp(
+    ${glslLiteral(WATER_REFRACTION.nearDistance)} / max(length(cameraPosition - vWorld), 1e-3),
+    ${glslLiteral(WATER_REFRACTION.farFloor)}, 1.0);
+  vec2 refractionOffset = normal.xz * ${glslLiteral(WATER_REFRACTION.strength)} * min(depth, 1.0) * refractionFade;
+  vec4 refracted = sampleRefraction(screenUv, refractionOffset);
   vec3 bed = blendOpenSeaBed(colorSrgbEncode(refracted.rgb), vWorld.xz);
   float seenDepth = field.x * refracted.a;
   vec3 color = shadeWater(vWorld.xz, seenDepth, field.y, vWater.zw, still, uTime, normal, viewDirection, bed);

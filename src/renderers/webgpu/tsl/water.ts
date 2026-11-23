@@ -10,7 +10,7 @@ import { CustomBlending, type Material, MeshBasicNodeMaterial, NoBlending, OneFa
 import { MAP_EDGE_CELLS } from "../../../render-common/shaders/common-glsl";
 import { SEASON_ICE_RAMP } from "../../../render-common/shaders/season-ground-glsl";
 import { MONSOON_RIPPLE, SHORE_SWELL, WATER_FOAM_COLOR, WATER_PALETTES,
-  WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
+WATER_REFRACTION,   WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
 import { OPEN_SEA_BED } from "../../../render-common/water-field";
 import { colorSrgbEncode } from "./color-output";
 import { createFogNodes } from "./fog";
@@ -317,9 +317,13 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
       float(1).sub(transmittance.mul(seen)).clamp(0, 1));
   })() as TslNode;
   const screenUv = screenCoordinate.xy.div(max(viewport, vec2(1))) as TslNode;
-  const refracted = inputs.refractionColor
-    ? inputs.refractionColor(screenUv.add(normal.xz.mul(float(0.25).mul(min(depth, 1)))))
-    : null;
+  // GLSL twin: the bed shift fades with the camera distance (WATER_REFRACTION).
+  const refractionFade = orthographic.greaterThan(0.5).select(float(1), clamp(
+    float(WATER_REFRACTION.nearDistance).div(max(length(cameraPosition.sub(vWaterWorld)), 1e-3)),
+    WATER_REFRACTION.farFloor, 1)) as TslNode;
+  const refractionOffset = normal.xz.mul(float(WATER_REFRACTION.strength).mul(min(depth, 1)))
+    .mul(refractionFade) as TslNode;
+  const refracted = inputs.refractionColor ? inputs.refractionColor(screenUv.add(refractionOffset)) : null;
   let refractedColor: TslNode = null;
   if (refracted !== null) {
     const bed = mix(SEA_BED, colorSrgbEncode(refracted), interior) as TslNode;
