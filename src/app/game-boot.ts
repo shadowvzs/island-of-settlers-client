@@ -272,6 +272,9 @@ export const startIsland = async (session: BootSession) => {
         const map = prepared.kind === "map" ? prepared.prepared : null;
         const saved = prepared.kind === "saved" || prepared.kind === "import" ? prepared.prepared : null;
         const restoredGame = saved?.loaded ?? null;
+        // A graphics refresh rebuilds the same started island from a captured save; keep its pristine
+        // map source so a later `.island` export is still the authored map, not the played world.
+        const retainedSource = request.trigger.startsWith("graphics-") ? currentRuntime?.sourceWorld : undefined;
         const installed = await startIslandRuntime({
           assets,
           canvas,
@@ -314,7 +317,12 @@ export const startIsland = async (session: BootSession) => {
           settlementEnabled,
           shared,
           foliage,
-          startMap: { error: "", loaded: map?.loaded ?? saved?.loaded.map ?? null },
+          sourceWorld: visit?.sourceWorld ?? fresh?.sourceWorld ?? map?.sourceWorld ?? retainedSource,
+          startMap: {
+            error: "",
+            loaded: map?.loaded ?? saved?.loaded.map ?? null,
+            sourceWorld: map?.sourceWorld ?? retainedSource
+          },
           onRecreate: recreateIsland,
           onGenerateMap: recreateEditorIsland,
           onLoadMap: loadMapInPage,
@@ -600,7 +608,9 @@ export const startIsland = async (session: BootSession) => {
       generate: recreateEditorIsland,
       loadMap: loadMapInPage,
       saveMap: async () => {
-        const world = currentRuntime?.world;
+        // The review file is a map, not a game save: write the pristine source after play mutated
+        // the live world. A restored save (no source) keeps its live world.
+        const world = currentRuntime?.sourceWorld ?? currentRuntime?.world;
         if (!world) throw new Error("The current island is not ready");
         const [{ writeMapFile }, { openMapStorage }] = await Promise.all([
           import("../shared/world/save/map-writer"),

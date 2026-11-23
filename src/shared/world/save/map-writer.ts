@@ -15,11 +15,19 @@ import {
   MAP_MAGIC,
   MAP_PREFIX_BYTES,
   type MapCodec,
+  type MapContentHeader,
   type MapHeader,
   type MapMeta,
+  type MapSaveProfile,
   type PlacedAnimal
 } from "./map-format";
-import { type LayerArray, MAP_LAYERS, type StoredLayer, toStoredLayer, TYPE_BYTES } from "./map-layers";
+import {
+  type LayerArray,
+  mapLayersForProfile,
+  type StoredLayer,
+  toStoredLayer,
+  TYPE_BYTES
+} from "./map-layers";
 import { hasResidualRule, RESIDUAL_RULES, residualName, toResidual } from "./map-prediction";
 import { listTerrainLayers, toSavedTerrain } from "./map-terrain";
 
@@ -28,6 +36,12 @@ export interface MapSaveInput extends MapMeta {
   animals: readonly PlacedAnimal[];
   /** The editor's mountain and lake stamps (stored when there are any). */
   terrain?: TerrainEditState | null;
+}
+
+/** How a world is written: a content-only map, or a game save's player-world snapshot. */
+export interface MapWriteOptions {
+  codec?: MapCodec;
+  profile?: MapSaveProfile;
 }
 
 /** Predicted layers (map-prediction.ts) are stored as their residual against the other layers. */
@@ -64,8 +78,10 @@ const quantisedProp = (name: string, array: LayerArray): LayerArray | undefined 
   return encoded.every(value => fitsU16Ticks(value)) ? encoded : undefined;
 };
 
-const listStoredLayers = (world: WorldData, terrain: MapSaveInput["terrain"]): StoredLayer[] => [
-  ...toResidualLayers(MAP_LAYERS.flatMap((spec) => {
+const listStoredLayers = (
+  world: WorldData, terrain: MapSaveInput["terrain"], profile: MapSaveProfile
+): StoredLayer[] => [
+  ...toResidualLayers(mapLayersForProfile(profile).flatMap((spec) => {
     const array = spec.get(world);
     if (!array || spec.name === "props.phase") return [];
     const quantised = quantisedProp(spec.name, array);
@@ -75,46 +91,58 @@ const listStoredLayers = (world: WorldData, terrain: MapSaveInput["terrain"]): S
 ];
 
 /**
- * The header: survey state is game progress, so every deposit is saved unsurveyed (fog of war and
- * surveys belong to a later "save game", not to a map).
+ * The authored content section of the header. Runtime and player state never enter it: surveys are
+ * recorded by the game save's progress, not by the map; cleared ground and road grading are
+ * `worldState` layers only a game snapshot writes.
  */
-const createHeader = (world: WorldData, input: MapSaveInput, chunks: ChunkInfo[]): MapHeader => {
+const createContentHeader = (world: WorldData, animals: readonly PlacedAnimal[]): MapContentHeader => ({
+  restoreBaselineName: world.restoreBaselineName,
+  colonyResourceTier: world.colonyResourceTier,
+  generationProvenance: world.generationProvenance && structuredClone(world.generationProvenance),
+  colonyStoneDeposits: world.colonyStoneDeposits && structuredClone(world.colonyStoneDeposits),
+  environmentDefaults: world.environmentDefaults && { ...world.environmentDefaults },
+  groundPalette: world.groundPalette && { ...world.groundPalette },
+  authoredTreeAges: world.authoredTreeAges && { ...world.authoredTreeAges },
+  // Left out when empty: maps without uploaded audio keep their bytes.
+  audioAssets: world.audioAssets?.length ? world.audioAssets.map(asset => ({ ...asset })) : undefined,
+  authoredRivers: world.authoredRivers && structuredClone(world.authoredRivers),
+  generatedRivers: world.generatedRivers && structuredClone(world.generatedRivers),
+  generatedFeatureIdentities: world.generatedFeatureIdentities && structuredClone(world.generatedFeatureIdentities),
+  authoredDecorations: world.authoredDecorations && structuredClone(world.authoredDecorations),
+  nextAuthoredObjectId: world.nextAuthoredObjectId,
+  scenario: world.scenario && structuredClone(world.scenario),
+  playableIslands: world.playableIslands,
+  animals: animals.map(({ age, species, x, z }) => ({ species, x, z, ...(age === undefined ? {} : { age }) })),
+  // Survey state is game progress: the map always stores every deposit unsurveyed.
+  mineZones: world.mineZones.map((zone) => ({ ...zone, surveyed: false })),
+  seaLevel: world.seaLevel,
+  start: { ...(world.scenario?.headquarters ?? world.start) },
+  sun: { ...world.sun },
+  waterfalls: world.waterfalls.map((waterfall) => ({ ...waterfall }))
+});
+
+const createHeader = (
+  world: WorldData,
+  input: MapSaveInput,
+  chunks: ChunkInfo[],
+  profile: MapSaveProfile
+): MapHeader => {
   const { animals, contentCatalogVersion, name, provenance, savedAt, source, terrain } = input;
   return {
     // Undefined fields are left out of the JSON header: maps saved without a version keep their bytes.
     contentCatalogVersion,
     provenance: provenance && { ...provenance },
-    restoreBaselineName: world.restoreBaselineName,
-    colonyResourceTier: world.colonyResourceTier,
-    generationProvenance: world.generationProvenance && structuredClone(world.generationProvenance),
-    colonyStoneDeposits: world.colonyStoneDeposits && structuredClone(world.colonyStoneDeposits),
-    environmentDefaults: world.environmentDefaults && { ...world.environmentDefaults },
-    groundPalette: world.groundPalette && { ...world.groundPalette },
-    authoredTreeAges: world.authoredTreeAges && { ...world.authoredTreeAges },
-    // Left out when empty: maps without uploaded audio keep their bytes.
-    audioAssets: world.audioAssets?.length ? world.audioAssets.map(asset => ({ ...asset })) : undefined,
-    authoredRivers: world.authoredRivers && structuredClone(world.authoredRivers),
-    generatedRivers: world.generatedRivers && structuredClone(world.generatedRivers),
-    generatedFeatureIdentities: world.generatedFeatureIdentities && structuredClone(world.generatedFeatureIdentities),
-    authoredDecorations: world.authoredDecorations && structuredClone(world.authoredDecorations),
-    nextAuthoredObjectId: world.nextAuthoredObjectId,
-    scenario: world.scenario && structuredClone(world.scenario),
-    playableIslands: world.playableIslands,
-    animals: animals.map(({ age, species, x, z }) => ({ species, x, z, ...(age === undefined ? {} : { age }) })),
     cellsX: world.cellsX,
     cellsZ: world.cellsZ,
     chunks,
-    mineZones: world.mineZones.map((zone) => ({ ...zone, surveyed: false })),
+    content: createContentHeader(world, animals),
     name,
+    profile,
     propCount: world.props.count,
     savedAt,
-    seaLevel: world.seaLevel,
     seed: world.seed,
     source,
-    start: { ...(world.scenario?.headquarters ?? world.start) },
-    sun: { ...world.sun },
     terrain: toSavedTerrain(terrain),
-    waterfalls: world.waterfalls.map((waterfall) => ({ ...waterfall })),
     // Maps without a script get none of the script fields, so their bytes stay identical (TRG1).
     ...encodeHeaderScript(world.script)
   };
@@ -138,12 +166,18 @@ const encodeHeaderLength = (length: number) => {
  * The map file's content before compression. The delta codec compares these pieces with a base
  * directly, so a save never has to compress and inflate the whole map just to find the changes.
  */
-export const writeMapParts = (world: WorldData, input: MapSaveInput, codec: MapCodec = "gzip"): MapParts => {
-  const layers = listStoredLayers(world, input.terrain);
-  const header = new TextEncoder().encode(JSON.stringify(createHeader(world, input, layers.map(({ info }) => info))));
+export const writeMapParts = (
+  world: WorldData,
+  input: MapSaveInput,
+  options: MapWriteOptions = {}
+): MapParts => {
+  const profile = options.profile ?? "map";
+  const layers = listStoredLayers(world, input.terrain, profile);
+  const header = new TextEncoder().encode(JSON.stringify(
+    createHeader(world, input, layers.map(({ info }) => info), profile)));
   const chunks = new Map<string, Uint8Array>();
   for (const { array, info } of layers) chunks.set(info.name, toBytePlanes(array, TYPE_BYTES[info.type]));
-  return { chunks, header, prefix: createPrefix(codec) };
+  return { chunks, header, prefix: createPrefix(options.codec ?? "gzip") };
 };
 
 /** The raw (uncompressed) payload of the parts: header length, header, then the layers in table order. */
@@ -167,8 +201,10 @@ export const compressMapParts = async (parts: MapParts, options: { codec?: MapCo
 
 /**
  * The map file of the world (see map-format.ts): the edited world itself, not the edits, so a
- * load needs no generation. Pure apart from the compression stream, no DOM. The codec is brotli
- * where the platform compresses it fast (`chooseMapCodec`), else gzip; `options.codec` forces one.
+ * load needs no generation. Pure apart from the compression stream, no DOM. A map profile writes
+ * authored content and derived projections only; the game save passes `profile: "game"` to keep
+ * the player-produced world layers in its embedded snapshot. The codec is brotli where the
+ * platform compresses it fast (`chooseMapCodec`), else gzip; `options.codec` forces one.
  */
-export const writeMapFile = (world: WorldData, input: MapSaveInput, options: { codec?: MapCodec } = {}) =>
-  compressMapParts(writeMapParts(world, input), options);
+export const writeMapFile = (world: WorldData, input: MapSaveInput, options: MapWriteOptions = {}) =>
+  compressMapParts(writeMapParts(world, input, options), options);

@@ -91,7 +91,7 @@ const composePatchedGame = async (
   warnHealedLayers(applied.healed);
   const attach = (game: GameSaveV1) => attachCaptured(game, captured);
   if (!keepParts) return { game: attach(await createGameSave(applied.world, settlement, input, runtime)) };
-  const parts = profileSaveStage("save.mirror.parts", () => writeMapParts(applied.world, input));
+  const parts = profileSaveStage("save.mirror.parts", () => writeMapParts(applied.world, input, { profile: "game" }));
   const game = assembleGameSave(applied.world, settlement, input, runtime, "");
   const map: LiveMap = { file: async () => bytesToBase64(await compressMapParts(parts)), parts };
   return { game: attach(game), live: { islandKey: activeSaveKey(captured), map } };

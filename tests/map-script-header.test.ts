@@ -85,12 +85,12 @@ describe("map script in the map file header (TRG1)", () => {
     expect(await writeMapFile({ ...scripted, audioAssets: [] }, INPUT, { codec: "gzip" })).toEqual(plain);
     const file = await writeMapFile({ ...scripted, audioAssets: [asset] }, INPUT, { codec: "gzip" });
     const { header } = await readHeader(file);
-    expect(header.audioAssets).toEqual([asset]);
+    expect((header.content as { audioAssets: unknown }).audioAssets).toEqual([asset]);
     expect(header.scriptHash).toBe((await readHeader(plain)).header.scriptHash);
     expect((await readMapFile(file)).world.audioAssets).toEqual([asset]);
     expect((await readMapFile(plain)).world.audioAssets).toBeUndefined();
     const damaged = await rewriteHeader(file, changed => {
-      changed.audioAssets = [{ ...asset, mimeType: "audio/wav" }];
+      (changed.content as { audioAssets: unknown[] }).audioAssets = [{ ...asset, mimeType: "audio/wav" }];
     });
     await expect(readMapFile(damaged)).rejects.toThrow(MapFileError);
   });

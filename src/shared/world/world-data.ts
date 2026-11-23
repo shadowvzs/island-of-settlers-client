@@ -1,6 +1,7 @@
-import type { AdventureTheme } from "../settlement/adventure-themes";
-import type { ExpeditionTheme } from "../settlement/island-discovery-policy";
-import type { ThemeWeights } from "./generation/theme-field";
+import type { DerivedWorld } from "./derived-world";
+import type { MapContent } from "./map-content";
+import type { MapScenario } from "./map-scenario";
+import type { WorldRuntime } from "./world-runtime";
 
 /** Ground materials, blended per vertex (splat weights). Small decorations are props instead. */
 export const MATERIAL = {
@@ -92,7 +93,10 @@ export interface MineZone {
   ore: Ore;
   /** 0..1: how rich the deposit is (scales `oreAmount`). */
   richness: number;
-  /** A geologist found the ore: its nonblocking ore signpost shows (the reveal setting reveals all). */
+  /**
+   * Player state: a geologist found the ore, so its nonblocking ore signpost shows. The map writer
+   * always stores it false; the game save records surveys in its progress section.
+   */
   surveyed: boolean;
 }
 
@@ -175,157 +179,21 @@ export interface PlayableIslandLayout {
   }[];
 }
 
-export interface WorldData {
-  /** Unsaved presentation override; never replaces exploration/permanent sight layers. */
-  fogDisplayDisabled?: boolean;
-  environmentDefaults?: import("./environment-defaults").EnvironmentDefaults;
-  /**
-   * Editor-painted ground variants (render only, ground-variants.ts): GROUND_VARIANT_COUNT bytes per vertex;
-   * absent on generated islands (their variants come from the procedural masks alone).
-   */
-  groundVariants?: Uint8Array;
-  /** Explicit sand/soil colour family of the island (render only); absent fields are automatic. */
-  groundPalette?: import("./ground-palette").GroundPalette;
-  /**
-   * Map-editor painted grass per cell (cover-paint.ts): 0 keeps the island's biome mix, 1..6 force
-   * a cover kind. Render only; absent on generated islands.
-   */
-  coverPaint?: Uint8Array;
-  /** Painted cover density per cell (1..50); absent on legacy maps and generated islands. */
-  coverDensity?: Uint8Array;
-  /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
-  authoredTreeAges?: Record<number, number>;
-  authoredRivers?: import("./editing/authored-rivers").AuthoredRiver[];
-  generatedRivers?: import("./editing/generated-river-types").GeneratedRiver[];
-  generatedFeatureIdentities?: import("./generation/generated-feature-identities").GeneratedFeatureIdentity[];
-  /** Decoration models authored with the map. Map content, independent of an authored scenario. */
-  authoredDecorations?: import("./map-decorations").MapDecoration[];
-  /**
-   * The never-decreasing map-authored object id counter (ACT1, `authored-object-ids.ts`): units, buildings
-   * and decoration models share one id space. Absent on maps without authored objects.
-   */
-  nextAuthoredObjectId?: number;
-  scenario?: import("./map-scenario").MapScenario;
-  /**
-   * The map script of the map file header (TRG1): triggers, quests, regions, cinematics and actors. Deep-frozen
-   * once read (its hash is cached); an editor clones it to change it. Runs execute their start snapshot.
-   */
-  script?: import("../../../../island-of-settlers-shared/src/script/types/script").MapScript;
-  /**
-   * Audio the author uploaded with the map (AUDIO-CATALOG): stored in the map file header beside the script, which
-   * references it by id (`playSound` / `playMusic`). Presentation only; the simulation never reads it.
-   */
-  audioAssets?: import("../../../../island-of-settlers-shared/src/script/audio").MapAudioAsset[];
-  /** Generation proof sites and minimum dimensions, retained in exported maps. */
-  playableIslands?: PlayableIslandLayout;
-  /** Permanent exploration sources; temporary worker sight is saved separately. */
-  permanentFog?: Uint8Array;
-  /** Boot repaired road elevations before terrain and rock meshes were built. Consumed on simulation restore. */
-  settlementRoadTerrainPrepared?: boolean;
-  /** Stable road-grading source and last result; external edits replace only changed source vertices. */
-  roadGradeBase?: Float32Array;
-  roadGradeApplied?: Float32Array;
-  /** Derived road/building clearance for procedural rock generation and editor rebuilds. */
-  settlementGroundClearance?: Uint8Array;
-  /** Permanently cleared stone footprints, including invisible quarry seams. */
-  clearedStoneGround?: Uint8Array;
-  cellsX: number;
-  cellsZ: number;
-  seaLevel: number;
-  seed: number;
-  start: { x: number; z: number };
-  sun: SunDirection;
-
-  // vertex layers
-  ambientOcclusion: Uint8Array;
-  /**
-   * Lake water per vertex (1: a fresh, still lake the map editor dug; absent on generated
-   * islands): still water for the water plants, weeds and the water shading.
-   */
-  lakeWater?: Uint8Array;
-  /** Explicit editor-captured baseline; optional legacy maps make no provenance claim. */
-  restoreBaselineName?: string;
-  restoreBaselineHeights?: Float32Array;
-  restoreBaselineWater?: Float32Array;
-  restoreBaselineLake?: Uint8Array;
-  coastDistance: Float32Array;
-  flow: Float32Array;
-  heightLevels: Uint8Array;
-  heights: Float32Array;
-  moisture: Uint8Array;
-  normals: Float32Array;
-  /** Distance (cells) to the nearest river bed vertex (channels, estuaries, plunge pools). */
-  riverDistance: Float32Array;
-  splat: Uint8Array;
-  sunShadow: Uint8Array;
-  /**
-   * Theme weights per vertex (THEME_COUNT bytes, ISLAND_THEMES order, sum 255): the local theme
-   * mix. Renderers read the local cover and rock tints from it (createThemeSampler).
-   */
-  themeWeights: ThemeWeights;
-  /** Adventure presentation metadata; restored from the persisted island offer on game load. */
-  adventureTheme?: AdventureTheme;
-  /** Transient expedition rendering metadata; restored from its saved island record on load. */
-  expeditionKind?: "adventure" | "colony";
-  expeditionTheme?: ExpeditionTheme;
-  /** Committed discovery pair; absent preserves legacy islands. */
-  colonyResourceTier?: import("./colony-resource-tiers").ColonyResourceTier;
-  /** Exact built-in generator inputs, when the map has an available reproducible seed baseline. */
-  generationProvenance?: import("./generation/generation-provenance").GenerationProvenance;
-  /** Stable existing surface-rock props promoted to finite specialist deposits. */
-  colonyStoneDeposits?: import("./marble-deposit").MarbleDeposit[];
-  waterDepth: Float32Array;
-  waterSurface: Float32Array;
-  /**
-   * Wet ground 0..255: spray around waterfalls and plunge pools, splash along steep channels
-   * (gorges). Rock and ground darken and gloss by it.
-   */
-  wetRock: Uint8Array;
-  // cell layers
-  blocking: Uint8Array;
-  /**
-   * The most the terrain alone allows per cell (BUILD value, build-class.ts); the build class
-   * adds the props on top, so a felled tree frees its surroundings again.
-   */
-  buildCap: Uint8Array;
-  buildClass: Uint8Array;
-  /**
-   * Derived per-cell catalog building policy from the dominant splat material: 0 none, 1 normal buildings,
-   * 2 mine-class buildings. Not saved in a map file; created from the splat on generation/load and refreshed
-   * around ground edits. Ground variants inherit their base material's policy.
-   */
-  tileBuildable?: Uint8Array;
-  /** Changes whenever the build class changes while playing (a felled tree). */
-  buildRevision?: number;
-  /** Derived height/water edit revision; independent of trees and construction. */
-  terrainRevision?: number;
-  fog: Uint8Array;
-  /** Changes when units update visibility; not part of terrain generation. */
-  fogRevision?: number;
-  /**
-   * Changes only when a hidden cell becomes explored (discovered or visible): charting and other
-   * exploration readers follow it instead of every live-sight change of `fogRevision`. Runtime only.
-   */
-  exploredRevision?: number;
-  /**
-   * Runtime only (restored from the settlement save): collected shore shells that reappeared
-   * elsewhere, flat [shell index, x, z, ...] (render-common/props/shore-shell-spots.ts order).
-   */
-  shoreShellMoves?: number[];
-  /** Runtime-only survey flags before Development's reveal-ore override; never serialized. */
-  surveyedBeforeReveal?: [number, boolean][];
-  /** Mine zone id per cell (NO_MINE_ZONE outside); `mineZones[id - 1]` holds the zone. */
-  mineZone: Uint16Array;
-  /** Ore left per cell, 0..255 (0 outside the zones or once mined out). */
-  oreAmount: Uint8Array;
-  sector: Uint16Array;
-  slopeClass: Uint8Array;
-  /** Unit walking cost per cell: 0 impassable, 10 open flat ground, more on slopes, forest. */
-  walkCost: Uint8Array;
-  // objects
-  mineZones: MineZone[];
-  props: PropSet;
-  waterfalls: Waterfall[];
+/**
+ * The live world: a composition of authored map content, terrain projections and runtime/player
+ * state. Runtime code keeps reading the flat fields (`world.splat`, `world.buildClass`, ...) because
+ * this is an interface composition, not a wrapper: typed arrays stay where they are and worker
+ * transfers do not change shape.
+ *
+ * Ownership:
+ * - `MapContent`: authored with the island; a `.island` map stores it.
+ * - `DerivedWorld`: projections persisted with a map where the generator/editor can override them;
+ *   `normals` and the starting fog are rebuilt on load.
+ * - `WorldRuntime`/`PlayerWorldState`: player progress and transient caches; a game save owns them.
+ * - `scenario`: authored gameplay setup; map content, not player progress.
+ */
+export interface WorldData extends MapContent, DerivedWorld, WorldRuntime {
+  scenario?: MapScenario;
 }
 
 /** Every typed array buffer of the world, for zero copy transfer out of the worker. */

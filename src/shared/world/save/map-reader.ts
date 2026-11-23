@@ -1,13 +1,14 @@
 import { inflateMapPayload, splitMapHeader } from "../../../../../island-of-settlers-shared/src/map-file";
 import { decodeHeaderScript } from "../../../../../island-of-settlers-shared/src/script/codec";
 import { assignAuthoredObjectIds } from "../authored-object-ids";
+import { type DerivedWorld,deriveWorldLayers } from "../derived-world";
 import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
-import { createFog } from "../generation/sectors";
-import { computeNormals } from "../lighting";
+import type { MapContent } from "../map-content";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
 import { createTileBuildable } from "../tile-buildable";
 import type { PropSet, WorldData } from "../world-data";
+import type { WorldRuntime } from "../world-runtime";
 import { fromBytePlanes } from "./map-bytes";
 import {
   checkMapPrefix,
@@ -15,6 +16,7 @@ import {
   MapFileError,
   type MapHeader,
   type MapMeta,
+  type MapSaveProfile,
   type PlacedAnimal
 } from "./map-format";
 import {
@@ -35,6 +37,8 @@ import { checkMapContent, checkMapHeader } from "./map-validation";
 export interface LoadedMap {
   animals: PlacedAnimal[];
   meta: MapMeta;
+  /** `map` for a content file (also older files without a profile), `game` for a save snapshot. */
+  profile?: MapSaveProfile;
   terrain: TerrainEditState | null;
   world: WorldData;
 }
@@ -135,76 +139,87 @@ const dropRetiredScenarioFields = (scenario: MapScenario) => {
   return scenario;
 };
 
-/** The world of the header and layers; the normals and the start fog are derived again. */
+/**
+ * The world of the header and layers. Composition follows ownership: authored content, derived
+ * projections (normals and start fog rebuilt here, never read from the file) and runtime/player
+ * state. The arrays are spread into the flat live world, so no wrapper or copy is introduced.
+ */
 const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): WorldData => {
   const take = createLayerReader(layers);
-  const { cellsX, cellsZ, start } = header;
+  const { cellsX, cellsZ, propCount, seed } = header;
+  const contentHeader = header.content;
+  const { start } = contentHeader;
   const heights = take.f32("heights");
   const sector = take.u16("sector");
-  const startSector = sector[Math.floor(start.z) * cellsX + Math.floor(start.x)] ?? 0;
-  const scenario = header.scenario && dropRetiredScenarioFields(structuredClone(header.scenario));
-  const authoredDecorations = header.authoredDecorations && structuredClone(header.authoredDecorations);
-  const world: WorldData = {
-    restoreBaselineName: header.restoreBaselineName,
-    colonyResourceTier: header.colonyResourceTier,
-    generationProvenance: header.generationProvenance && structuredClone(header.generationProvenance),
-    expeditionKind: header.colonyResourceTier !== undefined ? "colony" : undefined,
-    colonyStoneDeposits: header.colonyStoneDeposits && structuredClone(header.colonyStoneDeposits),
+  const derivedLoad = deriveWorldLayers({ cellsX, cellsZ, heights, sector, start });
+  const scenario = contentHeader.scenario && dropRetiredScenarioFields(structuredClone(contentHeader.scenario));
+  const content: MapContent = {
+    restoreBaselineName: contentHeader.restoreBaselineName,
+    colonyResourceTier: contentHeader.colonyResourceTier,
+    generationProvenance: contentHeader.generationProvenance && structuredClone(contentHeader.generationProvenance),
+    colonyStoneDeposits: contentHeader.colonyStoneDeposits && structuredClone(contentHeader.colonyStoneDeposits),
     restoreBaselineHeights: layers.has("restoreBaselineHeights") ? take.f32("restoreBaselineHeights") : undefined,
     restoreBaselineWater: layers.has("restoreBaselineWater") ? take.f32("restoreBaselineWater") : undefined,
     restoreBaselineLake: layers.has("restoreBaselineLake") ? take.u8("restoreBaselineLake") : undefined,
-    authoredRivers: header.authoredRivers && structuredClone(header.authoredRivers),
-    generatedRivers: header.generatedRivers && structuredClone(header.generatedRivers),
-    generatedFeatureIdentities: header.generatedFeatureIdentities && structuredClone(header.generatedFeatureIdentities),
-    authoredDecorations,
-    nextAuthoredObjectId: header.nextAuthoredObjectId,
-    environmentDefaults: header.environmentDefaults && { ...header.environmentDefaults },
-    groundPalette: header.groundPalette && { ...header.groundPalette },
-    scenario,
+    authoredRivers: contentHeader.authoredRivers && structuredClone(contentHeader.authoredRivers),
+    generatedRivers: contentHeader.generatedRivers && structuredClone(contentHeader.generatedRivers),
+    generatedFeatureIdentities: contentHeader.generatedFeatureIdentities &&
+      structuredClone(contentHeader.generatedFeatureIdentities),
+    authoredDecorations: contentHeader.authoredDecorations && structuredClone(contentHeader.authoredDecorations),
+    nextAuthoredObjectId: contentHeader.nextAuthoredObjectId,
+    environmentDefaults: contentHeader.environmentDefaults && { ...contentHeader.environmentDefaults },
+    groundPalette: contentHeader.groundPalette && { ...contentHeader.groundPalette },
     script: header.script,
-    authoredTreeAges: header.authoredTreeAges && { ...header.authoredTreeAges },
-    audioAssets: header.audioAssets?.map(asset => ({ ...asset })),
-    playableIslands: header.playableIslands,
-    ambientOcclusion: take.u8("ambientOcclusion"),
-    blocking: take.u8("blocking"),
-    buildCap: take.u8("buildCap"),
-    buildClass: take.u8("buildClass"),
+    authoredTreeAges: contentHeader.authoredTreeAges && { ...contentHeader.authoredTreeAges },
+    audioAssets: contentHeader.audioAssets?.map(asset => ({ ...asset })),
+    playableIslands: contentHeader.playableIslands,
     cellsX,
     cellsZ,
     coastDistance: take.f32("coastDistance"),
     flow: take.f32("flow"),
-    fog: createFog({ cellsX, cellsZ }, sector, startSector),
-    heightLevels: take.u8("heightLevels"),
     heights,
-    clearedStoneGround: layers.has("clearedStoneGround") ? take.u8("clearedStoneGround") : undefined,
-    roadGradeBase: layers.has("roadGradeBase") ? take.f32("roadGradeBase") : undefined,
-    roadGradeApplied: layers.has("roadGradeApplied") ? take.f32("roadGradeApplied") : undefined,
     lakeWater: layers.has("lakeWater") ? take.u8("lakeWater") : undefined,
     groundVariants: layers.has("groundVariants") ? take.u8("groundVariants") : undefined,
     coverPaint: layers.has("coverPaint") ? take.u8("coverPaint") : undefined,
     coverDensity: layers.has("coverDensity") ? take.u8("coverDensity") : undefined,
     mineZone: take.u16("mineZone"),
-    mineZones: header.mineZones,
+    mineZones: contentHeader.mineZones,
     moisture: take.u8("moisture"),
-    normals: computeNormals({ cellsX, cellsZ }, heights),
     oreAmount: take.u8("oreAmount"),
-    props: assembleProps(take, header.propCount, header.seed, layers.has("props.phase")),
+    props: assembleProps(take, propCount, seed, layers.has("props.phase")),
     riverDistance: take.f32("riverDistance"),
-    seaLevel: header.seaLevel,
-    sector,
-    seed: header.seed,
-    slopeClass: take.u8("slopeClass"),
+    seaLevel: contentHeader.seaLevel,
+    seed,
     splat: take.u8("splat"),
     start: { x: start.x, z: start.z },
-    sun: header.sun,
-    sunShadow: take.u8("sunShadow"),
+    sun: contentHeader.sun,
     themeWeights: take.u8("themeWeights"),
-    walkCost: take.u8("walkCost"),
     waterDepth: take.f32("waterDepth"),
     waterSurface: take.f32("waterSurface"),
-    waterfalls: header.waterfalls,
+    waterfalls: contentHeader.waterfalls,
     wetRock: take.u8("wetRock")
   };
+  const derived: DerivedWorld = {
+    ambientOcclusion: take.u8("ambientOcclusion"),
+    blocking: take.u8("blocking"),
+    buildCap: take.u8("buildCap"),
+    buildClass: take.u8("buildClass"),
+    heightLevels: take.u8("heightLevels"),
+    normals: derivedLoad.normals,
+    sector,
+    slopeClass: take.u8("slopeClass"),
+    sunShadow: take.u8("sunShadow"),
+    walkCost: take.u8("walkCost")
+  };
+  const runtime: WorldRuntime = {
+    fog: derivedLoad.fog,
+    expeditionKind: contentHeader.colonyResourceTier !== undefined ? "colony" : undefined,
+    // Player-produced world layers exist only in a game save's world snapshot (profile `game`).
+    clearedStoneGround: layers.has("clearedStoneGround") ? take.u8("clearedStoneGround") : undefined,
+    roadGradeBase: layers.has("roadGradeBase") ? take.f32("roadGradeBase") : undefined,
+    roadGradeApplied: layers.has("roadGradeApplied") ? take.f32("roadGradeApplied") : undefined
+  };
+  const world: WorldData = { ...content, ...derived, ...runtime, scenario };
   assignAuthoredObjectIds(world);
   // Derived from the saved splat; deliberately not a map layer.
   world.tileBuildable = createTileBuildable(world);
@@ -221,11 +236,12 @@ export const readMapFile = async (bytes: Uint8Array): Promise<LoadedMap> => {
   const { header, offset } = readHeader(payload);
   const layers = readLayers(payload, header, offset);
   checkMapContent(layers, header);
-  const { animals, contentCatalogVersion, name, provenance, savedAt, source } = header;
+  const { contentCatalogVersion, name, provenance, savedAt, source } = header;
   const authoredWith = contentCatalogVersion === undefined ? {} : { contentCatalogVersion };
   return {
-    animals,
+    animals: header.content.animals,
     meta: { ...authoredWith, name, provenance: provenance && { ...provenance }, savedAt, source },
+    profile: header.profile ?? "map",
     terrain: readSavedTerrain(header, layers),
     world: assembleWorld(header, layers)
   };
