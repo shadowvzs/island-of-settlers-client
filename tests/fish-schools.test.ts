@@ -98,6 +98,8 @@ describe("fish schools", () => {
     const cellX = Math.floor(home.x), cellZ = Math.floor(home.z);
     for (let z = cellZ - 2; z <= cellZ + 2; z += 1)
       for (let x = cellX - 2; x <= cellX + 2; x += 1) world.heights[z * stride + x] = 20;
+    // Every terrain edit bumps the revision; the schools re-check their homes only then.
+    world.terrainRevision = (world.terrainRevision ?? 0) + 1;
     expect(isFishHomeValid(schools.water, home)).toBe(false);
     run(schools, focus, 6, 0.5);
     expect(schools.schools.active[school!]).toBe(0);

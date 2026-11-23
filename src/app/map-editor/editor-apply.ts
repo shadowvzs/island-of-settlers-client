@@ -104,9 +104,10 @@ const paintGroundTool = (context: EditContext, brush: Brush, tile: number): Edit
   const { world } = context;
   const sandColor = getSandColorOfTile(tile);
   const material = sandColor >= 0 ? MATERIAL.sand : tile;
-  if (sandColor >= 0)
-    world.groundPalette = { ...world.groundPalette, sand: SAND_PALETTES[sandColor]! };
   const paint = paintGround(world, { ...brush, material, strength: GROUND_STRENGTH });
+  // A sandy shore colour tile picks the island's one sand palette, but only with a stroke that painted.
+  if (sandColor >= 0 && !isRegionEmpty(paint.cells))
+    world.groundPalette = { ...world.groundPalette, sand: SAND_PALETTES[sandColor]! };
   // Variants are an overlay of the ground below: they keep its props like the green grounds.
   const keepsProps = GREEN_GROUNDS.includes(material) || getGroundVariantOfTile(material) >= 0;
   const clearing = keepsProps ? null : clearPaintedProps(world, brush);

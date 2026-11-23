@@ -126,8 +126,15 @@ export const createFishSchools = (world: WorldData, capacity: number, winter = f
     return count;
   };
 
-  /** Edited terrain may have buried or drained a home: release its fish before choosing again. */
+  let checkedTerrain = world.terrainRevision ?? 0;
+  /**
+   * Edited terrain may have buried or drained a home: release its fish before choosing again. Homes only
+   * change with the terrain, so the depth samples run once per terrain revision, not on every choice.
+   */
   const releaseInvalidSchools = () => {
+    const terrain = world.terrainRevision ?? 0;
+    if (terrain === checkedTerrain) return;
+    checkedTerrain = terrain;
     for (let school = 0; school < schools.capacity; school += 1) {
       if (schools.active[school] === 0) continue;
       if (!isFishHomeValid(water, homes[schools.home[school]!]!)) release(school);
