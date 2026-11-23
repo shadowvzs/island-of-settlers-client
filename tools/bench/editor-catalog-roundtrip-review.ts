@@ -29,7 +29,7 @@ source.mapProvenance = provenance;
 // the same provenance to this retained fixture so the game-export path is representative.
 const sourceMap = await readMapFile(Buffer.from(source.map, "base64"));
 source.map = Buffer.from(await writeMapFile(sourceMap.world, { ...sourceMap.meta, animals: sourceMap.animals,
-  provenance, savedAt: source.savedAt, terrain: sourceMap.terrain })).toString("base64");
+  provenance, savedAt: source.savedAt, terrain: sourceMap.terrain }, { profile: "game" })).toString("base64");
 const { server, url } = await startDevServer();
 const browser = await launchBrowser();
 const errors: string[] = [];

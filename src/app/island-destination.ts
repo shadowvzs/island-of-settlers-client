@@ -5,7 +5,7 @@ import { startIslandBuilds } from "../render-common/start-island-builds";
 import type { WorkerNation } from "../render-common/workers/worker-unit";
 import type { ColonyVisitRequest } from "../shared/settlement/archipelago";
 import type { GameSaveV1, LoadedGameSave } from "../shared/settlement/game-save";
-import { cloneWorldData } from "../shared/world/clone-world";
+import { copyMapSource } from "../shared/world/clone-world";
 import type { WorldOptions } from "../shared/world/generation/generate-world";
 import type { LoadedMap } from "../shared/world/save/map-reader";
 import type { WorldData } from "../shared/world/world-data";
@@ -176,7 +176,7 @@ export interface PreparedVisitDestination {
     targetKey: string;
   };
   /** Pristine charted content before preparation/play; `.island` export writes this. */
-  sourceWorld: WorldData;
+  sourceWorld?: WorldData;
   targetKey: string;
   visit: ColonyVisitRequest;
   world: WorldData;
@@ -195,6 +195,7 @@ export interface PrepareVisitDestinationOptions {
   deps?: Partial<VisitDestinationDeps>;
   fog: boolean;
   isCurrent?: () => boolean;
+  keepMapSource?: boolean;
   nation: WorkerNation;
   onProgress?: (phase: "builds" | "chart" | "world") => void;
   params: AppParams;
@@ -229,7 +230,7 @@ export const prepareVisitDestination = async (
   const arrival = await plan(options.visit, chart);
   assertCurrent(options);
   options.onProgress?.("world");
-  const sourceWorld = cloneWorldData(arrival.world);
+  const sourceWorld = copyMapSource(arrival.world, options.keepMapSource ?? false);
   const builders = await prepareWorld(arrival.world);
   assertCurrent(options);
   options.onProgress?.("builds");
@@ -265,7 +266,7 @@ export interface PreparedNewDestination {
   };
   seed?: number;
   /** Pristine generated content before preparation/play; `.island` export writes this. */
-  sourceWorld: WorldData;
+  sourceWorld?: WorldData;
   targetKey: string;
   world: WorldData;
 }
@@ -280,6 +281,7 @@ export interface PrepareNewDestinationOptions {
   deps?: Partial<NewDestinationDeps>;
   fog: boolean;
   isCurrent?: () => boolean;
+  keepMapSource?: boolean;
   nation: WorkerNation;
   onProgress?: (phase: "builds" | "generate" | "world") => void;
   params: AppParams;
@@ -314,7 +316,7 @@ export const prepareNewDestination = async (
   );
   assertCurrent(options);
   options.onProgress?.("world");
-  const sourceWorld = cloneWorldData(world);
+  const sourceWorld = copyMapSource(world, options.keepMapSource ?? false);
   const builders = await prepareWorld(world);
   assertCurrent(options);
   options.onProgress?.("builds");
@@ -348,7 +350,7 @@ export interface PreparedMapDestination {
   };
   loaded: LoadedMap;
   /** Pristine authored content before preparation/play; `.island` export writes this. */
-  sourceWorld: WorldData;
+  sourceWorld?: WorldData;
   targetKey: string;
   world: WorldData;
 }
@@ -361,6 +363,8 @@ export interface MapDestinationDeps {
 export interface PrepareMapDestinationOptions extends DestinationWorldOptions {
   deps?: Partial<MapDestinationDeps>;
   isCurrent?: () => boolean;
+  /** Keep a pristine map copy for development `.island` export (copyMapSource). */
+  keepMapSource?: boolean;
   onProgress?: (phase: "builds" | "world") => void;
   signal?: AbortSignal;
   slotId: string;
@@ -384,7 +388,7 @@ export const prepareMapDestination = async (
     ((world: WorldData) => prepareWorldBuilds(world, { ...options, nation }));
 
   options.onProgress?.("world");
-  const sourceWorld = cloneWorldData(start.loaded.world);
+  const sourceWorld = copyMapSource(start.loaded.world, options.keepMapSource ?? false);
   const builders = await prepareWorld(start.loaded.world);
   assertCurrent(options);
   options.onProgress?.("builds");

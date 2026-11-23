@@ -13,7 +13,7 @@ import { toIslandCacheGroup } from "./island-world-preparation";
 import { LOADING_MESSAGES } from "./loading-messages";
 import type { createLoadingScreen } from "./loading-screen";
 import { languagePreference } from "./localization/language-store";
-import { readStartMap, type StartMap,withMapSource } from "./map-editor/map-startup";
+import { readStartMap, type StartMap, withMapSource } from "./map-editor/map-startup";
 import type { SaveStore } from "./save-store/save-store";
 import {
   type AwaySummary, awaySummaryText, discardedAwayText, skippedAwayText, summarizeTimeAway
@@ -222,19 +222,24 @@ export const restorePendingGame = async (options: RestorePendingGameOptions) => 
 
 export interface LoadStartMapOptions {
   /**
-   * Keep a pristine copy of a newly loaded map's authored world for `.island` export (default).
-   * The standalone editor turns it off: its map library writes the world it is editing.
+   * Keep a pristine copy of a newly loaded map's authored world for development `.island` export.
+   * Off by default: a player session never exports, and the standalone editor's map library writes
+   * the world it is editing.
    */
   keepSource?: boolean;
 }
+
+/** Only development sessions export a played island as a map (`exportMapFile`, `__islandLoadReview`). */
+export const shouldKeepMapSource = (developmentModules: unknown) =>
+  import.meta.env.DEV || Boolean(developmentModules);
 
 /**
  * The map the island starts from: a restored save's own map, an explicit `?map=` slot, or the
  * published shared starter. An explicit `?seed=` still generates a new island, so the shared map
  * never overrides a reproduction or benchmark request.
  *
- * A newly loaded map keeps a pristine source copy; a restored save does not, because its world is
- * already the player's state.
+ * A newly loaded map keeps a pristine source copy when `keepSource` asks for it; a restored save never
+ * does, because its world is already the player's state.
  */
 export const loadStartMap = async (
   restoredGame: LoadedGameSave | null, params: AppParams, starter: StartMap | null = null,
@@ -244,7 +249,7 @@ export const loadStartMap = async (
   let start: StartMap | null;
   if (params.map) start = await readStartMap(params.map);
   else start = params.seedFromUrl ? null : starter;
-  return options.keepSource === false ? start : withMapSource(start);
+  return options.keepSource ? withMapSource(start) : start;
 };
 
 /** Which expedition the island is: the arriving visit decides, else the restored settlement. */

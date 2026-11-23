@@ -23,6 +23,7 @@ import {
 } from "./map-format";
 import {
   type LayerArray,
+  type LayerSpec,
   mapLayersForProfile,
   type StoredLayer,
   toStoredLayer,
@@ -78,11 +79,29 @@ const quantisedProp = (name: string, array: LayerArray): LayerArray | undefined 
   return encoded.every(value => fitsU16Ticks(value)) ? encoded : undefined;
 };
 
+/**
+ * The authored heights of a road-graded world: every vertex the road grading still owns (unchanged since
+ * `roadGradeApplied`) is written as its `roadGradeBase` source height. A map file drops both grade layers
+ * (player world state), so storing the graded heights would make the next game grade the cut again.
+ */
+const getUngradedHeights = (world: WorldData) => {
+  const { heights, roadGradeApplied: applied, roadGradeBase: base } = world;
+  if (!applied || !base) return heights;
+  const ungraded = heights.slice();
+  for (let vertex = 0; vertex < ungraded.length; vertex += 1) {
+    if (heights[vertex] === applied[vertex]) ungraded[vertex] = base[vertex]!;
+  }
+  return ungraded;
+};
+
+const getStoredArray = (spec: LayerSpec, world: WorldData, profile: MapSaveProfile) =>
+  profile === "map" && spec.name === "heights" ? getUngradedHeights(world) : spec.get(world);
+
 const listStoredLayers = (
   world: WorldData, terrain: MapSaveInput["terrain"], profile: MapSaveProfile
 ): StoredLayer[] => [
   ...toResidualLayers(mapLayersForProfile(profile).flatMap((spec) => {
-    const array = spec.get(world);
+    const array = getStoredArray(spec, world, profile);
     if (!array || spec.name === "props.phase") return [];
     const quantised = quantisedProp(spec.name, array);
     return [quantised ? toStoredLayer({ ...spec, type: "u16" }, quantised) : toStoredLayer(spec, array)];

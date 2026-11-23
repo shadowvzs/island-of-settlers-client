@@ -1,7 +1,7 @@
 import { inflateMapPayload, splitMapHeader } from "../../../../../island-of-settlers-shared/src/map-file";
 import { decodeHeaderScript } from "../../../../../island-of-settlers-shared/src/script/codec";
 import { assignAuthoredObjectIds } from "../authored-object-ids";
-import { type DerivedWorld,deriveWorldLayers } from "../derived-world";
+import { type DerivedWorld, deriveWorldLayers } from "../derived-world";
 import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import type { MapContent } from "../map-content";
 import type { MapScenario } from "../map-scenario";

@@ -2,6 +2,7 @@ import { THEME_COUNT } from "../generation/island-themes";
 import { GROUND_VARIANT_COUNT } from "../ground-variants";
 import { MATERIAL_COUNT, type PropSet, type WorldData } from "../world-data";
 import type { ChunkInfo, LayerType, MapSaveProfile } from "./map-format";
+import { baseLayerName } from "./map-prediction";
 
 export type LayerArray = Float32Array | Uint16Array | Uint8Array;
 
@@ -116,16 +117,11 @@ export const mapLayersForProfile = (profile: MapSaveProfile = "map"): readonly L
   profile === "game" ? MAP_LAYERS : MAP_LAYERS.filter(({ owner }) => owner !== "worldState");
 
 /** Names of the layers only a game save's world snapshot may store. */
-export const MAP_WORLD_STATE_LAYER_NAMES: readonly string[] =
-  MAP_LAYERS.filter(({ owner }) => owner === "worldState").map(({ name }) => name);
-
-const RESIDUAL_SUFFIX = "~residual";
+const WORLD_STATE_LAYER_NAMES: ReadonlySet<string> =
+  new Set(MAP_LAYERS.filter(({ owner }) => owner === "worldState").map(({ name }) => name));
 
 /** Whether a chunk name belongs to a player-produced world layer (residual suffix included). */
-export const isWorldStateLayerName = (name: string) =>
-  MAP_WORLD_STATE_LAYER_NAMES.includes(name.endsWith(RESIDUAL_SUFFIX)
-    ? name.slice(0, -RESIDUAL_SUFFIX.length)
-    : name);
+export const isWorldStateLayerName = (name: string) => WORLD_STATE_LAYER_NAMES.has(baseLayerName(name));
 
 /** Entries a layer must have on a map of this size with this many props. */
 export const getLayerLength = (

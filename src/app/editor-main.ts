@@ -142,7 +142,7 @@ const start = async () => {
   const worldMap = !params.map && !params.seedFromUrl && !campaignSlot ? await readWorldMapStart() : null;
   const starter = !worldMap?.loaded && !params.map && !params.seedFromUrl ? await loadPublishedStarterMap() : null;
   // The editor's map library writes the world it edits; it needs no pristine player-map baseline.
-  const startMap = await loadStartMap(null, params, worldMap?.loaded ? worldMap : starter, { keepSource: false });
+  const startMap = await loadStartMap(null, params, worldMap?.loaded ? worldMap : starter);
   const playerNation = startMap?.loaded?.world.scenario?.nation ?? settingsStorage.readWorkerNation();
   // CAT8: the settlement reads this nation's building navigation sidecars synchronously from its first tick.
   await loadBuildingNavigation(playerNation);

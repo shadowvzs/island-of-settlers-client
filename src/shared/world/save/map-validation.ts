@@ -2,10 +2,10 @@ import { checkMapAudioAssets } from "../../../../../island-of-settlers-shared/sr
 import { isFiniteNumber, isPlainObject } from "../../../../../island-of-settlers-shared/src/validation/index";
 import { validAuthoredAnimals } from "../authored-animals";
 import { isAuthoredObjectCounter, validAuthoredObjectIds } from "../authored-object-ids";
-import { colonyResourcePair,isColonyResourceTier } from "../colony-resource-tiers";
+import { colonyResourcePair, isColonyResourceTier } from "../colony-resource-tiers";
 import { isAuthoredRiverList } from "../editing/authored-rivers";
 import { isGeneratedRiverList } from "../editing/generated-river-types";
-import { type RiverWaterSuppression,validateRiverSuppressionBudget } from "../editing/river-water-suppression";
+import { type RiverWaterSuppression, validateRiverSuppressionBudget } from "../editing/river-water-suppression";
 import { validEnvironmentDefaults } from "../environment-defaults";
 import { validGeneratedFeatureIdentities } from "../generation/generated-feature-identities";
 import { validGenerationProvenance } from "../generation/generation-provenance";
@@ -25,7 +25,7 @@ import {
   type MapHeader,
   type MapSaveProfile
 } from "./map-format";
-import { isWorldStateLayerName,type LayerArray } from "./map-layers";
+import { isWorldStateLayerName, type LayerArray } from "./map-layers";
 import { validMapProvenance } from "./map-provenance";
 
 export const hasNumbers = (value: unknown, keys: readonly string[]) =>
@@ -60,7 +60,8 @@ const ENVELOPE_SCALARS: [string, (value: unknown) => boolean][] = [
   ["propCount", (value) => Number.isInteger(value) && (value as number) >= 0]
 ];
 
-const CONTENT_OBJECT_CHECKS: [string, (value: unknown) => boolean][] = [
+const CONTENT_FIELD_CHECKS: [string, (value: unknown) => boolean][] = [
+  ["seaLevel", isFiniteNumber],
   ["start", (value) => hasNumbers(value, ["x", "z"])],
   ["sun", (value) => hasNumbers(value, ["azimuthX", "azimuthZ", "elevation"])],
   ["animals", (value) => isListOf(value, (item) => hasNumbers(item, ["species", "x", "z"]))],
@@ -123,7 +124,7 @@ export const checkMapHeader = (header: unknown): MapHeader => {
     throw new MapFileError(`${MAP_DAMAGED} (environmentDefaults)`);
   if (content.groundPalette !== undefined && !validGroundPalette(content.groundPalette))
     throw new MapFileError(`${MAP_DAMAGED} (groundPalette)`);
-  for (const [key, check] of CONTENT_OBJECT_CHECKS) {
+  for (const [key, check] of CONTENT_FIELD_CHECKS) {
     if (!check(content[key])) throw new MapFileError(`${MAP_DAMAGED} (${key})`);
   }
   if (content.authoredRivers !== undefined &&

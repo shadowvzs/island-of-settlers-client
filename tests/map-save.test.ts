@@ -269,6 +269,18 @@ it("retains stable road-grading source heights across map save and reload", asyn
   expect(levelRoadGround(loaded, roads, [])).toBeNull();
   expect(loaded.heights).toEqual(heights);
 });
+it("writes the ungraded source heights to a map file of a road-graded world", async () => {
+  const { levelRoadGround } = await import("../src/shared/settlement/road-ground-leveling");
+  const world = cachedWorld(SMALL_EDITOR_WORLD);
+  const source = world.heights.slice();
+  const x = Math.round(world.start.x), z = Math.round(world.start.z);
+  const roads = [{ start: { x, z }, end: { x: x + 4, z: z + 3 }, tier: "dirt" as const }];
+  expect(levelRoadGround(world, roads, [])).not.toBeNull();
+  expect(world.heights).not.toEqual(source);
+  const loaded = (await readMapFile(await writeMapFile(world, INPUT))).world;
+  expect(loaded.roadGradeBase).toBeUndefined();
+  expect(loaded.heights).toEqual(source);
+});
 it("round-trips permanently cleared stone footprints independently of current roads", async () => {
   const world = cachedWorld(SMALL_EDITOR_WORLD);
   world.clearedStoneGround = new Uint8Array(world.cellsX * world.cellsZ);
@@ -356,7 +368,7 @@ describe("predicted map layers (map format 3)", () => {
     const original = Uint8Array.from(Buffer.from(demo.map, "base64"));
     expect(new DataView(original.buffer).getUint16(4, true)).toBe(2);
     const { animals, meta, terrain, world } = await readMapFile(original);
-    const rewritten = await writeMapFile(world, { ...meta, animals, terrain }, { codec: "gzip" });
+    const rewritten = await writeMapFile(world, { ...meta, animals, terrain }, { codec: "gzip", profile: "game" });
     expect(rewritten.length).toBeLessThan(original.length * 0.85);
     const { world: again } = await readMapFile(rewritten);
     expect(bitsOf(again.waterDepth)).toEqual(bitsOf(world.waterDepth));

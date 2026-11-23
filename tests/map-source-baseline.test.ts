@@ -34,7 +34,7 @@ const loadedStart = async () => {
   authored.restoreBaselineWater = authored.waterSurface.slice();
   authored.restoreBaselineLake = new Uint8Array(authored.heights.length);
   const loaded = await readMapFile(await writeMapFile(authored, INPUT));
-  const start = await loadStartMap(null, PARAMS, { error: "", loaded });
+  const start = await loadStartMap(null, PARAMS, { error: "", loaded }, { keepSource: true });
   if (!start?.loaded || !start.sourceWorld) throw new Error("the starter map has no pristine source");
   return { runtime: start.loaded.world, source: start.sourceWorld, start };
 };
@@ -143,6 +143,7 @@ describe("pristine map source on start", () => {
       builders: {} as never,
       deps: { prepareWorld, read: async () => ({ error: "", loaded }) },
       fog: false,
+      keepMapSource: true,
       nation: "roman",
       params: PARAMS,
       pool: {} as never,
@@ -152,7 +153,7 @@ describe("pristine map source on start", () => {
       targetKey: "map:map-source"
     });
     expect(mapDestination.sourceWorld).not.toBe(mapDestination.world);
-    expect(mapDestination.sourceWorld.heights[0]).toBe(originalHeight);
+    expect(mapDestination.sourceWorld?.heights[0]).toBe(originalHeight);
     expect(mapDestination.world.heights[0]).toBe(originalHeight + 4);
 
     const generated = cachedWorld(SMALL_EDITOR_WORLD);
@@ -161,6 +162,7 @@ describe("pristine map source on start", () => {
       builders: {} as never,
       deps: { generate: async () => generated, prepareWorld },
       fog: false,
+      keepMapSource: true,
       nation: "roman",
       params: PARAMS,
       pool: {} as never,
@@ -170,8 +172,15 @@ describe("pristine map source on start", () => {
       worldOptions: { seed: 1 } as never
     });
     expect(newDestination.sourceWorld).not.toBe(newDestination.world);
-    expect(newDestination.sourceWorld.heights[0]).toBe(generatedHeight);
+    expect(newDestination.sourceWorld?.heights[0]).toBe(generatedHeight);
     expect(newDestination.world.heights[0]).toBe(generatedHeight + 4);
+  });
+
+  it("keeps no whole-world map copy for a player session", async () => {
+    const { start } = await loadedStart();
+    const player = await loadStartMap(null, PARAMS, { error: "", loaded: start.loaded });
+    expect(player?.loaded).toBe(start.loaded);
+    expect(player?.sourceWorld).toBeUndefined();
   });
 
   it("does not keep a map source for a restored game save", async () => {

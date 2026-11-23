@@ -8,3 +8,10 @@ import type { WorldData } from "./world-data";
  * no live player object is duplicated here.
  */
 export const cloneWorldData = (world: WorldData): WorldData => structuredClone(world);
+
+/**
+ * The pristine map copy for `.island` export. Only development sessions can export a played map, so a
+ * player session skips the whole-world copy (tens of MB on a large island) and keeps no source.
+ */
+export const copyMapSource = (world: WorldData, keepMapSource: boolean) =>
+  keepMapSource ? cloneWorldData(world) : undefined;

@@ -28,7 +28,7 @@ import { setFarPropsMode } from "../renderers/three/worker-far-props-mode";
 import { setCrowdMode } from "../renderers/three/worker-gpu-mode";
 import { setWorkerRingMode } from "../renderers/three/worker-ring-mode";
 import { START_SETTLERS } from "../shared/balance/population";
-import { cloneWorldData } from "../shared/world/clone-world";
+import { copyMapSource } from "../shared/world/clone-world";
 import { DEFAULT_WORLD_OPTIONS } from "../shared/world/generation/generate-world";
 import { DEFAULT_SUN } from "../shared/world/lighting";
 import type { WorldData } from "../shared/world/world-data";
@@ -74,7 +74,7 @@ import type { createLoadingScreen } from "./loading-screen";
 import { showLoadingFailure } from "./loading-screen";
 import { languagePreference } from "./localization/language-store";
 import { createInGameDecorationPreview } from "./map-editor/in-game-decoration-preview";
-import { getMapIslandChoice, type StartMap,toMapCacheKey } from "./map-editor/map-startup";
+import { getMapIslandChoice, type StartMap, toMapCacheKey } from "./map-editor/map-startup";
 import { createScenarioRenderPreview } from "./map-editor/scenario-render-preview";
 import { toWorldOptions } from "./map-generator/helpers";
 import { createMapPanelContent, describeCurrentIsland } from "./map-generator/panel";
@@ -111,7 +111,7 @@ import type { MilitaryAiDebug } from "./settlement/military-ai-debug";
 import type { MilitaryDebugControls } from "./settlement/military-debug/helpers";
 import { placementRevisionKey } from "./settlement/placement-check";
 import { setShipIconNation } from "./settlement-ui/icons";
-import { expeditionKindOf, restorePendingGame } from "./startup-game";
+import { expeditionKindOf, restorePendingGame, shouldKeepMapSource } from "./startup-game";
 import { exposeProfileDetails, readFrameProfileDetails } from "./stats-overlay/frame-profile-details";
 import { STATS_MESSAGES } from "./stats-overlay/messages";
 import { createStatsOverlay } from "./stats-overlay/stats-overlay";
@@ -226,6 +226,21 @@ export interface IslandRuntimeOptions {
  * settlement, exploration and the render loop. The caller owns page services and must dispose the
  * previous runtime before starting another one.
  */
+interface SourceWorldChoice {
+  editorOnly: boolean | undefined;
+  keepMapSource: boolean;
+  restoredGame: boolean;
+  supplied: WorldData | undefined;
+  world: WorldData;
+}
+
+/** The pristine map copy of this runtime (see the `sourceWorld` comment in `startIslandRuntime`). */
+const pickSourceWorld = ({ editorOnly, keepMapSource, restoredGame, supplied, world }: SourceWorldChoice) => {
+  if (editorOnly) return undefined;
+  if (supplied || restoredGame) return supplied;
+  return copyMapSource(world, keepMapSource);
+};
+
 // oxlint-disable-next-line max-lines-per-function -- one factory owns the island runtime wiring
 export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
   const {
@@ -256,9 +271,10 @@ export const startIslandRuntime = async (options: IslandRuntimeOptions) => {
    * A restored game save has no source: its world is already player state. An explicit source still
    * wins (a same-island graphics refresh keeps the one taken when the map started).
    */
-  const sourceWorld = editorOnly
-    ? undefined
-    : options.sourceWorld ?? startMap?.sourceWorld ?? (restoredGame ? undefined : cloneWorldData(world));
+  const sourceWorld = pickSourceWorld({
+    editorOnly, keepMapSource: shouldKeepMapSource(developmentModules), restoredGame: Boolean(restoredGame),
+    supplied: options.sourceWorld ?? startMap?.sourceWorld, world
+  });
   rendererModule.prefetch?.({
     buildingNation,
     builders: shared,

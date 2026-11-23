@@ -62,7 +62,7 @@ import { readSeasonPreviewQuery } from "./settings/seasonal-appearance/season-pr
 import { getSeasonRuntimeState, seasonalAppearance } from "./settings/seasonal-appearance/store";
 import { islandNation } from "./settlement/colony-boot";
 import { loadFlagDemoStartup } from "./settlement/flag-demo";
-import { loadStartMap, readPendingGame, restorePendingGame } from "./startup-game";
+import { loadStartMap, readPendingGame, restorePendingGame, shouldKeepMapSource } from "./startup-game";
 import { createWorkerPool } from "./worker-pool";
 
 declare global {
@@ -135,6 +135,7 @@ export const startIsland = async (session: BootSession) => {
   const fog = settingsStorage.readFog() && !params.reveal;
   let revealOre = settingsStorage.readRevealOre() &&
     (developmentAccess.allowed || Boolean(developmentModules));
+  const keepMapSource = shouldKeepMapSource(developmentModules);
   const saveStore = cloud?.store ??
     withOfflineCloud(await openLocalSaveStore(browserWorkingSlot(gameSettings)), offlineCloud);
   const sessionClock = cloud?.clock ?? Date.now; // Real UTC time: the server's for accounts, else the device's.
@@ -170,7 +171,7 @@ export const startIsland = async (session: BootSession) => {
   const starter = !worldMap?.loaded && !restoredGame && !toolRun && !params.map && !params.seedFromUrl
     ? await loadPublishedStarterMap() : null;
   const startMap = await loadStartMap(restoredGame, params,
-    worldMap?.loaded ? worldMap : starter);
+    worldMap?.loaded ? worldMap : starter, { keepSource: keepMapSource });
   const playerNation = params.nation ?? cloud?.economy.startNation ?? islandNation(restoredGame, colonyVisit) ??
     colonyArrival?.world.scenario?.nation ??
     startMap?.loaded?.world.scenario?.nation ?? playerAccount?.account.nation ??
@@ -348,6 +349,7 @@ export const startIsland = async (session: BootSession) => {
         const common = {
           builders: shared,
           fog,
+          keepMapSource,
           isCurrent: () => token.current(),
           nation: playerNation,
           onProgress: (phase: "world" | "builds" | "chart" | "catch-up" | "stage" | "generate") => {
