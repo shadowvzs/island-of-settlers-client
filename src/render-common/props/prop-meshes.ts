@@ -59,6 +59,12 @@ const scaleUnderstory = (mesh: PropMesh, scale: number) => {
   return mesh;
 };
 
+/** Biome grass whose field model is the authored grass mesh (savanna's field model is procedural). */
+const AUTHORED_FIELD_GRASS: ReadonlySet<number> = new Set([COVER.forestGrass, COVER.jungleGrass]);
+
+/** Whether a cover kind's first field model is the authored grass mesh (its hero mesh is the same model). */
+export const hasAuthoredGrassModel = (kind: number) => AUTHORED_FIELD_GRASS.has(kind);
+
 /** Jungle cover mixes the authored broad grass with broadleaf understory and small ferns. */
 const createJungleCover = (random: Random, variant: number) => {
   if (variant < 4) return createBiomeGrassMesh(COVER.jungleGrass, variant);

@@ -74,7 +74,6 @@ const BIOME_GRASS_BY_KIND = new Map<number, BiomeGrassParameters>(
 
 export const getBiomeGrassParameters = (kind: number) => BIOME_GRASS_BY_KIND.get(kind);
 
-export const isBiomeGrassKind = (kind: number) => BIOME_GRASS_BY_KIND.has(kind);
 
 export interface BiomeGrassWeights {
   forest: number;

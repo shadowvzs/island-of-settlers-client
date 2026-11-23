@@ -1,10 +1,9 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4 } from "three";
 
-import { isBiomeGrassKind } from "../render-common/props/biome-grass";
 import { getTreeSpecies, getTreeVariant } from "../render-common/props/island-trees";
 import { createBiomeGrassHeroMesh } from "../render-common/props/plants/biome-grass-mesh";
 import { PROP_MESH_SEED } from "../render-common/props/prop-mesh-seed";
-import { createPropMesh } from "../render-common/props/prop-meshes";
+import { createPropMesh, hasAuthoredGrassModel } from "../render-common/props/prop-meshes";
 import {
   createPropDepthMaterial,
   createPropMaterial
@@ -23,7 +22,9 @@ const getPlacedVariant = (kind: number) =>
 
 /** One instance of a prop mesh with the game's prop material (and its sun shadow twin). */
 const createPropInstance = (studio: IconStudio, kind: number, variant = getPlacedVariant(kind)): StudioItem => {
-  const mesh = isBiomeGrassKind(kind)
+  // The authored grasses render their detailed hero model; every other kind (savanna's procedural stalks
+  // included) renders the exact field model the game draws.
+  const mesh = hasAuthoredGrassModel(kind)
     ? createBiomeGrassHeroMesh(kind, variant)
     : createPropMesh(PROP_MESH_SEED, kind, variant);
   const geometry = createPropGeometry(mesh);
