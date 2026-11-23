@@ -298,11 +298,10 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
         .mul(snowFinal) as TslNode;
     }
     if (sample.layer === MATERIAL.rock) layerAlbedo = min(sample.cliffAlbedo.mul(context.rock), vec3(1)) as TslNode;
-    const decodedNormal = sample.normal.rg.mul(2).sub(1) as TslNode;
     albedoSum = albedoSum.add(layerAlbedo.mul(contribution)) as TslNode;
-    normalSum = normalSum.add(
-      vec4(decodedNormal.x, decodedNormal.y, sample.normal.b, sample.normal.a).mul(contribution)
-    ) as TslNode;
+    // `sample.normal` is already decoded (xy in -1..1, turned back; zw ao, roughness): decoding it a
+    // second time biased every layer normal by about -1 and over-lit steep faces (GLSL `surface +=`).
+    normalSum = normalSum.add(sample.normal.mul(contribution)) as TslNode;
     if (sample.layer === MATERIAL.rock)
       wallNormalSum = wallNormalSum.add(sample.wallNormal.mul(contribution)) as TslNode;
     if (sample.layer === SNOW_LAYER) snowContribution = contribution;

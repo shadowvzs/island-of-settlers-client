@@ -205,12 +205,16 @@ export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNod
   return bands.mul(inBand) as TslNode;
 };
 
+/**
+ * GLSL `turnQuarter`: a quarter-turn rotation picked by ranges (< 0.5, < 1.5, < 2.5, else three turns).
+ * Exact equality picks missed fractional or 4.0 turn values (`mod(4 - t, 4)`) and returned (0, 0).
+ */
 export const turnQuarter = (value: TslNode, turns: TslNode) => {
   const one = vec2(value.y.negate(), value.x) as TslNode;
   const two = value.negate() as TslNode;
   const three = vec2(value.y, value.x.negate()) as TslNode;
-  const pick = (node: TslNode, turn: number) => turns.equal(turn).select(node, vec2(0)) as TslNode;
-  return pick(value, 0).add(pick(one, 1)).add(pick(two, 2)).add(pick(three, 3)) as TslNode;
+  return turns.lessThan(0.5).select(value,
+    turns.lessThan(1.5).select(one, turns.lessThan(2.5).select(two, three))) as TslNode;
 };
 
 /** GLSL `layerTint` (the sand's palette is applied with its white clamp in terrain.ts). */
