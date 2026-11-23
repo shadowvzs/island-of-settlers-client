@@ -61,6 +61,21 @@ msgstr ""
 #~ msgstr "A téli megjelenést nem sikerült menteni. Próbáld újra."
 
 #. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:1581
+#~ msgid "mapEditor.option.nation.japanese"
+#~ msgstr "japán"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:1582
+#~ msgid "mapEditor.option.nation.nubian"
+#~ msgstr "núbiai"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:1583
+#~ msgid "mapEditor.option.nation.roman"
+#~ msgstr "római"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:931
 msgid "settlement.details.storage.sharedPooled"
 msgstr " · Elérhető: {available} · Lefoglalva: {held} (kimenő rakományhoz) · Beérkező: {incoming} (úton) · Raktáron: {stored} / {capacity}"
@@ -297,7 +312,7 @@ msgid "buildingAvailability.capIneffective"
 msgstr "{buildings}: a szintkorlát hatástalan (betiltva, nincsenek épületszintek, vagy nem a legmagasabb fokozat alatt van)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2094
+#: src/app/map-editor/messages.ts:2088
 msgid "mapEditor.variable.oreStatus"
 msgstr "{cells} cella · {total} érc maradt · cellánként {minimum}–{maximum} · kapacitás {capacity}."
 
@@ -727,12 +742,12 @@ msgid "settlement.details.garrison.drinkStored"
 msgstr "{drink} a raktárban"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1852
+#: src/app/map-editor/messages.ts:1846
 msgid "mapEditor.road.status"
 msgstr "{edges} kezdeti útél."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1860
+#: src/app/map-editor/messages.ts:1854
 msgid "mapEditor.road.statusHarbour"
 msgstr "{edges} kezdeti útél. Kikötőfoglalás: {x}, {z}."
 
@@ -747,7 +762,7 @@ msgid "mapEditor.script.draft"
 msgstr "{errors, plural, one {# hiba} other {# hiba}} · {warnings, plural, one {# figyelmeztetés} other {# figyelmeztetés}}: a pálya piszkozat marad, amíg a hibákat nem javítod"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1883
+#: src/app/map-editor/messages.ts:1877
 msgid "mapEditor.scenario.errors"
 msgstr "{errors}"
 
@@ -967,7 +982,7 @@ msgid "settlement.colony.expeditionTitle"
 msgstr "{kind} · {island} · {difficulty}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2085
+#: src/app/map-editor/messages.ts:2079
 msgid "mapEditor.variable.coastline"
 msgstr "{kind} {id}"
 
@@ -1043,7 +1058,7 @@ msgid "settlement.shipRegister.previewTitle"
 msgstr "{label}: csak renderelhető fedélzeti előnézet; soha nem rakomány vagy megmentett utasok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2090
+#: src/app/map-editor/messages.ts:2084
 msgid "mapEditor.variable.coastCount"
 msgstr "{layer}: {before} → {after}/{samples} átjárható"
 
@@ -1409,7 +1424,7 @@ msgid "mapEditor.inspection.phase"
 msgstr "{phase}. A megszakítás elérhető."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2106
+#: src/app/map-editor/messages.ts:2100
 msgid "mapEditor.variable.phase"
 msgstr "{phase}. Lemondás elérhető."
 
@@ -1444,7 +1459,7 @@ msgid "settlement.shipRegister.status"
 msgstr "{position}/{count} · {status}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2086
+#: src/app/map-editor/messages.ts:2080
 msgid "mapEditor.variable.coastPreview"
 msgstr "{prefix} {vertices} domborzati csúcsok; {removed} kellékek eltávolítva. {counts}. A védett talaj és anyagfesték változatlan marad."
 
@@ -1545,12 +1560,12 @@ msgid "settlement.planner.estimate"
 msgstr "{ships} hajó(k) · {loads} rakomány(ok) · {trips} utazás · érkezés ≈ {arrival}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1717
+#: src/app/map-editor/messages.ts:1711
 msgid "mapEditor.palette.status"
 msgstr "{shown} / {total} díszítés látható · {placed} díszítőmodell a térképen"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1721
+#: src/app/map-editor/messages.ts:1715
 msgid "mapEditor.palette.statusBlocked"
 msgstr "{shown} / {total} díszítés látható · {placed} díszítőmodell a térképen, ebből {blocked} nem felel meg a jelenlegi térképnek"
 
@@ -1753,12 +1768,12 @@ msgstr "{type} ({nation})"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:496
-#: src/app/map-editor/messages.ts:1942
+#: src/app/map-editor/messages.ts:1936
 msgid "mapEditor.scenario.unitEntry"
 msgstr "{type} {id}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1879
+#: src/app/map-editor/messages.ts:1873
 msgid "mapEditor.scenario.garrisonRow"
 msgstr "{type} {rank}. rang, darabszám"
 
@@ -2128,7 +2143,7 @@ msgid "mapEditor.script.variables.boardNote"
 msgstr "Tábla: a táblázatát a Táblák fülön lehet szerkeszteni."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1728
+#: src/app/map-editor/messages.ts:1722
 msgid "mapEditor.palette.refusal.obstructed"
 msgstr "Épület, növény, szikla vagy másik díszítés van útban."
 
@@ -2904,7 +2919,7 @@ msgid "mapEditor.actions.traceBakedRiver"
 msgstr "Beégetett folyó elfogadása a csatorna nyomon követésével"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1834
+#: src/app/map-editor/messages.ts:1828
 msgid "mapEditor.river.adopted"
 msgstr "Elfogadva"
 
@@ -2924,7 +2939,7 @@ msgid "mapEditor.script.form.advanced"
 msgstr "Haladó"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1614
+#: src/app/map-editor/messages.ts:1608
 #: src/app/settlement-ui/messages.ts:2357
 #: src/app/settlement/debug-messages.ts:147
 msgid "settlement.colony.adventureKind"
@@ -3134,7 +3149,7 @@ msgid "settlement.trade.all"
 msgstr "Mind"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1693
+#: src/app/map-editor/messages.ts:1687
 msgid "mapEditor.palette.all"
 msgstr "Mind"
 
@@ -3374,8 +3389,8 @@ msgstr "Állatok száma elhelyezésenként"
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:283
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:283
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:283
-#: src/app/map-editor/messages.ts:1953
-#: src/app/map-editor/messages.ts:2023
+#: src/app/map-editor/messages.ts:1947
+#: src/app/map-editor/messages.ts:2017
 msgid "mapEditor.sections.animals"
 msgstr "Állatok"
 
@@ -3385,7 +3400,7 @@ msgid "mapEditor.script.picker.catalog.animals"
 msgstr "Állatok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2024
+#: src/app/map-editor/messages.ts:2018
 msgid "mapEditor.tabs.animals.name"
 msgstr "Állatok és élőhelyek"
 
@@ -3491,7 +3506,7 @@ msgid "domain.refusal.appliedTalentsResetOnly"
 msgstr "Az alkalmazott képességeket csak vissza lehet állítani"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2067
+#: src/app/map-editor/messages.ts:2061
 msgid "mapEditor.coast.appliedStatus"
 msgstr "Alkalmazott; aktuális helyi navigáció: {vertices} terepcsúcs; {removed} kellékek eltávolítva. Séta {walkingBefore} → {walkingAfter}/{walkingSamples} tiszta; óceáni huzat {seaBefore} → {seaAfter}/{seaSamples} tiszta; fordítsa {turningBefore} → {turningAfter}/{turningSamples} tiszta. A védett talaj és anyagfesték változatlan marad."
 
@@ -3661,7 +3676,7 @@ msgid "domain.troop.viking.archer.singular"
 msgstr "Íjász"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1654
+#: src/app/map-editor/messages.ts:1648
 msgid "mapEditor.option.troop.archer"
 msgstr "Íjász"
 
@@ -3913,22 +3928,22 @@ msgid "mapEditor.help.environment"
 msgstr "A szerzői alapértékek az új játék indításakor érvényesek; a mentett játékok megtartják aktuális órájukat és időjárásukat. Ezek nélkül az új játék a szokásos kezdőidőt és -időjárást használja."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1885
+#: src/app/map-editor/messages.ts:1879
 msgid "mapEditor.scenario.selection.mapLabel"
 msgstr "Felhatalmazott főhadiszállás vagy leszállás"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2009
+#: src/app/map-editor/messages.ts:2003
 msgid "mapEditor.sections.terrainFeatures"
 msgstr "Szerzői hegy- és tóelemek"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1909
+#: src/app/map-editor/messages.ts:1903
 msgid "mapEditor.scenario.selection.unitsLabel"
 msgstr "Szerződött objektum"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1777
+#: src/app/map-editor/messages.ts:1771
 msgid "mapEditor.phase.authoredRoads"
 msgstr "Szerződött közúti grafikon"
 
@@ -3943,7 +3958,7 @@ msgid "mapEditor.inspection.stageAuthored"
 msgstr "Szerződött forgatókönyv"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1954
+#: src/app/map-editor/messages.ts:1948
 msgid "mapEditor.sections.authoredScenario"
 msgstr "Szerzői forgatókönyv"
 
@@ -3978,17 +3993,17 @@ msgid "settlement.details.garrison.auto"
 msgstr "Auto"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1659
+#: src/app/map-editor/messages.ts:1653
 msgid "mapEditor.option.rockPalette.auto"
 msgstr "Auto (éghajlat)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1667
+#: src/app/map-editor/messages.ts:1661
 msgid "mapEditor.option.sandPalette.auto"
 msgstr "Auto (éghajlat)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1677
+#: src/app/map-editor/messages.ts:1671
 msgid "mapEditor.option.soilPalette.auto"
 msgstr "Auto (éghajlat)"
 
@@ -4249,7 +4264,7 @@ msgid "domain.building.basaltQuarry"
 msgstr "Bazaltbánya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1845
+#: src/app/map-editor/messages.ts:1839
 msgid "mapEditor.road.basaltRoad"
 msgstr "Bazalt út"
 
@@ -4372,38 +4387,38 @@ msgid "domain.building.bigResidence"
 msgstr "Nagy lakóház"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1955
+#: src/app/map-editor/messages.ts:1949
 msgid "mapEditor.sections.biome"
 msgstr "Biomfestés"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/trees.json:174
-#: src/app/map-editor/messages.ts:1591
+#: src/app/map-editor/messages.ts:1585
 msgid "mapEditor.catalog.tree.birch"
 msgstr "nyír"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1626
+#: src/app/map-editor/messages.ts:1620
 msgid "mapEditor.option.timber.birchClassic"
 msgstr "Nyírfa — Klasszikus"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1627
+#: src/app/map-editor/messages.ts:1621
 msgid "mapEditor.option.timber.birchMultipleStems"
 msgstr "Nyírfa — Több szár"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1631
+#: src/app/map-editor/messages.ts:1625
 msgid "mapEditor.option.timber.birchOld"
 msgstr "Nyírfa — Öreg"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1632
+#: src/app/map-editor/messages.ts:1626
 msgid "mapEditor.option.timber.birchWeeping"
 msgstr "Nyírfa — síró"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1633
+#: src/app/map-editor/messages.ts:1627
 msgid "mapEditor.option.timber.birchYoung"
 msgstr "Nyír — Fiatal"
 
@@ -4423,7 +4438,7 @@ msgid "development.color.black"
 msgstr "Fekete"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1668
+#: src/app/map-editor/messages.ts:1662
 msgid "mapEditor.option.sandPalette.black"
 msgstr "Fekete vulkáni homok"
 
@@ -4789,12 +4804,12 @@ msgid "development.color.brown"
 msgstr "Barna"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1673
+#: src/app/map-editor/messages.ts:1667
 msgid "mapEditor.option.sandPalette.tan"
 msgstr "Barna"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1678
+#: src/app/map-editor/messages.ts:1672
 msgid "mapEditor.option.soilPalette.brown"
 msgstr "Barna"
 
@@ -4974,7 +4989,7 @@ msgid "buildingAvailability.title"
 msgstr "Épület-elérhetőség"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1778
+#: src/app/map-editor/messages.ts:1772
 msgid "mapEditor.phase.biome"
 msgstr "Életrajzok és növényzet építése"
 
@@ -5035,7 +5050,7 @@ msgid "settlement.trade.categoryBuilding"
 msgstr "Építőanyagok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1788
+#: src/app/map-editor/messages.ts:1782
 msgid "mapEditor.phase.navigation"
 msgstr "Épületnavigáció és terepvilágítás"
 
@@ -5057,7 +5072,7 @@ msgid "settlement.unitReason.buildingPaused"
 msgstr "Az épület szünetel"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1935
+#: src/app/map-editor/messages.ts:1929
 msgid "mapEditor.scenario.mode.building"
 msgstr "Épület elhelyezése"
 
@@ -5323,7 +5338,7 @@ msgid "settings.camera.view"
 msgstr "Kameranézet"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1867
+#: src/app/map-editor/messages.ts:1861
 msgid "mapEditor.scenario.camp"
 msgstr "Tábor {id} · {defenders}"
 
@@ -5650,7 +5665,7 @@ msgstr "Kenuik a folyókanyar mögött"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:320
-#: src/app/map-editor/messages.ts:1587
+#: src/app/map-editor/messages.ts:1581
 msgid "mapEditor.captions.capture"
 msgstr "Rögzítés"
 
@@ -5907,7 +5922,7 @@ msgid "mapEditor.catalog.tree.cedar"
 msgstr "Cédrus"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1592
+#: src/app/map-editor/messages.ts:1586
 msgid "mapEditor.option.regrowthSpecies.cedar"
 msgstr "Cédrus (explicit szerző)"
 
@@ -5966,7 +5981,7 @@ msgid "roadPlant.pot"
 msgstr "Kerámiacserép"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1682
+#: src/app/map-editor/messages.ts:1676
 msgid "mapEditor.option.soilPalette.chalk"
 msgstr "Kréta"
 
@@ -6093,7 +6108,7 @@ msgid "loading.step.checkingGraphics"
 msgstr "Grafika ellenőrzése…"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1787
+#: src/app/map-editor/messages.ts:1781
 msgid "mapEditor.phase.mineral"
 msgstr "A használható ásványi munkaterületek ellenőrzése"
 
@@ -6361,7 +6376,7 @@ msgid "settlement.fleet.cargoInvalid"
 msgstr "Válasszon különböző kikötőket és 1-40 árut."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1727
+#: src/app/map-editor/messages.ts:1721
 msgid "mapEditor.palette.refusal.ground"
 msgstr "Válassz száraz, szabad talajt a térképen."
 
@@ -6620,7 +6635,7 @@ msgid "mapEditor.captions.clear"
 msgstr "Törlés"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1687
+#: src/app/map-editor/messages.ts:1681
 msgid "mapEditor.option.weather.clear"
 msgstr "Tiszta"
 
@@ -6854,7 +6869,7 @@ msgid "mapEditor.catalog.tile.coarseStones"
 msgstr "Durva kövek"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1957
+#: src/app/map-editor/messages.ts:1951
 msgid "mapEditor.sections.coast"
 msgstr "Part- és szigetátalakítás előnézete"
 
@@ -6894,7 +6909,7 @@ msgid "mapEditor.fields.coastOperation"
 msgstr "Part-átalakítási művelet"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2075
+#: src/app/map-editor/messages.ts:2069
 msgid "mapEditor.coast.previewDiscarded"
 msgstr "A part átformálásának előnézete elvetve; a part változatlan."
 
@@ -7040,7 +7055,7 @@ msgid "saveSlots.kind.colony"
 msgstr "Gyarmat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1615
+#: src/app/map-editor/messages.ts:1609
 msgid "mapEditor.option.scenarioKind.colony"
 msgstr "Kolónia"
 
@@ -7437,7 +7452,7 @@ msgstr "Megerősítés a szerverrel…"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/trees.json:63
-#: src/app/map-editor/messages.ts:1593
+#: src/app/map-editor/messages.ts:1587
 msgid "mapEditor.catalog.tree.conifer"
 msgstr "Tűlevelű"
 
@@ -7532,7 +7547,7 @@ msgid "mapEditor.option.contourKind.relief"
 msgstr "Összekötött dombormű a kontúr felett"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1956
+#: src/app/map-editor/messages.ts:1950
 msgid "mapEditor.sections.connectedRivers"
 msgstr "Összefüggő folyók"
 
@@ -7778,7 +7793,7 @@ msgid "content.building.leatherworks.role"
 msgstr "Bőrből páncélt készít"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1663
+#: src/app/map-editor/messages.ts:1657
 msgid "mapEditor.option.rockPalette.limestone"
 msgstr "Krémszínű mészkő"
 
@@ -7874,7 +7889,7 @@ msgid "settlement.fleet.currentLeg"
 msgstr "Jelenlegi szakasz ≈ {time}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1594
+#: src/app/map-editor/messages.ts:1588
 msgid "mapEditor.option.regrowthSpecies.currentBiome"
 msgstr "Jelenlegi helyi életrajz"
 
@@ -7954,12 +7969,12 @@ msgid "settings.theme.dark"
 msgstr "Sötét"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1660
+#: src/app/map-editor/messages.ts:1654
 msgid "mapEditor.option.rockPalette.basalt"
 msgstr "Sötét bazalt"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1679
+#: src/app/map-editor/messages.ts:1673
 msgid "mapEditor.option.soilPalette.darkBrown"
 msgstr "Sötétbarna"
 
@@ -8079,22 +8094,22 @@ msgid "mapEditor.script.family.decoration"
 msgstr "Dísz"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1694
+#: src/app/map-editor/messages.ts:1688
 msgid "mapEditor.palette.categories"
 msgstr "Díszítéskategóriák"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1969
+#: src/app/map-editor/messages.ts:1963
 msgid "mapEditor.sections.decoration"
 msgstr "Díszítőelemek szerkesztése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1696
+#: src/app/map-editor/messages.ts:1690
 msgid "mapEditor.palette.help"
 msgstr "Díszítőmodellek (kapuívek, lámpások, oszlopok és dísznövények) a játék egyetlen nyilvántartásából. Válassz egy modellt, és kattintással helyezd el; a szellemkép mutatja, hogy a hely megfelel-e a játék elhelyezési szabályainak. A természetes cserjék, gombák, virágok és más talajnövényzet a Növényzet fülön található. Az Eltávolítás a kattintáshoz legközelebbi díszítést törli. A visszavonás és az újra mindkettőre érvényes."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1716
+#: src/app/map-editor/messages.ts:1710
 msgid "mapEditor.palette.section"
 msgstr "Díszítéspaletta"
 
@@ -8104,7 +8119,7 @@ msgid "mapEditor.hints.decorationPlaced"
 msgstr "Dekoráció elhelyezve."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1710
+#: src/app/map-editor/messages.ts:1704
 msgid "mapEditor.palette.placed"
 msgstr "Díszítés elhelyezve."
 
@@ -8114,7 +8129,7 @@ msgid "gemShop.decorationPreview"
 msgstr "Dekoráció előnézete"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1712
+#: src/app/map-editor/messages.ts:1706
 msgid "mapEditor.palette.removed"
 msgstr "Díszítés eltávolítva."
 
@@ -8139,7 +8154,7 @@ msgid "mapEditor.hints.decorationUpdated"
 msgstr "A dekoráció frissítve."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1725
+#: src/app/map-editor/messages.ts:1719
 msgid "mapEditor.palette.variant"
 msgstr "Díszítés változata"
 
@@ -8219,7 +8234,7 @@ msgid "mapEditor.option.garrisonMode.shieldDefenders"
 msgstr "Alapértelmezett védők"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1588
+#: src/app/map-editor/messages.ts:1582
 msgid "mapEditor.option.objective.defeat"
 msgstr "Vereség"
 
@@ -8561,7 +8576,7 @@ msgstr "Letétbe helyezve: {count}"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:272
-#: src/app/map-editor/messages.ts:2027
+#: src/app/map-editor/messages.ts:2021
 msgid "mapEditor.tabs.deposits.label"
 msgstr "Betétek"
 
@@ -8586,7 +8601,7 @@ msgid "campaignEditor.fields.description"
 msgstr "Leírás"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1619
+#: src/app/map-editor/messages.ts:1613
 #: src/app/settings/development/messages.ts:244
 #: src/app/settlement-ui/messages.ts:2704
 msgid "settlement.climate.desert"
@@ -8709,7 +8724,7 @@ msgid "mapEditor.option.biome.dirt"
 msgstr "Kosz / sztyepp"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1846
+#: src/app/map-editor/messages.ts:1840
 msgid "mapEditor.road.dirtRoad"
 msgstr "Földút"
 
@@ -9034,7 +9049,7 @@ msgid "settlement.status.progressDrawingWater"
 msgstr "Víz húzása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1835
+#: src/app/map-editor/messages.ts:1829
 msgid "mapEditor.river.drawn"
 msgstr "Rajzolt"
 
@@ -9259,7 +9274,7 @@ msgid "settlement.messages.defeated"
 msgstr "Ellenségek legyőzve"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1943
+#: src/app/map-editor/messages.ts:1937
 msgid "mapEditor.scenario.peacefulHomeNote"
 msgstr "Az ellenségeknek kalandra vagy kolóniára van szükségük: az otthoni sziget békés marad."
 
@@ -9391,7 +9406,7 @@ msgid "domain.refusal.enemyOutpost"
 msgstr "{number}. ellenséges előőrs"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1989
+#: src/app/map-editor/messages.ts:1983
 msgid "mapEditor.sections.patrol"
 msgstr "Ellenséges járőrkapcsolatok"
 
@@ -9531,7 +9546,7 @@ msgid "mapGenerator.relief.eroded"
 msgstr "Erodált (kivájt völgyek, alapértelmezett)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1780
+#: src/app/map-editor/messages.ts:1774
 msgid "mapEditor.phase.erosion"
 msgstr "Erodáló és simító terep"
 
@@ -9576,7 +9591,7 @@ msgid "mapEditor.script.templates.label.escortedArcher"
 msgstr "Kísért íjász"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1644
+#: src/app/map-editor/messages.ts:1638
 msgid "mapEditor.option.treeAge.established"
 msgstr "Létrehozva ({seconds} mp)"
 
@@ -10178,7 +10193,7 @@ msgid "settings.graphics.tone.filmic"
 msgstr "Filmes"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1807
+#: src/app/map-editor/messages.ts:1801
 msgid "mapEditor.phase.sourceMetadata"
 msgstr "Szerkeszthető forrás metaadatok véglegesítése"
 
@@ -10305,7 +10320,7 @@ msgid "mapEditor.script.family.fish"
 msgstr "Hal"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1976
+#: src/app/map-editor/messages.ts:1970
 msgid "mapEditor.sections.fish"
 msgstr "Halak és halászható víz"
 
@@ -10685,7 +10700,7 @@ msgid "content.music.indigenous-fictional-footsteps-beside-still-water-01.name"
 msgstr "Lépések a csendes víz mellett"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1620
+#: src/app/map-editor/messages.ts:1614
 #: src/app/map-generator/messages.ts:16
 #: src/app/map-generator/messages.ts:36
 #: src/app/settings/development/messages.ts:245
@@ -10931,12 +10946,12 @@ msgid "domain.tutorial.army.garrison.title"
 msgstr "Helyezz katonákat helyőrségbe"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1875
+#: src/app/map-editor/messages.ts:1869
 msgid "mapEditor.scenario.garrisonTitle"
 msgstr "A helyőrségi csapatok összetétele"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1871
+#: src/app/map-editor/messages.ts:1865
 msgid "mapEditor.scenario.garrisonSummary"
 msgstr "Helyőrségi csapatösszetétel (kapacitás: {capacity})"
 
@@ -10993,7 +11008,7 @@ msgid "settings.hotkeys.game"
 msgstr "Általános"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1995
+#: src/app/map-editor/messages.ts:1989
 msgid "mapEditor.sections.replacement"
 msgstr "Helyettesítő térkép generálása"
 
@@ -11003,22 +11018,22 @@ msgid "mapGenerator.form.recreateTitle"
 msgstr "Sziget generálása ezekkel a beállításokkal és maggal, vagy véletlen maggal, ha üres (az oldal újratöltődik)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1819
+#: src/app/map-editor/messages.ts:1813
 msgid "mapEditor.replacement.generateCaption"
 msgstr "Térkép generálása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1820
+#: src/app/map-editor/messages.ts:1814
 msgid "mapEditor.replacement.generateLabel"
 msgstr "Cseretérkép generálása előre beállított erőforrásokkal"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1838
+#: src/app/map-editor/messages.ts:1832
 msgid "mapEditor.river.generated"
 msgstr "Létrehozva"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1965
+#: src/app/map-editor/messages.ts:1959
 msgid "mapEditor.sections.contours"
 msgstr "Generált és beégetett terepkontúrok"
 
@@ -11147,7 +11162,7 @@ msgid "settings.theme.style.plaque"
 msgstr "Aranykeretes tábla"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1669
+#: src/app/map-editor/messages.ts:1663
 msgid "mapEditor.option.sandPalette.golden"
 msgstr "Arany homok"
 
@@ -11172,7 +11187,7 @@ msgid "roadPlant.name.golden-boxwood"
 msgstr "Aranyló gömbpuszpáng"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1661
+#: src/app/map-editor/messages.ts:1655
 msgid "mapEditor.option.rockPalette.golden"
 msgstr "Arany homokkő"
 
@@ -11281,7 +11296,7 @@ msgid "domain.building.graniteQuarry"
 msgstr "Gránitbánya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1847
+#: src/app/map-editor/messages.ts:1841
 msgid "mapEditor.road.graniteRoad"
 msgstr "Gránit út"
 
@@ -11319,12 +11334,12 @@ msgid "settings.graphics.toggle.grass"
 msgstr "Fű"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1975
+#: src/app/map-editor/messages.ts:1969
 msgid "mapEditor.sections.grass"
 msgstr "Fű"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2047
+#: src/app/map-editor/messages.ts:2041
 msgid "mapEditor.tabs.grass.name"
 msgstr "Fű és természetes növényzet"
 
@@ -11359,7 +11374,7 @@ msgid "roadDecoration.bambooGroveGreen"
 msgstr "Zöld bambuszliget"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1662
+#: src/app/map-editor/messages.ts:1656
 msgid "mapEditor.option.rockPalette.grey"
 msgstr "Szürke"
 
@@ -11374,7 +11389,7 @@ msgid "content.critter.heron.name"
 msgstr "Szürke gém"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1670
+#: src/app/map-editor/messages.ts:1664
 msgid "mapEditor.option.sandPalette.grey"
 msgstr "Szürke vulkáni homok"
 
@@ -11606,7 +11621,7 @@ msgid "settlement.fleet.harbour"
 msgstr "Kikötő {id}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1781
+#: src/app/map-editor/messages.ts:1775
 msgid "mapEditor.phase.harbour"
 msgstr "Kikötő {id}: kikötőhely, kanyar és söpört óceáni útvonal"
 
@@ -11631,7 +11646,7 @@ msgid "domain.refusal.harbourShore"
 msgstr "A kikötőnek a bejárattól 8 mezőn belül elérhető óceánpartra és helyre van szüksége a hajó megközelítéséhez"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1785
+#: src/app/map-editor/messages.ts:1779
 msgid "mapEditor.phase.harbourPair"
 msgstr "Kikötőpár {first}/{second}"
 
@@ -11641,7 +11656,7 @@ msgid "mapEditor.hints.harbourPasses"
 msgstr "A kikötői telek megfelel a valódi part, óceán és hajóforduló elhelyezési szabályoknak."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1856
+#: src/app/map-editor/messages.ts:1850
 msgid "mapEditor.road.harbourReservation"
 msgstr "Kikötőfoglalás"
 
@@ -11697,7 +11712,7 @@ msgid "mapEditor.catalog.tree.hardwood"
 msgstr "Keményfa"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1598
+#: src/app/map-editor/messages.ts:1592
 msgid "mapEditor.option.regrowthSpecies.hardwood"
 msgstr "Keményfa (explicit szerző)"
 
@@ -11771,7 +11786,7 @@ msgid "domain.status.headquarters"
 msgstr "Főhadiszállás"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1869
+#: src/app/map-editor/messages.ts:1863
 msgid "mapEditor.scenario.headquarters"
 msgstr "Központ"
 
@@ -11804,7 +11819,7 @@ msgid "domain.troop.generic.heavy"
 msgstr "Nehéz gyalogság"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1655
+#: src/app/map-editor/messages.ts:1649
 msgid "mapEditor.option.troop.heavy"
 msgstr "Nehézgyalogság"
 
@@ -12005,7 +12020,7 @@ msgid "ship.troops.returnHomeCaption"
 msgstr "Haza"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1616
+#: src/app/map-editor/messages.ts:1610
 msgid "mapEditor.option.scenarioKind.home"
 msgstr "Kezdőlap"
 
@@ -12184,12 +12199,12 @@ msgid "settlement.details.commander.hp"
 msgstr "Életerő: {current} / {maximum}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1868
+#: src/app/map-editor/messages.ts:1862
 msgid "mapEditor.scenario.hq"
 msgstr "HQ"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1936
+#: src/app/map-editor/messages.ts:1930
 msgid "mapEditor.scenario.mode.hq"
 msgstr "HQ elhelyezés"
 
@@ -12689,7 +12704,7 @@ msgid "admin.maintenance.tools.M11Info"
 msgstr "Szigetgyorsítótár, csomagolt workermunkák és letöltött kezdőpályák; a következő betöltéskor újraépülnek."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1961
+#: src/app/map-editor/messages.ts:1955
 msgid "mapEditor.sections.connectivity"
 msgstr "Sziget-összeköttetés, gazdasági tér és kikötői átjárás"
 
@@ -12793,11 +12808,6 @@ msgstr "Japán"
 #: src/shared/i18n/domain-names-messages.ts:30
 msgid "domain.nation.japanese"
 msgstr "Japán"
-
-#. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1581
-msgid "mapEditor.option.nation.japanese"
-msgstr "japán"
 
 #. js-lingui-explicit-id
 #: src/app/audio/messages.ts:12
@@ -12941,7 +12951,7 @@ msgid "domain.tutorial.army.armour.why"
 msgstr "Tarts kész páncélt a toborzáshoz."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1732
+#: src/app/map-editor/messages.ts:1726
 msgid "mapEditor.palette.refusal.spacing"
 msgstr "A díszítések középpontjai között legalább fél mező távolság legyen."
 
@@ -13072,12 +13082,12 @@ msgid "mapGenerator.form.landform"
 msgstr "Terepforma"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1870
+#: src/app/map-editor/messages.ts:1864
 msgid "mapEditor.scenario.landing"
 msgstr "Leszállás"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1937
+#: src/app/map-editor/messages.ts:1931
 msgid "mapEditor.scenario.mode.landing"
 msgstr "Leszállási elhelyezés"
 
@@ -13475,7 +13485,7 @@ msgid "domain.building.limestoneQuarry"
 msgstr "Mészkőbánya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1848
+#: src/app/map-editor/messages.ts:1842
 msgid "mapEditor.road.limestoneRoad"
 msgstr "Mészkő út"
 
@@ -13646,7 +13656,7 @@ msgstr "Zenelejátszó betöltése…"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1450
-#: src/app/map-editor/messages.ts:1947
+#: src/app/map-editor/messages.ts:1941
 msgid "mapEditor.library.loadNeedsStorage"
 msgstr "A betöltéshez böngészőtárhely szükséges, amely itt le van tiltva."
 
@@ -13671,7 +13681,7 @@ msgid "mapEditor.captions.localBiomeTree"
 msgstr "Helyi biomfa"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1978
+#: src/app/map-editor/messages.ts:1972
 msgid "mapEditor.sections.localNavigation"
 msgstr "Helyi navigációs átjárás"
 
@@ -13838,7 +13848,7 @@ msgid "mapEditor.catalog.tree.mahogany"
 msgstr "Mahagóni"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1602
+#: src/app/map-editor/messages.ts:1596
 msgid "mapEditor.option.regrowthSpecies.mahogany"
 msgstr "Mahagóni (explicit szerző)"
 
@@ -13958,8 +13968,8 @@ msgid "mapGenerator.amount.many"
 msgstr "Sok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1977
-#: src/app/map-editor/messages.ts:2034
+#: src/app/map-editor/messages.ts:1971
+#: src/app/map-editor/messages.ts:2028
 #: src/app/settlement-ui/hud/messages.ts:11
 msgid "hud.launcher.map"
 msgstr "Térkép"
@@ -14101,7 +14111,7 @@ msgid "factionAi.bonusHint"
 msgstr "Térképkészítői hátrány százalékban, {min}–{max}: a 100 vagy az üres érték nem ad bónuszt."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2035
+#: src/app/map-editor/messages.ts:2029
 msgid "mapEditor.tabs.map.name"
 msgstr "Térkép, székhely és forgatókönyv"
 
@@ -14183,7 +14193,7 @@ msgid "domain.building.marbleQuarry"
 msgstr "Márványbánya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1849
+#: src/app/map-editor/messages.ts:1843
 msgid "mapEditor.road.marbleRoad"
 msgstr "Márvány út"
 
@@ -14306,7 +14316,7 @@ msgid "mapEditor.option.animalAge.mature"
 msgstr "Érett"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1648
+#: src/app/map-editor/messages.ts:1642
 msgid "mapEditor.option.treeAge.mature"
 msgstr "Felnőtt ({seconds} mp)"
 
@@ -14597,7 +14607,7 @@ msgid "mapEditor.script.family.building.production.mine"
 msgstr "Bánya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1982
+#: src/app/map-editor/messages.ts:1976
 msgid "mapEditor.sections.mine"
 msgstr "Bányalelőhelyek"
 
@@ -14872,7 +14882,7 @@ msgid "mapEditor.captions.move"
 msgstr "Mozgatás"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1938
+#: src/app/map-editor/messages.ts:1932
 msgid "mapEditor.scenario.mode.move"
 msgstr "Mozgatás"
 
@@ -15003,7 +15013,7 @@ msgid "mapEditor.actions.moveSelected"
 msgstr "Kiválasztott áthelyezése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1913
+#: src/app/map-editor/messages.ts:1907
 msgid "mapEditor.scenario.selection.unitsMove"
 msgstr "A kijelölt áthelyezése"
 
@@ -15023,7 +15033,7 @@ msgid "mapEditor.actions.moveSelectedHq"
 msgstr "Kiválasztott főhadiszállás vagy partraszállás áthelyezése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1889
+#: src/app/map-editor/messages.ts:1883
 msgid "mapEditor.scenario.selection.mapMove"
 msgstr "A kiválasztott főhadiszállás vagy leszállás áthelyezése"
 
@@ -15286,7 +15296,7 @@ msgid "content.category.nation.name"
 msgstr "Nemzetek"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1802
+#: src/app/map-editor/messages.ts:1796
 msgid "mapEditor.phase.seaMasks"
 msgstr "Tengeri, hajótest és forgó maszkok"
 
@@ -15296,7 +15306,7 @@ msgstr "Tengeri, hajótest és forgó maszkok"
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:239
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:239
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:239
-#: src/app/map-editor/messages.ts:1705
+#: src/app/map-editor/messages.ts:1699
 msgid "mapEditor.palette.natural"
 msgstr "Természetes"
 
@@ -15321,7 +15331,7 @@ msgid "mapEditor.hints.coverNatural"
 msgstr "Természetes fű visszaállítva: itt újra a sziget saját fűkeveréke nő."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1700
+#: src/app/map-editor/messages.ts:1694
 msgid "mapEditor.palette.vegetationHelp"
 msgstr "Természetes talajnövényzet: cserjék, gombák, virágok, nád, páfrányok és vízinövények. Válassz egyet, és kattintással helyezd el; a kijelölő gyűrű mutatja, hogy a hely megfelel-e a játék elhelyezési szabályainak."
 
@@ -15331,7 +15341,7 @@ msgid "mapGenerator.layout.regions"
 msgstr "Természetes régiók"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1704
+#: src/app/map-editor/messages.ts:1698
 msgid "mapEditor.palette.vegetationSection"
 msgstr "Természetes növényzet"
 
@@ -15561,7 +15571,7 @@ msgid "settlement.quests.renewClosed"
 msgstr "Következő napi küldetés {time}-ben."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1828
+#: src/app/map-editor/messages.ts:1822
 msgid "mapEditor.replacement.resources"
 msgstr "Következő generált térképforrások"
 
@@ -15711,7 +15721,7 @@ msgid "admin.maintenance.accounts.none"
 msgstr "Nincsenek felhőmentési helyek."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2071
+#: src/app/map-editor/messages.ts:2065
 msgid "mapEditor.coast.noPreview"
 msgstr "Nincs tengerparti átformálási előnézet a visszavonáshoz."
 
@@ -15751,12 +15761,12 @@ msgid "domain.refusal.troopShip.noHorseRoom"
 msgstr "Nincs hely a fedélzeten a parancsnok lovának"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1695
+#: src/app/map-editor/messages.ts:1689
 msgid "mapEditor.palette.empty"
 msgstr "Egy díszítés sem felel meg a keresésnek."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1713
+#: src/app/map-editor/messages.ts:1707
 msgid "mapEditor.palette.removeNothing"
 msgstr "Ott nem áll díszítés."
 
@@ -15771,7 +15781,7 @@ msgid "factionAi.picker.empty"
 msgstr "Nincs kezdő raktárkészlet: válassz árukat, telepeseket vagy katonákat."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2107
+#: src/app/map-editor/messages.ts:2101
 msgid "mapEditor.variable.riversNone"
 msgstr "Nincsenek szerkeszthető folyók – először rajzoljon egy kapcsolódó folyót"
 
@@ -16295,7 +16305,7 @@ msgid "domain.refusal.troopShip.noPickupShip"
 msgstr "Egy csapatszállító hajó sem tud a kikötőbe jönni"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1752
+#: src/app/map-editor/messages.ts:1746
 msgid "mapEditor.refusal.noMinePlot"
 msgstr "Itt nincs használható bányatelek: használjon szelídebb talajt, ahol van hely bányának és annak bejáratának."
 
@@ -16470,7 +16480,7 @@ msgid "mapEditor.script.list.unsorted"
 msgstr "Mappán kívül"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1765
+#: src/app/map-editor/messages.ts:1759
 msgid "mapEditor.refusal.river"
 msgstr "Nem folyóban vagy más édesvízben."
 
@@ -16490,7 +16500,7 @@ msgid "account.scroll.notNow"
 msgstr "Most nem"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1770
+#: src/app/map-editor/messages.ts:1764
 msgid "mapEditor.refusal.water"
 msgstr "Nem vízen."
 
@@ -16672,11 +16682,6 @@ msgid "domain.nation.nubian"
 msgstr "Núbiai"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1582
-msgid "mapEditor.option.nation.nubian"
-msgstr "núbiai"
-
-#. js-lingui-explicit-id
 #: src/app/audio/messages.ts:17
 msgid "music.collection.nubian"
 msgstr "Núbiai"
@@ -16723,7 +16728,7 @@ msgstr "Szigetek száma"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/trees.json:26
-#: src/app/map-editor/messages.ts:1606
+#: src/app/map-editor/messages.ts:1600
 msgid "mapEditor.catalog.tree.oak"
 msgstr "tölgy"
 
@@ -16733,12 +16738,12 @@ msgid "content.music.viking-oars-horns-and-a-crooked-dance-16.name"
 msgstr "Evezők, kürtök és egy ferde tánc"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1983
+#: src/app/map-editor/messages.ts:1977
 msgid "mapEditor.sections.objectEraser"
 msgstr "Objektum radír"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2042
+#: src/app/map-editor/messages.ts:2036
 msgid "mapEditor.tabs.objects.label"
 msgstr "Objektumok"
 
@@ -17296,7 +17301,7 @@ msgid "mapEditor.hints.orePlaced"
 msgstr "Érclelőhely elhelyezve (felmérésig rejtve; a Beállítások > Világ > Érctelepek feltárása mutatja)."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1984
+#: src/app/map-editor/messages.ts:1978
 msgid "mapEditor.sections.ore"
 msgstr "Ércmennyiségek"
 
@@ -17306,7 +17311,7 @@ msgid "mapEditor.fields.oreQuantityOption"
 msgstr "Érclelőhely mennyisége"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1756
+#: src/app/map-editor/messages.ts:1750
 msgid "mapEditor.refusal.notMineLand"
 msgstr "Az érc csak a bányakavicsra megy: először fesse le a bányakavicsot."
 
@@ -17331,7 +17336,7 @@ msgid "mapEditor.fields.originalFeature"
 msgstr "Eredeti generált jellemző"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1985
+#: src/app/map-editor/messages.ts:1979
 msgid "mapEditor.sections.originalSources"
 msgstr "Eredeti generált források"
 
@@ -17507,7 +17512,7 @@ msgstr "Festett fű sűrűsége (cellánként)"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/trees.json:100
-#: src/app/map-editor/messages.ts:1607
+#: src/app/map-editor/messages.ts:1601
 msgid "mapEditor.catalog.tree.palm"
 msgstr "Pálma"
 
@@ -17815,7 +17820,7 @@ msgid "roadPlant.name.azalea"
 msgstr "Rózsaszín azálea"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1671
+#: src/app/map-editor/messages.ts:1665
 msgid "mapEditor.option.sandPalette.pink"
 msgstr "Rózsaszín korall"
 
@@ -18000,7 +18005,7 @@ msgid "development.title.buildAll"
 msgstr "Minden típusból egy kész épületet helyez a főhadiszállás közelében lévő legközelebbi érvényes telekhelyekre, mindegyiket az úthálózathoz csatlakoztatva. A telekhely nélküli típusok (a bányák felmért lelőhelyet igényelnek) felsorolásra kerülnek."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1779
+#: src/app/map-editor/messages.ts:1773
 msgid "mapEditor.phase.deposits"
 msgstr "Ásványlelőhelyek elhelyezése"
 
@@ -18076,7 +18081,7 @@ msgid "gemShop.decorationPlants"
 msgstr "Növények"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2043
+#: src/app/map-editor/messages.ts:2037
 msgid "mapEditor.tabs.objects.name"
 msgstr "Növények és dekorációk"
 
@@ -18468,7 +18473,7 @@ msgid "domain.tutorial.chapter.29"
 msgstr "Emlékmű előkészítése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1773
+#: src/app/map-editor/messages.ts:1767
 msgid "mapEditor.phase.authoredNavigation"
 msgstr "Szerződött navigáció előkészítése"
 
@@ -18588,7 +18593,7 @@ msgid "mapEditor.hints.coastPreviewFailed"
 msgstr "Az előnézet nem sikerült."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2079
+#: src/app/map-editor/messages.ts:2073
 msgid "mapEditor.coast.previewStatus"
 msgstr "Csak előnézet: {vertices} domborzati csúcs; {removed} kellékek eltávolítva. Séta {walkingBefore} → {walkingAfter}/{walkingSamples} tiszta; óceáni huzat {seaBefore} → {seaAfter}/{seaSamples} tiszta; fordítsa {turningBefore} → {turningAfter}/{turningSamples} tiszta. A védett talaj és anyagfesték változatlan marad."
 
@@ -18804,7 +18809,7 @@ msgid "domain.tutorial.rank.archers.benefit"
 msgstr "Védett távolsági védelem."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1792
+#: src/app/map-editor/messages.ts:1786
 msgid "mapEditor.phase.publicRoad"
 msgstr "Közúti megközelítés: {uid} épület"
 
@@ -19037,7 +19042,7 @@ msgid "content.ship.raider.name"
 msgstr "Fosztogatóhajó"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1688
+#: src/app/map-editor/messages.ts:1682
 #: src/app/settings/sections/messages.ts:289
 msgid "settings.weather.rain"
 msgstr "Eső"
@@ -19466,12 +19471,12 @@ msgid "content.critter.fox.name"
 msgstr "Vörös róka"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1680
+#: src/app/map-editor/messages.ts:1674
 msgid "mapEditor.option.soilPalette.laterite"
 msgstr "Vörös laterit"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1672
+#: src/app/map-editor/messages.ts:1666
 msgid "mapEditor.option.sandPalette.red"
 msgstr "Vörös okker"
 
@@ -19491,7 +19496,7 @@ msgid "roadPlant.name.red-rose"
 msgstr "Vörös rózsabokor"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1664
+#: src/app/map-editor/messages.ts:1658
 msgid "mapEditor.option.rockPalette.redSandstone"
 msgstr "Vörös homokkő"
 
@@ -19602,12 +19607,12 @@ msgid "mapEditor.fields.species"
 msgstr "Újranövés fafaja"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1994
+#: src/app/map-editor/messages.ts:1988
 msgid "mapEditor.sections.relief"
 msgstr "Domborzat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2051
+#: src/app/map-editor/messages.ts:2045
 msgid "mapEditor.tabs.terrain.name"
 msgstr "Domborzat és víz"
 
@@ -19772,7 +19777,7 @@ msgid "settlement.build.removeRoad"
 msgstr "Távolítsa el az utat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1850
+#: src/app/map-editor/messages.ts:1844
 msgid "mapEditor.road.removeRoad"
 msgstr "Út eltávolítása"
 
@@ -19793,7 +19798,7 @@ msgstr "A(z) {number}. sor eltávolítása"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:218
-#: src/app/map-editor/messages.ts:1921
+#: src/app/map-editor/messages.ts:1915
 msgid "mapEditor.actions.removeSelected"
 msgstr "A kiválasztott"
 
@@ -19814,7 +19819,7 @@ msgstr "Kiválasztott terepelem eltávolítása"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:219
-#: src/app/map-editor/messages.ts:1897
+#: src/app/map-editor/messages.ts:1891
 msgid "mapEditor.actions.removeSelectedHq"
 msgstr "eltávolítása Távolítsa el a kiválasztott főhadiszállást vagy leszállást"
 
@@ -19834,7 +19839,7 @@ msgid "settlement.demolish.removeQuestion"
 msgstr "Eltávolítja a {name} építkezést?"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1711
+#: src/app/map-editor/messages.ts:1705
 msgid "mapEditor.palette.removeAtClick"
 msgstr "A kattintott helyen álló díszítés eltávolítása"
 
@@ -20060,7 +20065,7 @@ msgid "settlement.details.commander.recruitRequirement"
 msgstr "Egy tétlen telepes és a teljes költséget tartalmazó, úttal összekötött raktár szükséges."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1851
+#: src/app/map-editor/messages.ts:1845
 msgid "mapEditor.road.reserveHarbour"
 msgstr "Tartalékkikötő"
 
@@ -20155,7 +20160,7 @@ msgid "settings.graphics.resolutionHint"
 msgstr "Az élsimítást megtartó felbontásváltozások azonnal életbe lépnek; az élsimítás módosítása újratölti a játékot."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1824
+#: src/app/map-editor/messages.ts:1818
 msgid "mapEditor.replacement.help"
 msgstr "Az erőforrás-előbeállítás csak helyettesítő térkép generálásakor érvényes. A jelenlegi térkép addig változatlan marad; mentse el a csere előtt. A kolónia-előbeállítások szerzői kolóniavázlatot hoznak létre: a játék indítása előtt fejezze be a partraszállást és az ellenségeket."
 
@@ -20553,7 +20558,7 @@ msgid "settlement.armySelection.firstUseTip"
 msgstr "Jobb klikkel adsz parancsot: ellenségre támadás, saját épületbe belépés vagy raktározás, területre mozgás. Shift + húzás: kijelölés. Érintőképernyőn: hosszú nyomás."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1840
+#: src/app/map-editor/messages.ts:1834
 msgid "mapEditor.river.removed"
 msgstr "A folyót és vízeséseit eltávolították."
 
@@ -20568,7 +20573,7 @@ msgid "mapEditor.fields.riverDepthMultiplier"
 msgstr "Folyómélység-szorzó"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1836
+#: src/app/map-editor/messages.ts:1830
 msgid "mapEditor.river.drawnDone"
 msgstr "Folyó húzott. A visszavonás eltávolítja."
 
@@ -20583,7 +20588,7 @@ msgid "content.music.nubian-river-lyre-at-the-lantern-fair-13.name"
 msgstr "Folyami líra a lámpásvásáron"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1839
+#: src/app/map-editor/messages.ts:1833
 msgid "mapEditor.river.mouth"
 msgstr "A folyótorkolat megmozdult."
 
@@ -20598,7 +20603,7 @@ msgid "mapEditor.option.decoration.riverShrub"
 msgstr "Folyó cserje"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1842
+#: src/app/map-editor/messages.ts:1836
 msgid "mapEditor.river.source"
 msgstr "A folyó forrása elköltözött."
 
@@ -20608,7 +20613,7 @@ msgid "content.critter.trout.name"
 msgstr "Pisztráng"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1837
+#: src/app/map-editor/messages.ts:1831
 msgid "mapEditor.river.erased"
 msgstr "Folyóvíz törölve; az ágyát megtartják."
 
@@ -20618,7 +20623,7 @@ msgid "mapEditor.fields.riverWidth"
 msgstr "Folyó szélessége"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1841
+#: src/app/map-editor/messages.ts:1835
 msgid "mapEditor.river.size"
 msgstr "Alkalmazott folyó szélessége és mélysége."
 
@@ -20669,7 +20674,7 @@ msgid "settlement.build.roads"
 msgstr "Utak"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1999
+#: src/app/map-editor/messages.ts:1993
 msgid "mapEditor.sections.roads"
 msgstr "Utak és kikötőfoglalás"
 
@@ -20746,11 +20751,6 @@ msgstr "Római"
 #: src/shared/i18n/domain-names-messages.ts:34
 msgid "domain.nation.roman"
 msgstr "Római"
-
-#. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1583
-msgid "mapEditor.option.nation.roman"
-msgstr "római"
 
 #. js-lingui-explicit-id
 #: src/app/audio/messages.ts:19
@@ -20864,7 +20864,7 @@ msgid "mapEditor.actions.rotateSelected"
 msgstr "Kiválasztott forgatása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1925
+#: src/app/map-editor/messages.ts:1919
 msgid "mapEditor.scenario.selection.unitsRotate"
 msgstr "Kijelölt elforgatása"
 
@@ -20879,7 +20879,7 @@ msgid "mapEditor.actions.rotateSelectedHq"
 msgstr "Kiválasztott főhadiszállás forgatása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1901
+#: src/app/map-editor/messages.ts:1895
 msgid "mapEditor.scenario.selection.mapRotate"
 msgstr "A kiválasztott HQ elforgatása"
 
@@ -21056,7 +21056,7 @@ msgid "mapEditor.fields.sandPalette"
 msgstr "Homok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1970
+#: src/app/map-editor/messages.ts:1964
 msgid "mapEditor.sections.groundPalette"
 msgstr "Homok és talaj színe"
 
@@ -21082,7 +21082,7 @@ msgid "mapEditor.catalog.tree.sapling"
 msgstr "Csemete"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1649
+#: src/app/map-editor/messages.ts:1643
 msgid "mapEditor.option.treeAge.sapling"
 msgstr "Csemete ({seconds} s)"
 
@@ -21365,12 +21365,12 @@ msgid "settlement.details.tavern.scheduleTitle"
 msgstr "Ütemezett újoncok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2003
+#: src/app/map-editor/messages.ts:1997
 msgid "mapEditor.sections.scopedRestore"
 msgstr "Határolt terep-alapvonal helyreállítása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2016
+#: src/app/map-editor/messages.ts:2010
 msgid "mapEditor.sections.vegetation"
 msgstr "Határolt növényzet-újranövés"
 
@@ -21390,7 +21390,7 @@ msgid "settings.hotkeys.screenshot"
 msgstr "Képernyőkép"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2038
+#: src/app/map-editor/messages.ts:2032
 msgid "mapEditor.tabs.script.label"
 msgstr "Szkript"
 
@@ -21442,7 +21442,7 @@ msgid "settlement.actions.cargoQueued"
 msgstr "A tengeri rakományrendelés sorban áll."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1798
+#: src/app/map-editor/messages.ts:1792
 msgid "mapEditor.phase.seaClearance"
 msgstr "Tengeri távolság: {cells} cellák"
 
@@ -21492,7 +21492,7 @@ msgid "mapEditor.script.picker.search"
 msgstr "Keresés"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1714
+#: src/app/map-editor/messages.ts:1708
 msgid "mapEditor.palette.search"
 msgstr "Díszítések keresése"
 
@@ -21517,7 +21517,7 @@ msgid "settlement.trade.searchWares"
 msgstr "Keress árukat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1715
+#: src/app/map-editor/messages.ts:1709
 msgid "mapEditor.palette.searchPlaceholder"
 msgstr "Keresés…"
 
@@ -21552,7 +21552,7 @@ msgid "mapEditor.script.quests.seconds"
 msgstr "Másodperc"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1786
+#: src/app/map-editor/messages.ts:1780
 msgid "mapEditor.phase.homeStone"
 msgstr "Lakáskő, szén és vas biztosítása"
 
@@ -21592,7 +21592,7 @@ msgid "mapEditor.hints.seedFailed"
 msgstr "A maggenerálás nem sikerült."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1634
+#: src/app/map-editor/messages.ts:1628
 msgid "mapEditor.option.timber.seededVariety"
 msgstr "Magvas fajta"
 
@@ -21607,7 +21607,7 @@ msgid "mapEditor.captions.select"
 msgstr "Kijelölés"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1939
+#: src/app/map-editor/messages.ts:1933
 msgid "mapEditor.scenario.mode.select"
 msgstr "Válassza a"
 
@@ -21632,7 +21632,7 @@ msgid "mapEditor.hints.decorationFirst"
 msgstr "Először válasszon dekorációt."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2102
+#: src/app/map-editor/messages.ts:2096
 msgid "mapEditor.variable.selectedTerrainNoSelection"
 msgstr "Válasszon egy dekorációt a térképen az áthelyezéshez, forgatáshoz, átméretezéshez vagy eltávolításhoz."
 
@@ -21693,14 +21693,14 @@ msgstr "Generált kontúr kijelölése a nézet közepén"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:250
-#: src/app/map-editor/messages.ts:1893
-#: src/app/map-editor/messages.ts:1905
+#: src/app/map-editor/messages.ts:1887
+#: src/app/map-editor/messages.ts:1899
 msgid "mapEditor.actions.selectHq"
 msgstr "Válassza ki a HQ vagy a landing"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:251
-#: src/app/map-editor/messages.ts:1929
+#: src/app/map-editor/messages.ts:1923
 msgid "mapEditor.actions.selectOnMap"
 msgstr "Válasszon a térképen"
 
@@ -21730,7 +21730,7 @@ msgid "mapEditor.hints.roadExistsFirst"
 msgstr "Válasszon két pontot egy meglévő szerzői úton."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1917
+#: src/app/map-editor/messages.ts:1911
 msgid "mapEditor.scenario.selection.unitsPlaceholder"
 msgstr "Válasszon egységet vagy tábort"
 
@@ -21740,7 +21740,7 @@ msgid "mapEditor.help.riverFeatures"
 msgstr "Szerkesztő által létrehozott hegyek és tavak kiválasztása, mozgatása, átméretezése vagy eltávolítása. A generált alaphegyek és -tavak, valamint a későbbi ecseteléssel beégetett terep nem rendelkezik külön kiválasztható jellemzővel."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2098
+#: src/app/map-editor/messages.ts:2092
 msgid "mapEditor.variable.selectedDecoration"
 msgstr "Kiválasztva: {model} · {index}. A modell azonossága átalakításkor megmarad."
 
@@ -22105,7 +22105,7 @@ msgid "mapEditor.actions.shapeFishingSea"
 msgstr "Halászati tengeri élőhely kialakítása"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1806
+#: src/app/map-editor/messages.ts:1800
 msgid "mapEditor.phase.shaping"
 msgstr "Sziget- és hegyforrások formálása"
 
@@ -22152,7 +22152,7 @@ msgid "domain.ware.shield"
 msgstr "Pajzs"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1656
+#: src/app/map-editor/messages.ts:1650
 msgid "mapEditor.option.troop.shield"
 msgstr "Pajzs"
 
@@ -22812,7 +22812,7 @@ msgid "mapEditor.option.decoration.smallStone"
 msgstr "Kis kő"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1990
+#: src/app/map-editor/messages.ts:1984
 msgid "mapEditor.sections.pebbles"
 msgstr "Kis kövek és kavicsok"
 
@@ -22854,7 +22854,7 @@ msgstr "Igazítsd a telket a mezőrácsra"
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/tiles.json:122
 #: src/app/map-editor/messages.ts:405
-#: src/app/map-editor/messages.ts:1689
+#: src/app/map-editor/messages.ts:1683
 #: src/app/settings/sections/messages.ts:290
 msgid "settings.weather.snow"
 msgstr "Hó"
@@ -23073,7 +23073,7 @@ msgid "settings.language.help"
 msgstr "A felület egyes részei már le vannak fordítva. A fordítás elkészültéig a többi rész angolul jelenik meg."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1747
+#: src/app/map-editor/messages.ts:1741
 msgid "mapEditor.refusal.blocked"
 msgstr "Valami már áll ott."
 
@@ -23125,7 +23125,7 @@ msgid "content.tree.sparseOak.name"
 msgstr "Ritkás tölgy"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1744
+#: src/app/map-editor/messages.ts:1738
 msgid "mapEditor.patrol.spawn"
 msgstr "Ívik"
 
@@ -23220,7 +23220,7 @@ msgid "settings.season.spring"
 msgstr "Tavasz"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1650
+#: src/app/map-editor/messages.ts:1644
 msgid "mapEditor.option.treeAge.sprout"
 msgstr "Kihajtás ({seconds} s)"
 
@@ -23398,7 +23398,7 @@ msgid "settlement.talents.labelColonyStartSettlers"
 msgstr "új kolónián kezdődő telepesek"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1971
+#: src/app/map-editor/messages.ts:1965
 msgid "mapEditor.sections.environment"
 msgstr "Kezdő idő és időjárás"
 
@@ -23517,7 +23517,7 @@ msgid "mapEditor.script.family.deposit.stone"
 msgstr "Kőlelőhely"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2007
+#: src/app/map-editor/messages.ts:2001
 msgid "mapEditor.sections.stone"
 msgstr "Kőlelőhelyek"
 
@@ -23532,7 +23532,7 @@ msgid "settlement.details.catapultAmmo.title"
 msgstr "Új szállítások kőfajtája"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1864
+#: src/app/map-editor/messages.ts:1858
 msgid "mapEditor.road.stoneRoad"
 msgstr "Kőút"
 
@@ -23542,7 +23542,7 @@ msgid "mapEditor.hints.depositMoved"
 msgstr "A kőforrás áthelyezve; stabil azonossága és kitermeltsége megmarad."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2028
+#: src/app/map-editor/messages.ts:2022
 msgid "mapEditor.tabs.deposits.name"
 msgstr "Kő-, márvány- és bányatelepek"
 
@@ -23884,7 +23884,7 @@ msgid "settlement.colony.abandonMessage"
 msgstr "A túlélő katonák jutalom nélkül hajóznak haza, és a {island}-t eldobják."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1621
+#: src/app/map-editor/messages.ts:1615
 #: src/app/settings/development/messages.ts:247
 #: src/app/settlement-ui/messages.ts:2705
 msgid "settlement.climate.swamp"
@@ -24096,7 +24096,7 @@ msgid "mapGenerator.form.cliffBands"
 msgstr "Magas sziklateraszok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1818
+#: src/app/map-editor/messages.ts:1812
 msgid "mapEditor.replacement.cliffBands"
 msgstr "Magas sziklateraszok (falak rámpákkal)"
 
@@ -24211,7 +24211,7 @@ msgid "mapEditor.option.buildingAppearance.tent2"
 msgstr "3. sátor"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1684
+#: src/app/map-editor/messages.ts:1678
 msgid "mapEditor.option.soilPalette.terraRossa"
 msgstr "Terra rossa"
 
@@ -24221,8 +24221,8 @@ msgid "mapGenerator.form.cliffBandsTitle"
 msgstr "A teraszos föld egyszerre három szintet lép: mozgást gátló falak, köztük rámpákkal"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2008
-#: src/app/map-editor/messages.ts:2050
+#: src/app/map-editor/messages.ts:2002
+#: src/app/map-editor/messages.ts:2044
 msgid "mapEditor.sections.terrain"
 msgstr "Terep"
 
@@ -24360,7 +24360,7 @@ msgid "domain.refusal.troopShip.noBerth"
 msgstr "Annak a kikötőnek nincs kikötőhelye"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1764
+#: src/app/map-editor/messages.ts:1758
 msgid "mapEditor.refusal.outside"
 msgstr "Ez a térképen kívül van."
 
@@ -24401,7 +24401,7 @@ msgid "session.travel.offlineReward"
 msgstr "A kaland jutalma nem érte el a szervert; próbáld újra egy pillanat múlva."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1760
+#: src/app/map-editor/messages.ts:1754
 msgid "mapEditor.refusal.notWalkable"
 msgstr "Az állatnak ott nyitott, járható talajra van szüksége."
 
@@ -24846,7 +24846,7 @@ msgid "content.music.neutral-the-great-turnip-auction-02.name"
 msgstr "A nagy répaárverés"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1740
+#: src/app/map-editor/messages.ts:1734
 msgid "mapEditor.palette.refusal.uneven"
 msgstr "A modell alatti talajnak vízszintesnek kell lennie."
 
@@ -25903,7 +25903,7 @@ msgid "mapRules.rulesTitle"
 msgstr "Ez a pálya"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1706
+#: src/app/map-editor/messages.ts:1700
 msgid "mapEditor.palette.placeLimit"
 msgstr "Ezen a térképen már a megengedett legtöbb díszítőmodell áll."
 
@@ -26058,7 +26058,7 @@ msgid "domain.refusal.tutorialInactive"
 msgstr "Ez a bemutató nem aktív"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1736
+#: src/app/map-editor/messages.ts:1730
 msgid "mapEditor.palette.refusal.roadTraffic"
 msgstr "Ez elzárná az út forgalmát: állítsd az út mellé, vagy nyílással íveld át."
 
@@ -26108,17 +26108,17 @@ msgid "content.category.tile.name"
 msgstr "Csempék"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2013
+#: src/app/map-editor/messages.ts:2007
 msgid "mapEditor.sections.tiles"
 msgstr "Csempék"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2054
+#: src/app/map-editor/messages.ts:2048
 msgid "mapEditor.tabs.tiles.label"
 msgstr "Csempe"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2055
+#: src/app/map-editor/messages.ts:2049
 msgid "mapEditor.tabs.tiles.name"
 msgstr "Csempék és biomák"
 
@@ -26276,7 +26276,7 @@ msgid "domain.ware.tongs"
 msgstr "Fogó"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1748
+#: src/app/map-editor/messages.ts:1742
 msgid "mapEditor.refusal.deepWater"
 msgstr "Túl mély: a hegyek csak szárazföldről vagy sekély tengerről emelkednek."
 
@@ -26296,7 +26296,7 @@ msgid "account.validation.tooManyAttempts"
 msgstr "Túl sok próbálkozás. Várj néhány percet, majd próbáld újra."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1769
+#: src/app/map-editor/messages.ts:1763
 msgid "mapEditor.refusal.steep"
 msgstr "Túl meredek ott."
 
@@ -26368,7 +26368,7 @@ msgid "mapEditor.captions.traceBakedRiver"
 msgstr "Beégetett folyó követése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1797
+#: src/app/map-editor/messages.ts:1791
 msgid "mapEditor.phase.rivers"
 msgstr "Összefüggő folyók felkutatása és kivágása"
 
@@ -26540,7 +26540,7 @@ msgstr "Fák"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:228
-#: src/app/map-editor/messages.ts:2014
+#: src/app/map-editor/messages.ts:2008
 msgid "mapEditor.sections.trees"
 msgstr "Fák"
 
@@ -26555,12 +26555,12 @@ msgid "settlement.talents.groupTrees"
 msgstr "fák"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2058
+#: src/app/map-editor/messages.ts:2052
 msgid "mapEditor.tabs.trees.label"
 msgstr "Fák"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2059
+#: src/app/map-editor/messages.ts:2053
 msgid "mapEditor.tabs.trees.name"
 msgstr "Fák és erdőgazdálkodás"
 
@@ -26595,7 +26595,7 @@ msgid "mapEditor.script.sectionInfo"
 msgstr "A pálya triggerei (amikor, ha, tedd), szereplői és sablonjai. A pályafájlban, a pályával együtt mentődnek."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2039
+#: src/app/map-editor/messages.ts:2033
 msgid "mapEditor.tabs.script.name"
 msgstr "Triggerek, szereplők és sablonok"
 
@@ -26645,7 +26645,7 @@ msgid "settlement.colony.statusTroopsWalking"
 msgstr "Csapatok sétálnak a kikötőbe"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1622
+#: src/app/map-editor/messages.ts:1616
 #: src/app/settings/development/messages.ts:248
 #: src/app/settlement-ui/messages.ts:2701
 msgid "settlement.climate.tropical"
@@ -26867,7 +26867,7 @@ msgid "mapEditor.fields.groupId"
 msgstr "Egységcsoport"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1940
+#: src/app/map-editor/messages.ts:1934
 msgid "mapEditor.scenario.mode.unit"
 msgstr "Egységek elhelyezése"
 
@@ -26877,17 +26877,17 @@ msgid "mapEditor.fields.unitRank"
 msgstr "Egységszint"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2062
+#: src/app/map-editor/messages.ts:2056
 msgid "mapEditor.tabs.units.label"
 msgstr "Egységek"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2015
+#: src/app/map-editor/messages.ts:2009
 msgid "mapEditor.sections.units"
 msgstr "Egységek és táborok"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2063
+#: src/app/map-editor/messages.ts:2057
 msgid "mapEditor.tabs.units.name"
 msgstr "Egységek és táborok"
 
@@ -27243,7 +27243,7 @@ msgid "mapEditor.actions.validatePatrol"
 msgstr "Járőrkapcsolatok érvényesítése"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1793
+#: src/app/map-editor/messages.ts:1787
 msgid "mapEditor.phase.reservedSpace"
 msgstr "Lefoglalt épületterület és kikötői megközelítések érvényesítése"
 
@@ -27288,27 +27288,27 @@ msgid "roadPlant.variant"
 msgstr "{number}. változat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1638
+#: src/app/map-editor/messages.ts:1632
 msgid "mapEditor.option.timber.variant1"
 msgstr "1. változat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1639
+#: src/app/map-editor/messages.ts:1633
 msgid "mapEditor.option.timber.variant2"
 msgstr "2. változat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1640
+#: src/app/map-editor/messages.ts:1634
 msgid "mapEditor.option.timber.variant3"
 msgstr "3. változat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1641
+#: src/app/map-editor/messages.ts:1635
 msgid "mapEditor.option.timber.variant4"
 msgstr "4. változat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2046
+#: src/app/map-editor/messages.ts:2040
 msgid "mapEditor.tabs.grass.label"
 msgstr "Növényzet"
 
@@ -27431,7 +27431,6 @@ msgstr "Viking"
 #: ../island-of-settlers-shared/src/catalog/data/nations.json:70
 #: src/app/account/messages.ts:23
 #: src/app/audio/messages.ts:20
-#: src/app/map-editor/messages.ts:1584
 #: src/shared/i18n/domain-names-messages.ts:35
 msgid "domain.nation.viking"
 msgstr "Viking"
@@ -27508,7 +27507,7 @@ msgid "settings.graphics.tone.vivid"
 msgstr "Élénk"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1681
+#: src/app/map-editor/messages.ts:1675
 msgid "mapEditor.option.soilPalette.ash"
 msgstr "Vulkáni hamu"
 
@@ -27854,7 +27853,7 @@ msgid "mapEditor.catalog.tree.walnut"
 msgstr "Dió"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1608
+#: src/app/map-editor/messages.ts:1602
 msgid "mapEditor.option.regrowthSpecies.walnut"
 msgstr "Dió (explicit szerző)"
 
@@ -28134,7 +28133,7 @@ msgid "development.color.white"
 msgstr "Fehér"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1674
+#: src/app/map-editor/messages.ts:1668
 msgid "mapEditor.option.sandPalette.white"
 msgstr "Fehér"
 
@@ -28189,7 +28188,7 @@ msgid "mapGenerator.form.seedTitle"
 msgstr "Egész szám 0 és 4294967295 között. Hagyd üresen új véletlen szigethez."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1811
+#: src/app/map-editor/messages.ts:1805
 msgid "mapEditor.phase.walkingGraph"
 msgstr "A teljes térképen futó grafikon: {batches} csomópont/él köteg"
 
@@ -28264,7 +28263,7 @@ msgid "domain.building.winery"
 msgstr "Borászat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1623
+#: src/app/map-editor/messages.ts:1617
 #: src/app/settings/development/messages.ts:249
 #: src/app/settlement-ui/messages.ts:2703
 msgid "settlement.climate.winter"
@@ -28383,7 +28382,7 @@ msgid "settlement.unitReason.working"
 msgstr "Dolgozik"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1815
+#: src/app/map-editor/messages.ts:1809
 msgid "mapEditor.phase.working"
 msgstr "Működik…"
 
@@ -28444,7 +28443,7 @@ msgid "development.color.yellow"
 msgstr "Sárga"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1683
+#: src/app/map-editor/messages.ts:1677
 msgid "mapEditor.option.soilPalette.loess"
 msgstr "Sárga lösz"
 
@@ -28534,7 +28533,7 @@ msgid "settlement.market.youRequest"
 msgstr "Ön kéri"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1651
+#: src/app/map-editor/messages.ts:1645
 msgid "mapEditor.option.treeAge.young"
 msgstr "Fiatal ({seconds} mp)"
 

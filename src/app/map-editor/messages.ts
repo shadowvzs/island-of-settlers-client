@@ -1577,12 +1577,6 @@ export const MAP_EDITOR_MESSAGES = {
         message: "Default defenders"
       })
     },
-    nation: {
-      japanese: msg({ id: "mapEditor.option.nation.japanese", message: "Japanese" }),
-      nubian: msg({ id: "mapEditor.option.nation.nubian", message: "Nubian" }),
-      roman: msg({ id: "mapEditor.option.nation.roman", message: "Roman" }),
-      viking: msg({ id: "domain.nation.viking", message: "Viking" })
-    },
     objective: {
       capture: msg({ id: "mapEditor.captions.capture", message: "Capture" }),
       defeat: msg({ id: "mapEditor.option.objective.defeat", message: "Defeat" })
