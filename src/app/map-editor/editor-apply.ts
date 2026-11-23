@@ -20,6 +20,7 @@ import {
   STONE_PROPS,
   TREE_PROPS
 } from "../../shared/world/editing/prop-removal";
+import { paintTileRule } from "../../shared/world/editing/tile-rules";
 import { createPlantedTreeSpecies } from "../../shared/world/editing/tree-planting";
 import {
   type CellRegion,
@@ -282,6 +283,12 @@ const removePlantTool = (context: EditContext, brush: Brush): EditOutcome => {
   return { ...removed, cells: unionRegions(removed.cells, region), ground: true };
 };
 
+/** Paints one tile rule override (buildings, mines, roads, fields) or resets the cells to the catalog. */
+const paintTileRuleTool = (context: EditContext, brush: Brush, tool: number): EditOutcome => {
+  const region = paintTileRule(context.world, brush, tool);
+  return { ...NOTHING, notice: isRegionEmpty(region) ? M.hints.tileRuleNone : M.hints.tileRulePainted };
+};
+
 /**
  * The tools that act at once; the others change nothing here (the terrain tools apply through the terrain
  * tool, the scenario, road, river, marble and decoration tools through their own editors).
@@ -300,6 +307,7 @@ const TOOLS: Partial<Record<EditorToolKind, (context: EditContext, brush: Brush,
   plantRemover: removePlantTool,
   resetGround: resetGroundTool,
   stone: placePropTool,
+  tileRule: paintTileRuleTool,
   tree: placePropTool
 };
 

@@ -14,10 +14,12 @@ import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import { ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, NumberField } from "./fields";
 import { toChoiceSpecs, toEntrySpec } from "./helpers";
-import { ANIMAL_AGE_OPTIONS, BIOME_OPTIONS, getCoverNationsInfo, TREE_AGE_OPTIONS } from "./palette-helpers";
+import {
+  ANIMAL_AGE_OPTIONS, BIOME_OPTIONS, getCoverNationsInfo, TILE_RULE_OPTIONS, TREE_AGE_OPTIONS
+} from "./palette-helpers";
 import { ToolGrid } from "./tool-grid";
 import { useCoverDensity } from "./use-editor-store";
-import { useAnimalAuthoring, useBiomeControls, useTreePalette } from "./use-palettes";
+import { useAnimalAuthoring, useBiomeControls, useTileRuleControls, useTreePalette } from "./use-palettes";
 
 const TILE_SPECS = toChoiceSpecs("ground", GROUND_CHOICES);
 const PEBBLE_SPECS = toChoiceSpecs("stone", STONE_DOODAD_CHOICES.filter(choice => choice.value !== PROP.largeRock));
@@ -44,6 +46,20 @@ export const TilesSection = ({ store }: StoreProps) => {
   return (
     <EditorSection info={getCoverNationsInfo(i18n)} title={M.sections.tiles}>
       <ToolGrid specs={TILE_SPECS} store={store} />
+    </EditorSection>
+  );
+};
+
+/** Per-cell overrides of the catalog tile rules (buildings, mines, roads, farm fields). */
+export const TileRulesSection = ({ store }: StoreProps) => {
+  const { pressed, rule, onPaint, onRuleChange } = useTileRuleControls(store);
+  return (
+    <EditorSection info={M.help.tileRules} title={M.sections.tileRules}>
+      <AuthoringControls>
+        <ChoiceField label={M.fields.tileRule} options={TILE_RULE_OPTIONS} value={rule} onChange={onRuleChange} />
+        <ActionButton caption={M.captions.paintTileRule} icon="action:territory" label={M.actions.paintTileRule}
+          pressed={pressed} onClick={onPaint} />
+      </AuthoringControls>
     </EditorSection>
   );
 };

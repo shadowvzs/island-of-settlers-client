@@ -29,6 +29,7 @@ export type EditorToolKind =
   | "scriptPick"
   | "stone"
   | "terrain"
+  | "tileRule"
   | "tree";
 
 export interface EditorTool {

@@ -1,3 +1,4 @@
+import { TILE_BUILDABLE } from "@shared/catalog";
 import { describe, expect, it } from "vitest";
 
 import { listFitCandidates } from "../src/app/build-overlay/building-fit-spots";
@@ -7,11 +8,14 @@ import { BUILDING_FOOTPRINTS, MINE_FOOTPRINT } from "../src/shared/world/buildin
 import { fitsFootprint } from "../src/shared/world/building-space";
 import { createEditGround, refreshBuildLayers } from "../src/shared/world/editing/build-refresh";
 import { paintGround } from "../src/shared/world/editing/ground-paint";
+import { paintTileRule, TILE_RULE_TOOL } from "../src/shared/world/editing/tile-rules";
 import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-world";
+import { isRegionEmpty } from "../src/shared/world/grid-geometry";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import {
-  createTileBuildable, getCellMaterial, TILE_ACCESS, tileAllowsAccess, tileBuildableForMaterial
+  createTileBuildable, getCellMaterial, refreshTilePolicies, TILE_ACCESS, tileAllowsAccess,
+  tileBuildableForMaterial
 } from "../src/shared/world/tile-buildable";
 import { BLOCKING, BUILD, MATERIAL, SLOPE, type WorldData } from "../src/shared/world/world-data";
 import { cachedWorld,preloadWorlds } from "./helpers/cached-worlds";
@@ -164,5 +168,43 @@ describe("tileAccess layer", () => {
     expect(tileAllowsAccess(world, cell, TILE_ACCESS.road)).toBe(false);
     expect(tileAllowsAccess(world, cell, TILE_ACCESS.field)).toBe(true);
     expect(createRoadTraversal(world, {}).blocked(x + 0.5, z + 0.5)).toBe(true);
+  });
+});
+
+describe("tile rule overrides", () => {
+  const rulesWorld = () => cachedWorld(OPTIONS);
+  const brushAt = (world: WorldData) => ({ radius: 1.5, softness: 0.5, x: world.start.x, z: world.start.z });
+  const startCell = (world: WorldData) => Math.floor(world.start.z) * world.cellsX + Math.floor(world.start.x);
+
+  it("overrides one rule per stroke, keeps the others and survives a splat refresh", () => {
+    const world = rulesWorld();
+    const cell = startCell(world);
+    const before = { access: world.tileAccess![cell]!, buildable: world.tileBuildable![cell]! };
+    expect(isRegionEmpty(paintTileRule(world, brushAt(world), TILE_RULE_TOOL.blockBuildings))).toBe(false);
+    expect(world.tileBuildable![cell]).toBe(TILE_BUILDABLE.none);
+    expect(world.tileAccess![cell]).toBe(before.access);
+    paintTileRule(world, brushAt(world), TILE_RULE_TOOL.blockRoads);
+    expect(tileAllowsAccess(world, cell, TILE_ACCESS.road)).toBe(false);
+    expect(world.tileBuildable![cell]).toBe(TILE_BUILDABLE.none);
+    refreshTilePolicies(world);
+    expect(world.tileBuildable![cell]).toBe(TILE_BUILDABLE.none);
+    expect(tileAllowsAccess(world, cell, TILE_ACCESS.road)).toBe(false);
+    expect(foundationCellReason(world, cell, false)).not.toBeNull();
+    paintTileRule(world, brushAt(world), TILE_RULE_TOOL.reset);
+    expect(world.tileOverride![cell]).toBe(0);
+    expect({ access: world.tileAccess![cell], buildable: world.tileBuildable![cell] }).toEqual(before);
+  });
+
+  it("stores nothing when a rule equals the catalog tile, and saves overrides with the map", async () => {
+    const world = rulesWorld();
+    const cell = startCell(world);
+    paintTileRule(world, brushAt(world), TILE_RULE_TOOL.allowRoads);
+    expect(world.tileOverride![cell]).toBe(0);
+    paintTileRule(world, brushAt(world), TILE_RULE_TOOL.blockFields);
+    const loaded = (await readMapFile(await writeMapFile(world, {
+      animals: [], name: "tile-rules", savedAt: 1, source: "test"
+    }))).world;
+    expect(loaded.tileOverride![cell]).toBe(world.tileOverride![cell]);
+    expect(tileAllowsAccess(loaded, cell, TILE_ACCESS.field)).toBe(false);
   });
 });

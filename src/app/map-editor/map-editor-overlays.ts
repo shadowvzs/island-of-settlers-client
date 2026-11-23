@@ -31,6 +31,7 @@ import { createScopedTerrainRestoreEditor } from "./scoped-terrain-restore-edito
 import { createScriptWindow, openScriptDeepLink } from "./script/script-window";
 import { createTerrainFeatureEditor } from "./terrain-feature-editor";
 import type { TerrainTool } from "./terrain-tool";
+import { createTileRuleOverlay } from "./tile-rule-overlay";
 import { createVegetationRegrowthEditor } from "./vegetation-regrowth-editor";
 
 export interface EditorOverlaysOptions {
@@ -74,6 +75,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     getHuntingTargets, i18n);
   const navigationOverlay = createNavigationOverlay(world, viewport, renderer);
   const harbourSpotOverlay = createHarbourSpotOverlay(world, viewport, renderer, i18n);
+  const tileRuleOverlay = createTileRuleOverlay(world, viewport, renderer, store);
   const generatedFeatures = createGeneratedFeatureInspector(world, viewport, renderer);
   const originalFeatures = createOriginalFeatureSelector(world, viewport, renderer, history, store,
     onEdit, () => terrain.stats.busy, regenerateSeedWorld);
@@ -128,6 +130,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     scenarioSpace.draw(enabled);
     navigationOverlay.draw(enabled);
     harbourSpotOverlay.draw(enabled);
+    tileRuleOverlay.draw(enabled);
     generatedFeatures.draw(enabled);
     originalFeatures.draw(enabled);
     coastReshape.draw(enabled);
@@ -147,6 +150,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     groundPalette,
     harbourSpotOverlay,
     marbleEditor,
+    tileRuleOverlay,
     navigationOverlay,
     oreEditor,
     originalFeatures,

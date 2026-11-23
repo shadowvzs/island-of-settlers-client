@@ -115,7 +115,8 @@ const BRUSH_TOOLS: ReadonlySet<EditorToolKind> = new Set<EditorToolKind>([
   "mineRemover",
   "plantRemover",
   "resetGround",
-  "terrain"
+  "terrain",
+  "tileRule"
 ]);
 
 const isBrushTool = (tool: EditorTool | null) => tool !== null && BRUSH_TOOLS.has(tool.kind);
@@ -230,7 +231,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
     generatedFeatures, generatedTransforms, groundPalette, harbourSpotOverlay, marbleEditor, navigationOverlay,
     oreEditor, originalFeatures, patrolEditor, riverEditor, scenarioEditor, scenarioOverlay,
-    scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, vegetationRegrowth
+    scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, tileRuleOverlay, vegetationRegrowth
   } = overlays;
   let panel: ReturnType<typeof createEditorPanel> | undefined;
   let stopHistoryShortcuts: (() => void) | undefined;
@@ -364,6 +365,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       stopHistoryShortcuts?.();
       input.dispose();
       harbourSpotOverlay.dispose();
+      tileRuleOverlay.dispose();
       panel?.dispose();
       scriptWindow.dispose();
       terrain.dispose();

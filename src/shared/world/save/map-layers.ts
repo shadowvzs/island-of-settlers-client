@@ -94,6 +94,7 @@ export const MAP_LAYERS: readonly LayerSpec[] = [
   worldLayer("groundVariants", "vertex", "u8", "content", GROUND_VARIANT_COUNT, true),
   worldLayer("coverPaint", "cell", "u8", "content", 1, true),
   worldLayer("coverDensity", "cell", "u8", "content", 1, true),
+  worldLayer("tileOverride", "cell", "u8", "content", 1, true),
   worldLayer("blocking", "cell", "u8", "derived"),
   worldLayer("buildCap", "cell", "u8", "derived"),
   worldLayer("buildClass", "cell", "u8", "derived"),

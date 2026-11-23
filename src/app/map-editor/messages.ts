@@ -161,6 +161,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     normalTime: msg({ id: "mapEditor.actions.normalTime", message: "Use normal time and weather" }),
     paintBiome: msg({ id: "mapEditor.actions.paintBiome", message: "Paint selected biome" }),
+    paintTileRule: msg({ id: "mapEditor.actions.paintTileRule", message: "Paint the selected tile rule" }),
     localBiomeTree: msg({
       id: "mapEditor.actions.localBiomeTree",
       message: "Place tree for local biome"
@@ -331,6 +332,7 @@ export const MAP_EDITOR_MESSAGES = {
     next: msg({ id: "mapEditor.captions.next", message: "Next" }),
     normalTime: msg({ id: "mapEditor.captions.normalTime", message: "Normal time" }),
     paintBiome: msg({ id: "mapEditor.captions.paintBiome", message: "Paint biome" }),
+    paintTileRule: msg({ id: "mapEditor.captions.paintTileRule", message: "Paint rule" }),
     place: msg({ id: "mapEditor.captions.place", message: "Place" }),
     placeBuilding: msg({ id: "mapEditor.captions.placeBuilding", message: "Place building" }),
     placeGroup: msg({ id: "mapEditor.captions.placeGroup", message: "Place group" }),
@@ -539,6 +541,7 @@ export const MAP_EDITOR_MESSAGES = {
       message: "Animal population per placement"
     }),
     biome: msg({ id: "mapEditor.fields.biome", message: "Terrain biome" }),
+    tileRule: msg({ id: "mapEditor.fields.tileRule", message: "Tile rule" }),
     baselineName: msg({ id: "mapEditor.fields.baselineName", message: "Terrain baseline name" }),
     brushRadius: msg({ id: "mapEditor.fields.brushRadius", message: "Coast brush radius" }),
     buildingAppearance: msg({
@@ -667,6 +670,14 @@ export const MAP_EDITOR_MESSAGES = {
     victoryObjective: msg({ id: "mapEditor.fields.victoryObjective", message: "Victory objective" })
   },
   hints: {
+    tileRuleNone: msg({
+      id: "mapEditor.hints.tileRuleNone",
+      message: "These cells already follow this rule."
+    }),
+    tileRulePainted: msg({
+      id: "mapEditor.hints.tileRulePainted",
+      message: "Tile rule painted. Marked cells override their tile's catalog rules; Reset returns them."
+    }),
     aimAtFeatured: msg({
       id: "mapEditor.hints.aimAtFeatured",
       message: "Aim the view centre at a generated feature."
@@ -1179,6 +1190,10 @@ export const MAP_EDITOR_MESSAGES = {
     })
   },
   help: {
+    tileRules: msg({
+      id: "mapEditor.help.tileRules",
+      message: "Every tile allows or refuses buildings, mines, roads and farm fields from the tile catalog. Paint a rule to override one of them on these cells only (for example keep a meadow free of buildings, or close a pass to roads); the other rules keep their value. Overridden cells are marked while the rule brush is active. Reset returns cells to their tile's catalog rules."
+    }),
     animals: msg({
       id: "mapEditor.help.animals",
       message: "Each animal needs suitable habitat, connected walking space and room for its body. Young animals grow naturally and cannot be hunted. Failed or partial groups are reported; 48 authored homes fit on a map. Tree-backed homes can replenish wildlife after a death."
@@ -1506,6 +1521,16 @@ export const MAP_EDITOR_MESSAGES = {
     walking: msg({ id: "mapEditor.navLayer.walking", message: "Walking point clearance" })
   },
   option: {
+    tileRule: {
+      allowBuildings: msg({ id: "mapEditor.option.tileRule.allowBuildings", message: "Allow buildings" }),
+      allowFields: msg({ id: "mapEditor.option.tileRule.allowFields", message: "Allow farm fields" }),
+      allowRoads: msg({ id: "mapEditor.option.tileRule.allowRoads", message: "Allow roads" }),
+      blockBuildings: msg({ id: "mapEditor.option.tileRule.blockBuildings", message: "No buildings" }),
+      blockFields: msg({ id: "mapEditor.option.tileRule.blockFields", message: "No farm fields" }),
+      blockRoads: msg({ id: "mapEditor.option.tileRule.blockRoads", message: "No roads" }),
+      mineGround: msg({ id: "mapEditor.option.tileRule.mineGround", message: "Mine buildings only" }),
+      reset: msg({ id: "mapEditor.option.tileRule.reset", message: "Reset to the tile's rules" })
+    },
     animalAge: {
       adolescent: msg({ id: "mapEditor.option.animalAge.adolescent", message: "Adolescent" }),
       adult: msg({ id: "mapEditor.option.animalAge.adult", message: "Adult" }),
@@ -1947,6 +1972,7 @@ export const MAP_EDITOR_MESSAGES = {
     animals: msg({ id: "mapEditor.sections.animals", message: "Animals" }),
     authoredScenario: msg({ id: "mapEditor.sections.authoredScenario", message: "Authored scenario" }),
     biome: msg({ id: "mapEditor.sections.biome", message: "Biome painting" }),
+    tileRules: msg({ id: "mapEditor.sections.tileRules", message: "Tile rules" }),
     connectedRivers: msg({ id: "mapEditor.sections.connectedRivers", message: "Connected rivers" }),
     coast: msg({
       id: "mapEditor.sections.coast",

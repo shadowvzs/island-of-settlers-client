@@ -15,8 +15,8 @@ import { NavigationSection, PatrolSection, ScenarioSpaceSection } from "./inspec
 import { EnvironmentSection, GroundPaletteSection, MapLibrarySection, RoadsSection } from "./map-sections";
 import { DecorationSection, VegetationSection } from "./object-sections";
 import {
-  AnimalsSection, BiomeSection, GrassSection, MineSection, ObjectEraserSection, PebbleSection, TilesSection,
-  TreesSection
+  AnimalsSection, BiomeSection, GrassSection, MineSection, ObjectEraserSection, PebbleSection, TileRulesSection,
+  TilesSection, TreesSection
 } from "./palette-sections";
 import { CoastSection, ScopedRestoreSection } from "./reshape-sections";
 import { ScenarioMapSection, ScenarioUnitsSection } from "./scenario-sections";
@@ -44,6 +44,7 @@ const TerrainTab = ({ coast, generatedFeatures, generatedTransforms, originalFea
 const TilesTab = ({ store }: TabProps) => (
   <>
     <TilesSection store={store} />
+    <TileRulesSection store={store} />
     <BiomeSection store={store} />
   </>
 );

@@ -487,7 +487,7 @@ export const applyWorldDiff = (
   if (diff.layers.some((layer) => layer.name === "heights" || layer.name === "waterSurface"))
     clearTerrainLightCache(world);
   // The derived build policy follows every restored splat (a bounded refresh is not worth the branch here).
-  if (diff.layers.some(layer => layer.name === "splat" || layer.name === "terrain.base.splat"))
+  if (diff.layers.some(layer => layer.name === "splat" || layer.name === "tileOverride"))
     refreshTilePolicies(world);
   world.buildRevision = (world.buildRevision ?? 0) + 1;
   if (diff.layers.some(layer => ["heights", "waterDepth", "lakeWater"].includes(layer.name)))

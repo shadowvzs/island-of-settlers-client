@@ -38,6 +38,8 @@ export interface MapContent {
   coverPaint?: Uint8Array;
   /** Painted cover density per cell (1..50); absent on generated islands. */
   coverDensity?: Uint8Array;
+  /** Map-editor tile rule override per cell (TILE_OVERRIDE, tile-buildable.ts); 0 follows the catalog tile. */
+  tileOverride?: Uint8Array;
   /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
   authoredTreeAges?: Record<number, number>;
   authoredRivers?: AuthoredRiver[];

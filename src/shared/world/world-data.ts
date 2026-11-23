@@ -235,6 +235,7 @@ export const getWorldTransferables = (world: WorldData): ArrayBuffer[] => {
   if (world.clearedStoneGround) arrays.push(world.clearedStoneGround);
   if (world.coverPaint) arrays.push(world.coverPaint);
   if (world.coverDensity) arrays.push(world.coverDensity);
+  if (world.tileOverride) arrays.push(world.tileOverride);
   if (world.settlementGroundClearance) arrays.push(world.settlementGroundClearance);
   if (world.roadGradeBase) arrays.push(world.roadGradeBase);
   if (world.roadGradeApplied) arrays.push(world.roadGradeApplied);

@@ -6,6 +6,7 @@ import { contentDescriptor } from "../../../shared/i18n/content-text";
 import { displayNationName } from "../../../shared/i18n/domain";
 import { translateMessage } from "../../../shared/i18n/translate";
 import { DEFAULT_AUTHORED_ANIMAL_AGE } from "../../../shared/world/authored-animals";
+import { TILE_RULE_TOOL } from "../../../shared/world/editing/tile-rules";
 import { ISLAND_THEMES } from "../../../shared/world/generation/island-themes";
 import { coverKindAssociations } from "../../../shared/world/nation-terrain-affinity";
 import { PROP } from "../../../shared/world/world-data";
@@ -16,6 +17,12 @@ import type { FieldOption } from "../section-store";
 /** Biome painting choices: the island themes by index. */
 export const BIOME_OPTIONS: readonly FieldOption[] =
   ISLAND_THEMES.map((theme, index) => ({ label: M.option.biome[theme], value: String(index) }));
+
+/** The tile rule brush's choices, in panel order (values: TILE_RULE_TOOL). */
+export const TILE_RULE_OPTIONS: readonly FieldOption[] = (
+  ["blockBuildings", "allowBuildings", "mineGround", "blockRoads", "allowRoads", "blockFields", "allowFields",
+    "reset"] as const
+).map(rule => ({ label: M.option.tileRule[rule], value: String(TILE_RULE_TOOL[rule]) }));
 
 /**
  * The Tiles section's help text: every grass/cover kind with the nations whose homeland typically grows it

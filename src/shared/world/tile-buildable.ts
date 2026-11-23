@@ -82,11 +82,39 @@ for (const entry of tileMaterialEntries()) {
 export const tileAllowsAccess = (world: Pick<WorldData, "tileAccess">, cell: number, access: number) =>
   !world.tileAccess || (world.tileAccess[cell]! & access) !== 0;
 
-/** Writes both catalog policy layers of one cell from its dominant material. */
-const refreshCell = (world: WorldData, cell: number) => {
+/**
+ * Map-editor tile rule override per cell (`WorldData.tileOverride`, saved map content): 0 follows the
+ * catalog tile; otherwise `TILE_OVERRIDE.set` plus the cell's own buildable value (low two bits) and
+ * access bits (`TILE_ACCESS` shifted by `TILE_OVERRIDE.accessShift`). It wins over the catalog, so a
+ * splat refresh keeps it.
+ */
+export const TILE_OVERRIDE = { accessShift: 2, buildableMask: 3, none: 0, set: 0x80 } as const;
+
+/** The override byte of a cell's full rule set. */
+export const encodeTileOverride = (buildable: TileBuildable, access: number) =>
+  TILE_OVERRIDE.set | buildable | (access << TILE_OVERRIDE.accessShift);
+
+/** The catalog rules of a cell's dominant material, before any override. */
+export const getCatalogTileRules = (world: Pick<WorldData, "cellsX" | "splat">, cell: number) => {
   const material = getCellMaterial(world, cell);
-  if (world.tileBuildable) world.tileBuildable[cell] = tileBuildableForMaterial(material);
-  if (world.tileAccess) world.tileAccess[cell] = ACCESS_BY_MATERIAL[material]!;
+  return { access: ACCESS_BY_MATERIAL[material]!, buildable: tileBuildableForMaterial(material) };
+};
+
+/** The effective rules of a cell: its override when it has one, else its catalog tile. */
+export const getTileRules = (world: Pick<WorldData, "cellsX" | "splat" | "tileOverride">, cell: number) => {
+  const override = world.tileOverride?.[cell] ?? TILE_OVERRIDE.none;
+  if ((override & TILE_OVERRIDE.set) === 0) return getCatalogTileRules(world, cell);
+  return {
+    access: (override >> TILE_OVERRIDE.accessShift) & (TILE_ACCESS.road | TILE_ACCESS.field),
+    buildable: (override & TILE_OVERRIDE.buildableMask) as TileBuildable
+  };
+};
+
+/** Writes both policy layers of one cell: its override, else its dominant material's catalog rules. */
+const refreshCell = (world: WorldData, cell: number) => {
+  const { access, buildable } = getTileRules(world, cell);
+  if (world.tileBuildable) world.tileBuildable[cell] = buildable;
+  if (world.tileAccess) world.tileAccess[cell] = access;
 };
 
 /**

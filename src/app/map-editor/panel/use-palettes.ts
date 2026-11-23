@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { TILE_RULE_TOOL } from "../../../shared/world/editing/tile-rules";
 import { isShallowEqual } from "../../components/ui-store";
 import type { EditorState, EditorStore } from "../editor-store";
 import { getTimberAppearance, isLocalBiomeTree } from "./palette-helpers";
@@ -8,6 +9,22 @@ import { useDraftNumber, useEditorState } from "./use-editor-store";
 const isBiomeTool = (state: EditorState) => state.tool?.kind === "biome";
 
 /** The biome to paint (a local choice) and the paint toggle; a new choice repicks an active biome tool. */
+const isTileRuleTool = (state: EditorState) => state.tool?.kind === "tileRule";
+
+/** The Tile rules section: the chosen rule and its brush (blocking buildings first). */
+export const useTileRuleControls = (store: EditorStore) => {
+  const [rule, setRule] = useState(String(TILE_RULE_TOOL.blockBuildings));
+  return {
+    pressed: useEditorState(store, isTileRuleTool),
+    rule,
+    onPaint: () => store.toggleTool("tileRule", Number(rule)),
+    onRuleChange: (value: string) => {
+      setRule(value);
+      if (store.getState().tool?.kind === "tileRule") store.selectTool("tileRule", Number(value));
+    }
+  };
+};
+
 export const useBiomeControls = (store: EditorStore) => {
   const [biome, setBiome] = useState("0");
   return {
