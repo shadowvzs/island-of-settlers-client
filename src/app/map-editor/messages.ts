@@ -1189,7 +1189,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     grassCover: msg({
       id: "mapEditor.help.grassCover",
-      message: "Paint field grass with the brush. Natural grass paints the ordinary meadow grass; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Remove grass clears every natural and painted kind in the brush until you paint it again. Density 1–50 is saved per cell and controls the sampled tufts; savanna paints individual stalks for open fields."
+      message: "Paint field grass with the brush. Natural grass restores the island's own grass mix; the other choices override ground suitability, so grass may cover sand, dirt or rock as long as the cell is dry and clear of roads, plots, buildings and water. Remove grass clears every natural and painted kind in the brush until you paint it again. Density 1–50 is saved per cell and controls the sampled tufts; savanna paints individual stalks for open fields."
     }),
     coast: msg({
       id: "mapEditor.help.coast",
