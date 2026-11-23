@@ -741,7 +741,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     coverNatural: msg({
       id: "mapEditor.hints.coverNatural",
-      message: "Natural grass painted. The doodad eraser clears it."
+      message: "Natural grass restored: the island's own grass mix grows here again."
     }),
     coverRemoved: msg({
       id: "mapEditor.hints.coverRemoved",
