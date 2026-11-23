@@ -1,5 +1,3 @@
-import { TILE_BUILDABLE } from "@shared/catalog";
-
 import { isOpenArcherTower } from "../../render-common/buildings/bandit-camp-plan";
 import { getBuildingDefinition } from "../../render-common/buildings/building-catalog";
 import { getPlacedBuildingLogistics } from "../../render-common/buildings/building-grid-metrics";
@@ -11,6 +9,7 @@ import { removePropsAt } from "../world/editing/prop-removal";
 import { sampleSmooth } from "../world/grid-geometry";
 import type { MapScenario } from "../world/map-scenario";
 import { bumpBuildRevision } from "../world/save/world-change-journal";
+import { tileAllowsFoundation } from "../world/tile-buildable";
 import { BLOCKING, BUILD, ORE, PROP_REMOVED, SLOPE, type WorldData } from "../world/world-data";
 import { BuildingType, HARBOUR_TYPE_ID } from "./building-type-ids";
 import { getConstructionCost } from "./construction-costs";
@@ -24,8 +23,8 @@ import { harbourShoreRotation, rotationTowards } from "./settlement-harbour-faci
 import { harbourPlacementReason } from "./settlement-harbour-placement";
 import { bumpNavigationRevision } from "./settlement-reservations";
 import { roadStripPlacementReason } from "./settlement-road-strip-placement";
-import { isBuiltCell, ruinPlacementReason } from "./settlement-ruins";
 import { rotorPlacementReason } from "./settlement-rotor-clearance";
+import { isBuiltCell, ruinPlacementReason } from "./settlement-ruins";
 import { createSeaMask } from "./settlement-sea-navigation";
 import { shipyardPlacementReason } from "./settlement-shipyard-placement";
 import type { SettlementBuilding, SettlementContext } from "./settlement-types";
@@ -108,8 +107,7 @@ export const foundationCellReason = (
 ) => {
   if (world.blocking[cell] === BLOCKING.water || world.blocking[cell] === BLOCKING.cliff ||
     world.slopeClass?.[cell] === SLOPE.cliff) return "Foundation is not buildable";
-  const policy = world.tileBuildable?.[cell];
-  if (policy !== undefined && (mine ? policy === TILE_BUILDABLE.none : policy !== TILE_BUILDABLE.normal))
+  if (!tileAllowsFoundation(world.tileBuildable?.[cell], mine))
     return mine ? "A mine requires usable mountain ground" : "Foundation is not buildable";
   const ground = world.buildCap?.[cell] ?? world.buildClass[cell]!;
   if (mine ? ground < BUILD.flag : ground < BUILD.small || ground > BUILD.large)

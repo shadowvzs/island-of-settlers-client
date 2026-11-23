@@ -1,5 +1,4 @@
-import { TILE_BUILDABLE } from "@shared/catalog";
-
+import { tileAllowsFoundation } from "../../shared/world/tile-buildable";
 import { BLOCKING, BUILD, SLOPE, type WorldData } from "../../shared/world/world-data";
 import { normalizeTurns, rotatedFootprint } from "../settlement/building-plot";
 import { hasKnownMineDeposit } from "./build-spots";
@@ -52,9 +51,7 @@ const isCandidateCell = (world: WorldData, owned: Uint8Array | undefined, cell: 
   if (blocking === BLOCKING.water || blocking === BLOCKING.cliff) return false;
   const slope = world.slopeClass?.[cell] ?? SLOPE.flat;
   if (slope === SLOPE.cliff) return false;
-  const policy = world.tileBuildable?.[cell];
-  if (policy !== undefined && (mine ? policy === TILE_BUILDABLE.none : policy !== TILE_BUILDABLE.normal))
-    return false;
+  if (!tileAllowsFoundation(world.tileBuildable?.[cell], mine)) return false;
   const ground = world.buildCap?.[cell] ?? world.buildClass[cell]!;
   if (mine) return ground >= BUILD.flag;
   return ground >= BUILD.small && ground <= BUILD.large && slope <= SLOPE.gentle;

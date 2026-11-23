@@ -1,8 +1,8 @@
-import { TILE_BUILDABLE, tileMaterialEntries, type TileBuildable } from "@shared/catalog";
+import { TILE_BUILDABLE, type TileBuildable,tileMaterialEntries } from "@shared/catalog";
 
-import { forEachRegionCell, getCellCount, type CellRegion, type GridSize } from "./grid-geometry";
-import { MATERIAL_COUNT, type WorldData } from "./world-data";
+import { type CellRegion, forEachRegionCell, getCellCount, type GridSize } from "./grid-geometry";
 import { tileMaterialCode } from "./tile-materials";
+import { MATERIAL_COUNT, type WorldData } from "./world-data";
 
 /**
  * Derived terrain building policy per cell (TILE_BUILDABLE): the catalog `buildable` value of the dominant splat
@@ -20,6 +20,16 @@ for (const entry of tileMaterialEntries()) {
 /** The catalog build policy of a client material byte (0 when the material is outside the catalog). */
 export const tileBuildableForMaterial = (material: number): TileBuildable =>
   (BUILDABLE_BY_MATERIAL[material] ?? TILE_BUILDABLE.none) as TileBuildable;
+
+/**
+ * Whether a cell's catalog policy allows this foundation class: ordinary buildings need `normal` ground;
+ * a mine needs any buildable ground (mine-class or normal, its deposit is checked separately). A world
+ * without the derived layer (absent `policy`) leaves the decision to the build class.
+ */
+export const tileAllowsFoundation = (policy: number | undefined, mine: boolean) => {
+  if (policy === undefined) return true;
+  return mine ? policy !== TILE_BUILDABLE.none : policy === TILE_BUILDABLE.normal;
+};
 
 /** The dominant ground material of a cell, summed over its four splat corners. */
 export const getCellMaterial = (world: Pick<WorldData, "cellsX" | "splat">, cell: number) => {
@@ -46,8 +56,11 @@ const deriveCell = (world: Pick<WorldData, "cellsX" | "splat">, cell: number) =>
   tileBuildableForMaterial(getCellMaterial(world, cell));
 
 /** The whole-cell buildable layer of a world. */
-export const createTileBuildable = (world: Pick<WorldData, "cellsX" | "splat"> & GridSize) =>
-  Uint8Array.from({ length: getCellCount(world) }, (_, cell) => deriveCell(world, cell));
+export const createTileBuildable = (world: Pick<WorldData, "cellsX" | "splat"> & GridSize) => {
+  const layer = new Uint8Array(getCellCount(world));
+  for (let cell = 0; cell < layer.length; cell += 1) layer[cell] = deriveCell(world, cell);
+  return layer;
+};
 
 /** Recomputes the layer for every cell (a map load, a theme retheme or an undo without a bounded region). */
 export const refreshTileBuildable = (world: WorldData) => {

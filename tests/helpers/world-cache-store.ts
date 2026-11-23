@@ -32,6 +32,8 @@ type GenerateWorld = typeof GenerateWorldModule.generateWorld;
 const CLIENT_ROOT = resolve(import.meta.dirname, "../..");
 const GENERATOR_ENTRY = join(CLIENT_ROOT, "src/shared/world/generation/generate-world.ts");
 const CACHE_ROOT = join(CLIENT_ROOT, "node_modules/.cache/world-fixtures");
+/** The shared content catalog (`@shared/catalog`): the generator reads its tile and prop policies. */
+const SHARED_CATALOG_ROOT = resolve(CLIENT_ROOT, "../island-of-settlers-shared/src/catalog");
 const IMPORT_PATTERN = /(?:from\s*|import\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
 const SOURCE_EXTENSIONS = ["", ".ts", ".tsx", "/index.ts"];
 
@@ -47,7 +49,19 @@ const resolveImport = (from: string, specifier: string) => {
   return null;
 };
 
-/** Content hash of the generator's whole relative import graph plus the dependency lockfile. */
+/** Every file under `folder` in a stable order (code and JSON data alike). */
+const listFilesDeep = (folder: string): string[] => readdirSync(folder, { withFileTypes: true })
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .flatMap(entry => {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) return listFilesDeep(path);
+    return entry.isFile() ? [path] : [];
+  });
+
+/**
+ * Content hash of the generator's whole relative import graph, the shared catalog (its tile and prop
+ * policies change generated worlds) and the dependency lockfile.
+ */
 const hashGeneratorSources = () => {
   const hash = createHash("sha1");
   const seen = new Set<string>();
@@ -63,6 +77,8 @@ const hashGeneratorSources = () => {
       if (imported) pending.push(imported);
     }
   }
+  if (existsSync(SHARED_CATALOG_ROOT))
+    for (const file of listFilesDeep(SHARED_CATALOG_ROOT)) hash.update(file).update(readFileSync(file));
   const lockfile = join(CLIENT_ROOT, "package-lock.json");
   if (existsSync(lockfile)) hash.update(readFileSync(lockfile));
   return hash.digest("hex").slice(0, 16);

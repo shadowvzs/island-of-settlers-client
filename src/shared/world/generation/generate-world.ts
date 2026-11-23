@@ -8,7 +8,7 @@ import type { GridSize } from "../grid-geometry";
 import { bakeTerrainLight, computeNormals, DEFAULT_SUN } from "../lighting";
 import { createRandom, deriveSeed } from "../rng";
 import { createStillWater } from "../still-water";
-import { createTileBuildable } from "../tile-buildable";
+import { createTileBuildable, refreshTileBuildable } from "../tile-buildable";
 import type { WorldData } from "../world-data";
 import { PROP, PROP_REMOVED } from "../world-data";
 import {
@@ -428,6 +428,9 @@ const generateWorldAttempt = (
     start: { x: start.x, z: start.z },
     sun: DEFAULT_SUN,
     themeWeights,
+    // The catalog tile policy exists before the space and resource guarantees below, so they count
+    // only ground the game's placement accepts; refreshed once the splat is final.
+    tileBuildable: createTileBuildable({ ...grid, splat }),
     waterDepth,
     waterSurface,
     wetRock: createWetRock(grid, heights, inputs.riverDistance, rivers.waterfalls),
@@ -451,7 +454,7 @@ const generateWorldAttempt = (
   }
   applyCloverMeadows(grid, seed, world.splat, inputs, biome);
   // Derived from the final splat (after home resources and clover), never stored in the map file.
-  world.tileBuildable = createTileBuildable(world);
+  refreshTileBuildable(world);
   onPhase?.("Finalizing editable source metadata");
   world.generatedRivers = shape.riverCapture.finish(world);
   world.generatedFeatureIdentities = shape.featureIdentities;

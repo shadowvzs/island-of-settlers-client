@@ -1,5 +1,3 @@
-import { TILE_BUILDABLE } from "@shared/catalog";
-
 import { DMath } from "../math/deterministic-math";
 import {
   BUILDING_FOOTPRINTS,
@@ -10,6 +8,7 @@ import {
   getFootprintMinimums,
   getFootprintSpans} from "./building-footprints";
 import { getCellCount, type GridSize,readVertex } from "./grid-geometry";
+import { tileAllowsFoundation } from "./tile-buildable";
 import { BUILD } from "./world-data";
 
 /** What footprint packing reads: the cell build classes, the vertex heights and the optional material policy. */
@@ -40,14 +39,11 @@ interface Point {
  * (normal 1, mine 2); the build class still supplies slope/clearance/quality.
  */
 const isFoundationCell = (buildClass: number, tileBuildable: number | undefined, footprint: BuildingFootprint) => {
-  if (tileBuildable !== undefined) {
-    // A mine footprint may extend over ordinary ground; it only needs the deposit itself. Mine
-    // ground (2) is mine-only, ordinary ground (1) accepts either class, rock/none (0) refuses both.
-    if (footprint.ground === "mine")
-      return tileBuildable !== TILE_BUILDABLE.none && buildClass !== BUILD.none;
-    return tileBuildable === TILE_BUILDABLE.normal && buildClass >= BUILD.small && buildClass <= BUILD.large;
-  }
-  if (footprint.ground === "mine") return buildClass === BUILD.mine;
+  const mine = footprint.ground === "mine";
+  if (!tileAllowsFoundation(tileBuildable, mine)) return false;
+  // With the catalog policy, a mine footprint may extend over ordinary ground (it only needs the
+  // deposit itself); without it, the legacy rule asks for mine-class build cells.
+  if (mine) return tileBuildable === undefined ? buildClass === BUILD.mine : buildClass !== BUILD.none;
   return buildClass >= BUILD.small && buildClass <= BUILD.large;
 };
 

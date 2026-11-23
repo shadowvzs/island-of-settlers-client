@@ -1,6 +1,7 @@
 import { createBuildCap, createBuildClass } from "../build-class";
 import { getFootprintShortfall } from "../building-space";
 import type { GridSize } from "../grid-geometry";
+import { createTileBuildable } from "../tile-buildable";
 import { isRandomTilePlacementEnabled } from "../tile-materials";
 import { MATERIAL } from "../world-data";
 import { type Clearing,paintClearings, pickClearings, planClearings } from "./clearings";
@@ -69,7 +70,9 @@ export const placeVegetation = (
   for (;;) {
     const vegetation = growVegetation(grid, seed, inputs, biome, paintClearings(grid, seed, cut), treeDensity,
       treeSpacing);
-    const grown = { ...grid, buildClass: vegetation.guaranteeClass, heights };
+    // The guarantee measures with the same catalog tile policy the game's placement applies.
+    const tileBuildable = createTileBuildable({ ...grid, splat: vegetation.splat });
+    const grown = { ...grid, buildClass: vegetation.guaranteeClass, heights, tileBuildable };
     const shortfall = getFootprintShortfall(grown, plan.landCells);
     if (shortfall === 0) return vegetation;
     const extra = pickClearings(plan.terrain, grown, candidates, shortfall);
