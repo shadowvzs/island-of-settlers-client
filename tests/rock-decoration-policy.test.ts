@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { createGeologyMap } from "../src/render-common/rocks/geology";
@@ -46,6 +47,9 @@ describe("decorative rock generator policy", () => {
   it("folds the shader scree detail with the same tile:rock policy", () => {
     expect(SCREE_DETAIL_ENABLED).toBe(false);
     expect(GROUND_VARIANT_LAYERS_GLSL).toContain("float scree = 0.0;");
+    // WebGPU parity: the TSL ground variants read the same flag instead of always drawing scree.
+    const tsl = readFileSync(new URL("../src/renderers/webgpu/tsl/terrain-variants.ts", import.meta.url), "utf8");
+    expect(tsl).toContain("if (!SCREE_DETAIL_ENABLED) return float(0)");
     expect(GROUND_VARIANT_LAYERS_GLSL).not.toContain("getScreeMask(surface.z");
   });
 

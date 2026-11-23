@@ -7,7 +7,8 @@ import {
   GROUND_DETAIL_LAYERS,
   GROUND_LITTER_LAYERS,
   GROUND_VARIANT_LAYERS,
-  GROUND_VARIANT_TUNING
+  GROUND_VARIANT_TUNING,
+  SCREE_DETAIL_ENABLED
 } from "../../../render-common/shaders/ground-variant-layers-glsl";
 import { MATERIAL } from "../../../shared/world/world-data";
 import type { GroundContextNodes } from "./terrain-nodes";
@@ -109,20 +110,28 @@ const getRiverPebbles = (bank: TslNode, height: TslNode, xz: TslNode) => {
   return band.mul(mix(1, smoothstep(tuning.pebblePatch[0], tuning.pebblePatch[1], patches), exposed)) as TslNode;
 };
 
+/** Scree and alpine stones; off with the GLSL when the catalog disables decorative rock (`tile:rock`). */
+const getScree = (inputs: VariantInputs): TslNode => {
+  if (!SCREE_DETAIL_ENABLED) return float(0) as TslNode;
+  const { normal, splats, surface, world } = inputs;
+  const [a, b, c] = splats as [TslNode, TslNode, TslNode];
+  return max(getScreeMask(surface.z, clamp(b.w.add(b.y).add(c.x).add(a.w), 0, 1), normal, world.xz),
+    getAlpineStones(clamp(a.x.add(a.y), 0, 1), getAlpineZone(world, inputs.litter.z), world.xz)) as TslNode;
+};
+
 /**
  * `getGroundDetail`: x scree stones, y moss, z swamp mud, w cracked earth; the scree share of the stones,
  * the rounded pebbles (shore and river) and the shore's share of them.
  */
 const getVariantMasks = (inputs: VariantInputs) => {
-  const { context, cover, normal, paint, signedDepth, splats, surface, themeWeights, world } = inputs;
-  const [a, b, c] = splats as [TslNode, TslNode, TslNode];
+  const { context, cover, paint, signedDepth, splats, surface, themeWeights, world } = inputs;
+  const [a, b] = splats as [TslNode, TslNode];
   const height = signedDepth.negate() as TslNode;
   // Matches the GLSL: only the gravel (Pebble shore) share carries rounded shore pebbles.
   const shore = float(1).sub(smoothstep(tuning.shoreHeight[0], tuning.shoreHeight[1], height))
     .mul(smoothstep(-0.3, 0, height)).mul(b.w).mul(tuning.shoreGain) as TslNode;
   const river = getRiverPebbles(surface.x, height, world.xz);
-  const scree = max(getScreeMask(surface.z, clamp(b.w.add(b.y).add(c.x).add(a.w), 0, 1), normal, world.xz),
-    getAlpineStones(clamp(a.x.add(a.y), 0, 1), getAlpineZone(world, inputs.litter.z), world.xz)) as TslNode;
+  const scree = getScree(inputs);
   const moss = getMossMask(inputs);
   const mud = getTslSeasonMud(a.w.mul(max(surface.x.mul(tuning.mudWetGain), context.swamp)), a.w, themeWeights.y,
     getVariantNoise(world.xz.mul(0.3).add(41)), inputs.seasonCover) as TslNode;
