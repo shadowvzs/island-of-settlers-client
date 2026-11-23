@@ -293,7 +293,12 @@ const float TWO_PI = 6.2831853;
 const float SURF_WAVE_NUMBER = ${glslLiteral(SURF_TIMING.waveNumber)};
 const float SURF_SPEED = ${glslLiteral(SURF_TIMING.speed)};
 /** Coastal swell bands (SHORE_SWELL, lane/shore-water-motion): 0 folds the whole visual layer away. */
+// The coastal swell layer is a High/Medium extra: the lite foam (Low, Minimal) folds it away.
+#ifdef WATER_FOAM_LITE
+const float SHORE_SWELL_ENABLED = 0.0;
+#else
 const float SHORE_SWELL_ENABLED = ${glslLiteral(SHORE_SWELL.enabled ? 1 : 0)};
+#endif
 const vec2 SHORE_SWELL_DEPTH = ${vec2Literal(SHORE_SWELL.depth)};
 const vec2 SHORE_SWELL_REACH = ${vec2Literal(SHORE_SWELL.reach)};
 const float SHORE_SWELL_TINT = ${glslLiteral(SHORE_SWELL.tint)};
@@ -493,7 +498,7 @@ float shoreFoam(vec2 xz, float coast, float depth, float time, float sea) {
   if (sea >= 1.0) return clamp(max(max(surf, swellLine), waterline) * 0.9, 0.0, 1.0);
   float swash = 1.0 - smoothstep(0.02, 0.07 + 0.11 * fresh * fresh, depth);
   float edge = swash * dissolveFoam(lace, 0.12 + 0.45 * age) * (1.0 - sea);
-  return clamp(max(max(surf, swellLine), edge) * 0.9, 0.0, 1.0);
+  return clamp(max(max(surf, swellLine), max(edge, waterline)) * 0.9, 0.0, 1.0);
 }
 
 /**

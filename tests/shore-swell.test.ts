@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { createWaterReflectionFragmentGlsl } from "../src/render-common/shaders/frame-water-reflection-glsl";
@@ -13,6 +14,12 @@ describe("coastal swell prototype wiring", () => {
   it("is enabled by default and interpolates its switch into the shared shader", () => {
     expect(SHORE_SWELL.enabled).toBe(true);
     expect(WATER_GLSL).toContain(`const float SHORE_SWELL_ENABLED = ${SHORE_SWELL.enabled ? "1.0" : "0.0"};`);
+  });
+
+  it("folds the layer away with the lite foam of Low and Minimal, in both renderers", () => {
+    expect(WATER_GLSL).toMatch(/#ifdef WATER_FOAM_LITE\nconst float SHORE_SWELL_ENABLED = 0\.0;/);
+    const tsl = readFileSync(new URL("../src/renderers/webgpu/tsl/water.ts", import.meta.url), "utf8");
+    expect(tsl).toContain("shoreSwell: !liteFoam");
   });
 
   it("carries the shore normal through the water vertex and reflection pass", () => {

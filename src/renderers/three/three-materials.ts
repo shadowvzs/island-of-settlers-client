@@ -249,8 +249,6 @@ out vec3 vWorld;
 out vec4 vWater;
 /** Terrain normal xf/zf at the vertex: on a rising beach it points seaward (SHORE_SWELL slope). */
 out vec2 vSeaward;
-/** Calm fresh water 0..1 (map-editor lakes, slow river reaches): no sea swell or surf. */
-out float vStill;
 ${COMMON_UNIFORMS_GLSL}
 ${WATER_SWELL_GLSL}
 
@@ -263,7 +261,6 @@ void main() {
   vWorld = moved;
   vWater = water;
   vSeaward = normal.xz;
-  vStill = still;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(moved, 1.0);
 }
 `;
@@ -278,8 +275,6 @@ in vec3 vWorld;
 in vec4 vWater;
 /** Terrain normal xf/zf at the vertex: seaward on a rising beach (SHORE_SWELL slope). */
 in vec2 vSeaward;
-/** Calm fresh water 0..1 (map-editor lakes, slow river reaches): no sea swell or surf. */
-in float vStill;
 uniform sampler2D uRefraction;
 uniform vec2 uViewport;
 uniform vec3 cameraPosition;

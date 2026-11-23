@@ -199,8 +199,6 @@ in vec3 vWorld;
 in vec4 vWater;
 /** Terrain normal xf/zf at the vertex: seaward on a rising beach (SHORE_SWELL slope). */
 in vec2 vSeaward;
-/** Calm fresh water 0..1 (map-editor lakes, slow river reaches): no sea swell or surf. */
-in float vStill;
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 uniform vec3 cameraPosition;

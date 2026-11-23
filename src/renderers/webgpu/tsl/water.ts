@@ -93,7 +93,8 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   const time = bindScalar(bindings, "uTime") as TslNode;
   const rain = bindScalar(bindings, "uRain") as TslNode;
   const highlight = bindScalar(bindings, "uHighlight") as TslNode;
-  const math = createWaterMathNodes({ highlight, time });
+  const liteFoam = (sourceMaterial as { defines?: Record<string, unknown> }).defines?.WATER_FOAM_LITE !== undefined;
+  const math = createWaterMathNodes({ highlight, shoreSwell: !liteFoam, time });
   const sun = bindVector(bindings, "uSunDirection", 3) as TslNode;
   const sunColor = bindVector(bindings, "uSunColor", 3) as TslNode;
   const sunGlintColor = bindVector(bindings, "uSunGlint", 3) as TslNode;

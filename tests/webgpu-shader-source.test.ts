@@ -14,6 +14,8 @@ import { WATER_GLSL } from "../src/render-common/shaders/water-glsl";
  * GROUND-PALETTE (island sand/soil palette, grey wall stone and apron, white-blue summit snow, 2026-11-17;
  * ground-palette-3: Minimal packed snow paths and later the rock palette; seasons-4: season meadow tint, season snow distribution share;
  * seasons-5: the snow keep returns season snow to the stone it covered).
+ * WATER_GLSL also carries the coastal swell layer folded away by WATER_FOAM_LITE and the waterline foam on
+ * slow-current water (2026-11-23).
  * The exploration hashes are the TSL-3 baseline (constants moved to render-common, bytes unchanged).
  */
 const SHADER_HASHES = {
@@ -22,7 +24,7 @@ const SHADER_HASHES = {
   GROUND_CLIFF_GLSL: "e20803b316af3ecc82d69d77323165caee2d247f642c6256e5295249e5554bfe",
   GROUND_GLSL: "09c8e7d2025011433c3e3f23595fac67d1df461571671d3183918cbdf4de85c4",
   NOISE_GLSL: "dc545f86792552352717ce822d49f24df48e2328d458c10056f365e06667f9d1",
-  WATER_GLSL: "f45002e0b2b263843fe50a74cb199b134289159f161a82efa31b2366d1da7136"
+  WATER_GLSL: "62072204ce031a1927b9a95e32b0275f7b429e9d888fea90d99c4a9a75262e39"
 } as const;
 
 const hash = (source: string) => createHash("sha256").update(source).digest("hex");

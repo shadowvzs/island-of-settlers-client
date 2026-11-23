@@ -39,7 +39,6 @@ describe("lake water stays calm", () => {
   });
 
   it("suppresses sea swell, swell bands and foam in the shared shaders", () => {
-    expect(WATER_VERTEX_GLSL).toContain("out float vStill;");
     expect(WATER_VERTEX_GLSL).toContain("float still = 1.0 - clamp(normal.y, 0.0, 1.0);");
     expect(WATER_VERTEX_GLSL).toContain("(1.0 - still)");
     expect(WATER_GLSL).toContain(
@@ -49,7 +48,8 @@ describe("lake water stays calm", () => {
       "float waterFoamCover(vec2 xz, float depth, float coast, vec2 flow, float still, float time)"
     );
     expect(WATER_GLSL).toContain("(1.0 - clamp(still, 0.0, 1.0)) * 0.8");
-    expect(createWaterReflectionFragmentGlsl(false)).toContain("in float vStill;");
+    // Fragments read the calm-water share from the water field (field.w), not a varying.
+    expect(createWaterReflectionFragmentGlsl(false)).not.toContain("vStill");
     expect(createWaterReflectionFragmentGlsl(false)).toContain("getShoreSwellSlope(vWorld.xz, field.y, depth, vWater.zw, still");
   });
 });

@@ -9,6 +9,8 @@ const TWO_PI = 6.2831853;
 
 export interface WaterMathOptions {
   highlight: TslNode;
+  /** The coastal swell layer; off with the lite foam (Low, Minimal), like the GLSL WATER_FOAM_LITE. */
+  shoreSwell?: boolean;
   time: TslNode;
 }
 
@@ -17,7 +19,8 @@ export interface WaterMathOptions {
  * twin lives in `water-glsl.ts` (WATER_SWELL_GLSL, the surf helpers and waterFresnel); every
  * function here is a direct port, so the parity cases in `tools/bench` can compare them.
  */
-export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
+export const createWaterMathNodes = ({ highlight, shoreSwell = true, time }: WaterMathOptions) => {
+  const swellEnabled = SHORE_SWELL.enabled && shoreSwell;
   const swellWave = (settings: TslNode, amplitude: number, speed: number, point: TslNode): TslNode => {
     const phase = settings.z.mul(dot(settings.xy, point)).add(time.mul(speed)) as TslNode;
     return vec3(sin(phase), settings.xy.mul(settings.z).mul(cos(phase))).mul(amplitude) as TslNode;
@@ -71,7 +74,7 @@ export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
 
   /** Coastal swell bands, V1 of water-glsl.ts (getShoreSwellMask/Profile/Slope/Line/WaterlineFoam). */
   const shoreSwellMask = (depth: TslNode, flow: TslNode, coast: TslNode): TslNode => {
-    if (!SHORE_SWELL.enabled) return float(0);
+    if (!swellEnabled) return float(0);
     const offshore = max(coast.negate(), 0) as TslNode;
     const reach = smoothstep(SHORE_SWELL.reach[0], SHORE_SWELL.reach[1], offshore) as TslNode;
     const shoal = smoothstep(SHORE_SWELL.depth[0], 0.35, depth)
@@ -80,10 +83,10 @@ export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
     return reach.mul(shoal).mul(sea) as TslNode;
   };
   const shoreSwellProfile = (xz: TslNode, coast: TslNode, depth: TslNode, flow: TslNode): TslNode =>
-    SHORE_SWELL.enabled ? cos(surfPhase(xz, coast)).mul(shoreSwellMask(depth, flow, coast)) as TslNode : float(0);
+    swellEnabled ? cos(surfPhase(xz, coast)).mul(shoreSwellMask(depth, flow, coast)) as TslNode : float(0);
   const shoreSwellSlope = (xz: TslNode, coast: TslNode, depth: TslNode, flow: TslNode,
     shoreNormalXZ: TslNode): TslNode => {
-    if (!SHORE_SWELL.enabled) return vec2(0);
+    if (!swellEnabled) return vec2(0);
     const facing = length(shoreNormalXZ) as TslNode;
     const weight = shoreSwellMask(depth, flow, coast).mul(smoothstep(0.02, 0.12, facing)) as TslNode;
     const seaward = shoreNormalXZ.div(max(facing, 1e-4)) as TslNode;
@@ -92,7 +95,7 @@ export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
   };
   const shoreSwellLine = (xz: TslNode, coast: TslNode, depth: TslNode, age: TslNode, lace: TslNode,
     sections: TslNode): TslNode => {
-    if (!SHORE_SWELL.enabled) return float(0);
+    if (!swellEnabled) return float(0);
     const offshore = max(coast.negate(), 0) as TslNode;
     const reach = smoothstep(SHORE_SWELL.lineReach[0], 3, offshore)
       .mul(float(1).sub(smoothstep(SHORE_SWELL.lineReach[1], SHORE_SWELL.lineReach[1] + 4, offshore))) as TslNode;
@@ -104,7 +107,7 @@ export const createWaterMathNodes = ({ highlight, time }: WaterMathOptions) => {
     return reach.mul(shoal).mul(front).mul(broken).mul(SHORE_SWELL.lineStrength) as TslNode;
   };
   const shoreWaterlineFoam = (depth: TslNode, age: TslNode, lace: TslNode, sea: TslNode): TslNode => {
-    if (!SHORE_SWELL.enabled) return float(0);
+    if (!swellEnabled) return float(0);
     const band = smoothstep(SHORE_SWELL.waterlineDepth[0], 0.06, depth)
       .mul(float(1).sub(smoothstep(0.16, SHORE_SWELL.waterlineDepth[1], depth))) as TslNode;
     const pulse = float(0.45).add(float(0.55).mul(surfFreshness(age))) as TslNode;
