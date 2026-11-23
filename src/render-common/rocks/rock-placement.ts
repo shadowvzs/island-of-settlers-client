@@ -1,8 +1,8 @@
 import { isLedgeFall } from "../../shared/world/generation/river-falls";
 import { smoothstep } from "../../shared/world/noise";
-import { isDecorativeRockPlacementEnabled } from "../../shared/world/tile-materials";
 import type { Random } from "../../shared/world/rng";
 import { shuffle } from "../../shared/world/rng";
+import { isDecorativeRockPlacementEnabled } from "../../shared/world/tile-materials";
 import type { Waterfall } from "../../shared/world/world-data";
 import type { Vec3 } from "../props/mesh-builder";
 import { analyseFacePoint, CLIFF_SLOPE, type FacePoint } from "./cliff-analysis";

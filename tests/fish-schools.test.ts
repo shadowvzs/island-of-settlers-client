@@ -4,8 +4,8 @@ import { getFishExtent } from "../src/render-common/fish-schools/fish-depth";
 import {
   createFishHomes, FISH_MIN_DEPTH, isFishHomeValid
 } from "../src/render-common/fish-schools/fish-school-homes";
-import { MAX_SCHOOL } from "../src/render-common/fish-schools/fish-species";
 import { createFishSchools, type FishFocus } from "../src/render-common/fish-schools/fish-school-sim";
+import { MAX_SCHOOL } from "../src/render-common/fish-schools/fish-species";
 import { createFishWater } from "../src/render-common/fish-schools/fish-water";
 import { QUALITY_PRESETS } from "../src/render-common/quality";
 import { createCritterWorld } from "./critter-test-world";

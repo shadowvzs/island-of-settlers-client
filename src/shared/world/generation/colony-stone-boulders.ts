@@ -3,7 +3,7 @@ import { placeProp } from "../editing/prop-placement";
 import { createRandom, deriveSeed, shuffle } from "../rng";
 import { getCellMaterial } from "../tile-buildable";
 import { BUILD, PROP, PROP_REMOVED, type WorldData } from "../world-data";
-import { isResourcePlacementAllowed, getPropResourcePlacement } from "./prop-rules";
+import { getPropResourcePlacement,isResourcePlacementAllowed } from "./prop-rules";
 
 const SITE_RADIUS = 1;
 /** Mine plots extend past their zone's ore cells; a boulder keeps out of the whole mining shelf. */
