@@ -233,7 +233,7 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
     const scattered = float(1).sub(exp(depth.mul(-0.4))) as TslNode;
     const color = scatter.mul(light).mul(scattered) as TslNode;
     const transmit = exp(depth.mul(absorption).negate()).mul(float(1).sub(scattered))
-      .mul(float(1).sub(max(swellProfile, 0).mul(0.06))) as TslNode;
+      .mul(float(1).sub(max(swellProfile, 0).mul(SHORE_SWELL.crestShade))) as TslNode;
     const reflection = math.waterFresnel(dot(normal, view)) as TslNode;
     const sky = skyReflection(reflect(view.negate(), normal)) as TslNode;
     const withReflection = color.mul(float(1).sub(reflection)).add(sky.mul(reflection))

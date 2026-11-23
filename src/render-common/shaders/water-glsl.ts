@@ -49,20 +49,38 @@ export const SHORE_SWELL = {
   enabled: true,
   /** Depth band (world units) where the bands show: fade in from the waterline and out over deep water. */
   depth: [0.08, 6.5] as const,
+  /** Where that band is full: from 0.35 deep until it starts fading at 3.2. */
+  depthFull: [0.35, 3.2] as const,
   /** Coast distance (cells) over which the bands fade in offshore: 0 at 0.5, full from 16. */
   reach: [0.5, 16] as const,
   /** Crest brightness swing as a share of the water scatter colour. */
   tint: 0.2,
   /** Crest normal slope (world slope units) of a passing band. */
   normal: 0.06,
+  /** Seabed light a passing crest holds back (share of the transmitted light). */
+  crestShade: 0.06,
   /** Leading foam line: strength, width as a share of the surf cycle, and its coast/depth window. */
   lineStrength: 0.55,
   lineWidth: 0.13,
   lineReach: [0.6, 18] as const,
+  /** The leading line's offshore ramp: full from 3 cells, faded out over 4 cells past `lineReach[1]`. */
+  lineReachRamp: [3, 4] as const,
   lineDepth: [0.24, 7.5] as const,
+  /** The leading line is full between these depths. */
+  lineDepthFull: [0.7, 3.5] as const,
+  /** Surf sections and foam lace that break the leading line along the shore, over its 0.35 floor. */
+  lineSections: [0.28, 0.7] as const,
+  lineLace: [0.34, 0.58] as const,
+  lineLaceFloor: 0.35,
   /** Waterline foam band: strength and the depth range it covers on the water side. */
   waterlineStrength: 0.45,
-  waterlineDepth: [0.03, 0.3] as const
+  waterlineDepth: [0.03, 0.3] as const,
+  /** The waterline band is full between these depths. */
+  waterlineDepthFull: [0.06, 0.16] as const,
+  /** Breathing with the surf (floor, swing) and bubble lace (floor, lace range). */
+  waterlinePulse: [0.45, 0.55] as const,
+  waterlineBubbles: 0.3,
+  waterlineLace: [0.38, 0.6] as const
 } as const;
 
 export const SURF_TIMING = {
@@ -202,8 +220,8 @@ float getShoreSwellMask(float depth, vec2 flow, float coast, float still) {
   if (SHORE_SWELL_ENABLED <= 0.0) return 0.0;
   float offshore = max(-coast, 0.0);
   float reach = smoothstep(SHORE_SWELL_REACH.x, SHORE_SWELL_REACH.y, offshore);
-  float shoal = smoothstep(SHORE_SWELL_DEPTH.x, 0.35, depth)
-    * (1.0 - smoothstep(3.2, SHORE_SWELL_DEPTH.y, depth));
+  float shoal = smoothstep(SHORE_SWELL_DEPTH.x, SHORE_SWELL_DEPTH_FULL.x, depth)
+    * (1.0 - smoothstep(SHORE_SWELL_DEPTH_FULL.y, SHORE_SWELL_DEPTH.y, depth));
   float sea = (1.0 - smoothstep(0.02, 0.2, length(flow))) * (1.0 - clamp(still, 0.0, 1.0));
   return reach * shoal * sea;
 }
@@ -242,12 +260,13 @@ float getShoreSwellLine(
 ) {
   if (SHORE_SWELL_ENABLED <= 0.0) return 0.0;
   float offshore = max(-coast, 0.0);
-  float reach = smoothstep(SHORE_SWELL_LINE_REACH.x, 3.0, offshore)
-    * (1.0 - smoothstep(SHORE_SWELL_LINE_REACH.y, SHORE_SWELL_LINE_REACH.y + 4.0, offshore));
-  float shoal = smoothstep(SHORE_SWELL_LINE_DEPTH.x, 0.7, depth)
-    * (1.0 - smoothstep(3.5, SHORE_SWELL_LINE_DEPTH.y, depth));
+  float reach = smoothstep(SHORE_SWELL_LINE_REACH.x, SHORE_SWELL_LINE_RAMP.x, offshore)
+    * (1.0 - smoothstep(SHORE_SWELL_LINE_REACH.y, SHORE_SWELL_LINE_REACH.y + SHORE_SWELL_LINE_RAMP.y, offshore));
+  float shoal = smoothstep(SHORE_SWELL_LINE_DEPTH.x, SHORE_SWELL_LINE_DEPTH_FULL.x, depth)
+    * (1.0 - smoothstep(SHORE_SWELL_LINE_DEPTH_FULL.y, SHORE_SWELL_LINE_DEPTH.y, depth));
   float front = 1.0 - smoothstep(0.0, SHORE_SWELL_LINE_WIDTH, age);
-  float broken = smoothstep(0.28, 0.7, sections) * (0.35 + 0.65 * smoothstep(0.34, 0.58, lace));
+  float broken = smoothstep(SHORE_SWELL_LINE_SECTIONS.x, SHORE_SWELL_LINE_SECTIONS.y, sections)
+    * mix(SHORE_SWELL_LINE_LACE_FLOOR, 1.0, smoothstep(SHORE_SWELL_LINE_LACE.x, SHORE_SWELL_LINE_LACE.y, lace));
   return reach * shoal * front * broken * SHORE_SWELL_LINE;
 }
 
@@ -258,10 +277,11 @@ float getShoreSwellLine(
  */
 float getShoreWaterlineFoam(float depth, float age, float lace, float sea) {
   if (SHORE_SWELL_ENABLED <= 0.0) return 0.0;
-  float band = smoothstep(SHORE_SWELL_WATERLINE_DEPTH.x, 0.06, depth)
-    * (1.0 - smoothstep(0.16, SHORE_SWELL_WATERLINE_DEPTH.y, depth));
-  float pulse = 0.45 + 0.55 * surfFreshness(age);
-  float bubbles = 0.3 + 0.7 * smoothstep(0.38, 0.6, lace);
+  float band = smoothstep(SHORE_SWELL_WATERLINE_DEPTH.x, SHORE_SWELL_WATERLINE_FULL.x, depth)
+    * (1.0 - smoothstep(SHORE_SWELL_WATERLINE_FULL.y, SHORE_SWELL_WATERLINE_DEPTH.y, depth));
+  float pulse = SHORE_SWELL_WATERLINE_PULSE.x + SHORE_SWELL_WATERLINE_PULSE.y * surfFreshness(age);
+  float bubbles = mix(SHORE_SWELL_WATERLINE_BUBBLES, 1.0,
+    smoothstep(SHORE_SWELL_WATERLINE_LACE.x, SHORE_SWELL_WATERLINE_LACE.y, lace));
   return band * pulse * bubbles * SHORE_SWELL_WATERLINE * sea;
 }
 `;
@@ -292,14 +312,27 @@ const float TWO_PI = 6.2831853;
 /** Surf fronts per unit of coast distance and the surf's angular speed (SURF_TIMING). */
 const float SURF_WAVE_NUMBER = ${glslLiteral(SURF_TIMING.waveNumber)};
 const float SURF_SPEED = ${glslLiteral(SURF_TIMING.speed)};
-/** Coastal swell bands (SHORE_SWELL, lane/shore-water-motion): 0 folds the whole visual layer away. */
-// The coastal swell layer is a High/Medium extra: the lite foam (Low, Minimal) folds it away.
+/**
+ * Coastal swell bands (SHORE_SWELL, lane/shore-water-motion): 0 folds the whole visual layer away. It is
+ * a High/Medium extra: the lite foam (Low, Minimal) folds it away too.
+ */
 #ifdef WATER_FOAM_LITE
 const float SHORE_SWELL_ENABLED = 0.0;
 #else
 const float SHORE_SWELL_ENABLED = ${glslLiteral(SHORE_SWELL.enabled ? 1 : 0)};
 #endif
 const vec2 SHORE_SWELL_DEPTH = ${vec2Literal(SHORE_SWELL.depth)};
+const vec2 SHORE_SWELL_DEPTH_FULL = ${vec2Literal(SHORE_SWELL.depthFull)};
+const float SHORE_SWELL_CREST_SHADE = ${glslLiteral(SHORE_SWELL.crestShade)};
+const vec2 SHORE_SWELL_LINE_RAMP = ${vec2Literal(SHORE_SWELL.lineReachRamp)};
+const vec2 SHORE_SWELL_LINE_DEPTH_FULL = ${vec2Literal(SHORE_SWELL.lineDepthFull)};
+const vec2 SHORE_SWELL_LINE_SECTIONS = ${vec2Literal(SHORE_SWELL.lineSections)};
+const vec2 SHORE_SWELL_LINE_LACE = ${vec2Literal(SHORE_SWELL.lineLace)};
+const float SHORE_SWELL_LINE_LACE_FLOOR = ${glslLiteral(SHORE_SWELL.lineLaceFloor)};
+const vec2 SHORE_SWELL_WATERLINE_FULL = ${vec2Literal(SHORE_SWELL.waterlineDepthFull)};
+const vec2 SHORE_SWELL_WATERLINE_PULSE = ${vec2Literal(SHORE_SWELL.waterlinePulse)};
+const float SHORE_SWELL_WATERLINE_BUBBLES = ${glslLiteral(SHORE_SWELL.waterlineBubbles)};
+const vec2 SHORE_SWELL_WATERLINE_LACE = ${vec2Literal(SHORE_SWELL.waterlineLace)};
 const vec2 SHORE_SWELL_REACH = ${vec2Literal(SHORE_SWELL.reach)};
 const float SHORE_SWELL_TINT = ${glslLiteral(SHORE_SWELL.tint)};
 const float SHORE_SWELL_NORMAL = ${glslLiteral(SHORE_SWELL.normal)};
@@ -574,7 +607,7 @@ WaterLayer shadeWaterLayer(
   float scattered = 1.0 - exp(-depth * 0.4);
   vec3 color = scatter * light * scattered;
   vec3 transmit = exp(-depth * absorption) * (1.0 - scattered);
-  transmit *= 1.0 - max(swellProfile, 0.0) * 0.06;
+  transmit *= 1.0 - max(swellProfile, 0.0) * SHORE_SWELL_CREST_SHADE;
   float reflection = waterFresnel(dot(normal, viewDirection));
   // The shared SH9 sky in the mirror direction (R05): zenith blue from above, the pale and, at
   // low sun, warm horizon at grazing angles. The set is mirrored below the horizon, so a wave

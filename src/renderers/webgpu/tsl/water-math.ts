@@ -77,8 +77,8 @@ export const createWaterMathNodes = ({ highlight, shoreSwell = true, time }: Wat
     if (!swellEnabled) return float(0);
     const offshore = max(coast.negate(), 0) as TslNode;
     const reach = smoothstep(SHORE_SWELL.reach[0], SHORE_SWELL.reach[1], offshore) as TslNode;
-    const shoal = smoothstep(SHORE_SWELL.depth[0], 0.35, depth)
-      .mul(float(1).sub(smoothstep(3.2, SHORE_SWELL.depth[1], depth))) as TslNode;
+    const shoal = smoothstep(SHORE_SWELL.depth[0], SHORE_SWELL.depthFull[0], depth)
+      .mul(float(1).sub(smoothstep(SHORE_SWELL.depthFull[1], SHORE_SWELL.depth[1], depth))) as TslNode;
     const sea = float(1).sub(smoothstep(0.02, 0.2, length(flow))) as TslNode;
     return reach.mul(shoal).mul(sea) as TslNode;
   };
@@ -97,21 +97,27 @@ export const createWaterMathNodes = ({ highlight, shoreSwell = true, time }: Wat
     sections: TslNode): TslNode => {
     if (!swellEnabled) return float(0);
     const offshore = max(coast.negate(), 0) as TslNode;
-    const reach = smoothstep(SHORE_SWELL.lineReach[0], 3, offshore)
-      .mul(float(1).sub(smoothstep(SHORE_SWELL.lineReach[1], SHORE_SWELL.lineReach[1] + 4, offshore))) as TslNode;
-    const shoal = smoothstep(SHORE_SWELL.lineDepth[0], 0.7, depth)
-      .mul(float(1).sub(smoothstep(3.5, SHORE_SWELL.lineDepth[1], depth))) as TslNode;
+    const [rampEnd, rampOut] = SHORE_SWELL.lineReachRamp;
+    const reach = smoothstep(SHORE_SWELL.lineReach[0], rampEnd, offshore)
+      .mul(float(1).sub(smoothstep(SHORE_SWELL.lineReach[1], SHORE_SWELL.lineReach[1] + rampOut, offshore))) as TslNode;
+    const shoal = smoothstep(SHORE_SWELL.lineDepth[0], SHORE_SWELL.lineDepthFull[0], depth)
+      .mul(float(1).sub(smoothstep(SHORE_SWELL.lineDepthFull[1], SHORE_SWELL.lineDepth[1], depth))) as TslNode;
     const front = float(1).sub(smoothstep(0, SHORE_SWELL.lineWidth, age)) as TslNode;
-    const broken = smoothstep(0.28, 0.7, sections)
-      .mul(float(0.35).add(float(0.65).mul(smoothstep(0.34, 0.58, lace)))) as TslNode;
+    const laced = smoothstep(SHORE_SWELL.lineLace[0], SHORE_SWELL.lineLace[1], lace) as TslNode;
+    const broken = smoothstep(SHORE_SWELL.lineSections[0], SHORE_SWELL.lineSections[1], sections)
+      .mul(mix(SHORE_SWELL.lineLaceFloor, 1, laced)) as TslNode;
     return reach.mul(shoal).mul(front).mul(broken).mul(SHORE_SWELL.lineStrength) as TslNode;
   };
   const shoreWaterlineFoam = (depth: TslNode, age: TslNode, lace: TslNode, sea: TslNode): TslNode => {
     if (!swellEnabled) return float(0);
-    const band = smoothstep(SHORE_SWELL.waterlineDepth[0], 0.06, depth)
-      .mul(float(1).sub(smoothstep(0.16, SHORE_SWELL.waterlineDepth[1], depth))) as TslNode;
-    const pulse = float(0.45).add(float(0.55).mul(surfFreshness(age))) as TslNode;
-    const bubbles = float(0.3).add(float(0.7).mul(smoothstep(0.38, 0.6, lace))) as TslNode;
+    const [shallowEdge, deepEdge] = SHORE_SWELL.waterlineDepth;
+    const [fullFrom, fullTo] = SHORE_SWELL.waterlineDepthFull;
+    const band = smoothstep(shallowEdge, fullFrom, depth)
+      .mul(float(1).sub(smoothstep(fullTo, deepEdge, depth))) as TslNode;
+    const pulse = float(SHORE_SWELL.waterlinePulse[0])
+      .add(float(SHORE_SWELL.waterlinePulse[1]).mul(surfFreshness(age))) as TslNode;
+    const bubbles = mix(SHORE_SWELL.waterlineBubbles, 1,
+      smoothstep(SHORE_SWELL.waterlineLace[0], SHORE_SWELL.waterlineLace[1], lace)) as TslNode;
     return band.mul(pulse).mul(bubbles).mul(SHORE_SWELL.waterlineStrength).mul(sea) as TslNode;
   };
 
