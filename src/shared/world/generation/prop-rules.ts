@@ -2,7 +2,8 @@ import { propEntryByCode, type ResourcePlacement } from "@shared/catalog";
 
 import { createFbm, smoothstep } from "../noise";
 import { deriveSeed, type Random } from "../rng";
-import { MATERIAL, PROP } from "../world-data";
+import { listTileMaterials } from "../tile-materials";
+import { PROP } from "../world-data";
 import type { ThemeVegetation } from "./island-themes";
 
 export const NONE = -1;
@@ -136,13 +137,8 @@ export const chooseUndergrowth = (sample: PropSample, random: Random) => {
 export const isPropRandomlyPlaced = (kind: number) =>
   propEntryByCode(kind)?.prop.generator?.randomPlacement !== false;
 
-/** Ground a `rocky` resource-boulder policy accepts: rock, dirt, gravel or mine ground. */
-const ROCKY_BOULDER_GROUNDS: ReadonlySet<number> = new Set([
-  MATERIAL.dirt,
-  MATERIAL.gravel,
-  MATERIAL.mine,
-  MATERIAL.rock
-]);
+/** Ground a `rocky` resource-boulder policy accepts: the catalog tiles with `resourceBoulders`. */
+const ROCKY_BOULDER_GROUNDS: ReadonlySet<number> = new Set(listTileMaterials(tile => tile.resourceBoulders === true));
 
 /** Whether a resource-guarantee policy allows a boulder on a ground material. */
 export const isResourcePlacementAllowed = (policy: ResourcePlacement, material: number): boolean =>

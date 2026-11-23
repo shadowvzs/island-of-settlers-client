@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { listFitCandidates } from "../src/app/build-overlay/building-fit-spots";
+import { createRoadTraversal } from "../src/shared/settlement/road-traversal";
 import { foundationCellReason } from "../src/shared/settlement/settlement-placement";
 import { BUILDING_FOOTPRINTS, MINE_FOOTPRINT } from "../src/shared/world/building-footprints";
 import { fitsFootprint } from "../src/shared/world/building-space";
@@ -10,10 +11,10 @@ import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-w
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import {
-  createTileBuildable, getCellMaterial, tileBuildableForMaterial
+  createTileBuildable, getCellMaterial, TILE_ACCESS, tileAllowsAccess, tileBuildableForMaterial
 } from "../src/shared/world/tile-buildable";
 import { BLOCKING, BUILD, MATERIAL, SLOPE, type WorldData } from "../src/shared/world/world-data";
-import { preloadWorlds, cachedWorld } from "./helpers/cached-worlds";
+import { cachedWorld,preloadWorlds } from "./helpers/cached-worlds";
 
 const OPTIONS = { ...DEFAULT_WORLD_OPTIONS, cellsX: 96, cellsZ: 96, erosionDroplets: 8000, seed: 181082136 };
 preloadWorlds(OPTIONS);
@@ -143,5 +144,25 @@ describe("catalog build policy in the building rules", () => {
     world.tileBuildable!.fill(1);
     expect([...listFitCandidates(world, owned, 2, 2, false)]).not.toEqual([]);
     expect([...listFitCandidates(world, owned, 2, 2, true)]).not.toEqual([]);
+  });
+});
+
+describe("tileAccess layer", () => {
+  it("is derived on generation and load, allows roads and fields on every catalog tile today", () => {
+    const world = cachedWorld(OPTIONS);
+    expect(world.tileAccess).toHaveLength(world.cellsX * world.cellsZ);
+    expect(world.tileAccess!.every(bits => bits === (TILE_ACCESS.road | TILE_ACCESS.field))).toBe(true);
+  });
+
+  it("keeps roads off a cell whose catalog tile refuses them", () => {
+    const world = cachedWorld(OPTIONS);
+    const x = Math.floor(world.start.x), z = Math.floor(world.start.z);
+    const cell = z * world.cellsX + x;
+    const traversal = createRoadTraversal(world, {});
+    expect(traversal.blocked(x + 0.5, z + 0.5)).toBe(world.blocking[cell] !== BLOCKING.free);
+    world.tileAccess![cell] = TILE_ACCESS.field;
+    expect(tileAllowsAccess(world, cell, TILE_ACCESS.road)).toBe(false);
+    expect(tileAllowsAccess(world, cell, TILE_ACCESS.field)).toBe(true);
+    expect(createRoadTraversal(world, {}).blocked(x + 0.5, z + 0.5)).toBe(true);
   });
 });

@@ -1,9 +1,9 @@
 import { DMath } from "../../math/deterministic-math";
 import { type CellRegion, EMPTY_REGION, getCellsRegion, unionRegions } from "../grid-geometry";
 import { readSplatWeights, writeSplatWeights } from "../ground-buffer";
-import { GROUND_VARIANT_COUNT, getGroundVariantOfTile } from "../ground-variants";
-import { refreshTileBuildableRegion } from "../tile-buildable";
-import { MATERIAL, MATERIAL_COUNT, NO_MINE_ZONE, type WorldData } from "../world-data";
+import { getGroundVariantOfTile,GROUND_VARIANT_COUNT } from "../ground-variants";
+import { isMineGroundMaterial, refreshTilePolicyRegion } from "../tile-buildable";
+import { MATERIAL_COUNT, NO_MINE_ZONE, type WorldData } from "../world-data";
 import { type Brush,getBrushWeight, getVertexRangeCells, listPaintedCells } from "./brush";
 import { addMineLand, removeMineLand } from "./mine-land";
 
@@ -84,7 +84,7 @@ export const paintVertices = (world: WorldData, brush: GroundBrush) => {
  */
 const paintMineLand = (world: WorldData, brush: GroundBrush) => {
   const painted = listPaintedCells(world, brush).map(({ cell }) => cell);
-  const isMine = brush.material === MATERIAL.mine;
+  const isMine = isMineGroundMaterial(brush.material);
   const changing = painted.filter((cell) => (world.mineZone[cell] !== NO_MINE_ZONE) !== isMine);
   const zoneIds = isMine ? addMineLand(world, changing) : removeMineLand(world, changing);
   return { mineCells: getCellsRegion(world, changing), zoneIds };
@@ -102,6 +102,6 @@ export const paintGround = (world: WorldData, brush: GroundBrush): GroundPaint =
   const { mineCells, zoneIds } = paintMineLand(world, brush);
   const cells = unionRegions(getVertexRangeCells(world, vertices), mineCells);
   // Keep the derived catalog policy in step even when a caller paints without the build-layer refresh.
-  refreshTileBuildableRegion(world, cells);
+  refreshTilePolicyRegion(world, cells);
   return { cells, mineCells, zoneIds };
 };

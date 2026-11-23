@@ -1,9 +1,9 @@
 import { refreshBuildClassRegion } from "../world/build-class";
 import { refreshWalkCost } from "../world/editing/build-refresh";
-import { refreshTileBuildableRegion } from "../world/tile-buildable";
 import { getCellTerrain } from "../world/generation/gameplay";
 import { refreshNormals } from "../world/lighting";
 import { bumpTerrainRevision, markWorldChanged } from "../world/save/world-change-journal";
+import { refreshTilePolicyRegion } from "../world/tile-buildable";
 import { BLOCKING, HEIGHT_LEVEL_STEP, type WorldData } from "../world/world-data";
 import type { SettlementBuilding } from "./settlement-types";
 
@@ -38,7 +38,7 @@ export const refreshFoundationTerrain = (world: WorldData, bounds: FoundationReg
         if (world.blocking[cell] !== BLOCKING.prop) world.blocking[cell] = terrain.blocking;
       }
     refreshWalkCost(world, cells);
-    refreshTileBuildableRegion(world, cells);
+    refreshTilePolicyRegion(world, cells);
     refreshBuildClassRegion(world, cells);
   }
   return cells;

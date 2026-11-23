@@ -11,8 +11,8 @@ import { computeNormals } from "./lighting";
  * projections. They are still not authored content: a game save or a map load may rebuild them,
  * and no player progress belongs in them.
  *
- * `normals` and `tileBuildable` are never stored: `deriveWorldLayers` rebuilds normals from the heights and
- * `createTileBuildable` the catalog tile policy from the splat.
+ * `normals`, `tileBuildable` and `tileAccess` are never stored: `deriveWorldLayers` rebuilds normals from the
+ * heights and `assignTilePolicies` the catalog tile policy layers from the splat.
  */
 export interface DerivedWorld {
   ambientOcclusion: Uint8Array;
@@ -33,6 +33,8 @@ export interface DerivedWorld {
    * buildings, 2 mine-class buildings. Ground variants inherit their base material's policy.
    */
   tileBuildable?: Uint8Array;
+  /** Per-cell catalog access bits (TILE_ACCESS) of the dominant splat material: roads, farm fields. */
+  tileAccess?: Uint8Array;
   /** Unit walking cost per cell: 0 impassable, 10 open flat ground, more on slopes, forest. */
   walkCost: Uint8Array;
 }

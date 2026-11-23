@@ -1,14 +1,11 @@
+import { listTileMaterials } from "./tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "./world-data";
 
 /**
  * The ground chain: rock -> pebbles (gravel) -> soil (dirt, or the theme's sand / snow) -> green
  * ground. Green grounds never border rock or pebbles directly.
  */
-export const GREEN_GROUNDS: readonly number[] = [
-  MATERIAL.grass,
-  MATERIAL.lushGrass,
-  MATERIAL.forestFloor
-];
+export const GREEN_GROUNDS: readonly number[] = listTileMaterials(tile => tile.grassable === true);
 
 /** Soil between the pebble band and the green ground, as material shares (sum 1). */
 export interface BufferSoil {

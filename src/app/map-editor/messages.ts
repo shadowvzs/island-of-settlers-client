@@ -1169,6 +1169,10 @@ export const MAP_EDITOR_MESSAGES = {
     })
   },
   info: {
+    recommendedTiles: msg({
+      id: "mapEditor.info.recommendedTiles",
+      message: "Recommended on: {tiles}"
+    }),
     typicalOf: msg({
       id: "mapEditor.info.typicalOf",
       message: "Typical of: {nations}"

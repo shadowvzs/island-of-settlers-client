@@ -1,5 +1,6 @@
 import { DMath } from "../math/deterministic-math";
 import { sampleSmooth } from "../world/grid-geometry";
+import { TILE_ACCESS, tileAllowsAccess } from "../world/tile-buildable";
 import { BLOCKING } from "../world/world-data";
 import {
   ROAD_WIDTH,
@@ -36,8 +37,10 @@ export const createRoadTraversal = (world: RoadWorld, options: RoadNetworkOption
     if (!validCoordinates(x, z)) return true;
     const cellX = Math.min(world.cellsX - 1, Math.floor(x));
     const cellZ = Math.min(world.cellsZ - 1, Math.floor(z));
+    const cell = cellZ * world.cellsX + cellX;
     return (
-      world.blocking[cellZ * world.cellsX + cellX] !== BLOCKING.free ||
+      world.blocking[cell] !== BLOCKING.free ||
+      !tileAllowsAccess(world, cell, TILE_ACCESS.road) ||
       Boolean(options.isBlocked?.(x, z))
     );
   };

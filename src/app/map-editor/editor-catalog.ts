@@ -1,14 +1,14 @@
 import type { MessageDescriptor } from "@lingui/core";
 import {
-  editorChoice, type EditorPlaceable, editorToolEntries, tileEntries,
-  type TileEntry
+  coverPlantEntries, type CoverPlantEntry, editorChoice, type EditorPlaceable, editorToolEntries, tileEntries,
+  type TileEntry, tilePaintCode
 } from "@shared/catalog";
 
 import { contentDescriptor } from "../../shared/i18n/content-text";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
 import { SAND_PALETTES } from "../../shared/world/ground-palette";
 import { nationsTypicalOfGround, nationsTypicalOfVariant } from "../../shared/world/nation-terrain-affinity";
-import { SAND_COLOR_TILE_BASE, tilePaintValue } from "../../shared/world/tile-materials";
+import { SAND_COLOR_TILE_BASE } from "../../shared/world/tile-materials";
 import type { EditorToolKind } from "./editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "./messages";
 
@@ -21,6 +21,8 @@ export interface ToolChoice {
   message: MessageDescriptor;
   /** Nations whose homeland typically shows this choice (tooltip, NATION-TERRAIN). */
   nations?: readonly string[];
+  /** Tiles a cover plant naturally belongs on (catalog `prop.cover.recommendedTiles`, tooltip). */
+  recommendedTiles?: readonly MessageDescriptor[];
   value: number;
 }
 
@@ -53,7 +55,7 @@ const tileChoice = (entry: TileEntry): ToolChoice => {
     label: text.en,
     ...(nations.length ? { nations } : {}),
     message: contentDescriptor(text),
-    value: tilePaintValue(entry)
+    value: tilePaintCode(entry)
   };
 };
 
@@ -133,9 +135,15 @@ export const MINE_REMOVER: ToolEntry = {
 /** Doodads the editor places: meadow stones, pebble patches and hand-painted field grass. */
 export const DOODAD_CHOICES: readonly ToolChoice[] = editorToolEntries("doodad").map(catalogChoice);
 
-/** Cover choices paint the field cover; the other doodads place a world prop (stone, pebbles). */
-export const COVER_DOODAD_CHOICES: readonly ToolChoice[] =
-  DOODAD_CHOICES.filter(choice => choice.layer === "cover");
+/** The names of a cover plant's recommended tiles, in catalog order. */
+const recommendedTileNames = (entry: CoverPlantEntry) => (entry.prop.cover.recommendedTiles ?? [])
+  .flatMap(id => tileEntries().filter(tile => tile.id === id))
+  .map(tile => contentDescriptor(tile.text.name));
+
+/** Cover choices paint the field cover: every cover plant the catalog makes paintable (`prop.cover`). */
+export const COVER_DOODAD_CHOICES: readonly ToolChoice[] = coverPlantEntries().map(entry => ({
+  ...catalogChoice(entry), recommendedTiles: recommendedTileNames(entry)
+}));
 
 /** Paints the ordinary meadow grass under the brush. */
 export const NATURAL_GRASS: ToolChoice = {
@@ -186,6 +194,8 @@ export interface MapAction {
   message?: MessageDescriptor;
   /** Nations whose homeland typically shows this choice (tooltip suffix, NATION-TERRAIN). */
   nations?: readonly string[];
+  /** Tiles a cover plant belongs on (tooltip suffix). */
+  recommendedTiles?: readonly MessageDescriptor[];
 }
 
 /** The Map section's actions: the map file and the browser's map slots. */

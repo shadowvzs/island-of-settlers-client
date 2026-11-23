@@ -6,7 +6,7 @@ import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import type { MapContent } from "../map-content";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
-import { createTileBuildable } from "../tile-buildable";
+import { assignTilePolicies } from "../tile-buildable";
 import type { PropSet, WorldData } from "../world-data";
 import type { WorldRuntime } from "../world-runtime";
 import { fromBytePlanes } from "./map-bytes";
@@ -222,7 +222,7 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
   const world: WorldData = { ...content, ...derived, ...runtime, scenario };
   assignAuthoredObjectIds(world);
   // Derived from the saved splat; deliberately not a map layer.
-  world.tileBuildable = createTileBuildable(world);
+  assignTilePolicies(world);
   return world;
 };
 

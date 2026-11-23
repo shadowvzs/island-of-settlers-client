@@ -18,6 +18,8 @@ export interface BiomeGrassParameters {
   tint: readonly [number, number, number];
   /** Dry-season pull of that tint (open, dry ground). */
   dryTint: readonly [number, number, number];
+  /** The tallest field tuft (world units): the authored height times the catalog cover `fieldScale`. */
+  fieldHeight: number;
   /** Authored high-LOD height range (world units), from the GLB bounds. */
   height: readonly [number, number];
   kind: number;
@@ -38,6 +40,7 @@ const toBiomeGrass = (entry: GrassPlantEntry): BiomeGrassParameters => {
   const grass = entry.prop.grass;
   return {
     dryTint: grass.dryTint,
+    fieldHeight: grass.height[1] * (entry.prop.cover?.fieldScale ?? 1),
     height: grass.height,
     kind: entry.code,
     name: entry.text.name.en,
@@ -53,7 +56,7 @@ const toBiomeGrass = (entry: GrassPlantEntry): BiomeGrassParameters => {
 /** Biome grass kinds in catalog mix order (`prop.grass.order`); the entries own code, name and tuning. */
 export const BIOME_GRASS: readonly BiomeGrassParameters[] = grassEntries().map(toBiomeGrass);
 
-const BIOME_GRASS_BY_KEY = new Map(grassEntries().map(entry => [entry.key, toBiomeGrass(entry)]));
+const BIOME_GRASS_BY_KEY = new Map(grassEntries().map((entry, index) => [entry.key, BIOME_GRASS[index]!]));
 
 const requireGrass = (key: string) => {
   const parameters = BIOME_GRASS_BY_KEY.get(key);
@@ -153,6 +156,9 @@ export interface BiomeGrassBlend {
 
 const blendTo = (from: number, to: number, amount: number) => from + (to - from) * amount;
 
+/** The near grass ring's ordinary meadow blade height (world units): the biome height scale's unit. */
+const MEADOW_GRASS_HEIGHT = 0.26;
+
 /** Smooth height/tint/sway of the local biome mix (1/neutral where no biome grass dominates). */
 export const getBiomeGrassBlend = (weights: BiomeGrassWeights): BiomeGrassBlend => {
   const total = weights.savanna + weights.jungle + weights.forest;
@@ -165,6 +171,6 @@ export const getBiomeGrassBlend = (weights: BiomeGrassWeights): BiomeGrassBlend 
     const blended = average((parameters) => parameters.tint[channel]);
     tint[channel] = blendTo(1, blended, influence);
   }
-  const heightScale = blendTo(1, average((parameters) => parameters.height[1] / 0.26), influence);
+  const heightScale = blendTo(1, average((parameters) => parameters.fieldHeight / MEADOW_GRASS_HEIGHT), influence);
   return { heightScale, influence, sway: blendTo(1, average((parameters) => parameters.sway), influence), tint };
 };

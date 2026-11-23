@@ -21,6 +21,9 @@ for (const entry of tileMaterialEntries()) {
 export const tileBuildableForMaterial = (material: number): TileBuildable =>
   (BUILDABLE_BY_MATERIAL[material] ?? TILE_BUILDABLE.none) as TileBuildable;
 
+/** Mine-class ground (catalog `buildable: 2`, mine gravel): painting it makes mine land. */
+export const isMineGroundMaterial = (material: number) => tileBuildableForMaterial(material) === TILE_BUILDABLE.mine;
+
 /**
  * Whether a cell's catalog policy allows this foundation class: ordinary buildings need `normal` ground;
  * a mine needs any buildable ground (mine-class or normal, its deposit is checked separately). A world
@@ -62,18 +65,50 @@ export const createTileBuildable = (world: Pick<WorldData, "cellsX" | "splat"> &
   return layer;
 };
 
-/** Recomputes the layer for every cell (a map load, a theme retheme or an undo without a bounded region). */
-export const refreshTileBuildable = (world: WorldData) => {
-  if (!world.tileBuildable) return;
-  for (let cell = 0; cell < world.tileBuildable.length; cell += 1) {
-    world.tileBuildable[cell] = deriveCell(world, cell);
-  }
+/**
+ * Per-cell catalog access bits (`WorldData.tileAccess`) of the dominant material: roads (`road`) and farm
+ * fields (`field`) may use the cell. A world without the layer allows both.
+ */
+export const TILE_ACCESS = { field: 2, road: 1 } as const;
+
+const ACCESS_BY_MATERIAL = new Uint8Array(MATERIAL_COUNT);
+for (const entry of tileMaterialEntries()) {
+  const { field, road } = entry.tile;
+  ACCESS_BY_MATERIAL[tileMaterialCode(entry.tile.material)] =
+    (road === false ? 0 : TILE_ACCESS.road) | (field === false ? 0 : TILE_ACCESS.field);
+}
+
+/** Whether the cell's catalog tile allows `access` (a road or a farm field). */
+export const tileAllowsAccess = (world: Pick<WorldData, "tileAccess">, cell: number, access: number) =>
+  !world.tileAccess || (world.tileAccess[cell]! & access) !== 0;
+
+/** Writes both catalog policy layers of one cell from its dominant material. */
+const refreshCell = (world: WorldData, cell: number) => {
+  const material = getCellMaterial(world, cell);
+  if (world.tileBuildable) world.tileBuildable[cell] = tileBuildableForMaterial(material);
+  if (world.tileAccess) world.tileAccess[cell] = ACCESS_BY_MATERIAL[material]!;
 };
 
-/** Recomputes the layer for the cells whose splat corners an edit changed. */
-export const refreshTileBuildableRegion = (world: WorldData, region: CellRegion) => {
-  if (!world.tileBuildable) return;
-  forEachRegionCell(world, region, (cell) => {
-    world.tileBuildable![cell] = deriveCell(world, cell);
-  });
+/**
+ * Creates the derived catalog policy layers (buildable and access) of a world from its splat: on
+ * generation and map load. They are never stored in a map file.
+ */
+export const assignTilePolicies = (world: WorldData) => {
+  const count = getCellCount(world);
+  world.tileBuildable = new Uint8Array(count);
+  world.tileAccess = new Uint8Array(count);
+  for (let cell = 0; cell < count; cell += 1) refreshCell(world, cell);
+};
+
+/** Recomputes the policy layers for every cell (a theme retheme or an undo without a bounded region). */
+export const refreshTilePolicies = (world: WorldData) => {
+  if (!world.tileBuildable && !world.tileAccess) return;
+  const count = getCellCount(world);
+  for (let cell = 0; cell < count; cell += 1) refreshCell(world, cell);
+};
+
+/** Recomputes the policy layers for the cells whose splat corners an edit changed. */
+export const refreshTilePolicyRegion = (world: WorldData, region: CellRegion) => {
+  if (!world.tileBuildable && !world.tileAccess) return;
+  forEachRegionCell(world, region, (cell) => refreshCell(world, cell));
 };

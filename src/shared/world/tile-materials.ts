@@ -1,32 +1,37 @@
 import {
-  SAND_PALETTES, type TerrainGroundMaterial, TILE_MATERIAL_COUNT, tileEntries, type TileEntry, tileEntryByKey
+  SAND_PALETTES, TERRAIN_GROUND_MATERIALS, type TerrainGroundMaterial, tileEntries, tileEntryByKey,
+  type TileMaterialData, tileMaterialEntries
 } from "@shared/catalog";
 
-import { MATERIAL } from "./world-data";
-
 /**
- * Client ground material byte per tile material vocabulary id. The catalog keeps the vocabulary stable; the client
- * `MATERIAL` enum keeps the hot-path numbers. `mineGravel` is the one key the two names differ (`MATERIAL.mine`).
+ * Client ground material byte per tile material vocabulary id: its vocabulary position, which the catalog
+ * validator keeps equal to the tile `code` (`mineGravel` is the client's `MATERIAL.mine`). The client
+ * `MATERIAL` enum keeps the hot-path names; tile-catalog-parity.test.ts guards the two stay 1:1.
  */
-export const TILE_MATERIAL_CODES: Readonly<Record<TerrainGroundMaterial, number>> = {
-  dirt: MATERIAL.dirt,
-  forestFloor: MATERIAL.forestFloor,
-  grass: MATERIAL.grass,
-  gravel: MATERIAL.gravel,
-  lushGrass: MATERIAL.lushGrass,
-  mineGravel: MATERIAL.mine,
-  rock: MATERIAL.rock,
-  sand: MATERIAL.sand,
-  snow: MATERIAL.snow
-};
+export const TILE_MATERIAL_CODES: Readonly<Record<TerrainGroundMaterial, number>> = Object.fromEntries(
+  TERRAIN_GROUND_MATERIALS.map((material, code) => [material, code])
+) as Record<TerrainGroundMaterial, number>;
 
 /** Client ground material byte of a catalog material. */
 export const tileMaterialCode = (material: TerrainGroundMaterial): number => TILE_MATERIAL_CODES[material];
 
-/** The map editor's paint value of a tile: the material byte, or the material count plus the variant channel. */
-export const tilePaintValue = (entry: TileEntry): number => entry.tile.type === "variant"
-  ? TILE_MATERIAL_COUNT + entry.tile.channel
-  : tileMaterialCode(entry.tile.material);
+/** Catalog tile data per client material byte (gameplay policies, cover tint). */
+const MATERIAL_DATA: (TileMaterialData | undefined)[] = [];
+for (const entry of tileMaterialEntries()) MATERIAL_DATA[tileMaterialCode(entry.tile.material)] = entry.tile;
+
+/** The catalog tile data of a client material byte; undefined for a material outside the catalog. */
+export const getTileMaterialData = (material: number): TileMaterialData | undefined => MATERIAL_DATA[material];
+
+/** The client material bytes whose catalog tile passes `test`, in material order. */
+export const listTileMaterials = (test: (tile: TileMaterialData) => boolean): readonly number[] =>
+  MATERIAL_DATA.flatMap((tile, material) => (tile && test(tile) ? [material] : []));
+
+/** `[material, value]` of every catalog material with a numeric policy (walk cost, share limits). */
+export const listTileMaterialValues = (pick: (tile: TileMaterialData) => number | undefined) =>
+  MATERIAL_DATA.flatMap((tile, material) => {
+    const value = tile && pick(tile);
+    return value === undefined ? [] : [[material, value] as const];
+  });
 
 /**
  * Client-only Sandy shore colour tiles. They paint sand and switch the island's sand palette so

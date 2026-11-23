@@ -186,7 +186,9 @@ export interface OccupancyChanges {
   changedCells: () => readonly number[] | null;
   mark: () => void;
 }
-export type RoadWorld = Pick<WorldData, "cellsX" | "cellsZ" | "heights" | "blocking" | "buildRevision" | "terrainRevision">;
+export type RoadWorld = Pick<
+  WorldData, "cellsX" | "cellsZ" | "heights" | "blocking" | "buildRevision" | "terrainRevision" | "tileAccess"
+>;
 export interface RoadNetworkOptions {
   /** Optional construction grading check. Preview and commit must leave live terrain untouched. */
   validateGradedRoads?: (planned: readonly RoadSegment[], existing: readonly RoadSegment[]) => boolean;

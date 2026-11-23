@@ -239,5 +239,6 @@ export const getWorldTransferables = (world: WorldData): ArrayBuffer[] => {
   if (world.roadGradeBase) arrays.push(world.roadGradeBase);
   if (world.roadGradeApplied) arrays.push(world.roadGradeApplied);
   if (world.tileBuildable) arrays.push(world.tileBuildable);
+  if (world.tileAccess) arrays.push(world.tileAccess);
   return arrays.map((array) => array.buffer as ArrayBuffer);
 };

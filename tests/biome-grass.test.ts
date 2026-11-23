@@ -243,16 +243,25 @@ describe("painted grass and map data", () => {
     }
   });
 
-  it("keeps old painted cells at the default density and stores new density in the high nibble", () => {
+  it("stores the catalog paint byte and the density in its own layer", () => {
     const world = buildWorld("meadow");
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
     expect(paintCoverCells(world, [cell], COVER.shortGrass)).toBe(1);
     expect(world.coverPaint![cell]).toBe(getPaintedCoverValue(COVER.shortGrass));
     expect(getPaintedCoverDensity(world, cell)).toBe(3);
     expect(paintCoverCells(world, [cell], COVER.shortGrass, 8)).toBe(1);
-    expect(world.coverPaint![cell]).toBe((8 << 4) | getPaintedCoverValue(COVER.shortGrass));
+    expect(world.coverPaint![cell]).toBe(getPaintedCoverValue(COVER.shortGrass));
+    expect(world.coverDensity![cell]).toBe(8);
     expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
     expect(getPaintedCoverDensity(world, cell)).toBe(8);
+  });
+
+  it("makes every catalog cover plant paintable with its own byte", () => {
+    const values = COVER_DOODAD_CHOICES.map(choice => getPaintedCoverValue(choice.value));
+    expect(values.every(value => value > 0 && value < 255)).toBe(true);
+    expect(new Set(values).size).toBe(values.length);
+    const savanna = COVER_DOODAD_CHOICES.find(choice => choice.value === COVER.savannaGrass)!;
+    expect(savanna.recommendedTiles?.map(tile => tile.message)).toEqual(["Dirt", "Grass"]);
   });
 
   it("scales painted density with the preset's grass samples and clamps damaged bytes", () => {
@@ -340,7 +349,7 @@ describe("painted grass and map data", () => {
     expect(world.coverDensity?.[cell]).toBe(37);
     const bytes = await writeMapFile(world, { animals: [], name: "biome-grass", savedAt: 1, source: "test" });
     const loaded = await readMapFile(bytes);
-    expect(loaded.world.coverPaint?.[cell]).toBe((15 << 4) | getPaintedCoverValue(COVER.jungleGrass));
+    expect(loaded.world.coverPaint?.[cell]).toBe(getPaintedCoverValue(COVER.jungleGrass));
     expect(loaded.world.coverDensity?.[cell]).toBe(37);
     expect(getPaintedCoverDensity(loaded.world, cell)).toBe(37);
   });

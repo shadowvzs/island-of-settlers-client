@@ -1,4 +1,4 @@
-import type { I18n } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import type { ReactNode, Ref } from "react";
 
@@ -41,12 +41,18 @@ const nationsTooltip = (nations: readonly string[] | undefined, i18n: I18n) => {
   return translateMessage(i18n, M.info.typicalOf, { nations: names });
 };
 
-/** The tooltip of an action: its name plus the nations its homeland association is typical of. */
-const actionTooltip = (label: string, nations: readonly string[] | undefined, i18n: I18n) => {
-  const typical = nationsTooltip(nations, i18n);
-  if (!typical) return label;
-  return `${label} — ${typical}`;
+/** The recommended-tiles text of a cover plant, "" when it has none. */
+const recommendedTilesTooltip = (tiles: readonly MessageDescriptor[] | undefined, i18n: I18n) => {
+  if (!tiles?.length) return "";
+  const names = tiles.map(tile => translateMessage(i18n, tile)).join(", ");
+  return translateMessage(i18n, M.info.recommendedTiles, { tiles: names });
 };
+
+/** The tooltip of an action: its name, the tiles it belongs on and the nations it is typical of. */
+const actionTooltip = (action: MapAction, label: string, i18n: I18n) =>
+  [label, recommendedTilesTooltip(action.recommendedTiles, i18n), nationsTooltip(action.nations, i18n)]
+    .filter(Boolean)
+    .join(" — ");
 
 /** An icon button of a tool, map or history action, named by its translated title and aria-label. */
 export const ToolButton = ({ action, active, className, disabled, hidden, pressed, onClick }: ToolButtonProps) => {
@@ -59,7 +65,7 @@ export const ToolButton = ({ action, active, className, disabled, hidden, presse
       className={getToolClassName(className, active)}
       disabled={disabled}
       hidden={hidden}
-      title={actionTooltip(label, action.nations, i18n)}
+      title={actionTooltip(action, label, i18n)}
       type="button"
       onClick={onClick}
     >

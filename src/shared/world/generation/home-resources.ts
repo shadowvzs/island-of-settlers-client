@@ -9,12 +9,12 @@ import { placeProp } from "../editing/prop-placement";
 import { removePropsInBrush } from "../editing/prop-removal";
 import { expandRegion } from "../grid-geometry";
 import { createRandom, deriveSeed } from "../rng";
+import { getCellMaterial, isMineGroundMaterial } from "../tile-buildable";
 import { isRandomTilePlacementEnabled } from "../tile-materials";
 import {
   BLOCKING, BUILD, MATERIAL, NO_MINE_ZONE, ORE, type Ore, PROP, SLOPE, type WorldData
 } from "../world-data";
 import { reservedIslandGround } from "./archipelago-rules";
-import { getCellMaterial } from "../tile-buildable";
 import { addLateRockPropPatches } from "./ground-chain";
 import { getPropResourcePlacement, isResourcePlacementAllowed } from "./prop-rules";
 import { createThemeSampler } from "./theme-field";
@@ -151,7 +151,7 @@ const placeOreOutcrop = (
 /** Whether this boulder kind may stand on the ground under `point` (never on the ore plot itself). */
 const boulderAllowedAt = (world: WorldData, kind: number, point: Point) => {
   const material = getCellMaterial(world, cellAt(world, point));
-  return material !== MATERIAL.mine &&
+  return !isMineGroundMaterial(material) &&
     isResourcePlacementAllowed(getPropResourcePlacement(kind), material);
 };
 

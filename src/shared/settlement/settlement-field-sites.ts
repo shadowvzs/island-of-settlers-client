@@ -1,4 +1,5 @@
 import { DMath } from "../math/deterministic-math";
+import { TILE_ACCESS, tileAllowsAccess } from "../world/tile-buildable";
 import { BUILD } from "../world/world-data";
 import { getProductionRule } from "./production-rules";
 import { roadDecorationFieldBounds } from "./road-decoration-fields";
@@ -17,7 +18,7 @@ export const createFieldSiteValidator = (context: SettlementContext, sites: Sett
   const isFreeCell = (x: number, z: number, ignoreField: number | undefined, grain: boolean, spacing: number) => {
     const id = z * world.cellsX + x;
     if (x < 0 || z < 0 || x >= world.cellsX || z >= world.cellsZ || !world.walkCost[id] ||
-      context.occupied[id] || world.blocking?.[id] ||
+      context.occupied[id] || world.blocking?.[id] || !tileAllowsAccess(world, id, TILE_ACCESS.field) ||
       world.buildClass[id]! < (grain ? BUILD.flag : BUILD.small) || world.buildClass[id]! > BUILD.large) return false;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
       if (DMath.hypot(dx, dz) >= Math.min(spacing, 1.4)) continue;

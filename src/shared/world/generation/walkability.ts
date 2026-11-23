@@ -1,5 +1,6 @@
 import { getCellCount, type GridSize } from "../grid-geometry";
-import { BLOCKING, MATERIAL, MATERIAL_COUNT, PROP, type PropSet,SLOPE } from "../world-data";
+import { listTileMaterialValues } from "../tile-materials";
+import { BLOCKING, MATERIAL_COUNT, PROP, type PropSet, SLOPE } from "../world-data";
 
 /** Walk cost units: 10 = open flat ground, 0 = impassable. */
 export const WALK_COST = { blocked: 0, open: 10 } as const;
@@ -28,9 +29,15 @@ const PROP_WALK_COST: Partial<Record<number, number>> = {
   [PROP.fieldShrub]: 4
 };
 
+/** Catalog `walkCost` per ground material (sand, forest floor, snow, ...). */
+const GROUND_WALK_COSTS = listTileMaterialValues(tile => tile.walkCost);
+
+/** The walk cost the ground adds at a vertex: each material's catalog cost times its splat share. */
 const groundCost = (splat: Uint8Array, vertex: number) => {
-  const weight = (material: number) => (splat[vertex * MATERIAL_COUNT + material] ?? 0) / 255;
-  return weight(MATERIAL.sand) * 3 + weight(MATERIAL.forestFloor) * 2 + weight(MATERIAL.snow) * 6;
+  let cost = 0;
+  for (const [material, walkCost] of GROUND_WALK_COSTS)
+    cost += ((splat[vertex * MATERIAL_COUNT + material] ?? 0) / 255) * walkCost;
+  return cost;
 };
 
 /** The layers a cell's walk cost is derived from (they live on the world). */

@@ -1,4 +1,6 @@
-import { SAND_PALETTES, tileEntries, tileEntryByKey, tileMaterialEntries, tileVariantEntries } from "@shared/catalog";
+import {
+  SAND_PALETTES, tileEntries, tileEntryByKey, tileMaterialEntries, tilePaintCode, tileVariantEntries
+} from "@shared/catalog";
 import { describe, expect, it } from "vitest";
 
 import { GROUND_CHOICES } from "../src/app/map-editor/editor-catalog";
@@ -7,7 +9,7 @@ import { COVER_GROUNDS, GROUND_TINTS } from "../src/render-common/props/field-co
 import { GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from "../src/shared/world/ground-variants";
 import {
   isDecorativeRockPlacementEnabled, isRandomTileKeyPlacementEnabled, isRandomTilePlacementEnabled, SAND_COLOR_TILE_BASE,
-  TILE_MATERIAL_CODES, tileMaterialCode, tilePaintValue
+  TILE_MATERIAL_CODES, tileMaterialCode
 } from "../src/shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT } from "../src/shared/world/world-data";
 
@@ -26,16 +28,16 @@ describe("tile catalog parity with the client enums", () => {
       expect(TILE_MATERIAL_CODES[entry.tile.material]).toBe(entry.code);
     }
     expect(TILE_MATERIAL_CODES.mineGravel).toBe(MATERIAL.mine);
-    expect(tilePaintValue(tileEntryByKey("mineGravel")!)).toBe(MATERIAL.mine);
+    expect(tilePaintCode(tileEntryByKey("mineGravel")!)).toBe(MATERIAL.mine);
   });
 
   it("maps every render-only variant to its append-only ground variant channel", () => {
     expect(tileVariantEntries()).toHaveLength(GROUND_VARIANT_IDS.length);
     for (const entry of tileVariantEntries()) {
       expect(GROUND_VARIANT_IDS[entry.tile.channel]).toBe(entry.tile.variant);
-      expect(tilePaintValue(entry)).toBe(MATERIAL_COUNT + entry.tile.channel);
+      expect(tilePaintCode(entry)).toBe(MATERIAL_COUNT + entry.tile.channel);
     }
-    expect(tilePaintValue(tileEntryByKey("tilledSoil")!)).toBe(MATERIAL_COUNT + TILLED_SOIL_VARIANT);
+    expect(tilePaintCode(tileEntryByKey("tilledSoil")!)).toBe(MATERIAL_COUNT + TILLED_SOIL_VARIANT);
   });
 
   it("keeps the tile choices in palette order and adds one Sandy shore colour tile per palette", () => {

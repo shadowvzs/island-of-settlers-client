@@ -1,3 +1,5 @@
+import { grassEntries } from "@shared/catalog";
+
 import { PROP, PROP_TYPE_COUNT } from "../../shared/world/world-data";
 import { ADVENTURE_PROP } from "./adventure-prop-kinds";
 import { getTreeSpecies, getTreeVariants } from "./island-trees";
@@ -38,15 +40,13 @@ export const PROP_KIND_COUNT = PROP_TYPE_COUNT + 21;
 /** Variants of a prop kind without its own table (stable random pick per instance). */
 const DEFAULT_VARIANTS = 3;
 
-/** Kinds with their own variant count (besides the trees). */
+/** Kinds with their own variant count (besides the trees); the biome grasses take the catalog `variants`. */
 const VARIANT_COUNTS: Partial<Record<number, number>> = { [PROP.waterLily]: LILY_VARIANT_COUNT,
   [ADVENTURE_PROP.sparseOak]: getTreeVariants(PROP.broadleafTree).length,
   [ADVENTURE_PROP.sparseBirch]: getTreeVariants(PROP.birchTree).length,
-  [COVER.forestGrass]: 8,
-  [COVER.jungleGrass]: 8,
   [COVER.openShell]: OPEN_SHELL_VARIANT_COUNT,
-  [COVER.savannaGrass]: 8,
-  [COVER.seaSnailShell]: SEA_SNAIL_VARIANT_COUNT };
+  [COVER.seaSnailShell]: SEA_SNAIL_VARIANT_COUNT,
+  ...Object.fromEntries(grassEntries().map(entry => [entry.code, entry.prop.grass.variants])) };
 
 /**
  * Mesh variants per kind: tree kinds list theirs (age x structural form), a few kinds have their

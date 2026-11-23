@@ -1,7 +1,7 @@
 import { blendTowardMaterial } from "../world/editing/ground-paint";
 import { readSplatWeights, writeSplatWeights } from "../world/ground-buffer";
 import { markWorldChanged } from "../world/save/world-change-journal";
-import { refreshTileBuildableRegion } from "../world/tile-buildable";
+import { refreshTilePolicyRegion } from "../world/tile-buildable";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../world/world-data";
 import type { SettlementBuilding } from "./settlement-types";
 
@@ -27,7 +27,7 @@ export const paintBuildingPlotDirt = (
     writeSplatWeights(world.splat, vertex, weights);
   }
   // Painted vertices feed the cells around them, including the one-west/north edge.
-  refreshTileBuildableRegion(world, {
+  refreshTilePolicyRegion(world, {
     maxX: Math.min(world.cellsX - 1, maxX),
     maxZ: Math.min(world.cellsZ - 1, maxZ),
     minX: Math.max(0, minX - 1),

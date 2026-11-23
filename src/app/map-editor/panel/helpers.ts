@@ -35,8 +35,8 @@ export interface ToolButtonSpec {
 }
 
 export const toChoiceSpecs = (kind: EditorToolKind, choices: readonly ToolChoice[]): ToolButtonSpec[] =>
-  choices.map(({ icon, label, message, nations, value }) =>
-    ({ action: { icon, label, message, nations }, kind, value }));
+  choices.map(({ icon, label, message, nations, recommendedTiles, value }) =>
+    ({ action: { icon, label, message, nations, recommendedTiles }, kind, value }));
 
 export const toEntrySpec = ({ icon, kind, label, message, nations, value = 0 }: ToolEntry): ToolButtonSpec =>
   ({ action: { icon, label, message, nations }, kind, value });

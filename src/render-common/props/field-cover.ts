@@ -11,7 +11,7 @@ import { GROUND_VARIANT_COUNT, GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from ".
 import { favoredCoverKinds, getWorldNationAffinity } from "../../shared/world/nation-terrain-affinity";
 import { createFbm, type Noise2,smoothstep } from "../../shared/world/noise";
 import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rng";
-import { tileMaterialCode } from "../../shared/world/tile-materials";
+import { listTileMaterials, tileMaterialCode } from "../../shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/world/world-data";
 import { getAlpineZoneAt } from "../ground-zone-field";
 import { QUALITY_PRESETS } from "../quality";
@@ -23,7 +23,10 @@ import {
   getBiomeGrassWeights,
   pickBiomeGrassKind
 } from "./biome-grass";
-import { getPaintedCoverDensity, getPaintedCoverKind, isCoverSuppressed } from "./cover-paint";
+import {
+  getCoverFieldScale, getMaxPaintedCoverDensity, getPaintedCoverDensity, getPaintedCoverKind,
+  getPaintedCoverScale, isCoverSuppressed
+} from "./cover-paint";
 import {
   fitRoadsideCover,
   getBuildingGroundCoverCounts,
@@ -118,8 +121,9 @@ const readBarePaint = (world: WorldData, x: number, z: number) => {
   return smoothstep(BARE_PAINT[0], BARE_PAINT[1], bare);
 };
 
-/** Grass and lush grass take the meadow macro tint (patchy colour variation of the field). */
-const isMeadowTint = (material: number) => material === MATERIAL.grass || material === MATERIAL.lushGrass;
+/** Catalog `meadowTint` grounds (grass, lush grass) take the meadow macro tint (patchy field colour). */
+const MEADOW_TINTED: ReadonlySet<number> = new Set(listTileMaterials(tile => tile.meadowTint === true));
+const isMeadowTint = (material: number) => MEADOW_TINTED.has(material);
 /** The cover tint of painted grass on ground that has none of its own: the meadow grass tint. */
 const PAINTED_FALLBACK_TINT = GROUND_TINTS[MATERIAL.grass]!;
 
@@ -276,23 +280,6 @@ export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: num
     roadsideCoverWeight(world, x, z) !== null;
 };
 
-/** The new biome grasses read at twice their authored model size in the field. */
-const BIOME_GRASS_SCALE = 2;
-/** Jungle was reduced by 30%, forest by 20%, and savanna by 33% from its authored field size. */
-const JUNGLE_GRASS_SCALE = BIOME_GRASS_SCALE * 0.7;
-const FOREST_GRASS_SCALE = BIOME_GRASS_SCALE * 0.8;
-const SAVANNA_GRASS_SCALE = 0.67;
-/** Painted short grass matches the visible normal meadow grass instead of reading as stubble. */
-const PAINTED_SHORT_GRASS_SCALE = 1.3;
-const getCoverScale = (kind: number) => {
-  if (kind === COVER.savannaGrass) return SAVANNA_GRASS_SCALE;
-  if (kind === COVER.jungleGrass) return JUNGLE_GRASS_SCALE;
-  if (kind === COVER.forestGrass) return FOREST_GRASS_SCALE;
-  return 1;
-};
-const getPaintedCoverScale = (kind: number) =>
-  getCoverScale(kind) * (kind === COVER.shortGrass ? PAINTED_SHORT_GRASS_SCALE : 1);
-
 /** The High preset's natural grass samples: a painted density is its tuft count at this detail. */
 const FULL_GRASS_SAMPLES = QUALITY_PRESETS.high.grassSamples;
 
@@ -301,8 +288,7 @@ const FULL_GRASS_SAMPLES = QUALITY_PRESETS.high.grassSamples;
  * against High), at least one, so Minimal keeps a readable painted patch within its triangle budget.
  */
 export const getPaintedCoverSamples = (kind: number, density: number, samplesPerCell: number) => {
-  // One savanna model carries eight separated stalks; density 30 is already a full field.
-  const capped = kind === COVER.savannaGrass ? Math.min(density, 30) : density;
+  const capped = Math.min(density, getMaxPaintedCoverDensity(kind));
   return Math.max(1, Math.round(capped * Math.min(1, samplesPerCell / FULL_GRASS_SAMPLES)));
 };
 
@@ -588,7 +574,7 @@ export const buildFieldCoverInstances = (
         meshId: getMeshId(kind, world.expeditionKind && kind === COVER.clover ? 0 : variant),
         phase: random() * Math.PI * 2,
         rotation: random() * Math.PI * 2,
-        scale: getCoverScale(kind) * (0.7 + random() * 0.4) * (0.85 + ground.moisture * 0.4) *
+        scale: getCoverFieldScale(kind) * (0.7 + random() * 0.4) * (0.85 + ground.moisture * 0.4) *
           (0.85 + clump * 0.3),
         sourceIndex: -1,
         stretch: 0.86 + random() * 0.3,

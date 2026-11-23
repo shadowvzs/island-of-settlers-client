@@ -5,7 +5,11 @@ import { chooseSoftwoodSpecies } from "../generation/tree-rules";
 import { sampleBilinear, sampleSmooth } from "../grid-geometry";
 import { getWorldNationAffinity } from "../nation-terrain-affinity";
 import { createRandom, deriveSeed } from "../rng";
+import { listTileMaterialValues } from "../tile-materials";
 import { BLOCKING, MATERIAL, MATERIAL_COUNT, PROP, SLOPE, type WorldData } from "../world-data";
+
+/** Catalog `treeMaxShare` per material: rock, mine gravel and pebbles cap where roots can take. */
+const TREE_SHARE_LIMITS = listTileMaterialValues(tile => tile.treeMaxShare);
 
 /** Rootable land, independent of a renderer or a forester's work reservations. */
 export const isTreePlantingTerrain = (world: WorldData, x: number, z: number) => {
@@ -24,8 +28,8 @@ export const isTreePlantingTerrain = (world: WorldData, x: number, z: number) =>
   if (world.coastDistance && sampleBilinear(world, world.coastDistance, x, z) < 1.6) return false;
   if (!world.splat) return true;
   const vertex = Math.round(z) * (world.cellsX + 1) + Math.round(x);
-  const share = (material: number) => (world.splat[vertex * MATERIAL_COUNT + material] ?? 0) / 255;
-  return share(MATERIAL.rock) < 0.4 && share(MATERIAL.mine) < 0.4 && share(MATERIAL.gravel) < 0.55;
+  return TREE_SHARE_LIMITS.every(([material, limit]) =>
+    (world.splat[vertex * MATERIAL_COUNT + material] ?? 0) / 255 < limit);
 };
 
 /** The same site/species rules as generated trees, sampled from the current edited world. */

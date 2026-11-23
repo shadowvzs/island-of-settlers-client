@@ -1,6 +1,7 @@
 import { getCellCount, getVertexSlope, type GridSize } from "../grid-geometry";
 import { createMountainField, getRockSkinCover } from "../rock-cover";
-import { MATERIAL, MATERIAL_COUNT } from "../world-data";
+import { listTileMaterialValues } from "../tile-materials";
+import { MATERIAL_COUNT } from "../world-data";
 import { computeDistanceField } from "./distance-field";
 
 /** What the rough ground test reads; without a splat (clearing planning) rock ground is skipped. */
@@ -12,9 +13,8 @@ export interface RoughGroundInputs {
 
 /** A corner this close to the river bed (cells) puts the cell in the river. */
 const RIVER_BED = 0.75;
-/** Rock skin cover (sculpted mountain rock surface) or rock ground share above which it is rock. */
+/** Rock skin cover (sculpted mountain rock surface) above which it is rock. */
 const ROCK_COVER = 0.5;
-const ROCK_GROUND = 0.5;
 /**
  * Cell rise above which the ground is too harsh even for a flag (a road); below it, steep ground
  * (rise 0.8 .. 1.5) still takes a flag.
@@ -49,9 +49,12 @@ const isHarsh = (inputs: RoughGroundInputs, corners: number[]) => {
 const isRiverBed = (inputs: RoughGroundInputs, corners: number[]) =>
   corners.some((vertex) => inputs.riverDistance[vertex]! < RIVER_BED);
 
+/** Catalog `roughShare` per material: a corner above it makes the cell rough ground (rock). */
+const ROUGH_GROUND_SHARES = listTileMaterialValues(tile => tile.roughShare);
+
 const isRockGround = (splat: Uint8Array | undefined, corners: number[]) =>
-  splat !== undefined &&
-  corners.some((vertex) => splat[vertex * MATERIAL_COUNT + MATERIAL.rock]! / 255 > ROCK_GROUND);
+  splat !== undefined && corners.some((vertex) => ROUGH_GROUND_SHARES.some(([material, share]) =>
+    splat[vertex * MATERIAL_COUNT + material]! / 255 > share));
 
 /** Rock ground under a corner of the cell: the splat part of the rough test (map editor). */
 export const isRockGroundCell = (grid: GridSize, splat: Uint8Array, cell: number) =>
