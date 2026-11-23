@@ -214,7 +214,8 @@ ${shore.splat}  float signedDepth = ${shore.waterlineDepth};
   vec2 swashRipple = getSwashRipple(vWater.x, xz, vWater.zw, shoreStill, mountainSplatB, groundNormal, uTime);
   float shoreOpen = getShoreOpen(mountainSplatB, getShoreFrozen(${shore.frozen}));
   applyWrackLine(ground, getWrackLine(-signedDepth, vSurface.y, vSplatB.x, xz, shoreOpen), xz);
-  SwashSheet swash = getSwashSheet(signedDepth, field.y, xz, vWater.zw, groundNormal, shoreOpen, shoreStill,
+  float swashOpen = shoreOpen * getSwashSand(mountainSplatB);
+  SwashSheet swash = getSwashSheet(signedDepth, field.y, xz, vWater.zw, groundNormal, swashOpen, shoreStill,
     swashRipple, uTime);
   // Wet shore before lighting (TT-1): darker, glossier sand and rock along the swash, a damp band;
   // river banks and fall spray from the surface mask (TT-2).

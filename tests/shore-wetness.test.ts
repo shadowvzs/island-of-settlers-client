@@ -29,8 +29,15 @@ describe("shore wetness (TT-1)", () => {
 
   it("limits the swash sheet to the sandy shore, never grass or rock", () => {
     const source = createTerrainMaterial({}, texture, texture, "full").fragmentShader;
-    expect(source).toMatch(/float getShoreOpen\(vec4 splatB, float frozen\) \{[\s\S]*splatB\.x/);
-    expect(source).toContain("smoothstep(0.05, 0.35, splatB.x)");
+    expect(source).toMatch(/float getSwashSand\(vec4 splatB\) \{\s*return smoothstep\(0\.05, 0\.35, splatB\.x\);/);
+    expect(source).toContain("getSwashSheet(signedDepth, field.y, xz, vWater.zw, groundNormal, swashOpen,");
+  });
+
+  it("keeps river-bank and spray wetness on every unfrozen ground", () => {
+    const source = createTerrainMaterial({}, texture, texture, "full").fragmentShader;
+    const shoreOpen = source.slice(source.indexOf("float getShoreOpen("), source.indexOf("float getSwashSand("));
+    expect(shoreOpen).not.toContain("splatB.x");
+    expect(source).toMatch(/wetShoreGround\([^;]*shoreOpen, swash,/);
   });
 
   it("builds the swash sheet after the ground sample and before the wet shore", () => {

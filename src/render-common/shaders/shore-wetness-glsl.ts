@@ -245,7 +245,8 @@ vec2 getSwashRipple(float vertexDepth, vec2 xz, vec2 flow, float still, vec4 spl
   if (below <= 0.0 || vertexDepth > 0.1 || length(flow) > 0.2 || still > 0.05) return vec2(0.0);
   float draining = smoothstep(SWASH_UPRUSH, SWASH_UPRUSH + SWASH_BACKWASH, age);
   vec2 seaward = normalize(geometryNormal.xz + vec2(1e-4, 0.0));
-  float thickness = clamp(below / SWASH_FULL_DEPTH, 0.0, 1.0) * (1.0 - getGroundSnowShare(splatB));
+  float thickness = clamp(below / SWASH_FULL_DEPTH, 0.0, 1.0) * (1.0 - getGroundSnowShare(splatB)) *
+    getSwashSand(splatB);
   return getSwashRipples(xz, seaward, draining, time) * thickness;
 #else
   return vec2(0.0);
@@ -359,12 +360,16 @@ vec3 rollOffSwashFoam(vec3 color, float foam) {
 }
 
 /**
- * 1 where the swash sheet may show: only sandy shore, never snow or a frozen shore. The sand
- * share gate keeps the run-up and foam off grass, dirt and rock that meet the water.
+ * 1 where the shore may look wet and glossy: 0 on snow and on frozen shores (they stay matte). River
+ * banks, fall spray and the wet band use it on every ground; the swash sheet adds getSwashSand.
  */
 float getShoreOpen(vec4 splatB, float frozen) {
-  float sand = smoothstep(0.05, 0.35, splatB.x);
-  return sand * (1.0 - max(getGroundSnowShare(splatB), frozen));
+  return 1.0 - max(getGroundSnowShare(splatB), frozen);
+}
+
+/** The sand share gate of the swash sheet: the run-up and its foam stay off grass, dirt and rock. */
+float getSwashSand(vec4 splatB) {
+  return smoothstep(0.05, 0.35, splatB.x);
 }
 
 /**
