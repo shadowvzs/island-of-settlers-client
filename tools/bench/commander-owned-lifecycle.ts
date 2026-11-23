@@ -104,8 +104,11 @@ export const installCommanderOwnedLifecycle = async (context: BrowserContext, pa
       [/const dispose = \(\) => \{/, `window.__commanderOwned.awaiting(imageReady,"moon-image"); const dispose = () => {`]
     ],
     "exploration-sky-preparation.ts": [[/await sky.prepare\(renderer, camera\);/, `await window.__commanderOwned.prepare(()=>sky.prepare(renderer,camera));`]],
-    "island-runtime.ts": [[/return \{\s*assets,\s*camera,\s*canvas,\s*dispose,\s*ready,\s*renderer,\s*renderLoop,\s*settlementSession,\s*world,/, `window.__commanderOwned.disposeRuntime=dispose;
-      return { assets, camera, canvas, dispose, ready, renderer, renderLoop, settlementSession, world,`]]
+    "island-runtime.ts": [[
+      /return \{\s*assets,\s*camera,\s*canvas,\s*dispose,\s*ready,\s*renderer,\s*renderLoop,\s*settlementSession,\s*sourceWorld,\s*world,/,
+      `window.__commanderOwned.disposeRuntime=dispose;
+      return { assets, camera, canvas, dispose, ready, renderer, renderLoop, settlementSession, sourceWorld, world,`
+    ]]
   };
   for (const [file, replacements] of Object.entries(patches)) await page.route(`**/${file}*`, async route => {
     const response = await route.fetch(); let source = await response.text();
