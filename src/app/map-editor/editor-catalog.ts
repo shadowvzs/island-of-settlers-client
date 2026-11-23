@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from "@lingui/core";
 import {
-  coverPlantEntries, type CoverPlantEntry, editorChoice, type EditorPlaceable, editorToolEntries, tileEntries,
+  coverMixEntries, type CoverMixEntry, coverPlantEntries, type CoverPlantEntry, editorChoice, type EditorPlaceable, editorToolEntries, tileEntries,
   type TileEntry, tilePaintCode
 } from "@shared/catalog";
 
@@ -135,15 +135,36 @@ export const MINE_REMOVER: ToolEntry = {
 /** Doodads the editor places: meadow stones, pebble patches and hand-painted field grass. */
 export const DOODAD_CHOICES: readonly ToolChoice[] = editorToolEntries("doodad").map(catalogChoice);
 
-/** The names of a cover plant's recommended tiles, in catalog order. */
-const recommendedTileNames = (entry: CoverPlantEntry) => (entry.prop.cover.recommendedTiles ?? [])
+/** The names of recommended tiles (`tile:<key>` ids), in catalog order. */
+const recommendedTileNames = (ids: readonly string[] = []) => ids
   .flatMap(id => tileEntries().filter(tile => tile.id === id))
   .map(tile => contentDescriptor(tile.text.name));
 
-/** Cover choices paint the field cover: every cover plant the catalog makes paintable (`prop.cover`). */
-export const COVER_DOODAD_CHOICES: readonly ToolChoice[] = coverPlantEntries().map(entry => ({
-  ...catalogChoice(entry), recommendedTiles: recommendedTileNames(entry)
-}));
+/** A cover mix choice: its name, icon, recommended tiles and paint byte. */
+const coverMixChoice = (entry: CoverMixEntry): ToolChoice => ({
+  icon: ICON_NAME.exec(entry.icon?.path ?? "")?.[1] ?? "",
+  label: entry.text.name.en,
+  layer: "cover",
+  message: contentDescriptor(entry.text.name),
+  recommendedTiles: recommendedTileNames(entry.coverMix.recommendedTiles),
+  value: entry.coverMix.paintValue
+});
+
+/** Every paintable cover plant with its prop kind as the value (the icon studio renders its model). */
+export const COVER_PLANT_MODELS: readonly ToolChoice[] = coverPlantEntries().map(catalogChoice);
+
+/**
+ * Cover choices paint the field cover; their value is the catalog paint byte (`prop.cover.paintValue`):
+ * every paintable cover plant, then the cover mixes that grow several plants together.
+ */
+export const COVER_DOODAD_CHOICES: readonly ToolChoice[] = [
+  ...coverPlantEntries().map((entry: CoverPlantEntry) => ({
+    ...catalogChoice(entry),
+    recommendedTiles: recommendedTileNames(entry.prop.cover.recommendedTiles),
+    value: entry.prop.cover.paintValue
+  })),
+  ...coverMixEntries().map(coverMixChoice)
+];
 
 /** Paints the ordinary meadow grass under the brush. */
 export const NATURAL_GRASS: ToolChoice = {

@@ -1,7 +1,7 @@
 import { FOLIAGE_SEED } from "../app/asset-seeds";
 import {
   ANIMAL_CHOICES,
-  COVER_DOODAD_CHOICES,
+  COVER_PLANT_MODELS,
   GROUND_CHOICES,
   HISTORY_ACTIONS,
   LOWER_TOGGLE,
@@ -90,7 +90,7 @@ const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
     [LOWER_TOGGLE.icon, renderLowerIcon],
     ...forChoices(ORE_CHOICES, stones.renderOre),
     ...forChoices(STONE_DOODAD_CHOICES, stones.renderStone),
-    ...forChoices(COVER_DOODAD_CHOICES, (kind) => renderPropIcon(studio, kind)),
+    ...forChoices(COVER_PLANT_MODELS, (kind) => renderPropIcon(studio, kind)),
     ...forGroundDecorations(studio),
     [PLANT_REMOVER.icon, () => renderEraserIcon(PLANT_BAND)],
     ...forChoices(TREE_CHOICES, (kind) => renderPropIcon(studio, kind)),

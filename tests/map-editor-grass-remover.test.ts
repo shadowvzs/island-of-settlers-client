@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyEditorTool } from "../src/app/map-editor/editor-apply";
-import { getPaintedCoverKind, isCoverSuppressed } from "../src/render-common/props/cover-paint";
+import { getPaintedCover, isCoverSuppressed } from "../src/render-common/props/cover-paint";
 import { createEditGround } from "../src/shared/world/editing/build-refresh";
 import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-world";
 import { PROP, PROP_REMOVED } from "../src/shared/world/world-data";
@@ -52,6 +52,6 @@ describe("map editor remove grass and vegetation", () => {
     const outcome = applyEditorTool(context, { kind: "cover", value: 0 }, { x: 30, z: 30 }, 2);
     expect(outcome.ground).toBe(true);
     expect(world.coverPaint![cell]).toBe(0);
-    expect(getPaintedCoverKind(world, cell)).toBeNull();
+    expect(getPaintedCover(world, cell)).toBeNull();
   });
 });

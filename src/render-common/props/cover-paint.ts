@@ -1,14 +1,14 @@
-import { coverPlantEntries, type PropCoverData } from "@shared/catalog";
+import { coverMixEntries, coverPlantEntries, type PropCoverData } from "@shared/catalog";
 
 import type { CellRegion } from "../../shared/world/grid-geometry";
 import { forEachRegionCell } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 
 /**
- * Map-editor painted grass, two cell layers: `WorldData.coverPaint` holds the cover plant's catalog paint
- * byte (`prop.cover.paintValue`; 0 keeps the island's own biome mix, 255 marks an authored grass-free
- * cell) and `WorldData.coverDensity` the painted tufts per cell. The paint byte is catalog data, so a new
- * paintable plant needs only its catalog entry, and reordering the editor never changes a saved map.
+ * Map-editor painted grass, two cell layers: `WorldData.coverPaint` holds the catalog paint byte of a cover
+ * plant (`prop.cover.paintValue`) or of a cover mix (`coverMix.paintValue`); 0 keeps the island's own biome
+ * mix and 255 marks an authored grass-free cell. `WorldData.coverDensity` holds the painted tufts per cell.
+ * The paint byte is catalog data, so a new paintable plant or mix needs only its catalog entry.
  */
 const SUPPRESSED_COVER = 255;
 export const MIN_PAINTED_COVER_DENSITY = 1;
@@ -16,14 +16,50 @@ export const MAX_PAINTED_COVER_DENSITY = 50;
 /** Tufts of a painted cell without a stored density (a stroke painted with the default). */
 export const DEFAULT_PAINTED_COVER_DENSITY = 3;
 
-const KIND_BY_PAINT_VALUE = new Map<number, number>();
-const PAINT_VALUE_BY_KIND = new Map<number, number>();
-const COVER_BY_KIND = new Map<number, PropCoverData>();
-for (const entry of coverPlantEntries()) {
-  KIND_BY_PAINT_VALUE.set(entry.prop.cover.paintValue, entry.code);
-  PAINT_VALUE_BY_KIND.set(entry.code, entry.prop.cover.paintValue);
-  COVER_BY_KIND.set(entry.code, entry.prop.cover);
+/** What a painted cell grows: one cover plant, or a mix whose tufts pick a member by weight. */
+export interface PaintedCover {
+  /** Cumulative member shares (the last is 1). */
+  cumulative: readonly number[];
+  kinds: readonly number[];
+  /** Most tufts per cell: the single plant's catalog cap, a mix the editor maximum. */
+  maxDensity: number;
 }
+
+const COVER_BY_KIND = new Map<number, PropCoverData>();
+const PAINTED_COVERS = new Map<number, PaintedCover>();
+const KIND_BY_PLANT_ID = new Map<string, number>();
+for (const entry of coverPlantEntries()) {
+  const { cover } = entry.prop;
+  COVER_BY_KIND.set(entry.code, cover);
+  KIND_BY_PLANT_ID.set(entry.id, entry.code);
+  PAINTED_COVERS.set(cover.paintValue, {
+    cumulative: [1], kinds: [entry.code], maxDensity: cover.maxPaintedDensity ?? MAX_PAINTED_COVER_DENSITY
+  });
+}
+for (const entry of coverMixEntries()) {
+  const members = entry.coverMix.plants.filter(({ plant }) => KIND_BY_PLANT_ID.has(plant));
+  const total = members.reduce((sum, { weight }) => sum + weight, 0);
+  let share = 0;
+  PAINTED_COVERS.set(entry.coverMix.paintValue, {
+    cumulative: members.map(({ weight }) => (share += weight / total)),
+    kinds: members.map(({ plant }) => KIND_BY_PLANT_ID.get(plant)!),
+    maxDensity: MAX_PAINTED_COVER_DENSITY
+  });
+}
+
+/** The cover a paint byte grows; undefined for 0, the grass-free mark or an unknown byte. */
+export const getPaintedCoverOfValue = (value: number) => PAINTED_COVERS.get(value);
+
+/** The painted cover of a cell; null where the island's own mix grows. */
+export const getPaintedCover = (world: WorldData, cell: number) =>
+  PAINTED_COVERS.get(world.coverPaint?.[cell] ?? 0) ?? null;
+
+/** The member kind of a painted cover for a 0..1 roll (a single plant ignores the roll). */
+export const pickPaintedCoverKind = (cover: PaintedCover, roll: number) => {
+  for (let index = 0; index < cover.kinds.length - 1; index += 1)
+    if (roll < cover.cumulative[index]!) return cover.kinds[index]!;
+  return cover.kinds[cover.kinds.length - 1]!;
+};
 
 /** Field model scale of a cover kind over its authored mesh (catalog `fieldScale`, default 1). */
 export const getCoverFieldScale = (kind: number) => COVER_BY_KIND.get(kind)?.fieldScale ?? 1;
@@ -32,19 +68,9 @@ export const getCoverFieldScale = (kind: number) => COVER_BY_KIND.get(kind)?.fie
 export const getPaintedCoverScale = (kind: number) =>
   getCoverFieldScale(kind) * (COVER_BY_KIND.get(kind)?.paintedScale ?? 1);
 
-/** Most painted tufts per cell of a kind (catalog `maxPaintedDensity`, else the editor maximum). */
-export const getMaxPaintedCoverDensity = (kind: number) =>
-  COVER_BY_KIND.get(kind)?.maxPaintedDensity ?? MAX_PAINTED_COVER_DENSITY;
-
-/** The paint byte of a cover kind; 0 when the catalog does not offer it for painting. */
-export const getPaintedCoverValue = (kind: number) => PAINT_VALUE_BY_KIND.get(kind) ?? 0;
-
-export const getPaintedCoverKind = (world: WorldData, cell: number) =>
-  KIND_BY_PAINT_VALUE.get(world.coverPaint?.[cell] ?? 0) ?? null;
-
 /** Density of a painted cell, clamped to 1..50 (a damaged byte never multiplies the tufts); 0 unpainted. */
 export const getPaintedCoverDensity = (world: WorldData, cell: number) => {
-  if (getPaintedCoverKind(world, cell) === null) return 0;
+  if (getPaintedCover(world, cell) === null) return 0;
   const density = world.coverDensity?.[cell] || DEFAULT_PAINTED_COVER_DENSITY;
   return Math.min(MAX_PAINTED_COVER_DENSITY, density);
 };
@@ -63,12 +89,11 @@ const ensureCoverDensity = (world: WorldData) => {
   return world.coverDensity;
 };
 
-/** Paints one kind into the accepted cells; returns how many cells changed. */
+/** Paints a cover plant or mix (its catalog paint byte) into the accepted cells; returns how many changed. */
 export const paintCoverCells = (
-  world: WorldData, cells: Iterable<number>, kind: number, density = 0
+  world: WorldData, cells: Iterable<number>, value: number, density = 0
 ) => {
-  const value = getPaintedCoverValue(kind);
-  if (value === 0) return 0;
+  if (!PAINTED_COVERS.has(value)) return 0;
   const authoredDensity = density > 0
     ? Math.max(MIN_PAINTED_COVER_DENSITY, Math.min(MAX_PAINTED_COVER_DENSITY, Math.round(density)))
     : 0;

@@ -1,3 +1,4 @@
+import { coverMixEntries, coverPlantEntries } from "@shared/catalog";
 import { describe, expect, it } from "vitest";
 
 import { COVER_DOODAD_CHOICES } from "../src/app/map-editor/editor-catalog";
@@ -9,7 +10,7 @@ import {
   pickBiomeGrassKind
 } from "../src/render-common/props/biome-grass";
 import {
-  clearCoverPaintRegion, getPaintedCoverDensity, getPaintedCoverKind, getPaintedCoverValue, isCoverSuppressed,
+  clearCoverPaintRegion, getPaintedCover, getPaintedCoverDensity, getPaintedCoverOfValue, isCoverSuppressed,
   paintCoverCells, suppressCoverRegion
 } from "../src/render-common/props/cover-paint";
 import {
@@ -57,11 +58,14 @@ const countNewKinds = (world: WorldData) => {
   return { counts, cover };
 };
 
+/** The catalog paint byte of a cover plant kind. */
+const paintValueOf = (kind: number) => coverPlantEntries().find(entry => entry.code === kind)!.prop.cover.paintValue;
+
 describe("biome grass registry", () => {
   it("offers every catalog cover kind with a paint code", () => {
     expect(COVER_DOODAD_CHOICES.length).toBeGreaterThanOrEqual(13);
     for (const choice of COVER_DOODAD_CHOICES)
-      expect(getPaintedCoverValue(choice.value), choice.label).toBeGreaterThan(0);
+      expect(getPaintedCoverOfValue(choice.value), choice.label).toBeDefined();
   });
 
   it("registers three kinds with eight variants; authored models keep distinct high/min LODs", () => {
@@ -169,8 +173,8 @@ describe("painted grass and map data", () => {
     }
     expect(accepted).toBeGreaterThanOrEqual(0);
     const kind = COVER.savannaGrass;
-    expect(paintCoverCells(world, [accepted], kind)).toBe(1);
-    expect(world.coverPaint![accepted]).toBe(getPaintedCoverValue(kind));
+    expect(paintCoverCells(world, [accepted], paintValueOf(kind))).toBe(1);
+    expect(world.coverPaint![accepted]).toBe(paintValueOf(kind));
     const { cover } = countNewKinds(world);
     const painted = Array.from({ length: cover.count }, (_, index) => index)
       .filter(index => getMeshKind(cover.meshIds[index]!) === kind &&
@@ -197,7 +201,7 @@ describe("painted grass and map data", () => {
       }
     }
     expect(cell).toBeGreaterThanOrEqual(0);
-    expect(paintCoverCells(world, [cell], COVER.jungleGrass, 8)).toBe(1);
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.jungleGrass), 8)).toBe(1);
     const cover = buildFieldCoverInstances(world, createVertexFog(world), 6);
     const rotations = Array.from({ length: cover.count }, (_, index) => index)
       .filter(index => getMeshKind(cover.meshIds[index]!) === COVER.jungleGrass &&
@@ -226,8 +230,8 @@ describe("painted grass and map data", () => {
       }
     }
     expect(cell).toBeGreaterThanOrEqual(0);
-    expect(paintCoverCells(world, [cell], COVER.shortGrass, 6)).toBe(1);
-    expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.shortGrass), 6)).toBe(1);
+    expect(getPaintedCover(world, cell)?.kinds[0]).toBe(COVER.shortGrass);
     expect(getPaintedCoverDensity(world, cell)).toBe(6);
     const cover = buildFieldCoverInstances(world, createVertexFog(world), 6);
     const painted = Array.from({ length: cover.count }, (_, index) => index).filter(index =>
@@ -246,32 +250,52 @@ describe("painted grass and map data", () => {
   it("stores the catalog paint byte and the density in its own layer", () => {
     const world = buildWorld("meadow");
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
-    expect(paintCoverCells(world, [cell], COVER.shortGrass)).toBe(1);
-    expect(world.coverPaint![cell]).toBe(getPaintedCoverValue(COVER.shortGrass));
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.shortGrass))).toBe(1);
+    expect(world.coverPaint![cell]).toBe(paintValueOf(COVER.shortGrass));
     expect(getPaintedCoverDensity(world, cell)).toBe(3);
-    expect(paintCoverCells(world, [cell], COVER.shortGrass, 8)).toBe(1);
-    expect(world.coverPaint![cell]).toBe(getPaintedCoverValue(COVER.shortGrass));
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.shortGrass), 8)).toBe(1);
+    expect(world.coverPaint![cell]).toBe(paintValueOf(COVER.shortGrass));
     expect(world.coverDensity![cell]).toBe(8);
-    expect(getPaintedCoverKind(world, cell)).toBe(COVER.shortGrass);
+    expect(getPaintedCover(world, cell)?.kinds[0]).toBe(COVER.shortGrass);
     expect(getPaintedCoverDensity(world, cell)).toBe(8);
   });
 
+  it("paints a cover mix whose tufts pick catalog members by weight", () => {
+    // Dry grassland: savanna and dry tufts, which the natural meadow of this world never grows itself.
+    const meadow = coverMixEntries().find(entry => entry.key === "dryGrassland")!;
+    const cover = getPaintedCoverOfValue(meadow.coverMix.paintValue)!;
+    expect(cover.kinds).toContain(COVER.savannaGrass);
+    expect(cover.cumulative.at(-1)).toBeCloseTo(1);
+    const world = buildWorld("meadow");
+    const full = { maxX: world.cellsX - 1, maxZ: world.cellsZ - 1, minX: 0, minZ: 0 };
+    const context = createFieldCoverContext(world, full);
+    const cells: number[] = [];
+    for (let z = 1; z < world.cellsZ - 1 && cells.length < 40; z += 1)
+      for (let x = 1; x < world.cellsX - 1 && cells.length < 40; x += 1)
+        if (isPaintedCoverCell(context, x + 0.5, z + 0.5)) cells.push(z * world.cellsX + x);
+    expect(paintCoverCells(world, cells, meadow.coverMix.paintValue, 20)).toBe(cells.length);
+    const instances = buildFieldCoverInstances(world, createVertexFog(world), 14);
+    const kinds = new Set(Array.from(instances.meshIds.subarray(0, instances.count), getMeshKind));
+    expect(kinds.has(COVER.savannaGrass)).toBe(true);
+    expect(kinds.has(COVER.dryTuft)).toBe(true);
+  });
+
   it("makes every catalog cover plant paintable with its own byte", () => {
-    const values = COVER_DOODAD_CHOICES.map(choice => getPaintedCoverValue(choice.value));
+    const values = COVER_DOODAD_CHOICES.map(choice => choice.value);
     expect(values.every(value => value > 0 && value < 255)).toBe(true);
     expect(new Set(values).size).toBe(values.length);
-    const savanna = COVER_DOODAD_CHOICES.find(choice => choice.value === COVER.savannaGrass)!;
+    const savanna = COVER_DOODAD_CHOICES.find(choice => choice.value === paintValueOf(COVER.savannaGrass))!;
     expect(savanna.recommendedTiles?.map(tile => tile.message)).toEqual(["Dirt", "Grass"]);
   });
 
   it("scales painted density with the preset's grass samples and clamps damaged bytes", () => {
-    expect(getPaintedCoverSamples(COVER.jungleGrass, 50, 14)).toBe(50);
-    expect(getPaintedCoverSamples(COVER.jungleGrass, 50, 2)).toBe(7);
-    expect(getPaintedCoverSamples(COVER.jungleGrass, 1, 2)).toBe(1);
-    expect(getPaintedCoverSamples(COVER.savannaGrass, 50, 14)).toBe(30);
+    expect(getPaintedCoverSamples(getPaintedCoverOfValue(paintValueOf(COVER.jungleGrass))!, 50, 14)).toBe(50);
+    expect(getPaintedCoverSamples(getPaintedCoverOfValue(paintValueOf(COVER.jungleGrass))!, 50, 2)).toBe(7);
+    expect(getPaintedCoverSamples(getPaintedCoverOfValue(paintValueOf(COVER.jungleGrass))!, 1, 2)).toBe(1);
+    expect(getPaintedCoverSamples(getPaintedCoverOfValue(paintValueOf(COVER.savannaGrass))!, 50, 14)).toBe(30);
     const world = buildWorld("meadow");
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
-    paintCoverCells(world, [cell], COVER.shortGrass, 20);
+    paintCoverCells(world, [cell], paintValueOf(COVER.shortGrass), 20);
     world.coverDensity![cell] = 255;
     expect(getPaintedCoverDensity(world, cell)).toBe(50);
   });
@@ -335,7 +359,7 @@ describe("painted grass and map data", () => {
     const removed = buildFieldCoverInstances(world, fog, 6);
     expect(Array.from({ length: removed.count }, (_, at) => at).some(at => cellOf(removed, at) === cell))
       .toBe(false);
-    expect(paintCoverCells(world, [cell], COVER.shortGrass, 3)).toBe(1);
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.shortGrass), 3)).toBe(1);
     expect(isCoverSuppressed(world, cell)).toBe(false);
     const restored = buildFieldCoverInstances(world, fog, 6);
     expect(Array.from({ length: restored.count }, (_, at) => at).some(at => cellOf(restored, at) === cell))
@@ -345,11 +369,11 @@ describe("painted grass and map data", () => {
   it("round-trips painted grass and its full density through a saved map", async () => {
     const world = buildWorld("meadow");
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
-    expect(paintCoverCells(world, [cell], COVER.jungleGrass, 37)).toBe(1);
+    expect(paintCoverCells(world, [cell], paintValueOf(COVER.jungleGrass), 37)).toBe(1);
     expect(world.coverDensity?.[cell]).toBe(37);
     const bytes = await writeMapFile(world, { animals: [], name: "biome-grass", savedAt: 1, source: "test" });
     const loaded = await readMapFile(bytes);
-    expect(loaded.world.coverPaint?.[cell]).toBe(getPaintedCoverValue(COVER.jungleGrass));
+    expect(loaded.world.coverPaint?.[cell]).toBe(paintValueOf(COVER.jungleGrass));
     expect(loaded.world.coverDensity?.[cell]).toBe(37);
     expect(getPaintedCoverDensity(loaded.world, cell)).toBe(37);
   });
@@ -359,12 +383,12 @@ describe("painted grass and map data", () => {
     const cell = Math.floor(world.cellsX * world.cellsZ / 2);
     const snapshot = createWorldSnapshot(world, null);
     snapshot.capture();
-    paintCoverCells(world, [cell], COVER.savannaGrass);
+    paintCoverCells(world, [cell], paintValueOf(COVER.savannaGrass));
     const diff = snapshot.diff();
     expect(diff).not.toBeNull();
     applyWorldDiff(world, null, diff!, "before");
     expect(world.coverPaint?.[cell] ?? 0).toBe(0);
     applyWorldDiff(world, null, diff!, "after");
-    expect(world.coverPaint?.[cell]).toBe(getPaintedCoverValue(COVER.savannaGrass));
+    expect(world.coverPaint?.[cell]).toBe(paintValueOf(COVER.savannaGrass));
   });
 });

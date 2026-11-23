@@ -254,23 +254,28 @@ const restoreNaturalCover = (context: EditContext, brush: Brush): EditOutcome =>
   return { ...NOTHING, cells: region, ground: true, notice: M.hints.coverNatural };
 };
 
-/** Paints a cover kind where the author wants it; its density is stored in the cover density layer. */
-const paintCoverTool = (context: EditContext, brush: Brush, kind: number): EditOutcome => {
-  if (kind === 0) return restoreNaturalCover(context, brush);
-  if (kind === -1) {
-    const region = getCircleRegion(context.world, brush.x, brush.z, brush.radius);
-    // Understory plants only: stones, trees and saplings keep their own removers.
-    const vegetation = removeTool(context, brush, index => {
-      const kind = context.world.props.types[index]!;
-      return PLANT_PROPS.has(kind) && !TREE_PROPS.has(kind);
-    });
-    const removed = suppressCoverRegion(context.world, region);
-    if (!removed && vegetation.removed.length === 0) return { ...NOTHING, notice: M.hints.coverNone };
-    return { ...vegetation, cells: unionRegions(vegetation.cells, region), ground: true,
-      notice: M.hints.coverRemoved };
-  }
+/** "Remove grass and vegetation": understory plants and every cover kind go; stones, trees and saplings stay. */
+const removeCoverTool = (context: EditContext, brush: Brush): EditOutcome => {
+  const region = getCircleRegion(context.world, brush.x, brush.z, brush.radius);
+  const vegetation = removeTool(context, brush, index => {
+    const kind = context.world.props.types[index]!;
+    return PLANT_PROPS.has(kind) && !TREE_PROPS.has(kind);
+  });
+  const removed = suppressCoverRegion(context.world, region);
+  if (!removed && vegetation.removed.length === 0) return { ...NOTHING, notice: M.hints.coverNone };
+  return { ...vegetation, cells: unionRegions(vegetation.cells, region), ground: true,
+    notice: M.hints.coverRemoved };
+};
+
+/**
+ * The cover brush: 0 restores the natural mix, -1 removes grass and vegetation, any other value is the
+ * catalog paint byte of a cover plant or cover mix; its density goes to the cover density layer.
+ */
+const paintCoverTool = (context: EditContext, brush: Brush, paintValue: number): EditOutcome => {
+  if (paintValue === 0) return restoreNaturalCover(context, brush);
+  if (paintValue === -1) return removeCoverTool(context, brush);
   const { cells, region } = coverBrushCells(context.world, brush);
-  const painted = paintCoverCells(context.world, cells, kind, context.coverDensity);
+  const painted = paintCoverCells(context.world, cells, paintValue, context.coverDensity);
   if (!painted) return { ...refuse("blocked"), notice: M.hints.coverNone };
   return { ...NOTHING, cells: region, ground: true, notice: M.hints.coverPainted };
 };

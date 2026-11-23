@@ -24,8 +24,8 @@ import {
   pickBiomeGrassKind
 } from "./biome-grass";
 import {
-  getCoverFieldScale, getMaxPaintedCoverDensity, getPaintedCoverDensity, getPaintedCoverKind,
-  getPaintedCoverScale, isCoverSuppressed
+  getCoverFieldScale, getPaintedCover, getPaintedCoverDensity, getPaintedCoverScale, isCoverSuppressed,
+  type PaintedCover, pickPaintedCoverKind
 } from "./cover-paint";
 import {
   fitRoadsideCover,
@@ -287,8 +287,8 @@ const FULL_GRASS_SAMPLES = QUALITY_PRESETS.high.grassSamples;
  * Painted tufts of a cell at this preset: the density scaled like the natural grass (`samplesPerCell`
  * against High), at least one, so Minimal keeps a readable painted patch within its triangle budget.
  */
-export const getPaintedCoverSamples = (kind: number, density: number, samplesPerCell: number) => {
-  const capped = Math.min(density, getMaxPaintedCoverDensity(kind));
+export const getPaintedCoverSamples = (cover: PaintedCover, density: number, samplesPerCell: number) => {
+  const capped = Math.min(density, cover.maxDensity);
   return Math.max(1, Math.round(capped * Math.min(1, samplesPerCell / FULL_GRASS_SAMPLES)));
 };
 
@@ -303,12 +303,15 @@ const appendPaintedCover = (
   raw: RawInstance[],
   samplesPerCell: number
 ) => {
-  const kind = getPaintedCoverKind(world, cell);
-  if (kind === null) return;
-  const samples = getPaintedCoverSamples(kind, getPaintedCoverDensity(world, cell), samplesPerCell);
+  const cover = getPaintedCover(world, cell);
+  if (cover === null) return;
+  const samples = getPaintedCoverSamples(cover, getPaintedCoverDensity(world, cell), samplesPerCell);
   const random = createCellRandom(deriveSeed(world.seed, "cover-paint"), cell);
+  const mixed = cover.kinds.length > 1;
   for (let sample = 0; sample < samples; sample += 1) {
     const x = cellX + random(), z = cellZ + random();
+    // A mix draws its member per tuft; a single plant keeps its stream (no extra roll).
+    const kind = mixed ? pickPaintedCoverKind(cover, random()) : cover.kinds[0]!;
     if (!isPaintedCoverSpot(world, x, z)) continue;
     if (roadsideCoverWeight(world, x, z) === null) continue;
     const ground = readGround(world, theme.at(x, z).cover, x, z, macro);
