@@ -49,20 +49,36 @@ const findMapDecoration = (decorations: readonly MapDecoration[], point: { x: nu
   return found;
 };
 
-const firstEntry = listDecorationEntries()[0]!;
+/** The two palettes: natural ground props (Vegetation tab) and decoration models (Objects tab). */
+export type PaletteSource = DecorationEntry["source"];
+export const PALETTE_SOURCES: readonly PaletteSource[] = ["ground", "placed"];
+
+const firstEntryOf = (source: PaletteSource) => listDecorationEntries().find(entry => entry.source === source)!;
 const defaultVariant = (entry: DecorationEntry) => (entry.source === "placed" ? entry.items[0]! : "");
 
+/** One palette's own selection, search, category and tool state. */
+const createPaletteSection = (source: PaletteSource) => {
+  const first = firstEntryOf(source);
+  return createSectionStore({
+    blocked: 0, category: "", mode: -1, placed: 0, rotation: "0", scale: "1", search: "",
+    selected: first.id, variant: defaultVariant(first)
+  });
+};
+export type PaletteSection = ReturnType<typeof createPaletteSection>;
+
 /**
- * The decoration palette: one single-select list of every registered decoration. Natural props go
- * through the ground decoration editor (world props); decoration models are authored map rows measured
- * with the game's own decoration placement rules. Both share the editor's undo history.
+ * The decoration palettes: natural props go through the ground decoration editor (world props);
+ * decoration models are authored map rows measured with the game's own decoration placement rules.
+ * Each palette keeps its own selection, and the place/remove tool acts on the palette that started it.
+ * Both share the editor's undo history.
  */
 export const createDecorationPaletteEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
   ground: DecorationEditor, onEdit: () => boolean | void) => {
-  const section = createSectionStore({
-    blocked: 0, category: "", mode: -1, placed: 0, rotation: "0", scale: "1", search: "",
-    selected: firstEntry.id, variant: defaultVariant(firstEntry)
-  });
+  const sections: Readonly<Record<PaletteSource, PaletteSection>> = {
+    ground: createPaletteSection("ground"), placed: createPaletteSection("placed")
+  };
+  let active: PaletteSource = "ground";
+  const section = () => sections[active];
   let layout: MapDecorationLayout | undefined;
   let layoutKey = "";
   let layoutRows: readonly MapDecoration[] | undefined;
@@ -79,24 +95,30 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
   };
   const refreshCounts = () => {
     const placed = mapDecorations(world).length;
-    section.update({ blocked: placed ? getLayout().blocked().length : 0, placed });
+    sections.placed.update({ blocked: placed ? getLayout().blocked().length : 0, placed });
   };
-  const selectedEntry = () => findDecorationEntry(section.get().selected) ?? firstEntry;
+  const selectedEntry = () => findDecorationEntry(section().get().selected) ?? firstEntryOf(active);
   const selectedItem = (entry: PlacedDecorationEntry) => {
-    const variant = section.get().variant as RoadDecorationItemId;
+    const variant = sections.placed.get().variant as RoadDecorationItemId;
     return entry.items.includes(variant) ? variant : entry.items[0]!;
   };
-  const rotation = () => toRadians(section.valueAsNumber("rotation") || 0);
+  const rotation = () => toRadians(section().valueAsNumber("rotation") || 0);
   const syncMode = () => {
     const tool = store.getState().tool;
-    section.update({ mode: tool?.kind === "decorationPalette" ? tool.value : -1 });
+    const mode = tool?.kind === "decorationPalette" ? tool.value : -1;
+    for (const source of PALETTE_SOURCES) sections[source].update({ mode: source === active ? mode : -1 });
+  };
+  /** Makes `source` the palette the place/remove tool acts on. */
+  const activate = (source: PaletteSource) => {
+    active = source;
+    syncMode();
   };
   store.subscribe(syncMode);
   history.subscribe(() => { revision++; refreshCounts(); });
   refreshCounts();
 
   /** Writes the map's authored decoration rows (one canonical source, no scenario copy). */
-  const writeDecorations = (decorations: MapDecoration[]) => {
+  const writeDecorations = (decorations: MapDecoration[] | undefined) => {
     if (onEdit() === false) return false;
     history.transaction(() => {
       world.authoredDecorations = decorations;
@@ -130,26 +152,31 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
   const placeAt = (point: { x: number; z: number }) => {
     const entry = selectedEntry();
     if (entry.source === "placed") { placeModel(entry, point); return; }
-    if (!section.reportValidity("rotation", "scale")) return;
+    if (!section().reportValidity("rotation", "scale")) return;
     if (!isGroundDecorationSpacingClear(world, point) || !isPointSpacingClear(getLayout().centresNear(point), point)) {
       store.setHint(M.palette.refusal.spacing, true);
       return;
     }
     ground.placeAt(point, {
-      propKind: entry.propKind, rotation: rotation(), scale: section.valueAsNumber("scale") || 1
+      propKind: entry.propKind, rotation: rotation(), scale: section().valueAsNumber("scale") || 1
     });
   };
-  const removeAt = (point: { x: number; z: number }) => {
+  /** Removes the nearest decoration model; false when none is within reach. */
+  const removeModelAt = (point: { x: number; z: number }) => {
     const decorations = mapDecorations(world);
     const index = findMapDecoration(decorations, point);
-    if (index >= 0) {
-      const objectId = decorations[index]!.id;
-      writeDecorations(decorations.filter((_, row) => row !== index));
-      store.setHint(M.palette.removed);
-      warnScriptObjectRemoved(world, store, objectId);
-      return;
-    }
-    if (ground.removeAt(point)) { store.setHint(M.palette.removed); return; }
+    if (index < 0) return false;
+    const objectId = decorations[index]!.id;
+    const remaining = decorations.filter((_, row) => row !== index);
+    // An empty list is no authored decorations at all, so the map matches one that never had any.
+    writeDecorations(remaining.length ? remaining : undefined);
+    warnScriptObjectRemoved(world, store, objectId);
+    return true;
+  };
+  /** The remove tool only touches its own palette's kind: models on Objects, natural props on Vegetation. */
+  const removeAt = (point: { x: number; z: number }) => {
+    const removed = active === "placed" ? removeModelAt(point) : ground.removeAt(point);
+    if (removed) { store.setHint(M.palette.removed); return; }
     store.setHint(M.palette.removeNothing, true);
   };
   /** The selected model's renderer ghost at the hover point while placing a decoration model. */
@@ -157,11 +184,12 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
   let ghostKey = "";
   const getGhost = (hover: { x: number; z: number } | null) => {
     const entry = selectedEntry();
-    if (!hover || section.get().mode !== PALETTE_MODE.place || entry.source !== "placed") return null;
+    if (!hover || section().get().mode !== PALETTE_MODE.place || entry.source !== "placed") return null;
     const item = selectedItem(entry), yaw = rotation();
+    const layout = getLayout();
     const key = `${item}:${hover.x.toFixed(2)}:${hover.z.toFixed(2)}:${yaw}:${layoutKey}:${revision}`;
     if (key === ghostKey && ghost) return ghost;
-    const result = getLayout().plan(item, hover, yaw);
+    const result = layout.plan(item, hover, yaw);
     const position = result.ok ? result.position :
       [hover.x, sampleSmooth(world, world.heights, hover.x, hover.z), hover.z] as const;
     ghost = { item, position, valid: result.ok, yaw };
@@ -172,25 +200,36 @@ export const createDecorationPaletteEditor = (world: WorldData, store: EditorSto
     /** Placed decoration models for the renderer (only rows the placement rules accept). */
     frames: () => (mapDecorations(world).length ? getLayout().frames() : NO_FRAMES),
     getGhost,
-    section,
+    sections,
     /** Picks a palette entry and its place tool (picking the active entry again puts the tool away). */
     select: (id: string) => {
       const entry = findDecorationEntry(id);
       if (!entry) return;
-      const reselect = section.get().selected === id && section.get().mode === PALETTE_MODE.place;
+      const own = sections[entry.source];
+      const reselect = active === entry.source && own.get().selected === id &&
+        own.get().mode === PALETTE_MODE.place;
       const scale = entry.source === "ground" ? String(Math.min(entry.scale.max, Math.max(entry.scale.min,
-        section.valueAsNumber("scale") || 1))) : section.get().scale;
-      const variant = section.get().selected === id ? section.get().variant : defaultVariant(entry);
-      section.update({ scale, selected: id, variant });
+        own.valueAsNumber("scale") || 1))) : own.get().scale;
+      const variant = own.get().selected === id ? own.get().variant : defaultVariant(entry);
+      own.update({ scale, selected: id, variant });
+      activate(entry.source);
       if (reselect) { store.clearTool(); return; }
       store.selectTool("decorationPalette", PALETTE_MODE.place);
     },
-    setCategory: (category: string) => section.update({ category }),
-    setSearch: (search: string) => section.update({ search }),
-    startPlacing: () => store.selectTool("decorationPalette", PALETTE_MODE.place),
-    startRemoving: () => store.toggleTool("decorationPalette", PALETTE_MODE.remove),
+    setCategory: (source: PaletteSource, category: string) => sections[source].update({ category }),
+    setSearch: (source: PaletteSource, search: string) => sections[source].update({ search }),
+    startPlacing: (source: PaletteSource) => {
+      activate(source);
+      store.selectTool("decorationPalette", PALETTE_MODE.place);
+    },
+    startRemoving: (source: PaletteSource) => {
+      const toggleOff = active === source;
+      activate(source);
+      if (toggleOff) store.toggleTool("decorationPalette", PALETTE_MODE.remove);
+      else store.selectTool("decorationPalette", PALETTE_MODE.remove);
+    },
     stamp: (point: { x: number; z: number }) => {
-      if (section.get().mode === PALETTE_MODE.remove) removeAt(point);
+      if (section().get().mode === PALETTE_MODE.remove) removeAt(point);
       else placeAt(point);
     }
   };

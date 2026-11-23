@@ -108,32 +108,52 @@ describe("decoration palette editor", () => {
     const { history, palette, store, world } = setup();
     palette.select(findDecorationEntryForItem(ARCH)!.id);
     expect(store.getState().tool).toEqual({ kind: "decorationPalette", value: PALETTE_MODE.place });
-    palette.section.update({ rotation: "90", variant: "roadDecoration:roman-rusticated-arch:marble" });
+    palette.sections.placed.update({ rotation: "90", variant: "roadDecoration:roman-rusticated-arch:marble" });
     palette.stamp({ x: 20, z: 20 });
     expect(world.authoredDecorations).toEqual([{ id: 1, item: "roadDecoration:roman-rusticated-arch:marble", x: 20,
       yaw: Math.PI / 2, z: 20 }]);
     expect(palette.frames()).toHaveLength(1);
     expect(palette.getGhost({ x: 20.2, z: 20 })).toMatchObject({ valid: false });
     expect(palette.getGhost({ x: 40, z: 40 })).toMatchObject({ valid: true });
-    palette.startRemoving();
+    palette.startRemoving("placed");
     palette.stamp({ x: 20.5, z: 20.5 });
-    expect(world.authoredDecorations).toEqual([]);
+    expect(world.authoredDecorations).toBeUndefined();
     expect(palette.getGhost({ x: 40, z: 40 })).toBeNull();
     history.undo();
     expect(world.authoredDecorations).toHaveLength(1);
     history.redo();
-    expect(world.authoredDecorations).toEqual([]);
+    expect(world.authoredDecorations).toBeUndefined();
     // ACT1: the deleted model's id is never handed out again.
-    palette.startPlacing();
+    palette.startPlacing("placed");
     palette.stamp({ x: 20, z: 20 });
     expect(world.authoredDecorations!.map(row => row.id)).toEqual([2]);
     expect(world.nextAuthoredObjectId).toBe(3);
   });
 
+  it("keeps the Vegetation and Objects palettes' selections and tools apart", () => {
+    const { palette, world } = setup();
+    palette.select(findDecorationEntryForItem(ARCH)!.id);
+    palette.select(`ground:${PROP.fern}`);
+    expect(palette.sections.placed.get().selected).toBe(findDecorationEntryForItem(ARCH)!.id);
+    // Placing from Objects places the model it shows, never the Vegetation tab's fern.
+    const props = world.props.count;
+    palette.startPlacing("placed");
+    palette.stamp({ x: 20, z: 20 });
+    expect(world.authoredDecorations).toHaveLength(1);
+    expect(world.props.count).toBe(props);
+    expect(palette.sections.ground.get().mode).toBe(-1);
+    // Removing from Vegetation leaves the decoration model next to the click alone.
+    palette.startRemoving("ground");
+    palette.stamp({ x: 20.5, z: 20.5 });
+    expect(world.authoredDecorations).toHaveLength(1);
+    palette.setSearch("ground", "fern");
+    expect(palette.sections.placed.get().search).toBe("");
+  });
+
   it("places natural props as world props with rotation and clamped scale", () => {
     const { palette, world } = setup();
     palette.select(`ground:${PROP.fern}`);
-    palette.section.update({ rotation: "180", scale: "9" });
+    palette.sections.ground.update({ rotation: "180", scale: "9" });
     const count = world.props.count;
     palette.stamp({ x: 30.5, z: 30.5 });
     expect(world.props.count).toBe(count + 1);

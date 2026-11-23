@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from "@lingui/core";
 
-import type { DecorationPaletteEditor } from "../decoration-palette-editor";
+import type { DecorationPaletteEditor, PaletteSource } from "../decoration-palette-editor";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { PaletteCategoryTab, PaletteTile } from "./decoration-palette-helpers";
 import {
@@ -79,7 +79,7 @@ const PaletteOptions = ({ palette }: { palette: DecorationPaletteView }) => (
 interface DecorationPaletteSectionProps {
   editor: DecorationPaletteEditor;
   info?: MessageDescriptor;
-  source?: "ground" | "placed";
+  source: PaletteSource;
   title?: MessageDescriptor;
 }
 /** A registered-decoration icon grid: category filter, quick search, single select to place. */
