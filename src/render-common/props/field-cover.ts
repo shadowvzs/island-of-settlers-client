@@ -118,6 +118,16 @@ const readBarePaint = (world: WorldData, x: number, z: number) => {
   return smoothstep(BARE_PAINT[0], BARE_PAINT[1], bare);
 };
 
+/** Grass and lush grass take the meadow macro tint (patchy colour variation of the field). */
+const isMeadowTint = (material: number) => material === MATERIAL.grass || material === MATERIAL.lushGrass;
+/** The cover tint of painted grass on ground that has none of its own: the meadow grass tint. */
+const PAINTED_FALLBACK_TINT = GROUND_TINTS[MATERIAL.grass]!;
+
+const addGroundTint = (tint: Rgb, color: Rgb, amount: number, macroTint: Rgb | null) => {
+  for (let channel = 0; channel < 3; channel += 1)
+    tint[channel] = tint[channel]! + color[channel]! * (macroTint?.[channel] ?? 1) * amount;
+};
+
 /** Ground colour, density and wetness at a spot; the theme tints the grass (ochre, browner). */
 const readGround = (
   world: WorldData,
@@ -132,30 +142,29 @@ const readGround = (
   let total = 0;
   for (const [material, color] of GROUND_TINT_LIST) {
     const amount = weight(material);
-    const meadow = material === MATERIAL.grass || material === MATERIAL.lushGrass;
-    const tinted = meadow ? color.map((value, channel) => value * macro.tint[channel]!) : color;
-    tint[0] += tinted[0]! * amount;
-    tint[1] += tinted[1]! * amount;
-    tint[2] += tinted[2]! * amount;
+    if (amount <= 0) continue;
+    addGroundTint(tint, color, amount, isMeadowTint(material) ? macro.tint : null);
     total += amount;
   }
+  // Ground without its own cover tint (sand, rock, snow) never grows natural cover, but the author may
+  // paint grass there: its share reads as meadow grass, so a painted patch keeps one colour across a
+  // grass/sand border and a thin tinted sliver never decides the whole colour.
+  if (total < 1) addGroundTint(tint, PAINTED_FALLBACK_TINT, 1 - total, macro.tint);
   const lush = weight(MATERIAL.lushGrass);
   const meadow = weight(MATERIAL.grass) + lush;
   const shaded = weight(MATERIAL.forestFloor);
   const trodden = weight(MATERIAL.dirt);
   const [alpine, lichen] = getAlpineZoneAt(world, vertex);
   const zoneSparse = getZoneCoverKeep(alpine, lichen) * (1 - readBarePaint(world, x, z));
-  // A material without its own cover tint (sand, rock, snow) never grows natural cover, but the
-  // author may paint grass there; use the theme tint rather than leaving the instance black.
-  const themeTint = cover.tint.map(value => value * macro.brightness) as Rgb;
+  const covered = Math.max(total, 1);
   return {
     density: (meadow * (1 - trodden * 0.8) + shaded * 0.18) * zoneSparse,
     dry: cover.dry,
     lush,
     moisture: world.moisture[vertex]! / 255,
     shaded,
-    tint: total > 0 ? toAlpineTint(tint.map((value, channel) =>
-      (value / total) * cover.tint[channel]! * macro.brightness) as Rgb, alpine, lichen) : themeTint,
+    tint: toAlpineTint(tint.map((value, channel) =>
+      (value / covered) * cover.tint[channel]! * macro.brightness) as Rgb, alpine, lichen),
     trodden
   };
 };
