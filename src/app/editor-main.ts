@@ -256,8 +256,10 @@ const start = async () => {
       const prior = previewPrior;
       previewPrior = null;
       hooks.environment.setDayMode(prior.mode);
-      if (prior.raining) hooks.weather.actions.toggleRain();
-      if (prior.snowing) hooks.weather.actions.toggleSnow();
+      // Restore the absolute weather: the author may have toggled rain or snow during the preview.
+      const current = hooks.environment.getControls();
+      if (current.raining !== prior.raining) hooks.weather.actions.toggleRain();
+      if (current.snowing !== prior.snowing) hooks.weather.actions.toggleSnow();
     }
     sync();
   };
