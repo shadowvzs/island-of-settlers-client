@@ -34,7 +34,7 @@ import {
 } from "./three-flyers";
 
 /** Butterflies keep at least this wingspan on screen (CSS px). */
-const MIN_WINGSPAN_PIXELS = 9;
+export const MIN_WINGSPAN_PIXELS = 9;
 /** Perspective fade (dithered) between these multiples of the camera to target distance. */
 const FADE_START = 1.1;
 const FADE_END = 1.6;
@@ -205,6 +205,9 @@ export const createThreeButterflies = (shared: Record<string, IUniform>) => {
     fragment: FRAGMENT_GLSL,
     vertex: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged draws (renderers/webgpu/tsl/butterflys.ts).
+  mesh.material.userData.wgFauna = "butterfly";
+  caster.material.userData.wgFauna = "butterfly-depth";
   const positions = attributes.position.array as Float32Array;
   const poses = attributes.pose.array as Float32Array;
   const looks = attributes.look.array as Float32Array;

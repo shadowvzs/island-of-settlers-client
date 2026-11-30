@@ -25,6 +25,7 @@ import {
 } from "three/webgpu";
 
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
+import { createTslFaunaDepthMaterial } from "../../webgpu/tsl/fauna";
 import { createSunDepthMaterial, createTslPropDepthMaterial, createTslRockDepthMaterial } from
   "../../webgpu/tsl/sun-depth";
 import { sunShadowAtlasOf } from "../../webgpu/tsl/sun-shadow-atlas";
@@ -159,7 +160,8 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
   const portOf = (source: Material) => {
     if (ported.has(source)) return ported.get(source) ?? undefined;
     const material = (propCasters ? createTslPropDepthMaterial(source) : null) ?? createTslRockDepthMaterial(source) ??
-      (animalPassOf(source) === "shadow" ? createTslAnimalMaterial(source) : null);
+      (animalPassOf(source) === "shadow" ? createTslAnimalMaterial(source) : null) ??
+      createTslFaunaDepthMaterial(source);
     ported.set(source, material);
     const sync = material?.userData.syncUniforms;
     if (typeof sync === "function") syncs.add(sync as () => void);

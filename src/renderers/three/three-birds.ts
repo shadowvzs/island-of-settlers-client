@@ -32,7 +32,7 @@ import {
 } from "./three-flyers";
 
 /** Far birds keep at least this wingspan on screen (CSS px): the silhouette stays readable. */
-const MIN_WINGSPAN_PIXELS = 13;
+export const MIN_WINGSPAN_PIXELS = 13;
 /** Perspective fade (dithered) between these multiples of the camera to target distance. */
 const FADE_START = 1.7;
 const FADE_END = 2.6;
@@ -218,6 +218,9 @@ export const createThreeBirds = (shared: Record<string, IUniform>) => {
     fragment: FRAGMENT_GLSL,
     vertex: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged draws (renderers/webgpu/tsl/birds.ts).
+  mesh.material.userData.wgFauna = "bird";
+  caster.material.userData.wgFauna = "bird-depth";
   const pose: WingPose = { angle: 0, fold: 0 };
 
   const writeBird = (birds: BirdFrame, bird: number) => {

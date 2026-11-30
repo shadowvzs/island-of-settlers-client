@@ -213,9 +213,9 @@ export const createButterflyGeometry = (species: number): ButterflyGeometry => {
 };
 
 /** How far the wing tips lag the beat (`bend` times the reach squared), and the hindwing more. */
-const HIND_LAG = 0.5;
-const HIND_START = -0.02;
-const HIND_RANGE = 0.25;
+export const HIND_LAG = 0.5;
+export const HIND_START = -0.02;
+export const HIND_RANGE = 0.25;
 
 /**
  * Wing pose: each wing turns about the body axis by `angle` (0 flat open, positive up; about

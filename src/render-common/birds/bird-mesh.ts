@@ -24,10 +24,10 @@ export interface BirdGeometry {
 }
 
 /** Outer wing parts rotate further than the arm (a curved, articulated wing beat). */
-const OUTER_ANGLE_GAIN = 0.4;
+export const OUTER_ANGLE_GAIN = 0.4;
 /** Folding pulls the hand in and back. */
-const FOLD_SPAN = 0.45;
-const FOLD_SWEEP = 0.18;
+export const FOLD_SPAN = 0.45;
+export const FOLD_SWEEP = 0.18;
 const BODY_SIDES = 6;
 const UP: Vec3 = [0, 1, 0];
 const NO_UV: readonly [number, number] = [-1, -1];

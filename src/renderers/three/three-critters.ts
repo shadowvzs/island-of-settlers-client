@@ -116,8 +116,8 @@ const createFrameTexture = (model: CritterModel) => {
   return texture;
 };
 
-const createMaterial = (uniforms: Record<string, IUniform>, depthOnly: boolean) =>
-  new RawShaderMaterial({
+const createMaterial = (uniforms: Record<string, IUniform>, depthOnly: boolean) => {
+  const material = new RawShaderMaterial({
     defines: getDepthOnlyDefines(depthOnly),
     fragmentShader: FRAGMENT_GLSL,
     glslVersion: GLSL3,
@@ -125,6 +125,10 @@ const createMaterial = (uniforms: Record<string, IUniform>, depthOnly: boolean) 
     uniforms,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged critter draw (renderers/webgpu/tsl/critters.ts).
+  material.userData.wgFauna = depthOnly ? "critter-depth" : "critter";
+  return material;
+};
 
 const createSpeciesLayer = (
   model: CritterModel,

@@ -123,6 +123,8 @@ export const createAnimalContactShadows = (
     uniforms,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged shade (renderers/webgpu/tsl/animal-contact.ts).
+  material.userData.wgAnimalContact = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
