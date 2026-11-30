@@ -20,6 +20,7 @@ import {
   AO_TUNING
 } from "../../../../render-common/shaders/frame-ao-glsl";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
+import { decodeSceneDepth } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -41,7 +42,8 @@ const isOrthographic = (camera: Camera) => camera.projectionMatrix.elements[11] 
 const texel = (pixel: TslNode) => ivec2(int(pixel.x), int(pixel.y));
 
 export interface TslAmbientOcclusionOptions {
-  depthTexture: Texture;
+  /** The scene target's resolved depth copy (scene-target.ts `decodeSceneDepth`). */
+  depthCopy: Texture;
   level: ActiveAmbientOcclusion;
   quad: QuadPass;
 }
@@ -65,7 +67,7 @@ export interface TslAmbientOcclusion {
 export const createTslAmbientOcclusion = (
   options: TslAmbientOcclusionOptions
 ): TslAmbientOcclusion => {
-  const { depthTexture, level, quad } = options;
+  const { depthCopy, level, quad } = options;
   const tuning = { ...AO_TUNING, ...AO_LEVEL_TUNING[level] };
   const viewDepthTarget = createPostTarget(1, 1, { format: RedFormat, type: FloatType });
   const occlusionTarget = createPostTarget(1, 1, { filter: NearestFilter, type: FloatType });
@@ -81,13 +83,13 @@ export const createTslAmbientOcclusion = (
   const tolerance = uniform(new Vector2(tuning.depthTolerance.absolute, tuning.depthTolerance.relative));
   const axis = uniform(new Vector2(1, 0));
 
-  const depthNode = texture(depthTexture) as TslNode;
+  const depthNode = texture(depthCopy) as TslNode;
   const viewDepthNode = texture(viewDepthTarget.texture) as TslNode;
   const occlusionNode = texture(occlusionTarget.texture) as TslNode;
   const blurSourceNode = texture(occlusionTarget.texture) as TslNode;
   const bayerNode = texture(bayerTexture) as TslNode;
 
-  const sampleDepth = (pixel: TslNode) => textureLoad(depthNode, texel(pixel)).x as TslNode;
+  const sampleDepth = (pixel: TslNode) => decodeSceneDepth(textureLoad(depthNode, texel(pixel))) as TslNode;
   const sampleViewDepth = (pixel: TslNode) =>
     textureLoad(viewDepthNode, texel(pixel)).x as TslNode;
 

@@ -43,9 +43,14 @@ export const createScenePasses = (deps: ScenePassDeps) => {
   /** Pipelines depend on the target formats: compile into the post chain's scene target when it runs. */
   const prewarmScenes = async (scenes: readonly Scene[], camera: Camera) => {
     const previous = deps.renderer.getRenderTarget();
-    deps.renderer.setRenderTarget(deps.ensurePost()?.scene.target ?? null);
+    const scene = deps.ensurePost()?.scene ?? null;
+    deps.renderer.setRenderTarget(scene?.target ?? null);
+    deps.renderer.setMRT(scene?.mrt ?? null);
     try { return await prewarmPipelines(deps.renderer, scenes, camera, deps.packer.swapIn); }
-    finally { deps.renderer.setRenderTarget(previous); }
+    finally {
+      deps.renderer.setMRT(null);
+      deps.renderer.setRenderTarget(previous);
+    }
   };
 
   /**

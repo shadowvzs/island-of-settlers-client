@@ -52,10 +52,7 @@ export interface TslPostSettings {
   exposure: boolean;
   /** The Auto-exposure slider (0..1). */
   exposureStrength: number;
-  /**
-   * FXAA on the display pixels: the scene target has no MSAA (its depth feeds the AO), so this pass
-   * stands in for the WebGL canvas's 4x MSAA on sub-pixel grass blades and edges.
-   */
+  /** FXAA on the display pixels (DEV only): the scene target's 4x MSAA already matches WebGL. */
   antialias: boolean;
 }
 
@@ -72,9 +69,9 @@ export interface TslPostChain {
   stats: () => { ambientOcclusion: number; bloom: number; exposure: number };
 }
 
-/** DEV A/B: `?wgAa=0` turns the FXAA pass off. */
-export const isPostAntialiasOptOut = () => import.meta.env.DEV && typeof location !== "undefined" &&
-  new URLSearchParams(location.search).get("wgAa") === "0";
+/** DEV A/B: `?wgAa=1` adds the FXAA pass on top of the scene target's MSAA. */
+export const isPostAntialiasOptIn = () => import.meta.env.DEV && typeof location !== "undefined" &&
+  new URLSearchParams(location.search).get("wgAa") === "1";
 
 /** The finished display pixel as the linear light the node renderer encodes into the canvas. */
 const displayToCanvas = (display: TslNode): TslNode => {
@@ -140,7 +137,7 @@ export const createTslPostChain = (
   const ao: TslAmbientOcclusion | null = settings.ambientOcclusion === "off"
     ? null
     : createTslAmbientOcclusion({
-      depthTexture: scene.depthTexture,
+      depthCopy: scene.depthCopy,
       level: settings.ambientOcclusion,
       quad
     });

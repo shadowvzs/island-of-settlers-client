@@ -22,7 +22,7 @@ import {
 
 import { applyBuildingMaterialExtensions } from "../../webgpu/tsl/buildings";
 import {
-  createTslPostChain, isPostAntialiasOptOut, type TslPostChain, type TslPostSettings
+  createTslPostChain, isPostAntialiasOptIn, type TslPostChain, type TslPostSettings
 } from "../../webgpu/tsl/post/post-chain";
 import { createShipClothNodes } from "../../webgpu/tsl/ship-cloth";
 import { setSunShadowUniforms, sunShadowReceiverOf, syncSunShadowUniforms } from "../../webgpu/tsl/sun-shadow";
@@ -365,8 +365,8 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
 
   let post: TslPostChain | null = null;
   let postUniforms: Record<string, import("three").IUniform> | null = null;
-  // FXAA on by default (DEV A/B opt-out `?wgAa=0`).
-  let postSettings: TslPostSettings = { ambientOcclusion: "soft", antialias: !isPostAntialiasOptOut(), bloom: "on",
+  // The scene target's MSAA is the antialiasing; FXAA only as a DEV A/B (`?wgAa=1`).
+  let postSettings: TslPostSettings = { ambientOcclusion: "soft", antialias: isPostAntialiasOptIn(), bloom: "on",
     exposure: true, exposureStrength: 1 };
   let eyeAdaptationWeight = 0;
   let lastCamera: Camera | null = null;
@@ -547,10 +547,14 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
         postBegun = true;
       }
       if (scenePasses.isMainScene(scene) && renderTarget === null) scenePasses.renderRefraction(camera);
-      renderer.setRenderTarget(renderTarget ?? chain?.scene.target ?? null);
+      const target = renderTarget ?? chain?.scene.target ?? null;
+      renderer.setRenderTarget(target);
+      // Only the scene target has the depth-copy attachment the ambient occlusion reads.
+      renderer.setMRT(chain !== null && target === chain.scene.target ? chain.scene.mrt : null);
       renderScenePrepasses(renderer, scene, camera);
       // The per-draw hook swaps in packed vertex layouts (`drawObject`).
       renderer.render(scene, camera);
+      renderer.setMRT(null);
     },
     renderSunShadow: sunShadows.render,
     resize: (width: number, height: number, pixelRatio: number) => {

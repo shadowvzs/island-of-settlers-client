@@ -20,6 +20,7 @@ import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
 import {
   copySourceTexture, type CopyTexture, retainedPixelsOf, STAND_IN_MAP_KEYS, syncStandInMaps, textureOf
 } from "./stand-in-map";
+import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
 import { spikeCategoryOf } from "./spike-categories";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -145,9 +146,14 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
         materialTypes.set("wg0:building-texture", (materialTypes.get("wg0:building-texture") ?? 0) + 1);
       return standIn;
     };
+    const keep = (source: Material) => {
+      const replaced = replace(source);
+      keepSceneDepthCopy(replaced);
+      return replaced;
+    };
     (object as unknown as { material: Material | Material[] }).material = Array.isArray(material)
-      ? material.map(replace)
-      : replace(material);
+      ? material.map(keep)
+      : keep(material);
   };
 
   /** The node twin of a scene override (the placement preview's depth prepass material). */
