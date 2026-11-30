@@ -18,9 +18,13 @@ import {
  * SEASON_GARDEN=1 (the ?garden=1 lab: every plant kind and two tree lines beside the start; no save;
  * the camera centres between the plant rows and the tree lines), SEASON_LOOKS=summer,autumn,mid (any of LOOKS;
  * a look with `storm` pins heavy rain, and a monsoon storm also applies the monsoon sky and wind),
- * SEASON_WEBGPU=0 skips and SEASON_WEBGPU_LOOKS=autumn,winter picks the WebGPU (WebGL2 backend) looks.
+ * SEASON_HDR=preset keeps WebGL's own scene target and post passes (default off: surfaces only; pair it
+ * with SEASON_QUERY=&post=off, the WebGPU chain ignores ?hdr), SEASON_WEBGPU=0 skips and
+ * SEASON_WEBGPU_LOOKS=autumn,winter picks the WebGPU (WebGL2 backend) looks.
  */
 const GARDEN = process.env.SEASON_GARDEN === "1";
+/** The WebGL scene target (`?hdr=`); `preset` keeps the Detail preset's target and its post passes. */
+const HDR = process.env.SEASON_HDR ?? "off";
 const GARDEN_QUERY = "&size=128&seed=123&garden=1&reveal=1";
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "seasons-1", "town"));
 const FOCUS = JSON.parse(process.env.SEASON_FOCUS ?? '{"x":170,"z":68}') as { x: number; z: number };
@@ -111,7 +115,7 @@ const captureSeason = async (browser: Browser, url: string, save: string, preset
   renderer = "webgl") => {
   const look = LOOKS[season];
   if (!look) throw new Error(`Unknown look ${season}`);
-  const query = `&renderer=${renderer}&hdr=off${look.query}${process.env.SEASON_QUERY ?? ""}`;
+  const query = `&renderer=${renderer}&hdr=${HDR}${look.query}${process.env.SEASON_QUERY ?? ""}`;
   const { errors, page } = GARDEN ? await openGardenPage(browser, url, `&quality=${preset}${query}`)
     : await openFrozenPage(browser, url, { quality: preset, query, stagedSave: stageFrozenSave(save),
       viewport: PARITY_VIEWPORT });
