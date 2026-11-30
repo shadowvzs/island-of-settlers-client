@@ -148,6 +148,8 @@ const createSheetMesh = (data: WaterfallMeshData, uniforms: Record<string, IUnif
     vertexShader: SHEET_VERTEX_GLSL
   });
   excludeFromAmbientOcclusion(material);
+  // The WebGPU presenter ports the tagged sheet (renderers/webgpu/tsl/waterfalls.ts).
+  material.userData.wgWaterfallSheet = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   return mesh;

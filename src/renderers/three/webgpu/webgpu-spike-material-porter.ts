@@ -23,6 +23,7 @@ import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
 import { createTslTerritoryMarkerMaterial, isTerritoryMarkerMaterial } from "../../webgpu/tsl/territory-marker";
 import { createTslWaterMaterial, type WaterPassInputs } from "../../webgpu/tsl/water";
 import { createTslWaterWeedMaterial, isWaterWeedMaterial } from "../../webgpu/tsl/water-weeds";
+import { createTslWaterfallSheetMaterial, isWaterfallSheetMaterial } from "../../webgpu/tsl/waterfalls";
 import { createTslWhaleWaterMaterial, whaleWaterLayerOf } from "../../webgpu/tsl/whale-water";
 import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
 import { spikeCategoryOf } from "./spike-categories";
@@ -123,6 +124,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (whaleWaterLayerOf(source) !== undefined)
       return portMaterial(source, "wg6:whale-water", createTslWhaleWaterMaterial);
     if (isRippleMaterial(source)) return portMaterial(source, "wg6:ripples", createTslRippleMaterial);
+    if (isWaterfallSheetMaterial(source)) return portMaterial(source, "wg6:waterfall", createTslWaterfallSheetMaterial);
     if (buildingBarKindOf(source) !== undefined)
       return portMaterial(source, "wg6:building-bar", createTslBuildingBarMaterial);
     if (hoverHullInflationOf(source) !== undefined)
