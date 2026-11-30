@@ -15,11 +15,11 @@ import {
  * the light belly becomes the archetype's belly, then the one sided patches and the dark ear
  * rims (vertex colour G mask) go on top. One mesh and one texture serve every rabbit.
  */
-const PATCH_WARP = 0.012;
+export const PATCH_WARP = 0.012;
 const AGOUTI = COAT_PALETTES[RABBIT_COAT.agouti]!;
 
 const luminance = (color: Vec3) => color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
-const AGOUTI_LUMINANCE = luminance(AGOUTI.base);
+export const AGOUTI_LUMINANCE = luminance(AGOUTI.base);
 
 /** Mixed coat patch mask: one sided, warped blob edges, offset per individual. */
 export const getPatchMask = (rest: Vec3, pattern: number, seed: number) => {

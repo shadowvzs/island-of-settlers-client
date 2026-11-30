@@ -9,7 +9,7 @@ import { FISH_CAPTURE } from "../../../render-common/fish-schools/fish-capture";
 import { getFishScaleRows, paintFish } from "./fish-paint";
 import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
-import { createSeabedScene, turn } from "./seabed-scene";
+import { createSceneLight, turn } from "./scene-light";
 import { sunShadowAt } from "./sun-shadow";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { bindColor, bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
@@ -73,7 +73,7 @@ export const createTslFishMaterial = (sourceMaterial: Material): Material | null
   const noiseTexture = uniforms?.uNoiseTexture?.value as Texture | undefined;
   if (!uniforms || !noiseTexture || uniforms.uLength === undefined) return null;
   const bindings = createUniformBindings("fish", uniforms);
-  const scene = createSeabedScene(bindings, sourceMaterial, noiseTexture);
+  const scene = createSceneLight(bindings, sourceMaterial, noiseTexture);
   const fog = createFogNodes({ fbm3: scene.fbm3, liveFog: createLiveFogSampler(bindings), noiseTexture });
   const viewDirection = bindVector(bindings, "uViewDirection", 3) as TslNode;
   const vertex = createFishVertex(uniforms);
@@ -137,7 +137,7 @@ export const createTslSeabedShadowMaterial = (sourceMaterial: Material): Materia
   const noiseTexture = uniforms?.uNoiseTexture?.value as Texture | undefined;
   if (!uniforms || !noiseTexture) return null;
   const bindings = createUniformBindings("seabed-shadow", uniforms);
-  const scene = createSeabedScene(bindings, sourceMaterial, noiseTexture);
+  const scene = createSceneLight(bindings, sourceMaterial, noiseTexture);
   const position = attribute("position", "vec3") as TslNode;
   const place = attribute("iShadow", "vec4") as TslNode;
   const shape = attribute("iShadowShape", "vec4") as TslNode;

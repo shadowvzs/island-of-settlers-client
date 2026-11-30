@@ -66,7 +66,7 @@ export const POSE_CHANNELS = 16;
  * Rotation of one joint: around z (pitch in the side plane), y (turning the head) or x (a leg
  * swinging out sideways).
  */
-interface JointStep {
+export interface JointStep {
   axis: "x" | "y" | "z";
   channel: number;
   /**
@@ -112,7 +112,7 @@ const HIND_PARTS: readonly Part[] = [
  * its rest pivot, then the parent turns the result. The CPU poser and the generated GLSL walk
  * this one list, so the CPU reference and the skinned instances move identically.
  */
-const JOINT_STEPS: readonly JointStep[] = [
+export const JOINT_STEPS: readonly JointStep[] = [
   {
     axis: "z",
     channel: POSE.frontLeftKnee,

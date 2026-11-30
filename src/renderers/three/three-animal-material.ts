@@ -378,5 +378,7 @@ export const createAnimalMaterial = (
     },
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged pass (renderers/webgpu/tsl/animals.ts).
+  material.userData.wgAnimal = pass;
   return pass === "silhouette" ? setSilhouetteState(material) : material;
 };

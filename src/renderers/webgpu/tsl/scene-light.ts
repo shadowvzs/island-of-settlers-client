@@ -17,10 +17,10 @@ export const turn = (value: TslNode, heading: TslNode): TslNode => {
 };
 
 /**
- * The shared scene light, prop fog check and caustics of the seabed capture materials (fish, their
- * shadows, water weeds).
+ * The shared scene light, prop fog check and caustics of the ported prop-like materials (fish and
+ * their seabed shadows, water weeds, animals).
  */
-export const createSeabedScene = (bindings: UniformBindings, sourceMaterial: Material, noiseTexture: Texture) => {
+export const createSceneLight = (bindings: UniformBindings, sourceMaterial: Material, noiseTexture: Texture) => {
   const { fbm3, valueNoise } = createNoiseNodes(noiseTexture);
   const sun = bindVector(bindings, "uSunDirection", 3) as TslNode;
   const sunColor = bindVector(bindings, "uSunColor", 3) as TslNode;

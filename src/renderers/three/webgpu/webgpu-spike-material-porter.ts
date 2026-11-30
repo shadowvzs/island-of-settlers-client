@@ -2,6 +2,7 @@ import type { Material, Object3D, Scene, Texture } from "three/webgpu";
 
 import { createTslContactShadowMaterial, isContactShadowMaterial } from "../../webgpu/tsl/contact-shadow";
 import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
+import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
 import {
   createTslFishMaterial, createTslSeabedShadowMaterial, isFishMaterial, isSeabedShadowMaterial
 } from "../../webgpu/tsl/fish-schools";
@@ -107,6 +108,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (isFishMaterial(source)) return portMaterial(source, "wg6:fish", createTslFishMaterial);
     if (isSeabedShadowMaterial(source)) return portMaterial(source, "wg6:seabed-shadow", createTslSeabedShadowMaterial);
     if (isWaterWeedMaterial(source)) return portMaterial(source, "wg6:water-weeds", createTslWaterWeedMaterial);
+    if (animalPassOf(source) !== undefined) return portMaterial(source, "wg6:animal", createTslAnimalMaterial);
     if (category === "terrain") return portMaterial(source, "wg2:terrain", createTslTerrainMaterial);
     if (category === "water")
       return portMaterial(source, "wg3:water", material => createTslWaterMaterial(material, deps.waterInputs));

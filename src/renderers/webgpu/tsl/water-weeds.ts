@@ -7,7 +7,7 @@ import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu
 import { PREVAILING_WIND_DIRECTION } from "../../../shared/world/prevailing-wind";
 import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
-import { createSeabedScene } from "./seabed-scene";
+import { createSceneLight } from "./scene-light";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
 
@@ -63,7 +63,7 @@ export const createTslWaterWeedMaterial = (sourceMaterial: Material): Material |
   const noiseTexture = uniforms?.uNoiseTexture?.value as Texture | undefined;
   if (!uniforms || !noiseTexture) return null;
   const bindings = createUniformBindings("water-weeds", uniforms);
-  const scene = createSeabedScene(bindings, sourceMaterial, noiseTexture);
+  const scene = createSceneLight(bindings, sourceMaterial, noiseTexture);
   const fog = createFogNodes({ fbm3: scene.fbm3, liveFog: createLiveFogSampler(bindings), noiseTexture });
   const vertex = createWeedVertex(scene.time);
   const world = vertex.worldVarying;
