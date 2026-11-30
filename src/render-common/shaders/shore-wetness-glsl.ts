@@ -231,6 +231,11 @@ SwashSheet getSwashSheet(
   return sheet;
 }
 
+/** The sand share gate of the swash sheet: the run-up and its foam stay off grass, dirt and rock. */
+float getSwashSand(vec4 splatB) {
+  return smoothstep(0.05, 0.35, splatB.x);
+}
+
 /**
  * Ripple slope of the swash sheet (High), scaled by its thickness: it tilts the sheet's normal, so the
  * sky and sun reflection ripple over the sand. Vertex water data (signed depth, flow) and the splat
@@ -365,11 +370,6 @@ vec3 rollOffSwashFoam(vec3 color, float foam) {
  */
 float getShoreOpen(vec4 splatB, float frozen) {
   return 1.0 - max(getGroundSnowShare(splatB), frozen);
-}
-
-/** The sand share gate of the swash sheet: the run-up and its foam stay off grass, dirt and rock. */
-float getSwashSand(vec4 splatB) {
-  return smoothstep(0.05, 0.35, splatB.x);
 }
 
 /**
