@@ -17,6 +17,7 @@ import {
 import { OPEN_SEA_BED } from "../../../render-common/water-field";
 import { colorSrgbEncode } from "./color-output";
 import { createFogNodes } from "./fog";
+import { evaluateSkySh } from "./lighting";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { createAtmosphereNodes } from "./sky/atmosphere";
@@ -136,17 +137,7 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   const orthographic = uniform(0).onRenderUpdate(({ camera }) =>
     ((camera as { isOrthographicCamera?: boolean } | null)?.isOrthographicCamera ? 1 : 0));
 
-  const skyBand = (coefficients: TslNode[], normal: TslNode) =>
-    coefficients[1]!.mul(normal.y).add(coefficients[2]!.mul(normal.z))
-      .add(coefficients[3]!.mul(normal.x)) as TslNode;
-  const skyQuadratic = (coefficients: TslNode[], normal: TslNode) =>
-    coefficients[4]!.mul(normal.x.mul(normal.y)).add(coefficients[5]!.mul(normal.y.mul(normal.z)))
-      .add(coefficients[6]!.mul(normal.z.mul(normal.z).mul(3).sub(1)))
-      .add(coefficients[7]!.mul(normal.x.mul(normal.z)))
-      .add(coefficients[8]!.mul(normal.x.mul(normal.x).sub(normal.y.mul(normal.y)))) as TslNode;
-  const skyReflection = (direction: TslNode): TslNode =>
-    max(skyReflectionCoefficients[0]!.add(skyBand(skyReflectionCoefficients, direction))
-      .add(skyQuadratic(skyReflectionCoefficients, direction)), vec3(0)) as TslNode;
+  const skyReflection = (direction: TslNode): TslNode => evaluateSkySh(skyReflectionCoefficients, direction);
   const { cloudShadow, foamLace } = createWaterSurfaceNodes({
     cloudCover, cloudDrift, fbm3, sun, time, valueNoise
   });

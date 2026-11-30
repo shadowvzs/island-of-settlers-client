@@ -28,7 +28,7 @@ import { RIPPLE_RING_GLSL } from "./three-ripples";
  */
 const LOOK_KIND = { ...SPRAY_KIND, ring: 4, shadow: 3 } as const;
 /** Flat instances lie this far above the swell (the water mesh interpolates between its vertices). */
-const FLAT_CLEARANCE = 0.035;
+export const FLAT_CLEARANCE = 0.035;
 /** Vertices per side of a flat instance (it follows the swell between them). */
 const FLAT_GRID = 5;
 
@@ -197,6 +197,8 @@ const createLayer = (shared: Record<string, IUniform>, capacity: number, flat: b
     uniforms: shared,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged layer (renderers/webgpu/tsl/whale-water.ts).
+  material.userData.wgWhaleWater = flat ? "flat" : "billboard";
   const mesh = new Mesh(instances.geometry, material);
   mesh.frustumCulled = false;
   mesh.visible = false;

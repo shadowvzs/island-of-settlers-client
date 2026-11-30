@@ -106,6 +106,8 @@ export const createThreeRipples = (shared: Record<string, IUniform>) => {
     uniforms: shared,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged rings (renderers/webgpu/tsl/ripples.ts).
+  material.userData.wgRipples = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.visible = false;

@@ -46,6 +46,10 @@ const skyIrradianceBands = (coefficients: readonly TslNode[], normal: TslNode,
   return linear.sub(coefficients[6].add(coefficients[8]).mul(normal.y.mul(normal.y)));
 };
 
+/** A full SH9 sky (irradiance or the mirror-direction reflection set) in `direction`, never negative. */
+export const evaluateSkySh = (coefficients: readonly TslNode[], direction: TslNode): TslNode =>
+  max(skyIrradianceBands(coefficients, direction, false), vec3(0)) as TslNode;
+
 export const createLightingNodes = (options: LightingNodeOptions) => {
   const { ambientSky, cloudCover, cloudDrift, fbm3, highlight, lowOrderSky = false, rain,
     skyIrradiance: coefficients, sunColor, sunDirection, viewDirection } = options;

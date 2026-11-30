@@ -130,8 +130,8 @@ const createGeometry = (species: WhaleSpecies, level: WhaleDetailLevel) => {
   return geometry;
 };
 
-const createMaterial = (uniforms: Record<string, IUniform>, level: WhaleDetailLevel, depthOnly: boolean) =>
-  new RawShaderMaterial({
+const createMaterial = (uniforms: Record<string, IUniform>, level: WhaleDetailLevel, depthOnly: boolean) => {
+  const material = new RawShaderMaterial({
     defines: { ...getDepthOnlyDefines(depthOnly), ...(level === "lite" ? { WHALE_LITE: "" } : {}) },
     fragmentShader: FRAGMENT_GLSL,
     glslVersion: GLSL3,
@@ -139,6 +139,10 @@ const createMaterial = (uniforms: Record<string, IUniform>, level: WhaleDetailLe
     uniforms,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged body (renderers/webgpu/tsl/whales.ts).
+  material.userData.wgWhale = depthOnly ? "depth" : "main";
+  return material;
+};
 
 export interface WhaleDrawOptions {
   level: WhaleDetailLevel;

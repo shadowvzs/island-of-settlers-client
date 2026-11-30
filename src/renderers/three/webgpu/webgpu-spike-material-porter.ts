@@ -1,29 +1,31 @@
 import type { Material, Object3D, Scene, Texture } from "three/webgpu";
-
-import { createTslContactShadowMaterial, isContactShadowMaterial } from "../../webgpu/tsl/contact-shadow";
-import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
 import { createTslAnimalContactMaterial, isAnimalContactMaterial } from "../../webgpu/tsl/animal-contact";
-import { createTslFaunaMaterial } from "../../webgpu/tsl/fauna";
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
+import { createTslContactShadowMaterial, isContactShadowMaterial } from "../../webgpu/tsl/contact-shadow";
+import { createTslFaunaMaterial } from "../../webgpu/tsl/fauna";
 import {
   createTslFishMaterial, createTslSeabedShadowMaterial, isFishMaterial, isSeabedShadowMaterial
 } from "../../webgpu/tsl/fish-schools";
+import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
+import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
+import { createTslRippleMaterial, isRippleMaterial } from "../../webgpu/tsl/ripples";
 import { createTslRoadMaterial, isRoadMaterial } from "../../webgpu/tsl/road";
 import { createTslRockMaterial, isRockMaterial } from "../../webgpu/tsl/rock";
 import { createTslShipWakeMaterial, isShipWakeMaterial } from "../../webgpu/tsl/ship-wake";
 import { createTslExplorationSkyMaterial, isExplorationSkyMaterial } from "../../webgpu/tsl/sky/exploration-sky";
 import { createTslIsoSkyMaterial, isIsoSkyMaterial } from "../../webgpu/tsl/sky/iso-sky";
+import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
 import { createTslTerritoryMarkerMaterial, isTerritoryMarkerMaterial } from "../../webgpu/tsl/territory-marker";
 import { createTslWaterMaterial, type WaterPassInputs } from "../../webgpu/tsl/water";
 import { createTslWaterWeedMaterial, isWaterWeedMaterial } from "../../webgpu/tsl/water-weeds";
-import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
+import { createTslWhaleWaterMaterial, whaleWaterLayerOf } from "../../webgpu/tsl/whale-water";
+import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
+import { spikeCategoryOf } from "./spike-categories";
 import {
   copySourceTexture, type CopyTexture, retainedPixelsOf, STAND_IN_MAP_KEYS, syncStandInMaps, textureOf
 } from "./stand-in-map";
-import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
-import { spikeCategoryOf } from "./spike-categories";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 type CreateStandIn = (
@@ -114,6 +116,10 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (animalPassOf(source) !== undefined) return portMaterial(source, "wg6:animal", createTslAnimalMaterial);
     if (isAnimalContactMaterial(source))
       return portMaterial(source, "wg6:animal-contact", createTslAnimalContactMaterial);
+    if (whalePassOf(source) === "main") return portMaterial(source, "wg6:whale", createTslWhaleMaterial);
+    if (whaleWaterLayerOf(source) !== undefined)
+      return portMaterial(source, "wg6:whale-water", createTslWhaleWaterMaterial);
+    if (isRippleMaterial(source)) return portMaterial(source, "wg6:ripples", createTslRippleMaterial);
     const fauna = createTslFaunaMaterial(source);
     if (fauna !== undefined) return portMaterial(source, "wg6:fauna", () => fauna);
     if (category === "terrain") return portMaterial(source, "wg2:terrain", createTslTerrainMaterial);
