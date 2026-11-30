@@ -14,6 +14,7 @@ import { createTslExplorationSkyMaterial, isExplorationSkyMaterial } from "../..
 import { createTslIsoSkyMaterial, isIsoSkyMaterial } from "../../webgpu/tsl/sky/iso-sky";
 import { createTslTerritoryMarkerMaterial, isTerritoryMarkerMaterial } from "../../webgpu/tsl/territory-marker";
 import { createTslWaterMaterial, type WaterPassInputs } from "../../webgpu/tsl/water";
+import { createTslWaterWeedMaterial, isWaterWeedMaterial } from "../../webgpu/tsl/water-weeds";
 import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
 import {
   copySourceTexture, type CopyTexture, retainedPixelsOf, STAND_IN_MAP_KEYS, syncStandInMaps, textureOf
@@ -105,6 +106,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (isShipWakeMaterial(source)) return portMaterial(source, "wg5:ship-wake", createTslShipWakeMaterial);
     if (isFishMaterial(source)) return portMaterial(source, "wg6:fish", createTslFishMaterial);
     if (isSeabedShadowMaterial(source)) return portMaterial(source, "wg6:seabed-shadow", createTslSeabedShadowMaterial);
+    if (isWaterWeedMaterial(source)) return portMaterial(source, "wg6:water-weeds", createTslWaterWeedMaterial);
     if (category === "terrain") return portMaterial(source, "wg2:terrain", createTslTerrainMaterial);
     if (category === "water")
       return portMaterial(source, "wg3:water", material => createTslWaterMaterial(material, deps.waterInputs));

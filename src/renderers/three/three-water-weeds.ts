@@ -121,6 +121,8 @@ export const createThreeWaterWeeds = (weeds: WaterWeeds, uniforms: Record<string
     uniforms,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged clumps (renderers/webgpu/tsl/water-weeds.ts).
+  material.userData.wgWaterWeeds = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.visible = weeds.count > 0;

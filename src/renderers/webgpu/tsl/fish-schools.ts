@@ -9,14 +9,10 @@ import { FISH_CAPTURE } from "../../../render-common/fish-schools/fish-capture";
 import { getFishScaleRows, paintFish } from "./fish-paint";
 import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
-import { createNoiseNodes } from "./noise";
+import { createSeabedScene, turn } from "./seabed-scene";
 import { sunShadowAt } from "./sun-shadow";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
-import { createTerrainLighting } from "./terrain-nodes";
-import {
-  bindColor, bindScalar, bindVector, createUniformBindings, syncUniformBindings, type UniformBindings
-} from "./uniform-bindings";
-import { createWaterGroundNodes } from "./water-ground";
+import { bindColor, bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -31,34 +27,10 @@ export const isFishMaterial = (material: Material) =>
 export const isSeabedShadowMaterial = (material: Material) =>
   (material as { userData?: { wgSeabedShadow?: boolean } }).userData?.wgSeabedShadow === true;
 
-/** GLSL HEADING_TURN_GLSL `turn`: a turn about the vertical axis. */
-const turn = (value: TslNode, heading: TslNode): TslNode => {
-  const c = cos(heading) as TslNode;
-  const s = sin(heading) as TslNode;
-  return vec3(value.x.mul(c).sub(value.z.mul(s)), value.y, value.x.mul(s).add(value.z.mul(c))) as TslNode;
-};
-
 const pitchUp = (value: TslNode, angle: TslNode): TslNode => {
   const c = cos(angle) as TslNode;
   const s = sin(angle) as TslNode;
   return vec3(value.x.mul(c).sub(value.y.mul(s)), value.x.mul(s).add(value.y.mul(c)), value.z) as TslNode;
-};
-
-/** The shared scene light, fog, caustics and colour tail of both fish materials. */
-const createFishScene = (bindings: UniformBindings, sourceMaterial: Material, noiseTexture: Texture) => {
-  const { fbm3, valueNoise } = createNoiseNodes(noiseTexture);
-  const sun = bindVector(bindings, "uSunDirection", 3) as TslNode;
-  const sunColor = bindVector(bindings, "uSunColor", 3) as TslNode;
-  const rain = bindScalar(bindings, "uRain") as TslNode;
-  const time = bindScalar(bindings, "uTime") as TslNode;
-  const lighting = createTerrainLighting(bindings, sourceMaterial, fbm3, { rain, sun, sunColor });
-  const water = createWaterGroundNodes({ cloudShadow: lighting.cloudShadow, sunColor, sunDirection: sun,
-    sunVisibility: float(1), time, valueNoise });
-  const liveFog = createLiveFogSampler(bindings);
-  /** GLSL isHiddenByFog: the fog-of-war hides the prop (with a noisy edge). */
-  const hidden = (fogValue: TslNode, xz: TslNode): TslNode =>
-    liveFog(fogValue, xz).lessThan(float(0.24).add(valueNoise(xz.mul(0.7)).mul(0.16))) as TslNode;
-  return { fbm3, hidden, lighting, rain, sun, sunColor, time, valueNoise, water };
 };
 
 const readNumber = (uniforms: Record<string, IUniform>, key: string) => Number(uniforms[key]?.value ?? 0);
@@ -101,7 +73,7 @@ export const createTslFishMaterial = (sourceMaterial: Material): Material | null
   const noiseTexture = uniforms?.uNoiseTexture?.value as Texture | undefined;
   if (!uniforms || !noiseTexture || uniforms.uLength === undefined) return null;
   const bindings = createUniformBindings("fish", uniforms);
-  const scene = createFishScene(bindings, sourceMaterial, noiseTexture);
+  const scene = createSeabedScene(bindings, sourceMaterial, noiseTexture);
   const fog = createFogNodes({ fbm3: scene.fbm3, liveFog: createLiveFogSampler(bindings), noiseTexture });
   const viewDirection = bindVector(bindings, "uViewDirection", 3) as TslNode;
   const vertex = createFishVertex(uniforms);
@@ -165,7 +137,7 @@ export const createTslSeabedShadowMaterial = (sourceMaterial: Material): Materia
   const noiseTexture = uniforms?.uNoiseTexture?.value as Texture | undefined;
   if (!uniforms || !noiseTexture) return null;
   const bindings = createUniformBindings("seabed-shadow", uniforms);
-  const scene = createFishScene(bindings, sourceMaterial, noiseTexture);
+  const scene = createSeabedScene(bindings, sourceMaterial, noiseTexture);
   const position = attribute("position", "vec3") as TslNode;
   const place = attribute("iShadow", "vec4") as TslNode;
   const shape = attribute("iShadowShape", "vec4") as TslNode;
