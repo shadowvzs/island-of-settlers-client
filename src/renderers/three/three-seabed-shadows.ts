@@ -30,6 +30,8 @@ export const createSeabedShadowLayer = (shared: Record<string, IUniform>, capaci
     uniforms: shared,
     vertexShader: FISH_SHADOW_VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged shadow (renderers/webgpu/tsl/fish-schools.ts).
+  material.userData.wgSeabedShadow = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.visible = false;

@@ -15,6 +15,7 @@ import {
   Vector4
 } from "three";
 
+import { FISH_CAPTURE } from "../../render-common/fish-schools/fish-capture";
 import type { GroundShaderVariant } from "../../render-common/ground-shader-variant";
 import type { WaterFoam } from "../../render-common/quality";
 import type { SharedUniformValues } from "../../render-common/shader-uniforms";
@@ -299,11 +300,12 @@ ${SURFACE_COLOR_OUTPUT_GLSL}
  * a texel is fish (soft edges at the half-resolution capture) and how deep it swims.
  */
 float getFishShare(float alpha) {
-  return smoothstep(0.97, 0.68, alpha);
+  return smoothstep(
+    ${glslLiteral(FISH_CAPTURE.fishAlpha[1])}, ${glslLiteral(FISH_CAPTURE.fishAlpha[0])}, alpha);
 }
 
 /** Water the fish is seen through, as a share of the column (a little clearer than nature). */
-const float FISH_WATER_SHARE = 0.85;
+const float FISH_WATER_SHARE = ${glslLiteral(FISH_CAPTURE.waterShare)};
 
 /**
  * The seabed seen through the waves (rgb) and the share of the water column in front of it (a).
@@ -314,11 +316,13 @@ const float FISH_WATER_SHARE = 0.85;
 vec4 sampleRefraction(vec2 screenUv, vec2 offset) {
   vec4 direct = texture(uRefraction, screenUv);
   vec4 displaced = texture(uRefraction, screenUv + offset);
-  vec3 bed = displaced.a < 0.995 ? direct.rgb : displaced.rgb;
+  vec3 bed = displaced.a < ${glslLiteral(FISH_CAPTURE.bedAlpha)} ? direct.rgb : displaced.rgb;
   float fish = getFishShare(direct.a);
   if (fish <= 0.0) return vec4(bed, 1.0);
-  vec4 swimmer = texture(uRefraction, screenUv + offset * 0.12);
-  float column = clamp((swimmer.a - 0.25) / 0.4, 0.0, 1.0) * FISH_WATER_SHARE;
+  vec4 swimmer = texture(uRefraction, screenUv + offset * ${glslLiteral(FISH_CAPTURE.wobble)});
+  float column = clamp(
+    (swimmer.a - ${glslLiteral(FISH_CAPTURE.depthAlpha[0])}) / ${glslLiteral(FISH_CAPTURE.depthAlpha[1])},
+    0.0, 1.0) * FISH_WATER_SHARE;
   return vec4(mix(bed, swimmer.rgb, fish), mix(1.0, column, fish));
 }
 #endif

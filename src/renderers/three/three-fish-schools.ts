@@ -73,6 +73,8 @@ const createSpeciesLayer = (model: FishModel, species: FishSpecies, shared: Reco
     uniforms: { ...shared, ...createSpeciesUniforms(species) },
     vertexShader: FISH_VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged swimmer (renderers/webgpu/tsl/fish-schools.ts).
+  material.userData.wgFish = true;
   const [positions, motions, looks] = attributes.map((attribute) => attribute.array as Float32Array);
   return {
     attributes, count: 0, geometry, looks: looks!, mesh: hideMesh(new Mesh(geometry, material)),

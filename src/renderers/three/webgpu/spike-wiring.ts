@@ -82,6 +82,8 @@ const createPresenter = async (options: WebGpuSpikeRendererOptions, canvas: HTML
 /** The compile list is shared; only the WebGL2 path adds the offscreen shadow scene. */
 const compileSceneList = (quality: QualityPreset, scenes: SpikeCompileScenes, includeShadows: boolean) => {
   const [main, waterfall, animals, birds, silhouettes, weeds, shadows] = scenes;
+  // The presenter draws this scene only into its seabed capture, as WebGL does.
+  weeds.userData.wgSeabedScene = true;
   return [
     main,
     waterfall,

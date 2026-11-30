@@ -18,9 +18,12 @@ interface ScenePassDeps {
 export const createScenePasses = (deps: ScenePassDeps) => {
   let groundRoot: Object3D | null = null;
   let mainScene: Scene | null = null;
+  /** The scene WebGL draws only into the seabed capture: fish, their shadows and water weeds. */
+  let seabedScene: Scene | null = null;
   let waterRoot: Object3D | null = null;
 
   const prepareScene = (scene: Scene) => {
+    if ((scene.userData as { wgSeabedScene?: boolean }).wgSeabedScene === true) seabedScene = scene;
     scene.traverse(object => {
       const category = object.userData[SPIKE_CATEGORY_KEY];
       if (category === "water") waterRoot = object;
@@ -45,7 +48,10 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     finally { deps.renderer.setRenderTarget(previous); }
   };
 
-  /** Half-resolution seabed capture: only the terrain root, so no water or above-water props. */
+  /**
+   * Half-resolution seabed capture: the terrain root, then the seabed scene (fish, their shadows and
+   * water weeds), so no water or above-water props.
+   */
   const renderRefraction = (camera: Camera) => {
     if (mainScene === null || groundRoot === null || waterRoot === null) return;
     const drawing = deps.renderer.getDrawingBufferSize(new Vector2());
@@ -65,6 +71,7 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     try {
       camera.updateMatrixWorld();
       deps.renderer.render(groundRoot as unknown as Scene, camera);
+      if (seabedScene !== null) deps.renderer.render(seabedScene, camera);
     } finally {
       surfaceLinearCapture.value = 0;
       restore();

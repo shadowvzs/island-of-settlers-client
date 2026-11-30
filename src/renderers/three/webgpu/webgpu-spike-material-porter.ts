@@ -2,6 +2,9 @@ import type { Material, Object3D, Scene, Texture } from "three/webgpu";
 
 import { createTslContactShadowMaterial, isContactShadowMaterial } from "../../webgpu/tsl/contact-shadow";
 import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
+import {
+  createTslFishMaterial, createTslSeabedShadowMaterial, isFishMaterial, isSeabedShadowMaterial
+} from "../../webgpu/tsl/fish-schools";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
 import { createTslRoadMaterial, isRoadMaterial } from "../../webgpu/tsl/road";
@@ -100,6 +103,8 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (isImpostorMaterial(source)) return portMaterial(source, "wg:impostor", createTslImpostorMaterial);
     if (isRockMaterial(source)) return portMaterial(source, "wg:rock", createTslRockMaterial);
     if (isShipWakeMaterial(source)) return portMaterial(source, "wg5:ship-wake", createTslShipWakeMaterial);
+    if (isFishMaterial(source)) return portMaterial(source, "wg6:fish", createTslFishMaterial);
+    if (isSeabedShadowMaterial(source)) return portMaterial(source, "wg6:seabed-shadow", createTslSeabedShadowMaterial);
     if (category === "terrain") return portMaterial(source, "wg2:terrain", createTslTerrainMaterial);
     if (category === "water")
       return portMaterial(source, "wg3:water", material => createTslWaterMaterial(material, deps.waterInputs));

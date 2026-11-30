@@ -1,3 +1,4 @@
+import { FISH_CAPTURE } from "../../render-common/fish-schools/fish-capture";
 import { SURFACE_COLOR_OUTPUT_GLSL } from "../../render-common/shaders/color-output-glsl";
 import {
   COMMON_UNIFORMS_GLSL,
@@ -6,6 +7,7 @@ import {
   LIGHTING_GLSL,
   NOISE_GLSL
 } from "../../render-common/shaders/common-glsl";
+import { glslLiteral } from "../../render-common/shaders/glsl-literal";
 import { PROP_FOG_GLSL } from "../../render-common/shaders/prop-glsl";
 import { CAUSTICS_GLSL, REFRACTED_SUN_GLSL } from "../../render-common/shaders/water-glsl";
 import { FISH_PAINT_GLSL } from "./three-fish-paint-glsl";
@@ -124,7 +126,8 @@ void main() {
   // Alpha 0.25 .. 0.65 marks fish texels with their depth share of the column: the water refracts
   // them gently and shades them through only the water above them (three-materials.ts).
   float column = clamp(vDepth / max(vColumn, 1e-3), 0.0, 1.0);
-  fragColor = vec4(finishSurface(applyFogOfWar(color, vFog, vWorld.xz), vWorld), 0.25 + 0.4 * column);
+  fragColor = vec4(finishSurface(applyFogOfWar(color, vFog, vWorld.xz), vWorld),
+    ${glslLiteral(FISH_CAPTURE.depthAlpha[0])} + ${glslLiteral(FISH_CAPTURE.depthAlpha[1])} * column);
 }
 `;
 

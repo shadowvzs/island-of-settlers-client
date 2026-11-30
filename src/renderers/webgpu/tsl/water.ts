@@ -7,6 +7,7 @@ import {
 import { CustomBlending, type Material, MeshBasicNodeMaterial, NoBlending, OneFactor,
   OneMinusSrcAlphaFactor, type Texture } from "three/webgpu";
 
+import { FISH_CAPTURE } from "../../../render-common/fish-schools/fish-capture";
 import { MAP_EDGE_CELLS } from "../../../render-common/shaders/common-glsl";
 import { SEASON_ICE_RAMP } from "../../../render-common/shaders/season-ground-glsl";
 import {
@@ -38,6 +39,24 @@ interface WaterSource {
 }
 
 /**
+ * GLSL `sampleRefraction` (three-materials.ts): the seabed seen through the waves (rgb) and the share
+ * of the water column in front of it (a). The full wave offset suits the broad bed but would shred
+ * a small fish into slivers, so a fish under the pixel keeps a gentle wobble and is seen through
+ * only the water above it; a bed pixel never borrows a displaced fish texel (FISH_CAPTURE).
+ */
+const sampleRefraction = (sample: (uv: TslNode) => TslNode | null, screenUv: TslNode, offset: TslNode) => {
+  const direct = sample(screenUv) as TslNode;
+  const displaced = sample(screenUv.add(offset)) as TslNode;
+  const swimmer = sample(screenUv.add(offset.mul(FISH_CAPTURE.wobble))) as TslNode;
+  if (direct === null || displaced === null || swimmer === null) return null;
+  const bed = displaced.a.lessThan(FISH_CAPTURE.bedAlpha).select(direct.rgb, displaced.rgb) as TslNode;
+  const fish = float(1).sub(smoothstep(FISH_CAPTURE.fishAlpha[0], FISH_CAPTURE.fishAlpha[1], direct.a)) as TslNode;
+  const column = clamp(swimmer.a.sub(FISH_CAPTURE.depthAlpha[0]).div(FISH_CAPTURE.depthAlpha[1]), 0, 1)
+    .mul(FISH_CAPTURE.waterShare) as TslNode;
+  return { a: mix(1, column, fish) as TslNode, rgb: mix(bed, swimmer.rgb, fish) as TslNode };
+};
+
+/**
  * Water surface for the node renderer: the shared swell, wind ripples, depth absorption, Fresnel
  * sky reflection, sun glints, surf foam and the no-refraction premultiplied layer.
  *
@@ -45,8 +64,11 @@ interface WaterSource {
  * fallback (deep scatter + SH9 sky reflection) until the refraction capture and the SSR pass exist.
  */
 export interface WaterPassInputs {
-  /** Refracted seabed colour at the pixel, or null while the capture is unavailable. */
-  refractionColor?: (uv: TslNode) => TslNode | null;
+  /**
+   * The seabed capture at the pixel (rgb linear radiance, alpha 1 on the bed, below 1 on fish:
+   * FISH_CAPTURE), or null while the capture is unavailable.
+   */
+  refractionSample?: (uv: TslNode) => TslNode | null;
   /** Scene depth at the pixel, or null while no depth pass is bound. */
   sceneDepth?: (uv: TslNode) => TslNode | null;
   /** Reflection radiance in the mirror direction, or null for the SH9 fallback. */
@@ -335,11 +357,15 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
     smoothstep(WATER_REFRACTION.shallowDepth[0], WATER_REFRACTION.shallowDepth[1], depth)) as TslNode;
   const refractionOffset = normal.xz.mul(float(WATER_REFRACTION.strength).mul(min(depth, 1)))
     .mul(refractionFade).mul(shallowShift) as TslNode;
-  const refracted = inputs.refractionColor ? inputs.refractionColor(screenUv.add(refractionOffset)) : null;
+  const refracted = inputs.refractionSample ? sampleRefraction(inputs.refractionSample, screenUv, refractionOffset)
+    : null;
   let refractedColor: TslNode = null;
   if (refracted !== null) {
-    const bed = mix(SEA_BED, colorSrgbEncode(refracted), interior) as TslNode;
-    const foggedSurface = fog.applyFogOfWar(layer.color.add(bed.mul(layer.transmit)).mul(shade),
+    const bed = mix(SEA_BED, colorSrgbEncode(refracted.rgb), interior) as TslNode;
+    // GLSL shadeWater(seenDepth): a fish is seen through only the water above it.
+    const seenLayer = shadeLayer(vWaterWorld.xz, max(depth.mul(refracted.a), 0), coast, vWater.zw, still, normal,
+      view) as { color: TslNode; transmit: TslNode };
+    const foggedSurface = fog.applyFogOfWar(seenLayer.color.add(bed.mul(seenLayer.transmit)).mul(shade),
       visibility, vWaterWorld.xz, worldSize, time, explorationFog, fogOfWarLit, fogColor, rain, view, sun,
       sunColor) as TslNode;
     // GLSL finishSurface: the capture excluded camera air; the opaque water surface applies it once.

@@ -378,8 +378,10 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
   /** DEV A/B switches: `?asyncCompile=off` keeps draw-time compiles, `?idlePrewarm=off` the gate only. */
   const asyncCompileDisabled = devQuery?.get("asyncCompile") === "off";
   const idlePrewarmDisabled = asyncCompileDisabled || devQuery?.get("idlePrewarm") === "off";
+  // Depth: the fish and weeds of the seabed scene must hide their own far side and sit behind
+  // nearer ground, as in the WebGL capture.
   const refractionTarget = new RenderTarget(1, 1, {
-    depthBuffer: false,
+    depthBuffer: true,
     format: RGBAFormat,
     generateMipmaps: false,
     magFilter: LinearFilter,
@@ -388,7 +390,7 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
   });
   refractionTarget.texture.name = "tsl:water-refraction";
   const waterInputs: WaterPassInputs = {
-    refractionColor: uv => texture(refractionTarget.texture, uv).rgb
+    refractionSample: uv => texture(refractionTarget.texture, uv)
   };
   const materialPorting = createMaterialPorting({
     createStandIn,
