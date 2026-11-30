@@ -67,8 +67,9 @@ const syncInterleavedMatrix = (source: InstancedBufferAttribute) => {
 export const instanceMatrixColumn = (index: 0 | 1 | 2 | 3): TslNode =>
   Fn((_inputs: unknown, builder: NodeBuilder) => {
     const source = (builder.object as InstancedMesh).instanceMatrix;
-    if (index === 0) OnBeforeObjectUpdate(({ object }) =>
-      syncInterleavedMatrix((object as InstancedMesh).instanceMatrix));
+    // Any column keeps the buffer in step (a caller may read only the translation); the sync
+    // returns early once this frame's version is uploaded.
+    OnBeforeObjectUpdate(({ object }) => syncInterleavedMatrix((object as InstancedMesh).instanceMatrix));
     return interleavedMatrixOf(source).columns[index];
   })();
 

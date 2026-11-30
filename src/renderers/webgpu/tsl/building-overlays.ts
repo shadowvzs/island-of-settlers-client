@@ -6,6 +6,7 @@ import { type Material, MeshBasicNodeMaterial } from "three/webgpu";
 
 import { colorSrgbDecode } from "./color-output";
 import { instanceMatrixColumn } from "./prop-instance";
+import { PropNodeMaterial } from "./props";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -53,7 +54,8 @@ export const createTslBuildingBarMaterial = (sourceMaterial: Material): Material
   const shaded = fillColor(kind, fill, local).mul(clamp(innerX.div(max(fill, 0.001)), 0, 1).mul(0.1).add(0.9));
   const background = mix(vec3(0.07, 0.065, 0.055), vec3(0.15, 0.135, 0.11), local.y) as TslNode;
   const color = mix(vec3(0.19, 0.16, 0.12), mix(background, shaded, filled), inside) as TslNode;
-  const material = new MeshBasicNodeMaterial({ depthWrite: false, transparent: true });
+  // The bar reads its instance matrix itself (prop-instance.ts); Three's instancing transform stays off.
+  const material = new PropNodeMaterial({ depthWrite: false, transparent: true });
   material.name = `wg6:building-${kind}-bar`;
   material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.xy.add(offset), centre.z, centre.w)) as TslNode;
   material.colorNode = colorSrgbDecode(color);
