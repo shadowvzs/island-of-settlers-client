@@ -9,8 +9,10 @@ import { CustomBlending, type Material, MeshBasicNodeMaterial, NoBlending, OneFa
 
 import { MAP_EDGE_CELLS } from "../../../render-common/shaders/common-glsl";
 import { SEASON_ICE_RAMP } from "../../../render-common/shaders/season-ground-glsl";
-import { MONSOON_RIPPLE, SHORE_SWELL, WATER_FOAM_COLOR, WATER_PALETTES,
-WATER_REFRACTION,   WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
+import {
+  MONSOON_RIPPLE, SHORE_SWELL, WATER_FOAM_COLOR, WATER_PALETTES, WATER_REFRACTION, WATER_SHALLOW_CLARITY,
+  WATER_WAVE_TRAINS
+} from "../../../render-common/shaders/water-glsl";
 import { OPEN_SEA_BED } from "../../../render-common/water-field";
 import { colorSrgbEncode } from "./color-output";
 import { createFogNodes } from "./fog";
@@ -230,10 +232,17 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
       .mul(float(1).add(swellProfile.mul(SHORE_SWELL.tint))) as TslNode;
     const clouds = cloudShadow(xz) as TslNode;
     const light = float(0.65).add(float(0.45).mul(max(dot(normal, sun), 0))).mul(clouds) as TslNode;
-    const scattered = float(1).sub(exp(depth.mul(-0.4))) as TslNode;
+    // GLSL twin: clear shallows, less body light and absorption near the waterline.
+    const clarity = float(1).sub(smoothstep(WATER_SHALLOW_CLARITY.depth[0], WATER_SHALLOW_CLARITY.depth[1], depth))
+      .mul(WATER_SHALLOW_CLARITY.share) as TslNode;
+    const scatterRate = mix(WATER_SHALLOW_CLARITY.scatterRate[0], WATER_SHALLOW_CLARITY.scatterRate[1],
+      clarity) as TslNode;
+    const scattered = float(1).sub(exp(depth.mul(scatterRate).negate())) as TslNode;
     const color = scatter.mul(light).mul(scattered) as TslNode;
-    const transmit = exp(depth.mul(absorption).negate()).mul(float(1).sub(scattered))
-      .mul(float(1).sub(max(swellProfile, 0).mul(SHORE_SWELL.crestShade))) as TslNode;
+    const clearAbsorption = absorption.mul(mix(1, WATER_SHALLOW_CLARITY.absorption, clarity)) as TslNode;
+    const crestShade = mix(1, WATER_SHALLOW_CLARITY.crestShade, clarity).mul(SHORE_SWELL.crestShade) as TslNode;
+    const transmit = exp(depth.mul(clearAbsorption).negate()).mul(float(1).sub(scattered))
+      .mul(float(1).sub(max(swellProfile, 0).mul(crestShade))) as TslNode;
     const reflection = math.waterFresnel(dot(normal, view)) as TslNode;
     const sky = skyReflection(reflect(view.negate(), normal)) as TslNode;
     const withReflection = color.mul(float(1).sub(reflection)).add(sky.mul(reflection))
@@ -317,12 +326,15 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
       float(1).sub(transmittance.mul(seen)).clamp(0, 1));
   })() as TslNode;
   const screenUv = screenCoordinate.xy.div(max(viewport, vec2(1))) as TslNode;
-  // GLSL twin: the bed shift fades with the camera distance (WATER_REFRACTION).
+  // GLSL twin: the bed shift fades with the camera distance and almost vanishes in the clear
+  // shallows (WATER_REFRACTION).
   const refractionFade = orthographic.greaterThan(0.5).select(float(1), clamp(
     float(WATER_REFRACTION.nearDistance).div(max(length(cameraPosition.sub(vWaterWorld)), 1e-3)),
     WATER_REFRACTION.farFloor, 1)) as TslNode;
+  const shallowShift = mix(WATER_REFRACTION.shallowFloor, 1,
+    smoothstep(WATER_REFRACTION.shallowDepth[0], WATER_REFRACTION.shallowDepth[1], depth)) as TslNode;
   const refractionOffset = normal.xz.mul(float(WATER_REFRACTION.strength).mul(min(depth, 1)))
-    .mul(refractionFade) as TslNode;
+    .mul(refractionFade).mul(shallowShift) as TslNode;
   const refracted = inputs.refractionColor ? inputs.refractionColor(screenUv.add(refractionOffset)) : null;
   let refractedColor: TslNode = null;
   if (refracted !== null) {

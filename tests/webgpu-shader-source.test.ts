@@ -15,7 +15,8 @@ import { WATER_GLSL } from "../src/render-common/shaders/water-glsl";
  * ground-palette-3: Minimal packed snow paths and later the rock palette; seasons-4: season meadow tint, season snow distribution share;
  * seasons-5: the snow keep returns season snow to the stone it covered).
  * WATER_GLSL also carries the coastal swell layer folded away by WATER_FOAM_LITE and the waterline foam on
- * slow-current water and names every swell tuning number in SHORE_SWELL (2026-11-23).
+ * slow-current water and names every swell tuning number in SHORE_SWELL (2026-11-23), and the clear shallows
+ * (WATER_SHALLOW_CLARITY, 2026-11-30).
  * The exploration hashes are the TSL-3 baseline (constants moved to render-common, bytes unchanged).
  */
 const SHADER_HASHES = {
@@ -24,7 +25,7 @@ const SHADER_HASHES = {
   GROUND_CLIFF_GLSL: "e20803b316af3ecc82d69d77323165caee2d247f642c6256e5295249e5554bfe",
   GROUND_GLSL: "09c8e7d2025011433c3e3f23595fac67d1df461571671d3183918cbdf4de85c4",
   NOISE_GLSL: "dc545f86792552352717ce822d49f24df48e2328d458c10056f365e06667f9d1",
-  WATER_GLSL: "1d9de02871fa9df6d57b677dc63b0783e3663893c0381d542f82b6c91ad3d25e"
+  WATER_GLSL: "b979a560ee2e9a1dbce8c8801412ed4bea13bf1326d8134fa77a828f644d7431"
 } as const;
 
 const hash = (source: string) => createHash("sha256").update(source).digest("hex");

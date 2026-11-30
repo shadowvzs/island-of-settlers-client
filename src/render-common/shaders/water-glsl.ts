@@ -44,7 +44,32 @@ export const MONSOON_RIPPLE = 0.08;
  * fades with the camera distance (full within `nearDistance`, never below `farFloor`). The old offset
  * was 0.25 at every distance.
  */
-export const WATER_REFRACTION = { farFloor: 0.3, nearDistance: 18, strength: 0.13 } as const;
+export const WATER_REFRACTION = {
+  farFloor: 0.3,
+  nearDistance: 18,
+  /**
+   * Clear shallows (owner 2026-11-30): the wave shift broke corals, weeds and fish on the shore
+   * bed into jagged slivers, so it stays at `shallowFloor` down to `shallowDepth[0]` and returns
+   * in full by `shallowDepth[1]`; caustics, glints and swell shading keep the surface alive.
+   */
+  shallowDepth: [1.5, 3],
+  shallowFloor: 0.05,
+  strength: 0.13
+} as const;
+
+/**
+ * Clear shallows (owner 2026-11-30): near the waterline the water body scatters and absorbs less
+ * and the swell crests shade the bed less, so what lies on the bed keeps its colour; deeper water
+ * keeps the turquoise. `share` is the clarity at the waterline, fading out over `depth`; the scatter
+ * rate eases from `scatterRate[0]` (open water) towards `scatterRate[1]`.
+ */
+export const WATER_SHALLOW_CLARITY = {
+  absorption: 0.45,
+  crestShade: 0.35,
+  depth: [0.6, 2.2],
+  scatterRate: [0.4, 0.16],
+  share: 0.5
+} as const;
 
 /**
  * Coastal swell bands (lane/shore-water-motion, render-only prototype): broad, shore-parallel
@@ -332,6 +357,11 @@ const float SHORE_SWELL_ENABLED = ${glslLiteral(SHORE_SWELL.enabled ? 1 : 0)};
 const vec2 SHORE_SWELL_DEPTH = ${vec2Literal(SHORE_SWELL.depth)};
 const vec2 SHORE_SWELL_DEPTH_FULL = ${vec2Literal(SHORE_SWELL.depthFull)};
 const float SHORE_SWELL_CREST_SHADE = ${glslLiteral(SHORE_SWELL.crestShade)};
+const vec2 SHALLOW_CLARITY_DEPTH = ${vec2Literal(WATER_SHALLOW_CLARITY.depth)};
+const vec2 SHALLOW_SCATTER_RATE = ${vec2Literal(WATER_SHALLOW_CLARITY.scatterRate)};
+const float SHALLOW_CLARITY_SHARE = ${glslLiteral(WATER_SHALLOW_CLARITY.share)};
+const float SHALLOW_CLEAR_ABSORPTION = ${glslLiteral(WATER_SHALLOW_CLARITY.absorption)};
+const float SHALLOW_CLEAR_CREST_SHADE = ${glslLiteral(WATER_SHALLOW_CLARITY.crestShade)};
 const vec2 SHORE_SWELL_LINE_RAMP = ${vec2Literal(SHORE_SWELL.lineReachRamp)};
 const vec2 SHORE_SWELL_LINE_DEPTH_FULL = ${vec2Literal(SHORE_SWELL.lineDepthFull)};
 const vec2 SHORE_SWELL_LINE_SECTIONS = ${vec2Literal(SHORE_SWELL.lineSections)};
@@ -612,10 +642,15 @@ WaterLayer shadeWaterLayer(
   scatter *= 1.0 + swellProfile * SHORE_SWELL_TINT;
   float clouds = cloudShadow(xz);
   float light = (0.65 + 0.45 * max(dot(normal, uSunDirection), 0.0)) * clouds;
-  float scattered = 1.0 - exp(-depth * 0.4);
+  // Clear shallows: less body light and absorption near the waterline, the bed keeps its colour.
+  float clarity = (1.0 - smoothstep(SHALLOW_CLARITY_DEPTH.x, SHALLOW_CLARITY_DEPTH.y, depth))
+    * SHALLOW_CLARITY_SHARE;
+  float scattered = 1.0 - exp(-depth * mix(SHALLOW_SCATTER_RATE.x, SHALLOW_SCATTER_RATE.y, clarity));
   vec3 color = scatter * light * scattered;
-  vec3 transmit = exp(-depth * absorption) * (1.0 - scattered);
-  transmit *= 1.0 - max(swellProfile, 0.0) * SHORE_SWELL_CREST_SHADE;
+  vec3 transmit = exp(-depth * absorption * mix(1.0, SHALLOW_CLEAR_ABSORPTION, clarity))
+    * (1.0 - scattered);
+  transmit *= 1.0 - max(swellProfile, 0.0) * SHORE_SWELL_CREST_SHADE
+    * mix(1.0, SHALLOW_CLEAR_CREST_SHADE, clarity);
   float reflection = waterFresnel(dot(normal, viewDirection));
   // The shared SH9 sky in the mirror direction (R05): zenith blue from above, the pale and, at
   // low sun, warm horizon at grazing angles. The set is mirrored below the horizon, so a wave

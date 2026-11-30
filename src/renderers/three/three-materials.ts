@@ -359,11 +359,15 @@ void main() {
   vec2 screenUv = gl_FragCoord.xy / uViewport;
   // The capture holds linear seabed radiance (sRGB target, ungraded); back to the display-authored
   // values the water optics are tuned on, so the bed is graded once, by this surface.
-  // The bed shifts with the wave slope and depth, less the farther the camera is (WATER_REFRACTION).
+  // The bed shifts with the wave slope and depth, less the farther the camera is and almost not
+  // at all in the clear shallows (WATER_REFRACTION).
   float refractionFade = isOrthographic ? 1.0 : clamp(
     ${glslLiteral(WATER_REFRACTION.nearDistance)} / max(length(cameraPosition - vWorld), 1e-3),
     ${glslLiteral(WATER_REFRACTION.farFloor)}, 1.0);
-  vec2 refractionOffset = normal.xz * ${glslLiteral(WATER_REFRACTION.strength)} * min(depth, 1.0) * refractionFade;
+  float shallowShift = mix(${glslLiteral(WATER_REFRACTION.shallowFloor)}, 1.0, smoothstep(
+    ${glslLiteral(WATER_REFRACTION.shallowDepth[0])}, ${glslLiteral(WATER_REFRACTION.shallowDepth[1])}, depth));
+  vec2 refractionOffset = normal.xz * ${glslLiteral(WATER_REFRACTION.strength)} * min(depth, 1.0)
+    * refractionFade * shallowShift;
   vec4 refracted = sampleRefraction(screenUv, refractionOffset);
   vec3 bed = blendOpenSeaBed(colorSrgbEncode(refracted.rgb), vWorld.xz);
   float seenDepth = field.x * refracted.a;
