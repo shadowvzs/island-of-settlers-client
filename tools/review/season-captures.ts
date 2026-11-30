@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Browser, Page } from "playwright-core";
 
@@ -18,8 +18,8 @@ import {
  * SEASON_GARDEN=1 (the ?garden=1 lab: every plant kind and two tree lines beside the start; no save;
  * the camera centres between the plant rows and the tree lines), SEASON_LOOKS=summer,autumn,mid (any of LOOKS;
  * a look with `storm` pins heavy rain, and a monsoon storm also applies the monsoon sky and wind),
- * SEASON_HDR=preset keeps WebGL's own scene target and post passes (default off: surfaces only; pair it
- * with SEASON_QUERY=&post=off, the WebGPU chain ignores ?hdr), SEASON_WEBGPU=0 skips and
+ * SEASON_HDR=preset keeps WebGL's own scene target and post passes (default off: surfaces only, so the
+ * WebGPU shots get ?post=off too; its chain ignores ?hdr), SEASON_WEBGPU=0 skips and
  * SEASON_WEBGPU_LOOKS=autumn,winter picks the WebGPU (WebGL2 backend) looks.
  */
 const GARDEN = process.env.SEASON_GARDEN === "1";
@@ -111,11 +111,36 @@ const openGardenPage = async (browser: Browser, url: string, query: string) => {
   return { errors, page };
 };
 
+/**
+ * `hdr=off` drops WebGL's scene target with its bloom and AO, but the WebGPU chain ignores `?hdr`: its shots
+ * then skip the post chain too, so both renderers are compared on their surfaces only.
+ */
+const postQuery = (renderer: string) => HDR === "off" && renderer !== "webgl" ? "&post=off" : "";
+
+/** The owner save of the town shots; the garden lab generates its island and needs none. */
+const readOwnerSave = () => {
+  if (GARDEN) return "";
+  if (!existsSync(OWNER_SAVE))
+    throw new Error(`Owner save not found: ${OWNER_SAVE} (set OWNER_SAVE, or SEASON_GARDEN=1)`);
+  return readFileSync(OWNER_SAVE, "utf8");
+};
+
+/** The output folder; a clear message when the captures drive is not mounted. */
+const prepareOutput = () => {
+  try {
+    mkdirSync(OUT, { recursive: true });
+  } catch (error) {
+    const reason = (error as Error).message;
+    throw new Error(`Cannot create ${OUT} (${reason}); set OUTPUT_DIR or mount the captures drive`);
+  }
+};
+
 const captureSeason = async (browser: Browser, url: string, save: string, preset: string, season: SeasonKey,
   renderer = "webgl") => {
   const look = LOOKS[season];
   if (!look) throw new Error(`Unknown look ${season}`);
-  const query = `&renderer=${renderer}&hdr=${HDR}${look.query}${process.env.SEASON_QUERY ?? ""}`;
+  const query = `&renderer=${renderer}&hdr=${HDR}${postQuery(renderer)}${look.query}`
+    + (process.env.SEASON_QUERY ?? "");
   const { errors, page } = GARDEN ? await openGardenPage(browser, url, `&quality=${preset}${query}`)
     : await openFrozenPage(browser, url, { quality: preset, query, stagedSave: stageFrozenSave(save),
       viewport: PARITY_VIEWPORT });
@@ -145,8 +170,8 @@ const captureSeason = async (browser: Browser, url: string, save: string, preset
 };
 
 const main = async () => {
-  mkdirSync(OUT, { recursive: true });
-  const save = readFileSync(OWNER_SAVE, "utf8");
+  prepareOutput();
+  const save = readOwnerSave();
   const { server, url } = await startDevServer();
   const browser = await launchBrowser();
   const errors: string[] = [];
