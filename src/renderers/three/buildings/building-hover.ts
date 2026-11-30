@@ -30,15 +30,18 @@ export const createBuildingHover = (scene: Scene, options: {
   /** Outline only the drawn range of each mesh (bridge sites grow by draw range). */
   respectDrawRange?: boolean;
 } = {}) => {
+  const inflation = options.local ? 0.00875 : 0.035;
   const hullMaterial = new ShaderMaterial({
     side: BackSide, depthWrite: false, transparent: true,
     uniforms: pickColorDisplayUniforms(options.colorUniforms ?? {}),
     vertexShader: `void main() {
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * ${options.local ? ".00875" : ".035"}, 1.0);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * ${inflation.toFixed(5)}, 1.0);
     }`,
     fragmentShader: `${DISPLAY_COLOR_OUTPUT_GLSL}
 void main() { gl_FragColor = vec4(colorDisplayOutput(vec3(.95, .78, .35)), .55); }`
   });
+  // The WebGPU presenter ports the tagged hull (renderers/webgpu/tsl/building-overlays.ts).
+  hullMaterial.userData.wgHoverHull = inflation;
   const originals = new Map<Mesh, Material | Material[]>();
   const bright = new Map<Material, Material>();
   let selected: Object3D | undefined;

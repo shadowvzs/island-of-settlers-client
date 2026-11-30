@@ -56,6 +56,8 @@ export const createBuildingUpgradeBars = (colorUniforms: Record<string, IUniform
   geometry.setAttribute("progress", progresses);
   const material = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     depthWrite: false, transparent: true, uniforms: pickColorDisplayUniforms(colorUniforms) });
+  // The WebGPU presenter ports the tagged bars (renderers/webgpu/tsl/building-overlays.ts).
+  material.userData.wgBuildingBar = "upgrade";
   const bars = new InstancedMesh(geometry, material, CAPACITY);
   bars.name = "building-upgrade-bars";
   bars.frustumCulled = false;

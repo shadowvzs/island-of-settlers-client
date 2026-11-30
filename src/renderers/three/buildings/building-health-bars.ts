@@ -60,6 +60,8 @@ export const createBuildingHealthBars = (colorUniforms: Record<string, IUniform>
   geometry.setAttribute("health", healths);
   const material = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     depthWrite: false, transparent: true, uniforms: pickColorDisplayUniforms(colorUniforms) });
+  // The WebGPU presenter ports the tagged bars (renderers/webgpu/tsl/building-overlays.ts).
+  material.userData.wgBuildingBar = "health";
   const bars = new InstancedMesh(geometry, material, CAPACITY);
   bars.name = "building-health-bars";
   bars.frustumCulled = false;

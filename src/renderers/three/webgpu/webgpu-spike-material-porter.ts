@@ -1,6 +1,9 @@
 import type { Material, Object3D, Scene, Texture } from "three/webgpu";
 import { createTslAnimalContactMaterial, isAnimalContactMaterial } from "../../webgpu/tsl/animal-contact";
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
+import {
+  buildingBarKindOf, createTslBuildingBarMaterial, createTslHoverHullMaterial, hoverHullInflationOf
+} from "../../webgpu/tsl/building-overlays";
 import { createTslContactShadowMaterial, isContactShadowMaterial } from "../../webgpu/tsl/contact-shadow";
 import { createTslFaunaMaterial } from "../../webgpu/tsl/fauna";
 import {
@@ -120,6 +123,10 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (whaleWaterLayerOf(source) !== undefined)
       return portMaterial(source, "wg6:whale-water", createTslWhaleWaterMaterial);
     if (isRippleMaterial(source)) return portMaterial(source, "wg6:ripples", createTslRippleMaterial);
+    if (buildingBarKindOf(source) !== undefined)
+      return portMaterial(source, "wg6:building-bar", createTslBuildingBarMaterial);
+    if (hoverHullInflationOf(source) !== undefined)
+      return portMaterial(source, "wg6:building-hover", createTslHoverHullMaterial);
     const fauna = createTslFaunaMaterial(source);
     if (fauna !== undefined) return portMaterial(source, "wg6:fauna", () => fauna);
     if (category === "terrain") return portMaterial(source, "wg2:terrain", createTslTerrainMaterial);
