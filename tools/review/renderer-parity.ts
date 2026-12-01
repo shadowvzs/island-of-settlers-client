@@ -52,6 +52,9 @@ const ISO_TILT = Number(process.env.PARITY_ISO_TILT ?? 0);
  * PARITY_HDR=preset keeps the preset's own target, so WebGL runs its bloom, AO and exposure.
  */
 const HDR_QUERY = process.env.PARITY_HDR === "preset" ? "" : `&hdr=${process.env.PARITY_HDR ?? "off"}`;
+/** Extra page query per renderer family (DEV switches), e.g. PARITY_GPU_QUERY=&post=off for surface probes. */
+const GL_QUERY = process.env.PARITY_GL_QUERY ?? "";
+const GPU_QUERY = process.env.PARITY_GPU_QUERY ?? "";
 
 const freezeS1 = async (page: Page) => {
   await page.evaluate(({ center, tilt, zoom }) => {
@@ -72,7 +75,7 @@ const capture = async (browser: Browser, url: string, scene: SceneKey, renderer:
   saveText: string, label: string) => {
   const { errors, page } = await openFrozenPage(browser, url, {
     quality: "high",
-    query: `&renderer=${renderer}${HDR_QUERY}`,
+    query: `&renderer=${renderer}${HDR_QUERY}${renderer === "webgl" ? GL_QUERY : GPU_QUERY}`,
     stagedSave: stageFrozenSave(saveText),
     viewport: PARITY_VIEWPORT
   });

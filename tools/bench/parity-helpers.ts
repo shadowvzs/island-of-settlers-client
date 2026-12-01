@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 
-import { patchReviewRoutes } from "./frozen-frame-review";
+import { patchReviewRoutes, waitForWebGpuPipelines } from "./frozen-frame-review";
 
 export { HIDE_UI } from "./frozen-frame-review";
 
@@ -28,6 +28,7 @@ export type ParityRenderer = "webgl" | "webgpu" | "webgpu-gl";
  * exact value on its first update after a long interval, so both runs share the same camera.
  */
 export const settleFrame = async (page: Page, draws = 4) => {
+  await waitForWebGpuPipelines(page);
   await page.waitForTimeout(1100);
   for (let index = 0; index < draws; index++) {
     await page.evaluate(() => (globalThis as any).__atmosphereLiveDebug.draw());

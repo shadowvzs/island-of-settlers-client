@@ -198,6 +198,24 @@ export const warmUp = (page: Page, draws: number) => page.evaluate(async count =
   }
 }, draws);
 
+/**
+ * WebGPU pages: draws frames until no drawn object waits for its pipeline. Async builds hide their objects until ready,
+ * so an early shot could miss whole layers (Minimal's trees). No-op on WebGL pages; gives up after `limitMs`.
+ */
+export const waitForWebGpuPipelines = (page: Page, limitMs = 60_000) => page.evaluate(async limit => {
+  const spike = (window as any).__webgpuSpike;
+  if (!spike) return;
+  const debug = (window as any).__atmosphereLiveDebug;
+  const started = performance.now();
+  // Background prewarms (`pending`) hide nothing; drawn objects waiting for a pipeline are `hidden`.
+  let clear = 0;
+  while (performance.now() - started < limit && clear < 3) {
+    debug.draw();
+    await new Promise(done => requestAnimationFrame(done));
+    clear = spike.stats().asyncCompile.hidden === 0 ? clear + 1 : 0;
+  }
+}, limitMs);
+
 /** Hides the HUD so only the WebGL and WebGPU canvases are captured. */
 export const HIDE_UI = `#viewport > :not(#view, #webgpu-view, #loading-screen) { display: none !important; }
 body > :not(#viewport) { display: none !important; }`;
@@ -208,6 +226,7 @@ body > :not(#viewport) { display: none !important; }`;
  * same bottom-up opaque pixels as `readGlFrame`.
  */
 const readWebGpuFrame = async (page: Page) => {
+  await waitForWebGpuPipelines(page);
   await page.evaluate(() => (window as any).__atmosphereLiveDebug.draw());
   await page.waitForTimeout(50);
   const { height, width } = page.viewportSize()!;
