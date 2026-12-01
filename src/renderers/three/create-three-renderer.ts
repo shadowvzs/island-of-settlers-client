@@ -52,6 +52,7 @@ import {
 } from "./ambient-occlusion-exclusion";
 import { createAtmosphereState, withoutAtmosphere } from "./atmosphere/atmosphere-state";
 import { createStandardAtmosphereBinding } from "./atmosphere/standard-atmosphere";
+import { SCENE_BACKGROUND } from "./scene-background";
 import { boatTransferTransform, yardBoatWorkerHeading } from "./worker-boat-transfer";
 import { createBuildingPlacementGhost } from "./buildings/building-placement-ghost";
 import { createBuildingPlacementPreviews } from "./buildings/building-placement-previews";
@@ -128,7 +129,6 @@ import { createWebGpuSpikeWiring, type WebGpuSpikeRendererOptions } from "./webg
 
 /** Snowfall over snow free ground, relative to a snowy area. */
 const LIGHT_SNOWFALL = 0.55;
-const BACKGROUND = 0x0b2238;
 /** Presentation leftover per frame when no render loop scheduler is supplied (tools, replays). */
 const OWN_PRESENTATION_MS = 2;
 const EMPTY_ROAD_DECORATIONS: NonNullable<FrameState["roadDecorations"]> = [];
@@ -312,7 +312,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
     : Promise.resolve(null);
   renderer.setPixelRatio(getPixelRatio(window.devicePixelRatio, resolution));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  renderer.setClearColor(BACKGROUND);
+  renderer.setClearColor(SCENE_BACKGROUND);
   const spike = await createWebGpuSpikeWiring(spikeOptions, canvas);
   const gl = renderer.getContext() as WebGL2RenderingContext;
   /** Worker builds start first: they run while the main thread creates the GPU objects. */
@@ -483,7 +483,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
     waterfallScene, weeds, weedScene, whales
   } = createRendererAmbient({
     animalDraw: { furDetail: !quality.liteGround, sunShadows: quality.sunShadows, visualWinter },
-    animals: animalModels, background: BACKGROUND, fishSchools: quality.refraction ? quality.fishSchools : 0,
+    animals: animalModels, background: SCENE_BACKGROUND, fishSchools: quality.refraction ? quality.fishSchools : 0,
     groundHeight: cameraGroundHeight, ledgeMist: !quality.liteGround,
     onLightning: storm.trigger, presentation: loopPresentation ?? ownPresentation!, scene,
     shadowScene: shadows.scene, uniforms, viewport,
@@ -507,7 +507,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
     now: () => performance.now(),
     parent: scene,
     quality,
-    render: { background: BACKGROUND, uniforms },
+    render: { background: SCENE_BACKGROUND, uniforms },
     waterAt: rainOnWater
   });
   const worker = createWorkerDisplay(await workerBuild, loadWorkers);

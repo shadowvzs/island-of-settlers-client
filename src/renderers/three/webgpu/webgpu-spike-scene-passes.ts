@@ -6,6 +6,7 @@ import type { TslPostChain } from "../../webgpu/tsl/post/post-chain";
 import type { ReflectiveWaterSource } from "../../webgpu/tsl/post/water-reflection";
 import { waterKitOf } from "../../webgpu/tsl/water";
 import { surfaceLinearCapture } from "../../webgpu/tsl/surface-output";
+import { SCENE_BACKGROUND } from "../scene-background";
 import { prewarmPipelines } from "./pipeline-prewarm";
 import { SPIKE_CATEGORY_KEY } from "./spike-categories";
 import type { createVertexBufferPacker } from "./vertex-buffer-packing";
@@ -75,7 +76,9 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     deps.renderer.getClearColor(previousClear);
     const previousAlpha = deps.renderer.getClearAlpha();
     deps.renderer.setRenderTarget(deps.refractionTarget);
-    deps.renderer.setClearColor(0x000000, 0);
+    // As WebGL: empty texels hold the scene background at alpha 1, so the water shades them as open
+    // deep water (alpha 0 read as a fish at the surface and turned the possessed open sea black).
+    deps.renderer.setClearColor(SCENE_BACKGROUND, 1);
     deps.renderer.clear();
     const restore = deps.packer.swapIn(mainScene);
     // GLSL captures ungraded linear radiance (colorIsLinearCapture); the water grades the bed once.
