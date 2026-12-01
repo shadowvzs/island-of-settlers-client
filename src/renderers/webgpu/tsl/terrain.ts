@@ -56,6 +56,7 @@ import { applyTslRuinScorch } from "./terrain-scorch";
 import {
   coolTslSeasonShore, coverTslSeasonSnow, getTslSeasonWetness, rollOffTslNoonSnow
 } from "./terrain-season";
+import { createGroundSparkle, getOreStain, oreCodeOf } from "./terrain-mine";
 import { createSnowyShore } from "./terrain-snowy-shore";
 import {
   coverWithSwash, createShoreState, createSwashSheet, getWetGroundSheen, rollOffSwashFoam
@@ -307,6 +308,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const blendDepth = float(BLEND_DEPTH).add(float(SUMMIT_SNOW_BLEND_DEPTH).mul(summitShare)
     .mul(step(0.004, splats[1]!.z))) as TslNode;
   let snowContribution: TslNode = float(0);
+  let mineContribution: TslNode = float(0);
   let shoreSoil: TslNode = float(0);
   let total: TslNode = float(0);
   let albedoSum: TslNode = vec3(0);
@@ -331,13 +333,18 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     if (sample.layer === MATERIAL.rock)
       wallNormalSum = wallNormalSum.add(sample.wallNormal.mul(contribution)) as TslNode;
     if (sample.layer === SNOW_LAYER) snowContribution = contribution;
+    if (sample.layer === MATERIAL.mine) mineContribution = contribution;
     if (sample.layer === MATERIAL.sand || sample.layer === MATERIAL.dirt)
       shoreSoil = shoreSoil.add(contribution) as TslNode;
     total = total.add(contribution) as TslNode;
   }
   const safeTotal = max(total, 0.000001) as TslNode;
   const summitSnowLayer = summitShare.mul(snowContribution).div(safeTotal) as TslNode;
-  let albedo = albedoSum.div(safeTotal) as TslNode;
+  const mineShare = mineContribution.div(safeTotal) as TslNode;
+  const ore = oreCodeOf(splats[2]) as TslNode;
+  // GLSL getOreStain: ore stains are ground marks, so summit snow lying on them hides them.
+  let albedo = albedoSum.div(safeTotal)
+    .mul(mix(getOreStain(ore, mineShare, splats[2]!.z, macro.patches.y), vec3(1), summitSnowLayer)) as TslNode;
   // GLSL coolSeasonShore (SEASON_SNOW): the submerged sand and soil turn cool grey under a frozen season.
   if (snowCover) albedo = coolTslSeasonShore(albedo, shoreSoil.div(safeTotal), water.x, snowCover);
   let surface = normalSum.div(safeTotal) as TslNode;
@@ -469,7 +476,13 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const highlight = max(dot(wetNormal, halfway), 0).pow(power).mul(power.add(2)).mul(0.005) as TslNode;
   const noonSnow = snowContribution.div(safeTotal).mul(float(1).sub(summitShare))
     .mul(float(1).sub(explorationFog)) as TslNode;
-  const lit = rollOffTslNoonSnow(litBase.add(sunColor.mul(highlight).mul(gloss).mul(visibility).mul(surface.z)),
+  const sparkle = createGroundSparkle({ highlight: bindScalar(bindings, "uHighlight"), rain, sunColor,
+    sunDirection: sun, time, valueNoise, valueNoise4, viewDirection })({
+    mine: mineShare.mul(step(0.999, splats[2]!.w)), normal: wetNormal, ore, oreAmount: splats[2]!.z,
+    snow: snowContribution.div(safeTotal), summit: summitShare, visibility, xz
+  }) as TslNode;
+  const lit = rollOffTslNoonSnow(litBase.add(sunColor.mul(highlight).mul(gloss).mul(visibility).mul(surface.z))
+    .add(sparkle),
     noonSnow, sun.y) as TslNode;
   const waterGround = createWaterGroundNodes({
     cloudShadow: lighting.cloudShadow,
