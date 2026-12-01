@@ -15,7 +15,7 @@ export const SCENE_TARGET_SAMPLES = 4;
 const DEPTH_SPLIT = 1024;
 
 /** MRT name of the depth copy (texture names pick the attachment). */
-const DEPTH_COPY = "aoDepth";
+export const DEPTH_COPY = "aoDepth";
 
 /**
  * The fragment depth as two half-float channels. The split is linear, so the MSAA resolve's
@@ -49,7 +49,7 @@ class FragmentDepthNode extends Node {
 }
 
 /** The scene target's outputs: the colour and the depth copy the ambient occlusion reads. */
-const SCENE_MRT = mrt({ [DEPTH_COPY]: encodeSceneDepth(nodeObject(new FragmentDepthNode())), output });
+export const SCENE_MRT = mrt({ [DEPTH_COPY]: encodeSceneDepth(nodeObject(new FragmentDepthNode())), output });
 
 /** Layers that write no depth keep the copy below them (zero colour and alpha blend to nothing). */
 const NO_DEPTH_COPY = mrt({ [DEPTH_COPY]: vec4(0) });

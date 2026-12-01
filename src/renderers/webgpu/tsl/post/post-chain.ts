@@ -43,6 +43,7 @@ import { createTslGodRays, type TslGodRays } from "./god-rays";
 import { createPassMaterial, createQuadPass, type QuadPass } from "./quad-pass";
 import { createTslSceneTarget, type TslSceneTarget } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
+import { createTslWaterReflection, type ReflectiveWaterSource, type TslWaterReflection } from "./water-reflection";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -57,6 +58,8 @@ export interface TslPostSettings {
   antialias: boolean;
   /** The possessed sun shafts' Sun rays strength (QualityPreset volumetricLightStrength); 0: off. */
   godRays: number;
+  /** R18b screen-space reflections on the water (QualityPreset waterReflections "on"). */
+  waterReflections: boolean;
 }
 
 export interface TslPostChain {
@@ -69,6 +72,8 @@ export interface TslPostChain {
   setAmbientOcclusion: (active: boolean) => void;
   setBloom: (active: boolean) => void;
   setEyeAdaptation: (weight: number) => void;
+  /** The water surface the reflection pass draws again (null: no reflections). */
+  setReflectiveWater: (water: ReflectiveWaterSource | null) => void;
   stats: () => { ambientOcclusion: number; bloom: number; exposure: number };
 }
 
@@ -109,8 +114,8 @@ const createCpuTexture = () => {
 
 /**
  * TSL twin of the frame compositor's post chain: a half-float scene target, the possessed eye's
- * exposure, the R11b bloom chain, the R12b ambient occlusion, the R06c sun shafts and one linear
- * output pass. The
+ * exposure, the R11b bloom chain, the R12b ambient occlusion, the R06c sun shafts, the R18b water
+ * reflections and one linear output pass. The
  * material tails still tonemap and grade per fragment (the target holds graded display pixels, as
  * the WebGL rgba8 path), so the output pass recovers radiance before it adds light and tonemaps
  * once at the end.
@@ -148,6 +153,9 @@ export const createTslPostChain = (
   const godRays: TslGodRays | null = settings.godRays > 0
     ? createTslGodRays({ depthCopy: scene.depthCopy, quad, strength: settings.godRays, uniforms })
     : null;
+  const waterReflection: TslWaterReflection | null = settings.waterReflections
+    ? createTslWaterReflection({ depthCopy: scene.depthCopy, quad, renderer, sceneTexture: scene.target.texture })
+    : null;
   const exposureTuning: EyeAdaptationTuning = scaleEyeAdaptationTuning(
     EYE_ADAPTATION_TUNING, settings.exposureStrength);
   const exposure: TslExposure | null = settings.exposure
@@ -165,7 +173,9 @@ export const createTslPostChain = (
   const finalMaterial = createPassMaterial("tsl:post-final", (() => {
     const scenePixel = textureLoad(sceneNode,
       ivec2(int(screenCoordinate.x), int(screenCoordinate.y))) as TslNode;
-    let radiance: TslNode = colorSceneToRadiance(scenePixel.rgb, colour.exposure,
+    const sceneColor = waterReflection !== null
+      ? waterReflection.apply(scenePixel.rgb, screenCoordinate.xy) : scenePixel.rgb;
+    let radiance: TslNode = colorSceneToRadiance(sceneColor, colour.exposure,
       colour.toneWeight, colour.rain, colour.vivid);
     if (ao !== null)
       radiance = radiance.mul(ao.visibility(screenCoordinate.xy, scenePixel.a));
@@ -187,6 +197,7 @@ export const createTslPostChain = (
     bloom?.resize(drawing.x, drawing.y);
     ao?.resize(drawing.x, drawing.y);
     godRays?.resize(drawing.x, drawing.y);
+    waterReflection?.resize(drawing.x, drawing.y);
     exposure?.resize(drawing.x, drawing.y);
     antialias?.resize(drawing.x, drawing.y);
     return { height: drawing.y, width: drawing.x };
@@ -214,6 +225,7 @@ export const createTslPostChain = (
       bloom?.dispose();
       ao?.dispose();
       godRays?.dispose();
+      waterReflection?.dispose();
       exposure?.dispose();
       finalMaterial.dispose();
       antialias?.dispose();
@@ -236,6 +248,7 @@ export const createTslPostChain = (
         eyeWeight.value = 0;
         step.reset = true;
       }
+      waterReflection?.render(camera);
       if (aoActive && ao !== null) ao.render(camera, width, height);
       if (godRays?.prepare()) godRays.render(camera);
       if (bloomActive && bloom !== null) {
@@ -252,12 +265,14 @@ export const createTslPostChain = (
       bloom?.resize(width, height);
       ao?.resize(width, height);
       godRays?.resize(width, height);
+      waterReflection?.resize(width, height);
       exposure?.resize(width, height);
       antialias?.resize(width, height);
     },
     setAmbientOcclusion: active => { aoActive = active && ao !== null; },
     setBloom: active => { bloomActive = active && bloom !== null; },
     setEyeAdaptation: weight => { eyeAdaptationWeight = Math.min(1, Math.max(0, weight)); },
+    setReflectiveWater: water => waterReflection?.setWater(water),
     stats: () => ({
       ambientOcclusion: aoActive && ao !== null ? 1 : 0,
       bloom: bloomActive && bloom !== null ? bloom.levels : 0,

@@ -28,6 +28,8 @@ const GARDEN = process.env.SEASON_GARDEN === "1";
 /** The WebGL scene target (`?hdr=`); `preset` keeps the Detail preset's target and its post passes. */
 const HDR = process.env.SEASON_HDR ?? "off";
 const GARDEN_QUERY = "&size=128&seed=123&garden=1&reveal=1";
+/** Optional page expression run before the frame is frozen (DEV hooks for A/B, e.g. `__ssrTuning({ strength: 0 })`). */
+const PAGE_EVAL = process.env.SEASON_EVAL;
 /** An explicit SEASON_FOCUS also aims the garden shots (a beach or the lake instead of the plant rows). */
 const GARDEN_FOCUS = GARDEN && process.env.SEASON_FOCUS !== undefined;
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "seasons-1", "town"));
@@ -155,6 +157,7 @@ const captureSeason = async (browser: Browser, url: string, save: string, preset
     await page.waitForTimeout(1500);
     if (look.live) return { errors, files: [await shootLive(page, join(OUT, `${preset}-${season}-${renderer}.png`))] };
     await pinScene(page, "day", true);
+    if (PAGE_EVAL !== undefined) await page.evaluate(PAGE_EVAL);
     if (look.storm) await pinStorm(page, look.storm.monsoon);
     await page.evaluate(() => {
       const debug = (globalThis as any).__atmosphereLiveDebug;

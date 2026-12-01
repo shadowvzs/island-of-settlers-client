@@ -1,6 +1,10 @@
-import { Camera, Color, type Object3D, type RenderTarget, type Scene, Vector2, type WebGPURenderer } from "three/webgpu";
+import {
+  Camera, Color, type Material, type Mesh, type Object3D, type RenderTarget, type Scene, Vector2, type WebGPURenderer
+} from "three/webgpu";
 
 import type { TslPostChain } from "../../webgpu/tsl/post/post-chain";
+import type { ReflectiveWaterSource } from "../../webgpu/tsl/post/water-reflection";
+import { waterKitOf } from "../../webgpu/tsl/water";
 import { surfaceLinearCapture } from "../../webgpu/tsl/surface-output";
 import { prewarmPipelines } from "./pipeline-prewarm";
 import { SPIKE_CATEGORY_KEY } from "./spike-categories";
@@ -90,8 +94,35 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     deps.renderer.setRenderTarget(null);
   };
 
+  const waterMeshes = () => (waterRoot?.children ?? []).filter(child => (child as Mesh).isMesh === true) as Mesh[];
+
+  /**
+   * The water surface for the R18b reflection pass: its meshes drawn once with the pass's material (the
+   * twin restored right after) and the twin's kit. Returns false when no water mesh was in view.
+   */
+  const reflectiveWater = (): ReflectiveWaterSource => ({
+    draw: (material: Material, camera: Camera) => {
+      const meshes = waterMeshes();
+      if (mainScene === null || waterRoot === null || meshes.length === 0) return false;
+      const twins = meshes.map(mesh => mesh.material);
+      const before = deps.renderer.info.render.drawCalls;
+      const restore = deps.packer.swapIn(mainScene);
+      for (const mesh of meshes) mesh.material = material;
+      try {
+        deps.renderer.render(waterRoot as unknown as Scene, camera);
+      } finally {
+        meshes.forEach((mesh, index) => { mesh.material = twins[index]!; });
+        restore();
+      }
+      return deps.renderer.info.render.drawCalls > before;
+    },
+    get iceFloes() { return seabedObjects.size > 0; },
+    kit: () => waterKitOf(waterMeshes()[0]?.material as Material | undefined) ?? null
+  });
+
   return {
     isMainScene: (scene: Scene) => scene === mainScene,
+    reflectiveWater,
     prepareScene,
     prewarmScenes,
     renderRefraction,
