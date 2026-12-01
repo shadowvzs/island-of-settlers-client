@@ -3,6 +3,21 @@ import { BufferGeometry, Float32BufferAttribute } from "three";
 import { ROMAN_ROOF_TILE_SCALE } from "../../../render-common/buildings/roman-roof-tiles";
 
 type Point = [number, number, number];
+
+/**
+ * Ring angles: `count` even steps plus the four rectangle corners (x = sin, z = cos). Without the corners a
+ * coarse ring cuts every corner off diagonally (8 steps of 45 degrees on a 2.34 x 1.90 roof left the wall
+ * tops showing on the far model).
+ */
+const ringAngles = (count: number, width: number, depth: number) => {
+  const corner = Math.atan2(width, depth);
+  const corners = [corner, Math.PI - corner, Math.PI + corner, Math.PI * 2 - corner];
+  const even = Array.from({ length: count }, (_, index) => (index * Math.PI * 2) / count);
+  const angles = [...even, ...corners].sort((a, b) => a - b)
+    .filter((angle, index, sorted) => index === 0 || angle - sorted[index - 1]! > 1e-4);
+  return angles.map((angle, index) => [angle, angles[index + 1] ?? Math.PI * 2] as const);
+};
+
 /** A low hipped clay roof around a true circular drum opening; individual tiles remain solid. */
 export const createRomanCivicRoof = (detailed: boolean, width: number, depth: number) => {
   const positions: number[] = [],
@@ -28,10 +43,8 @@ export const createRomanCivicRoof = (detailed: boolean, width: number, depth: nu
   };
   const segments = detailed ? Math.ceil(24 / ROMAN_ROOF_TILE_SCALE) : 8;
   const courses = detailed ? Math.round(2 / ROMAN_ROOF_TILE_SCALE) : 1;
-  for (let index = 0; index < segments; index++)
+  for (const [left, right] of ringAngles(segments, width, depth))
     for (let course = 0; course < courses; course++) {
-      const left = (index * Math.PI * 2) / segments,
-        right = ((index + 1) * Math.PI * 2) / segments;
       const inset = detailed ? 0.001 : 0;
       const interpolate = (angle: number, amount: number): Point => {
         const outer = boundary(angle, false),
@@ -70,9 +83,7 @@ export const createRomanCivicRoof = (detailed: boolean, width: number, depth: nu
     }
   if (detailed) {
     // Continuous roof support retains the original hipped silhouette and open drum aperture.
-    for (let index = 0; index < 24; index++) {
-      const left = (index * Math.PI * 2) / 24,
-        right = ((index + 1) * Math.PI * 2) / 24;
+    for (const [left, right] of ringAngles(24, width, depth)) {
       const a = boundary(left, false),
         b = boundary(right, false);
       const c = boundary(right, true),
