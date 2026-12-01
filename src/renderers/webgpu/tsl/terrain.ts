@@ -56,6 +56,7 @@ import { applyTslRuinScorch } from "./terrain-scorch";
 import {
   coolTslSeasonShore, coverTslSeasonSnow, getTslSeasonWetness, rollOffTslNoonSnow
 } from "./terrain-season";
+import { createSnowyShore } from "./terrain-snowy-shore";
 import {
   coverWithSwash, createShoreState, createSwashSheet, getWetGroundSheen, rollOffSwashFoam
 } from "./terrain-swash";
@@ -238,7 +239,20 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     ? coverTslSeasonSnow({ a: river.a, apron: shed.apron, b: river.b, c: summit.c }, xz, water.x, normalGeometry,
       snowCover, source.uSnowMap?.value as Texture | undefined, valueNoise)
     : { ...river, c: summit.c };
-  const splats = [seasonSnow.a, seasonSnow.b, seasonSnow.c];
+  const worldSize = bindVector(bindings, "uWorldSize", 2) as TslNode;
+  const safeWorldSize = max(worldSize, vec2(1)) as TslNode;
+  const waterField = source.uWaterField?.value as Texture | undefined;
+  const field = waterField
+    ? texture(waterField, xz.div(safeWorldSize)) as TslNode
+    : vec4(0, 0.5, 1, 0) as TslNode;
+  const fieldDepth = decodeTslWaterDepth(field.x) as TslNode;
+  const coast = field.y.sub(0.5).mul(16) as TslNode;
+  // Snowy shore (theme snow islands): the dry beach sand under the snow takes the snow layer and reads as
+  // dry ground for the waterline shading (GLSL coverSnowyShore / getSnowyShoreDepth).
+  const snowyShore = createSnowyShore(source.uSnowMap?.value as Texture | undefined, valueNoise);
+  const beach = snowyShore?.cover(seasonSnow.b, xz, coast) ?? null;
+  const splats = [seasonSnow.a, beach?.splatB ?? seasonSnow.b, seasonSnow.c];
+  const signedDepth = beach !== null ? snowyShore!.depth(fieldDepth, beach.moved) : fieldDepth;
 
   let rockTexelAlpha: TslNode | null = null;
   const layers = MATERIAL_TILE_UNITS.map((units: number, layer: number) => {
@@ -342,8 +356,6 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const bumpStrength = mix(0.95, 0.6, macro.far)
     .mul(float(1).sub(cliff.mul(walls.select(1, 0.6)))) as TslNode;
   const normal = perturbNormal(normalGeometry, surface, bumpStrength) as TslNode;
-  const worldSize = bindVector(bindings, "uWorldSize", 2) as TslNode;
-  const safeWorldSize = max(worldSize, vec2(1)) as TslNode;
   const coverField = source.uCoverField?.value as Texture | undefined;
   const lawnDepth = source.uLawnDepth ? bindVector(bindings, "uLawnDepth", 4) as TslNode : vec4(1);
   if (coverField) {
@@ -367,11 +379,6 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   }
   const normalWithWall = normalize(normal.add(
     wallNormalSum.mul(cliff).div(safeTotal))) as TslNode;
-  const waterField = source.uWaterField?.value as Texture | undefined;
-  const field = waterField
-    ? texture(waterField, xz.div(safeWorldSize)) as TslNode
-    : vec4(0, 0.5, 1, 0) as TslNode;
-  const signedDepth = decodeTslWaterDepth(field.x) as TslNode;
   // GROUND-PALETTE step 2: the render-only variant tiles over the blended albedo.
   const litter = attribute("litter", "vec4") as TslNode;
   const themeWeights = getThemeWeights(attribute("theme", "vec4") as TslNode);
@@ -399,7 +406,6 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   // Step 7: the tropical jungle floor and the scorched ground around fresh ruins.
   albedo = applyTslJungleFloor(albedo, splats[0]!.z, context.jungle) as TslNode;
   albedo = applyTslRuinScorch(albedo, xz, bindings) as TslNode;
-  const coast = field.y.sub(0.5).mul(16) as TslNode;
   const snowShare = clamp(splats[1]!.z, 0, 1) as TslNode;
   albedo = applyTslWrackLine(albedo, height, surfaceMask.y, splats[1]!.x, xz, float(1).sub(snowShare)) as TslNode;
   const time = bindScalar(bindings, "uTime") as TslNode;
@@ -485,7 +491,8 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const fog = createFogNodes({ fbm3, liveFog: createLiveFogSampler(bindings), noiseTexture });
   const visibilityField = field.z as TslNode;
   const view = normalize(cameraPosition.sub(world)) as TslNode;
-  const color = fog.applyFogOfWar(litWithCaustics, visibilityField, xz, worldSize, time, explorationFog,
+  const litShore = snowyShore?.freeze(litWithCaustics, xz, fieldDepth, coast) ?? litWithCaustics;
+  const color = fog.applyFogOfWar(litShore, visibilityField, xz, worldSize, time, explorationFog,
     fogOfWarLit, fogColor, rain, view, sun, sunColor) as TslNode;
   const finish = createSurfaceColorTail(bindings);
   const air = createSurfaceAir(bindings);
@@ -503,7 +510,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     // GLSL gates on the decoded depth (sampleWaterField); field.x is the encoded byte.
     // P33: the colour tree first builds this shared depth inside an If arm; pin it at the Fn top
     // so the air gate below reads the same variable.
-    const depth = signedDepth.toVar();
+    const depth = fieldDepth.toVar();
     const tau = depth.lessThanEqual(0).select(air.surfaceTau(world), float(0));
     return finish(color, air.forward(tau));
   })();

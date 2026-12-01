@@ -8,6 +8,19 @@
  * SNOW_MAP_GLSL and NOISE. Shared by the full and the lite ground (one snow map fetch on the lite).
  */
 import { MATERIAL } from "../../shared/world/world-data";
+import { glslLiteral } from "./glsl-literal";
+
+/**
+ * Shared with the TSL twin (terrain-snowy-shore.ts): coast distance (cells, signed) where the beach
+ * snow starts and is full, where the wet band's frozen tint fades out, and that tint.
+ */
+export const SNOWY_SHORE_TUNING = {
+  frozenTint: [0.86, 0.93, 1.0],
+  shoreSnowCoast: [0.25, 0.7],
+  wetShoreCoast: [0.45, 0.9]
+} as const;
+
+const literalVec = (values: readonly number[]) => values.map(value => glslLiteral(value)).join(", ");
 
 /** Splat channel of the sand and the snow layers (splatB holds materials 4..7). */
 const SPLAT_B_FIRST = 4;
@@ -16,10 +29,10 @@ const SNOW_CHANNEL = "xyzw"[MATERIAL.snow - SPLAT_B_FIRST];
 
 export const SNOWY_SHORE_GLSL = `
 /** Coast distance (cells, signed, water field) where the beach snow starts and where it is full. */
-const vec2 SHORE_SNOW_COAST = vec2(0.25, 0.7);
+const vec2 SHORE_SNOW_COAST = vec2(${literalVec(SNOWY_SHORE_TUNING.shoreSnowCoast)});
 /** Coast distance where the frozen tint of the wet band fades out. */
-const vec2 WET_SHORE_COAST = vec2(0.45, 0.9);
-const vec3 FROZEN_SAND_TINT = vec3(0.86, 0.93, 1.0);
+const vec2 WET_SHORE_COAST = vec2(${literalVec(SNOWY_SHORE_TUNING.wetShoreCoast)});
+const vec3 FROZEN_SAND_TINT = vec3(${literalVec(SNOWY_SHORE_TUNING.frozenTint)});
 
 /** Share of the beach sand at this point that lies under snow (ragged, never a ruled line). */
 float getShoreSnow(vec2 xz, float coast) {

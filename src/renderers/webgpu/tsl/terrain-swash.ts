@@ -1,6 +1,6 @@
 import {
   abs, cameraPosition, clamp, dot, float, Fn, fwidth, If, length, max, mix, normalize, pow, reflect, sin,
-  smoothstep, sqrt, texture, vec2, vec3, vec4
+  smoothstep, sqrt, vec2, vec3, vec4
 } from "three/tsl";
 import type { Material, Texture } from "three/webgpu";
 
@@ -9,6 +9,7 @@ import { SEASON_ICE_RAMP } from "../../../render-common/shaders/season-ground-gl
 import { SHORE_WETNESS_TUNING, SWASH_SHEET_TUNING } from "../../../render-common/shaders/shore-wetness-glsl";
 import { SURF_TIMING, SWASH_RUN_UP } from "../../../render-common/shaders/water-glsl";
 import { getShoreBreakup } from "./terrain-nodes";
+import { createSnowMapSampler, hasSnowyShore } from "./terrain-snowy-shore";
 import { dissolveFoam, swashReach, swashRunUp } from "./water-math";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -137,12 +138,9 @@ export const createShoreState = (sourceMaterial: Material, inputs: ShoreStateInp
   };
   const fine = source.fragmentShader?.includes("#define SHORE_FOAM_FINE") === true;
   const prepared = source.defines?.FROZEN_SHORE !== undefined;
-  const snowMap = source.uniforms?.uSnowMap?.value as Texture & { userData?: { hasSnow?: boolean } } | undefined;
+  const snowMap = source.uniforms?.uSnowMap?.value as Texture | undefined;
   let frozen: TslNode = float(prepared ? 1 : 0);
-  if (!prepared && snowMap?.userData?.hasSnow === true) {
-    const map = texture(snowMap) as TslNode;
-    frozen = map.sample(inputs.xz.add(0.5).div(vec2(map.size(0)))).r;
-  }
+  if (!prepared && snowMap && hasSnowyShore(snowMap)) frozen = createSnowMapSampler(snowMap)(inputs.xz);
   if (!prepared && inputs.seasonCover)
     frozen = max(frozen, smoothstep(SEASON_ICE_RAMP[0], SEASON_ICE_RAMP[1], inputs.seasonCover.w));
   return {
