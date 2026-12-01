@@ -390,7 +390,9 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
     minFilter: LinearFilter,
     type: HalfFloatType
   });
-  refractionTarget.texture.name = "tsl:water-refraction";
+  // The MRT key of the colour output: layers that keep the scene's depth copy (scene-target.ts NO_DEPTH_COPY)
+  // list `output`, and an MRT member without a matching texture name is dropped (an empty WGSL output struct).
+  refractionTarget.texture.name = "output";
   const waterInputs: WaterPassInputs = {
     refractionSample: uv => texture(refractionTarget.texture, uv)
   };
@@ -422,11 +424,26 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
     renderer,
     replaceSceneMaterials
   });
-  /** C-3 prewarm also compiles scenes reached through the game's compile hook; keep those node-only. */
+  /**
+   * C-3 prewarm also compiles scenes reached through the game's compile hook; keep those node-only. Without a
+   * target set (the presenter's own compile, the game's hook) the build matches the frame it prepares: the post
+   * chain's scene target with its MRT and the packed vertex layouts. A canvas build gave layers that keep the
+   * depth copy no colour output (native WebGPU: empty output struct) and props unpacked vertex slots.
+   */
   const compileScene = renderer.compileAsync.bind(renderer);
   renderer.compileAsync = async (scene, camera, targetScene = null) => {
     replaceSceneMaterials(scene as Scene);
-    return compileScene(scene, camera, targetScene);
+    if (renderer.getRenderTarget() !== null) return compileScene(scene, camera, targetScene);
+    const chain = ensurePost();
+    const restore = packer.swapIn(scene as Scene);
+    renderer.setRenderTarget(chain?.scene.target ?? null);
+    renderer.setMRT(chain?.scene.mrt ?? null);
+    try { return await compileScene(scene, camera, targetScene); }
+    finally {
+      renderer.setMRT(null);
+      renderer.setRenderTarget(null);
+      restore();
+    }
   };
 
   /**
@@ -465,10 +482,8 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
     },
     clearSunShadow: sunShadows.clearTile,
     compile: async (scene: Scene, camera: Camera) => {
-      replaceSceneMaterials(scene);
-      const restore = packer.swapIn(scene);
-      try { await renderer.compileAsync(scene, camera); }
-      finally { restore(); }
+      // The compileAsync override sets the scene target, its MRT and the packed layouts.
+      await renderer.compileAsync(scene, camera);
       prewarmScenePrepasses(renderer, scene);
     },
     dispose: () => {

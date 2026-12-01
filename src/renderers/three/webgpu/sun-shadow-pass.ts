@@ -13,12 +13,10 @@ import {
   type Object3D,
   OrthographicCamera,
   PlaneGeometry,
-  RedFormat,
   RenderTarget,
   Scene,
   type Side,
   type Texture,
-  UnsignedByteType,
   type Vector4,
   WebGPUCoordinateSystem,
   type WebGPURenderer
@@ -30,7 +28,7 @@ import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-fl
 import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
 import { createSunDepthMaterial, createTslPropDepthMaterial, createTslRockDepthMaterial } from
   "../../webgpu/tsl/sun-depth";
-import { sunShadowAtlasOf } from "../../webgpu/tsl/sun-shadow-atlas";
+import { sunShadowTargetOf } from "../../webgpu/tsl/sun-shadow-atlas";
 import { SHADOW_CASTER_LAYER, SHADOW_NEAR_CASTER_LAYER } from "../shadow-cascades";
 import { prewarmPipelines } from "./pipeline-prewarm";
 
@@ -138,7 +136,8 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
   proxy.matrixWorldAutoUpdate = false;
   proxy.coordinateSystem = renderer.coordinateSystem;
   const clear = createTileClear();
-  const targets = new Map<Texture, RenderTarget>();
+  /** The shadow targets this pass drew into (sun-shadow-atlas.ts owns them per source; released on dispose). */
+  const targets = new Set<RenderTarget>();
   const ported = new Map<Material, Material | null>();
   const genericBySide = new Map<Side, Material>();
   const syncs = new Set<() => void>();
@@ -148,17 +147,6 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
   /** Non-null while a shadow render runs: `override` is the dynamic casters' shared depth draw. */
   let drawing: { override: boolean } | null = null;
 
-  const targetOf = (source: Texture) => {
-    const known = targets.get(source);
-    if (known !== undefined) return known;
-    const depthTexture = sunShadowAtlasOf(source);
-    const { height, width } = depthTexture.image as { height: number; width: number };
-    // The colour attachment is never written (casters draw depth only): one byte per texel.
-    const target = new RenderTarget(width, height, { depthTexture, format: RedFormat, type: UnsignedByteType });
-    target.texture.name = "wg:sun-shadow-colour";
-    targets.set(source, target);
-    return target;
-  };
 
   const generic = (side: Side) => {
     const known = genericBySide.get(side);
@@ -220,7 +208,8 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
   const withTarget = (source: SunShadowSourceTarget, draw: (target: RenderTarget) => void) => {
     if (source.depthTexture === null) return;
     const started = performance.now();
-    const target = targetOf(source.depthTexture);
+    const target = sunShadowTargetOf(source.depthTexture);
+    targets.add(target);
     const previous = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
     try { draw(target); }
@@ -318,7 +307,7 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
   const prewarm = async (presented: readonly Scene[], around: (scene: Scene) => () => void) => {
     const atlas = setup?.uniforms.uShadowMap?.value as Texture | null | undefined;
     if (setup === null || !atlas) return 0;
-    const target = targetOf(atlas);
+    const target = sunShadowTargetOf(atlas);
     const previous = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
     target.viewport.set(0, 0, target.width, target.height);
@@ -339,7 +328,7 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
     clearTile,
     dispose: () => {
       clear.dispose();
-      for (const target of targets.values()) target.dispose();
+      for (const target of targets) target.dispose();
       for (const material of ported.values()) material?.dispose();
       for (const material of genericBySide.values()) material.dispose();
       targets.clear();

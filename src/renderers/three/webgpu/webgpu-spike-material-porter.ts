@@ -1,4 +1,4 @@
-import type { Material, Object3D, Scene, Texture } from "three/webgpu";
+import type { BufferGeometry, Material, Object3D, Scene, Texture } from "three/webgpu";
 import { createTslAnimalContactMaterial, isAnimalContactMaterial } from "../../webgpu/tsl/animal-contact";
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
 import { burnTagOf, createTslBurnMaterial } from "../../webgpu/tsl/building-burn";
@@ -17,6 +17,7 @@ import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../web
 import {
   excludeFromSceneAmbientOcclusion, keepSceneDepthCopy, storeSceneDisplay
 } from "../../webgpu/tsl/post/scene-target";
+import { packPropGeometry, readsPackedProps } from "../../webgpu/tsl/prop-instance";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
 import { createTslRainMaterial, isRainMaterial } from "../../webgpu/tsl/rain";
 import { createTslRegionGlintMaterial, isRegionGlintMaterial } from "../../webgpu/tsl/region-glint";
@@ -191,6 +192,10 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
       keepSceneDepthCopy(replaced);
       storeSceneDisplay(replaced);
       if (replaced !== source && isAoExcluded(source)) excludeFromSceneAmbientOcclusion(replaced);
+      // A shared prop build reads packed attributes by name: pack here too, so compiles and prewarms that skip
+      // the draw hook build the same vertex layout (native WebGPU rejected the missing slots).
+      const geometry = (object as { geometry?: BufferGeometry }).geometry;
+      if (geometry !== undefined && readsPackedProps(replaced)) packPropGeometry(geometry);
       return replaced;
     };
     (object as unknown as { material: Material | Material[] }).material = Array.isArray(material)

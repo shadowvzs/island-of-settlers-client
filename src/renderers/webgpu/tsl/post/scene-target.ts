@@ -31,15 +31,15 @@ const toSceneStorage = (color: TslNode): TslNode =>
   vec4(sceneDisplayStorage.greaterThan(0.5).select(colorSrgbEncode(color.rgb), color.rgb), color.a);
 
 /**
- * Makes a scene material store display colour while `sceneDisplayStorage` is on: its output is encoded
- * (a `fragmentNode` material is wrapped directly). Idempotent: the swap runs on every traversal.
+ * Makes a scene material store display colour while `sceneDisplayStorage` is on: its output is encoded.
+ * Scene materials use colour nodes, not a `fragmentNode` (that skips the MRT outputs native WebGPU needs).
+ * Idempotent: the swap runs on every traversal.
  */
 export const storeSceneDisplay = (material: Material) => {
   if (material.userData.wgSceneDisplay === true) return;
   material.userData.wgSceneDisplay = true;
-  const node = material as Material & { fragmentNode?: TslNode; outputNode?: TslNode };
-  if (node.fragmentNode != null) node.fragmentNode = toSceneStorage(node.fragmentNode);
-  else if (node.outputNode == null) node.outputNode = toSceneStorage(output);
+  const node = material as Material & { outputNode?: TslNode };
+  if (node.outputNode == null) node.outputNode = toSceneStorage(output);
 };
 
 /** MRT name of the depth copy (texture names pick the attachment). */
@@ -88,8 +88,12 @@ class FragmentDepthNode extends Node {
 /** The scene target's outputs: the colour and the depth copy the ambient occlusion reads. */
 export const SCENE_MRT = mrt({ [DEPTH_COPY]: encodeSceneDepth(nodeObject(new FragmentDepthNode())), output });
 
-/** Layers that write no depth keep the copy below them (zero colour and alpha blend to nothing). */
-const NO_DEPTH_COPY = mrt({ [DEPTH_COPY]: vec4(0) });
+/**
+ * Layers that write no depth keep the copy below them (zero colour and alpha blend to nothing). The colour output
+ * stays listed: in a single-target pass (the seabed capture) an MRT with only the copy left the fragment output
+ * struct empty, which native WebGPU rejects.
+ */
+const NO_DEPTH_COPY = mrt({ [DEPTH_COPY]: vec4(0), output });
 
 /**
  * The single scene target of a WebGPU frame: 4x MSAA half-float colour plus a depth copy, as a

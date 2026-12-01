@@ -4,7 +4,7 @@ import {
   float, floor, Fn, fract, int, ivec2, length, max, mix, normalize, pow, sin, smoothstep,
   texture, textureLoad, uint, uniform, uvec3, varying, vec2, vec3, vec4
 } from "three/tsl";
-import { DoubleSide, type Material, NodeMaterial, type Texture, Vector2 } from "three/webgpu";
+import { DoubleSide, type Material, MeshBasicNodeMaterial, type Texture, Vector2 } from "three/webgpu";
 
 import {
   GRASS_RING_COVER_RAMP,
@@ -266,12 +266,13 @@ export const createTslGrassRingMaterial = (sourceMaterial: Material): Material |
   const bindings = createUniformBindings("grass-ring", source.uniforms);
   const nodes = createGrassRingNodes(bindings, sourceMaterial);
   if (nodes === null) return null;
-  const material = new NodeMaterial();
-  material.side = DoubleSide;
+  // An unlit colour node, not a fragmentNode: a fragmentNode skips the MRT outputs, and native WebGPU rejects a
+  // pipeline that leaves the scene target's depth-copy attachment without an output.
+  const material = new MeshBasicNodeMaterial({ side: DoubleSide });
   material.name = "wg:grass-ring";
   material.toneMapped = false;
   material.vertexNode = nodes.clip;
-  material.fragmentNode = nodes.fragment;
+  material.colorNode = nodes.fragment;
   material.userData.syncUniforms = () => syncUniformBindings(bindings);
   return material;
 };
