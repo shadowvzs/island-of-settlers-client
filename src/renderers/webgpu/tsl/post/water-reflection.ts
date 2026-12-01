@@ -2,7 +2,7 @@ import { abs, clamp, float, floor, Fn, If, int, ivec2, max, mix, screenCoordinat
   vec2, vec3, vec4 } from "three/tsl";
 import {
   type Camera, Color, HalfFloatType, LinearFilter, type Material, NearestFilter, RenderTarget, type Texture,
-  Vector2, Vector3, Vector4, type WebGPURenderer, WebGPUCoordinateSystem
+  Vector2, Vector3, Vector4, type WebGPURenderer
 } from "three/webgpu";
 
 import {
@@ -11,7 +11,7 @@ import {
 import type { WaterKit } from "../water-kit";
 import { createTslWaterReflectionMaterial } from "../water-reflection";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
-import { DEPTH_COPY, decodeSceneDepth, SCENE_MRT } from "./scene-target";
+import { DEPTH_COPY, decodeSceneDepth, SCENE_MRT, setDepthToNdc } from "./scene-target";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -187,8 +187,7 @@ export const createTslWaterReflection = (options: TslWaterReflectionOptions): Ts
   const updateUniforms = (camera: Camera) => {
     const inverse = camera.projectionMatrixInverse.elements;
     depthToView.value.set(inverse[10]!, inverse[14]!, inverse[11]!, inverse[15]!);
-    const webgpuDepth = camera.coordinateSystem === WebGPUCoordinateSystem;
-    depthToNdc.value.set(webgpuDepth ? 1 : 2, webgpuDepth ? 0 : -1);
+    setDepthToNdc(depthToNdc.value, camera);
     // The relative share serves perspective views only (the iso view depth is hundreds of units).
     const perspective = camera.projectionMatrix.elements[11] === 0 ? 0 : 1;
     trace.value.set(tuning.maxDistance, tuning.thickness, tuning.edgeFade);

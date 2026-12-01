@@ -20,7 +20,7 @@ import {
   AO_TUNING
 } from "../../../../render-common/shaders/frame-ao-glsl";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
-import { decodeSceneDepth } from "./scene-target";
+import { decodeSceneDepth, setDepthToNdc } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -77,6 +77,7 @@ export const createTslAmbientOcclusion = (
   const halfSize = uniform(new Vector2(1, 1));
   const fullSize = uniform(new Vector2(1, 1));
   const depthToView = uniform(new Vector4(0, -1, 0, 1));
+  const depthToNdc = uniform(new Vector2(2, -1));
   const unproject = uniform(new Vector4(1, 1, 0, 0));
   const params = uniform(new Vector4(tuning.radius, 1, tuning.maxRadiusPixels, 0));
   const shape = uniform(new Vector2(tuning.falloff, tuning.bias));
@@ -95,7 +96,7 @@ export const createTslAmbientOcclusion = (
 
   /** Linear view depth from a depth-buffer value (AO viewDepthOf). */
   const viewDepthOf = (depth: TslNode) => {
-    const ndcZ = depth.mul(2).sub(1);
+    const ndcZ = depth.mul(depthToNdc.x).add(depthToNdc.y);
     return depthToView.x.mul(ndcZ).add(depthToView.y).negate()
       .div(depthToView.z.mul(ndcZ).add(depthToView.w));
   };
@@ -264,6 +265,7 @@ export const createTslAmbientOcclusion = (
       tolerance.value.set(tuning.depthTolerance.absolute,
         tuning.depthTolerance.relative * (1 - orthographic));
       depthToView.value.set(inverse[10]!, inverse[14]!, inverse[11]!, inverse[15]!);
+      setDepthToNdc(depthToNdc.value, camera);
       quad.draw(depthPass, viewDepthTarget);
       quad.draw(gtaoPass, occlusionTarget);
       blurSourceNode.value = occlusionTarget.texture;

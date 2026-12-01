@@ -1,8 +1,8 @@
 import { float, floor, mrt, nodeObject, output, vec4 } from "three/tsl";
 import {
-  AddEquation, AdditiveBlending, type BlendingDstFactor, type BlendingSrcFactor, CustomBlending, HalfFloatType,
-  LinearFilter, type Material, Node, type NodeBuilder, NoBlending, NormalBlending, OneFactor, OneMinusSrcAlphaFactor,
-  RenderTarget, SrcAlphaFactor, type Texture, ZeroFactor
+  AddEquation, AdditiveBlending, type BlendingDstFactor, type BlendingSrcFactor, type Camera, CustomBlending,
+  HalfFloatType, LinearFilter, type Material, Node, type NodeBuilder, NoBlending, NormalBlending, OneFactor,
+  OneMinusSrcAlphaFactor, RenderTarget, SrcAlphaFactor, type Texture, type Vector2, WebGPUCoordinateSystem, ZeroFactor
 } from "three/webgpu";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -32,6 +32,15 @@ const encodeSceneDepth = (fragmentDepth: TslNode): TslNode => {
 /** The depth-buffer value (0 near .. 1 far) of a resolved depth-copy texel. */
 export const decodeSceneDepth = (texel: TslNode): TslNode =>
   float(1).sub(texel.x.add(texel.y.div(DEPTH_SPLIT))) as TslNode;
+
+/**
+ * The NDC z of a depth-buffer value is `depth * x + y`: WebGL clip space maps depth 0..1 to -1..1, native
+ * WebGPU's is 0..1 already. Sets `target` for `camera`'s coordinate system (each frame: the backend picks it).
+ */
+export const setDepthToNdc = (target: Vector2, camera: Camera) => {
+  const webgpuDepth = camera.coordinateSystem === WebGPUCoordinateSystem;
+  target.set(webgpuDepth ? 1 : 2, webgpuDepth ? 0 : -1);
+};
 
 /**
  * The rasterised window depth of the fragment (`gl_FragCoord.z`, WGSL `position.z`): the value the depth

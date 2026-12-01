@@ -133,11 +133,13 @@ export const openFrozenPage = async (browser: Browser, url: string, options: Fro
     return {
       ambientOcclusion: details.ambientOcclusion ?? 0, bloom: details.bloom ?? 0,
       buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], linearOutput: details.linearOutput ?? 0,
-      renderer: gl.getParameter(extension.UNMASKED_RENDERER_WEBGL),
+      // Native WebGPU leaves the hidden WebGL context without a renderer string: name its adapter.
+      renderer: gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) ||
+        ((window as any).__webgpuSpike?.stats().adapter ?? ""),
       sceneSamples: details.sceneSamples ?? 0, sceneTarget: details.sceneTarget ?? "off"
     };
   });
-  assert(/NVIDIA/.test(stats.renderer) && !/swiftshader/i.test(stats.renderer),
+  assert(/NVIDIA/i.test(stats.renderer) && !/swiftshader/i.test(stats.renderer),
     `Not the hardware GPU: ${stats.renderer}`);
   return { errors, page, stats };
 };

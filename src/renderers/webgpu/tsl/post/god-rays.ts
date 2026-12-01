@@ -4,8 +4,7 @@ import {
   uniform, vec2, vec4
 } from "three/tsl";
 import {
-  type Camera, HalfFloatType, Matrix4, NearestFilter, type Texture, Vector2, Vector3, Vector4,
-  WebGPUCoordinateSystem
+  type Camera, HalfFloatType, Matrix4, NearestFilter, type Texture, Vector2, Vector3, Vector4
 } from "three/webgpu";
 
 import { ambientOcclusionSize } from "../../../../render-common/post-sizes";
@@ -16,7 +15,7 @@ import {
 } from "../../../../render-common/volumetric-light";
 import { sunShadowRayOf, sunShadowUniformsOf } from "../sun-shadow";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
-import { decodeSceneDepth } from "./scene-target";
+import { decodeSceneDepth, setDepthToNdc } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -224,8 +223,7 @@ export const createTslGodRays = (options: TslGodRaysOptions): TslGodRays | null 
       eye.value.setFromMatrixPosition(camera.matrixWorld);
       const inverse = camera.projectionMatrixInverse.elements;
       depthToView.value.set(inverse[10]!, inverse[14]!, inverse[11]!, inverse[15]!);
-      const webgpuDepth = camera.coordinateSystem === WebGPUCoordinateSystem;
-      depthToNdc.value.set(webgpuDepth ? 1 : 2, webgpuDepth ? 0 : -1);
+      setDepthToNdc(depthToNdc.value, camera);
       const direction = uniforms.uSunDirection!.value as ArrayLike<number>;
       sun.value.set(direction[0]!, direction[1]!, direction[2]!).normalize();
       const lobeG = (uniforms.uAtmosphereSunTint!.value as ArrayLike<number>)[3] ?? 0;
