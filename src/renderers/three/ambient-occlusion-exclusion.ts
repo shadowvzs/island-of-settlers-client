@@ -25,7 +25,8 @@ export const excludeFromAmbientOcclusion = <T extends Material>(material: T): T 
 /** Three numbers every material at creation (its default opaque sort key); the typings omit it. */
 const materialId = (item: RenderItem) => (item.material as Material & { readonly id: number }).id;
 
-const isAoExcluded = (material: Material) =>
+/** True for a material marked by excludeFromAmbientOcclusion. */
+export const isAoExcluded = (material: Material) =>
   material.stencilWrite && material.stencilRef === AO_EXCLUDED_STENCIL_BIT;
 
 /**

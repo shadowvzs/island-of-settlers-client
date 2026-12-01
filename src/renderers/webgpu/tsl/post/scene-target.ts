@@ -1,6 +1,8 @@
 import { float, floor, mrt, nodeObject, output, vec4 } from "three/tsl";
 import {
-  HalfFloatType, LinearFilter, type Material, Node, type NodeBuilder, RenderTarget, type Texture
+  AddEquation, AdditiveBlending, type BlendingDstFactor, type BlendingSrcFactor, CustomBlending, HalfFloatType,
+  LinearFilter, type Material, Node, type NodeBuilder, NoBlending, NormalBlending, OneFactor, OneMinusSrcAlphaFactor,
+  RenderTarget, SrcAlphaFactor, type Texture, ZeroFactor
 } from "three/webgpu";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -79,6 +81,36 @@ export const keepSceneDepthCopy = (material: Material) => {
   const node = material as Material & { mrtNode?: TslNode };
   const writesDepth = material.depthWrite !== false && material.depthTest !== false;
   if (!writesDepth && node.mrtNode == null) node.mrtNode = NO_DEPTH_COPY;
+};
+
+/** The colour factors Three's pipeline gives a material's preset blending (WebGPUPipelineUtils `_getBlending`). */
+const colourFactorsOf = (material: Material): readonly [BlendingSrcFactor, BlendingDstFactor] | null => {
+  const blends = material.blending !== NoBlending && (material.blending !== NormalBlending || material.transparent);
+  if (!blends) return [OneFactor, ZeroFactor];
+  const source = material.premultipliedAlpha ? OneFactor : SrcAlphaFactor;
+  if (material.blending === NormalBlending) return [source, OneMinusSrcAlphaFactor];
+  if (material.blending === AdditiveBlending) return [source, OneFactor];
+  return null;
+};
+
+/**
+ * WebGL excludeFromAmbientOcclusion (water, impostor cards, far tree views, paddy beds): the scene alpha is
+ * the AO mask, so the surface's pixels leave it at 0. Only the alpha factors change; the colour blends as
+ * before and the shader alpha still drives alpha-to-coverage. A nearer surface drawn later writes its own
+ * alpha (1) again, and one drawn earlier fails the depth test here, so no draw order is needed (the WebGL
+ * stencil mark needs aoExcludedLastOpaqueSort).
+ */
+export const excludeFromSceneAmbientOcclusion = (material: Material) => {
+  if (material.blending !== CustomBlending) {
+    const colour = colourFactorsOf(material);
+    if (colour === null) return;
+    material.blending = CustomBlending;
+    [material.blendSrc, material.blendDst] = colour;
+    material.blendEquation = AddEquation;
+  }
+  material.blendSrcAlpha = ZeroFactor;
+  material.blendDstAlpha = ZeroFactor;
+  material.blendEquationAlpha = AddEquation;
 };
 
 export const createTslSceneTarget = (width: number, height: number): TslSceneTarget => {

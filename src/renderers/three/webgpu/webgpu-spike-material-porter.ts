@@ -14,7 +14,7 @@ import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/ts
 import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
 import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../webgpu/tsl/leaf-particles";
-import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
+import { excludeFromSceneAmbientOcclusion, keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
 import { createTslRainMaterial, isRainMaterial } from "../../webgpu/tsl/rain";
 import { createTslRegionGlintMaterial, isRegionGlintMaterial } from "../../webgpu/tsl/region-glint";
@@ -33,6 +33,7 @@ import { createTslWaterWeedMaterial, isWaterWeedMaterial } from "../../webgpu/ts
 import { createTslWaterfallSheetMaterial, isWaterfallSheetMaterial } from "../../webgpu/tsl/waterfalls";
 import { createTslWhaleWaterMaterial, whaleWaterLayerOf } from "../../webgpu/tsl/whale-water";
 import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
+import { isAoExcluded } from "../ambient-occlusion-exclusion";
 import { spikeCategoryOf } from "./spike-categories";
 import {
   copySourceTexture, type CopyTexture, retainedPixelsOf, STAND_IN_MAP_KEYS, syncStandInMaps, textureOf
@@ -186,6 +187,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     const keep = (source: Material) => {
       const replaced = replace(source);
       keepSceneDepthCopy(replaced);
+      if (replaced !== source && isAoExcluded(source)) excludeFromSceneAmbientOcclusion(replaced);
       return replaced;
     };
     (object as unknown as { material: Material | Material[] }).material = Array.isArray(material)
