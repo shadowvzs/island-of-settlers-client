@@ -101,6 +101,13 @@ export const coverTslSeasonSnow = (splats: SeasonSnowSplats, xz: TslNode, waterD
   };
 };
 
+/** `coolSeasonShore`: the submerged sand and soil (`soil` share) turn cool grey under a frozen season. */
+export const coolTslSeasonShore = (albedo: TslNode, soil: TslNode, waterDepth: TslNode, cover: TslNode) => {
+  const share = soil.mul(cover.w).mul(smoothstep(0.005, 0.025, waterDepth)) as TslNode;
+  const grey = vec3(dot(albedo, vec3(0.3, 0.59, 0.11))).mul(vec3(0.68, 0.75, 0.81)) as TslNode;
+  return mix(albedo, grey, share) as TslNode;
+};
+
 /**
  * GLSL `rollOffGroundHighlights` (D-W4): under a high sun the lit lowland snow is compressed above a knee
  * toward a ceiling (luminance, hue kept); `weight` is snow share x (1 - summit) x (1 - possession).

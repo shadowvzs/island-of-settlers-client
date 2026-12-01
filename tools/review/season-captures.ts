@@ -106,7 +106,7 @@ const openGardenPage = async (browser: Browser, url: string, query: string) => {
   page.on("pageerror", error => errors.push(`pageerror ${error.message}`));
   await patchReviewRoutes(page);
   await page.goto(`${url}?cache=0&skipLogin=1${query}${GARDEN_QUERY}`);
-  await page.waitForFunction(() => (window as any).__islandReady === true, null, { timeout: 180_000 });
+  await page.waitForFunction(() => (window as any).__islandReady === true, null, { timeout: 600_000 });
   await page.waitForTimeout(3000);
   return { errors, page };
 };

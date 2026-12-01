@@ -51,7 +51,9 @@ import {
 } from "./terrain-climate";
 import { applySummitSnowLayer, arraySample, sampleWallRock } from "./terrain-rock";
 import { applyTslRuinScorch } from "./terrain-scorch";
-import { coverTslSeasonSnow, getTslSeasonWetness, rollOffTslNoonSnow } from "./terrain-season";
+import {
+  coolTslSeasonShore, coverTslSeasonSnow, getTslSeasonWetness, rollOffTslNoonSnow
+} from "./terrain-season";
 import { applyTslAlpineGrass, applyTslGroundVariants } from "./terrain-variants";
 
 /** GLSL applyGroundPalette's quarry greying: real mine ground half desaturated before its tint. */
@@ -223,9 +225,11 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     valueNoise) as SplatSet;
   const river = shapeRiverBed(summit.a, summit.b, water, xz, valueNoise);
   // T1: the global season's GPU snow (compiled only while the season can snow, like the GLSL SEASON_SNOW).
-  const seasonSnow = (sourceMaterial as { defines?: Record<string, unknown> }).defines?.SEASON_SNOW !== undefined
+  const seasonSnowing = (sourceMaterial as { defines?: Record<string, unknown> }).defines?.SEASON_SNOW !== undefined;
+  const snowCover = seasonSnowing ? bindVector(bindings, "uSeasonCover", 4) as TslNode : null;
+  const seasonSnow = snowCover
     ? coverTslSeasonSnow({ a: river.a, apron: shed.apron, b: river.b, c: summit.c }, xz, water.x, normalGeometry,
-      bindVector(bindings, "uSeasonCover", 4), source.uSnowMap?.value as Texture | undefined, valueNoise)
+      snowCover, source.uSnowMap?.value as Texture | undefined, valueNoise)
     : { ...river, c: summit.c };
   const splats = [seasonSnow.a, seasonSnow.b, seasonSnow.c];
 
@@ -282,6 +286,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const blendDepth = float(BLEND_DEPTH).add(float(SUMMIT_SNOW_BLEND_DEPTH).mul(summitShare)
     .mul(step(0.004, splats[1]!.z))) as TslNode;
   let snowContribution: TslNode = float(0);
+  let shoreSoil: TslNode = float(0);
   let total: TslNode = float(0);
   let albedoSum: TslNode = vec3(0);
   let normalSum: TslNode = vec4(0);
@@ -305,11 +310,15 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     if (sample.layer === MATERIAL.rock)
       wallNormalSum = wallNormalSum.add(sample.wallNormal.mul(contribution)) as TslNode;
     if (sample.layer === SNOW_LAYER) snowContribution = contribution;
+    if (sample.layer === MATERIAL.sand || sample.layer === MATERIAL.dirt)
+      shoreSoil = shoreSoil.add(contribution) as TslNode;
     total = total.add(contribution) as TslNode;
   }
   const safeTotal = max(total, 0.000001) as TslNode;
   const summitSnowLayer = summitShare.mul(snowContribution).div(safeTotal) as TslNode;
   let albedo = albedoSum.div(safeTotal) as TslNode;
+  // GLSL coolSeasonShore (SEASON_SNOW): the submerged sand and soil turn cool grey under a frozen season.
+  if (snowCover) albedo = coolTslSeasonShore(albedo, shoreSoil.div(safeTotal), water.x, snowCover);
   let surface = normalSum.div(safeTotal) as TslNode;
 
   // T06a micro detail near the dominant layer (one atlas fetch in the near band).
