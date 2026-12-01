@@ -116,6 +116,9 @@ export const SHORE_SWELL = {
   waterlineLace: [0.38, 0.6] as const
 } as const;
 
+/** Lowest swash run-up and the extra a fresh front adds (water depth units above the water; TSL shares it). */
+export const SWASH_RUN_UP = { base: 0.04, rise: 0.24 } as const;
+
 export const SURF_TIMING = {
   /** Angular speed of the surf (rad/s): period 2π / 0.7 ≈ 9 s. */
   speed: 0.7,
@@ -464,8 +467,8 @@ float surfFreshness(float age) {
 }
 
 /** Lowest swash run-up and the extra a fresh front adds (water depth units above the water). */
-const float SWASH_BASE = 0.04;
-const float SWASH_RISE = 0.24;
+const float SWASH_BASE = ${glslLiteral(SWASH_RUN_UP.base)};
+const float SWASH_RISE = ${glslLiteral(SWASH_RUN_UP.rise)};
 
 /** Surf cycle share the swash runs up the beach after a front arrives, and the share it drains back. */
 const float SWASH_UPRUSH = ${glslLiteral(SURF_TIMING.uprush)};

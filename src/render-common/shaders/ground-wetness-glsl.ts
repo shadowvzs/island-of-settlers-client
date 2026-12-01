@@ -1,3 +1,5 @@
+import { glslLiteral } from "./glsl-literal";
+
 /**
  * Wet ground (TT-1): one material response for wet ground, applied to the GroundSample before
  * lighting. The shore swash and its damp band use it today; R14f rain wetness and RC-3 river banks
@@ -14,6 +16,19 @@
  * GROUND_WET_SHEEN (full ground) adds the film's sky and sun reflection; the lite ground keeps the
  * tint and the roughness only.
  */
+/**
+ * The wet film's mirror reflection (GROUND_WET_SHEEN), shared with the TSL twin (terrain-swash.ts): the
+ * film's Schlick F0, its grazing ceiling and sun lobe sharpness; a swash sheet reflects like open water
+ * (F0 0.02) up to its own grazing share with a sharper lobe.
+ */
+export const WET_SHEEN = {
+  filmF0: 0.03,
+  filmGrazing: 0.3,
+  filmSharpness: 180,
+  sheetGrazing: 0.5,
+  sheetSharpness: 520
+} as const;
+
 export const GROUND_WETNESS_GLSL = `
 /** Roughness of a standing water film and how far the film fills in the painted relief. */
 const float WET_FILM_ROUGHNESS = 0.14;
@@ -43,16 +58,16 @@ uniform bool isOrthographic;
  * Air/water reflectance at normal incidence and the most a grazing view gets: the film is broken
  * by the grains, so it never mirrors like open water.
  */
-const float WET_FILM_F0 = 0.03;
-const float WET_FILM_GRAZING = 0.3;
+const float WET_FILM_F0 = ${glslLiteral(WET_SHEEN.filmF0)};
+const float WET_FILM_GRAZING = ${glslLiteral(WET_SHEEN.filmGrazing)};
 /** Sharpness of the sun's mirror lobe on the film (wider than open water: the film is grainy). */
-const float WET_SUN_SHARPNESS = 180.0;
+const float WET_SUN_SHARPNESS = ${glslLiteral(WET_SHEEN.filmSharpness)};
 /**
  * A swash sheet (shore-wetness-glsl.ts) is real water over the grains: it reflects like open water
  * (Schlick F0 0.02) up to this grazing share, with a sharper sun lobe.
  */
-const float SWASH_SHEET_GRAZING = 0.5;
-const float SWASH_SUN_SHARPNESS = 520.0;
+const float SWASH_SHEET_GRAZING = ${glslLiteral(WET_SHEEN.sheetGrazing)};
+const float SWASH_SUN_SHARPNESS = ${glslLiteral(WET_SHEEN.sheetSharpness)};
 
 /** Direction from the ground to the eye (per pixel in the perspective views). */
 vec3 groundViewDirection(vec3 world) {

@@ -1,11 +1,31 @@
-import { clamp, cos, dot, float, length, max, mix, sin, smoothstep, vec2, vec3 } from "three/tsl";
+import { clamp, cos, dot, float, length, max, min, mix, sin, smoothstep, vec2, vec3 } from "three/tsl";
 
 import { FOAM_GLARE_FLOOR } from "../../../render-common/highlights";
-import { SHORE_SWELL, SURF_TIMING, WATER_WAVE_TRAINS } from "../../../render-common/shaders/water-glsl";
+import {
+  SHORE_SWELL, SURF_TIMING, SWASH_RUN_UP, WATER_WAVE_TRAINS
+} from "../../../render-common/shaders/water-glsl";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
 const TWO_PI = 6.2831853;
+
+/** GLSL `dissolveFoam`: fresh foam (age 0) is a dense sheet, older foam dissolves into lace. */
+export const dissolveFoam = (lace: TslNode, age: TslNode): TslNode => smoothstep(age, age.add(0.16), lace) as TslNode;
+
+/**
+ * GLSL `swashReach`: 0..1 reach of the swash at a surf age; it runs up decelerating, drains back
+ * accelerating, then rests at the lowest run-up until the next front.
+ */
+export const swashReach = (age: TslNode): TslNode => {
+  const rising = float(1).sub(age.div(SURF_TIMING.uprush)) as TslNode;
+  const draining = min(age.sub(SURF_TIMING.uprush).div(SURF_TIMING.backwash), 1) as TslNode;
+  const reach = age.lessThan(SURF_TIMING.uprush).select(rising.mul(rising), draining.mul(draining)) as TslNode;
+  return float(1).sub(reach) as TslNode;
+};
+
+/** GLSL `swashRunUp`: the height the swash sheet reaches up the beach at a surf age. */
+export const swashRunUp = (age: TslNode): TslNode =>
+  float(SWASH_RUN_UP.base).add(swashReach(age).mul(SWASH_RUN_UP.rise)) as TslNode;
 
 export interface WaterMathOptions {
   highlight: TslNode;

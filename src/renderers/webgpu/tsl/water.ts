@@ -25,7 +25,7 @@ import { createSurfaceColorTail } from "./surface-output";
 import { bindScalar, bindTexture, bindVector, bindVector3Array, createUniformBindings,
   syncUniformBindings, type UniformBindings } from "./uniform-bindings";
 import { decodeTslWaterDepth } from "./water-depth";
-import { createWaterMathNodes } from "./water-math";
+import { createWaterMathNodes, dissolveFoam } from "./water-math";
 import { createWaterSurfaceNodes } from "./water-surface";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -141,8 +141,6 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
   const { cloudShadow, foamLace } = createWaterSurfaceNodes({
     cloudCover, cloudDrift, fbm3, sun, time, valueNoise
   });
-  const dissolveFoam = (lace: TslNode, age: TslNode): TslNode =>
-    smoothstep(age, age.add(0.16), lace) as TslNode;
   const shoreFoam = (xz: TslNode, coast: TslNode, depth: TslNode, sea: TslNode): TslNode => {
     const age = math.surfAge(xz, coast) as TslNode;
     const lace = foamLace(xz) as TslNode;

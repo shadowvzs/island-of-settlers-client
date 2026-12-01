@@ -39,9 +39,11 @@ import { MATERIAL_TILE_UNITS } from "../../../render-common/shaders/ground-commo
 import { SUMMIT_SNOW_BLEND_DEPTH } from "../../../render-common/shaders/ground-glsl";
 import { GROUND_CONTEXT_TUNING } from "../../../render-common/shaders/ground-palette-glsl";
 import { GROUND_VARIANT_TUNING } from "../../../render-common/shaders/ground-variant-layers-glsl";
+import { SHORE_WETNESS_TUNING } from "../../../render-common/shaders/shore-wetness-glsl";
 import { TRAFFIC_WEAR_TUNING } from "../../../render-common/traffic-wear-tuning";
 import { MATERIAL } from "../../../shared/world/world-data";
 import { createFogNodes } from "./fog";
+import { evaluateSkySh } from "./lighting";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { sunShadowAt } from "./sun-shadow";
@@ -54,6 +56,9 @@ import { applyTslRuinScorch } from "./terrain-scorch";
 import {
   coolTslSeasonShore, coverTslSeasonSnow, getTslSeasonWetness, rollOffTslNoonSnow
 } from "./terrain-season";
+import {
+  coverWithSwash, createShoreState, createSwashSheet, getWetGroundSheen, rollOffSwashFoam
+} from "./terrain-swash";
 import { applyTslAlpineGrass, applyTslGroundVariants } from "./terrain-variants";
 
 /** GLSL applyGroundPalette's quarry greying: real mine ground half desaturated before its tint. */
@@ -84,11 +89,13 @@ import {
   bindMatrixColumns,
   bindScalar,
   bindVector,
+  bindVector3Array,
   createUniformBindings,
   syncUniformBindings
 } from "./uniform-bindings";
 import { decodeTslWaterDepth } from "./water-depth";
 import { createWaterGroundNodes } from "./water-ground";
+import { createWaterMathNodes } from "./water-math";
 
 /**
  * WG-2 first terrain-ground slice: the TSL twin of the ground's base layer path. It samples the
@@ -395,11 +402,20 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const coast = field.y.sub(0.5).mul(16) as TslNode;
   const snowShare = clamp(splats[1]!.z, 0, 1) as TslNode;
   albedo = applyTslWrackLine(albedo, height, surfaceMask.y, splats[1]!.x, xz, float(1).sub(snowShare)) as TslNode;
+  const time = bindScalar(bindings, "uTime") as TslNode;
+  const shore = createShoreState(sourceMaterial, { seasonCover: snowCover, snowShare, splats, xz });
+  const surfMath = createWaterMathNodes({ highlight: float(1), time });
   const bankWetness = getTslSeasonWetness(max(surfaceMask.x, tidal.mul(GROUND_CLIMATE_TUNING.tidalWetness)),
-    themeWeights.y, seasonCover).mul(float(1).sub(snowShare)) as TslNode;
-  const shoreWetness = getShoreWetness(signedDepth, coast, xz) as TslNode;
-  // GLSL wetShoreGround: snow keeps only the saturated darkening (min with mix(0.5, 1, open)).
-  const wetness = min(max(shoreWetness, bankWetness.mul(0.85)), mix(0.5, 1, float(1).sub(snowShare))) as TslNode;
+    themeWeights.y, seasonCover).mul(shore.open) as TslNode;
+  // The swash sheet runs up the sand with each surf front; still fresh water (lakes, calm reaches) has none.
+  const sheet = createSwashSheet({
+    coast, flow: water.zw, normal: normalGeometry, open: shore.open.mul(shore.sand), signedDepth,
+    still: clamp(field.w, 0, 1), time, vertexDepth: water.x,
+    waterlineAge: (point: TslNode) => surfMath.surfAge(point, float(0)), xz
+  }, { fine: shore.fine, frozen: shore.prepared, sandOpen: float(1).sub(snowShare).mul(shore.sand), valueNoise });
+  const shoreWetness = getShoreWetness(signedDepth, coast, xz, sheet) as TslNode;
+  // GLSL wetShoreGround: snow and frozen shores keep only the saturated darkening (min with mix(0.5, 1, open)).
+  const wetness = min(max(shoreWetness, bankWetness.mul(0.85)), mix(0.5, 1, shore.open)) as TslNode;
   const porcelain = float(1)
     .sub(splats[0]!.x.add(splats[0]!.y).mul(0.5))
     .sub(splats[1]!.y.mul(0.55))
@@ -414,14 +430,20 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   // GLSL applyGroundWetness: mix(normal, geometryNormal, film * WET_FILM_FLATTEN). The chained
   // `a.mix(b, t)` is TSL's mixElement (mix(b, t, a)) and bent every normal toward the horizon.
   const flatten = film.mul(0.65) as TslNode;
-  const wetNormal = normalize(normalWithWall.add(normalGeometry.sub(normalWithWall).mul(flatten))) as TslNode;
+  const wetGround = coverWithSwash({
+    albedo: wetAlbedo, normal: normalize(normalWithWall.add(normalGeometry.sub(normalWithWall).mul(flatten))),
+    roughness: wetRoughness
+  }, sheet);
+  const wetNormal = wetGround.normal as TslNode;
+  const steepFilm = mix(SHORE_WETNESS_TUNING.steepFilm, 1,
+    smoothstep(...SHORE_WETNESS_TUNING.swashGentle, normalGeometry.y)) as TslNode;
+  const wet = vec2(film.mul(steepFilm).mul(float(1).sub(sheet.foam)), sheet.cover) as TslNode;
 
   const sun = bindVector(bindings, "uSunDirection", 3) as TslNode;
   const sunColor = bindVector(bindings, "uSunColor", 3) as TslNode;
   const rain = bindScalar(bindings, "uRain") as TslNode;
   const bakedWeight = bindScalar(bindings, "uBakedShadowWeight") as TslNode;
   const fogColor = bindVector(bindings, "uFogColor", 3) as TslNode;
-  const time = bindScalar(bindings, "uTime") as TslNode;
   const fogOfWarLit = bindScalar(bindings, "uFogOfWarLit") as TslNode;
   const shading = attribute("shading", "vec4") as TslNode;
   const visibility = mix(1, shading.x, bakedWeight).mul(sunShadowAt(source, world)) as TslNode;
@@ -432,11 +454,11 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   // `lightGround` (ground-common-glsl): the island lights the display-authored tiles in display
   // space; the shared colour tail decodes, tone maps and grades like `finishColor`.
   const cavity = mix(float(1), surface.z, 0.5) as TslNode;
-  const litBase = lighting.lightSurface(wetAlbedo.mul(cavity), wetNormal, visibility,
+  const litBase = lighting.lightSurface(wetGround.albedo.mul(cavity), wetNormal, visibility,
     occlusion.mul(surface.z), xz) as TslNode;
   const viewDirection = bindVector(bindings, "uViewDirection", 3) as TslNode;
   const halfway = normalize(sun.add(viewDirection)) as TslNode;
-  const gloss = float(1).sub(wetRoughness.mul(float(1).sub(rain.mul(0.45)))) as TslNode;
+  const gloss = float(1).sub(wetGround.roughness.mul(float(1).sub(rain.mul(0.45)))) as TslNode;
   const power = float(4).add(gloss.mul(gloss).mul(80)) as TslNode;
   const highlight = max(dot(wetNormal, halfway), 0).pow(power).mul(power.add(2)).mul(0.005) as TslNode;
   const noonSnow = snowContribution.div(safeTotal).mul(float(1).sub(summitShare))
@@ -451,7 +473,14 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     time,
     valueNoise
   });
-  const litWithCaustics = waterGround.waterlineGround(lit, signedDepth, xz) as TslNode;
+  const sheen = shore.fine ? getWetGroundSheen(wetNormal, wet, world, {
+    cloudShadow: lighting.cloudShadow, highlight: bindScalar(bindings, "uHighlight"),
+    occlusion: occlusion.mul(surface.z), skyReflection: (direction: TslNode) =>
+      evaluateSkySh(bindVector3Array(bindings, "uSkyReflection", 9), direction),
+    sun, sunColor, sunVisibility: visibility
+  }) : vec3(0);
+  const litWet = rollOffSwashFoam(lit.add(sheen), sheet.foam);
+  const litWithCaustics = waterGround.waterlineGround(litWet, signedDepth, xz) as TslNode;
 
   const fog = createFogNodes({ fbm3, liveFog: createLiveFogSampler(bindings), noiseTexture });
   const visibilityField = field.z as TslNode;

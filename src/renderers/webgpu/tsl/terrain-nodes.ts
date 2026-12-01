@@ -186,8 +186,12 @@ export const getShoreBreakup = (xz: TslNode) => {
   return { patches, wobble } as const;
 };
 
-/** TT-1 shore bands without the animated swash sheet and foam. */
-export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNode) => {
+/**
+ * GLSL `getShoreWetness` (TT-1): the swash sheet (`cover`) and its drained film (`linger`), the saturated
+ * zone and the damp band; submerged ground is saturated and matte except under the sheet's edge.
+ */
+export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNode,
+  sheet: { cover: TslNode; linger: TslNode }) => {
   const height = signedDepth.negate() as TslNode;
   const exposed = smoothstep(-0.03, 0, height) as TslNode;
   const breakup = getShoreBreakup(xz) as { patches: TslNode; wobble: TslNode };
@@ -199,7 +203,9 @@ export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNod
   const damp = float(dampWetness)
     .mul(float(1).sub(smoothstep(dampHeight[0], dampTop, height)).pow(dampCurve))
     .mul(float(1).sub(smoothstep(dampCoast[0], dampCoast[1], coast.add(jitter.mul(0.6))))) as TslNode;
-  const bands = float(0.5).mul(float(1).sub(exposed)).add(exposed.mul(max(soaked, damp))) as TslNode;
+  const submerged = mix(0.5, 1, sheet.cover) as TslNode;
+  const film = max(sheet.cover, sheet.linger.mul(breakup.patches.mul(0.2).add(0.8))) as TslNode;
+  const bands = mix(submerged, max(max(film, soaked), damp), exposed) as TslNode;
   const inBand = float(1).sub(smoothstep(0.744, 0.82, height))
     .mul(float(1).sub(smoothstep(2.6, 3.0, coast))) as TslNode;
   return bands.mul(inBand) as TslNode;

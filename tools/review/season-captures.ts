@@ -16,16 +16,20 @@ import {
  *   OUTPUT_DIR=<captures>/seasons-1/town <captures>/browser-slot.sh npx tsx tools/review/season-captures.ts
  * Env: SEASON_FOCUS='{"x":170,"z":68}', SEASON_PRESETS=high,minimal, SEASON_ZOOMS=2.6,1.2,.75,
  * SEASON_GARDEN=1 (the ?garden=1 lab: every plant kind and two tree lines beside the start; no save;
- * the camera centres between the plant rows and the tree lines), SEASON_LOOKS=summer,autumn,mid (any of LOOKS;
+ * the camera centres between the plant rows and the tree lines, or on SEASON_FOCUS when given),
+ * SEASON_LOOKS=summer,autumn,mid (any of LOOKS;
  * a look with `storm` pins heavy rain, and a monsoon storm also applies the monsoon sky and wind),
  * SEASON_HDR=preset keeps WebGL's own scene target and post passes (default off: surfaces only, so the
  * WebGPU shots get ?post=off too; its chain ignores ?hdr), SEASON_WEBGPU=0 skips and
- * SEASON_WEBGPU_LOOKS=autumn,winter picks the WebGPU (WebGL2 backend) looks.
+ * SEASON_WEBGPU_LOOKS=autumn,winter picks the WebGPU (WebGL2 backend) looks, SEASON_WEBGPU_PRESETS=high,minimal
+ * its presets (default high).
  */
 const GARDEN = process.env.SEASON_GARDEN === "1";
 /** The WebGL scene target (`?hdr=`); `preset` keeps the Detail preset's target and its post passes. */
 const HDR = process.env.SEASON_HDR ?? "off";
 const GARDEN_QUERY = "&size=128&seed=123&garden=1&reveal=1";
+/** An explicit SEASON_FOCUS also aims the garden shots (a beach or the lake instead of the plant rows). */
+const GARDEN_FOCUS = GARDEN && process.env.SEASON_FOCUS !== undefined;
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "seasons-1", "town"));
 const FOCUS = JSON.parse(process.env.SEASON_FOCUS ?? '{"x":170,"z":68}') as { x: number; z: number };
 const PRESETS = (process.env.SEASON_PRESETS ?? "high,minimal").split(",");
@@ -62,8 +66,9 @@ const LOOKS: Readonly<Record<string, Look>> = {
   summer: { query: "&season=summer" }
 };
 const SEASON_KEYS = (process.env.SEASON_LOOKS ?? "summer,autumn,mid").split(",");
-/** Looks shot on the WebGPU renderer's WebGL2 backend (SEASON_WEBGPU_LOOKS, High only). */
+/** Looks shot on the WebGPU renderer's WebGL2 backend (SEASON_WEBGPU_LOOKS) and its presets (SEASON_WEBGPU_PRESETS). */
 const WEBGPU_LOOKS = (process.env.SEASON_WEBGPU_LOOKS ?? "autumn").split(",");
+const WEBGPU_PRESETS = (process.env.SEASON_WEBGPU_PRESETS ?? "high").split(",");
 type SeasonKey = string;
 
 /** A storm look: heavy rain pinned on the frozen frame's daylight, plus the monsoon sky and wind. */
@@ -84,7 +89,7 @@ const shoot = async (page: Page, zoom: number, file: string) => {
     Object.assign(frame.camera, { tilt: 0, yaw: 0, zoom: level });
     frame.time = 12;
     debug.draw();
-  }, { focus: GARDEN ? null : FOCUS, zoom });
+  }, { focus: GARDEN && !GARDEN_FOCUS ? null : FOCUS, zoom });
   await settleFrame(page);
   await page.screenshot({ clip: { height: PARITY_VIEWPORT.height, width: PARITY_VIEWPORT.width, x: 0, y: 0 },
     path: file });
@@ -191,9 +196,11 @@ const main = async () => {
       }
     }
     if (process.env.SEASON_WEBGPU !== "0") {
-      for (const season of WEBGPU_LOOKS) {
-        const result = await captureSeason(browser, url, save, "high", season, "webgpu-gl");
-        errors.push(...result.errors.map(error => `webgpu-gl/${season}: ${error}`));
+      for (const preset of WEBGPU_PRESETS) {
+        for (const season of WEBGPU_LOOKS) {
+          const result = await captureSeason(browser, url, save, preset, season, "webgpu-gl");
+          errors.push(...result.errors.map(error => `webgpu-gl/${preset}/${season}: ${error}`));
+        }
       }
     }
     writeFileSync(join(OUT, "season-captures.json"), JSON.stringify({ diffs, errors, focus: FOCUS }, null, 2));

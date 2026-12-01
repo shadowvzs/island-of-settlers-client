@@ -45,7 +45,24 @@ export const SHORE_WETNESS_TUNING = {
   foamRollOff: [0.75, 1.05]
 } as const;
 
+/**
+ * Swash sheet constants shared with the TSL twin (terrain-swash.ts): edge softness and wobble (height units),
+ * the water height below the edge at full thickness, the surf cycle share the drained film lingers and the
+ * share the run-up foam takes to dissolve; the bubble lace scale, foam albedo and the sheet's water tint.
+ */
+export const SWASH_SHEET_TUNING = {
+  edgeSoft: 0.012,
+  edgeWobble: 0.03,
+  foamAlbedo: [0.96, 0.97, 0.98],
+  fullDepth: 0.07,
+  laceScale: 7,
+  linger: 0.12,
+  residueLife: 0.5,
+  waterTint: [0.9, 0.96, 0.95]
+} as const;
+
 const vec2Literal = (values: readonly number[]) => `vec2(${values.map(value => glslLiteral(value)).join(", ")})`;
+const vec3Literal = (values: readonly number[]) => `vec3(${values.map(value => glslLiteral(value)).join(", ")})`;
 
 /** Splat channel of a material (splatA holds materials 0..3, splatB 4..7). */
 const channelOf = (material: number) => "xyzw"[material % 4];
@@ -76,14 +93,14 @@ struct SwashSheet {
 };
 
 /** Edge softness and how much the edge wobbles (height units above the water). */
-const float SWASH_EDGE_SOFT = 0.012;
-const float SWASH_EDGE_WOBBLE = 0.03;
+const float SWASH_EDGE_SOFT = ${glslLiteral(SWASH_SHEET_TUNING.edgeSoft)};
+const float SWASH_EDGE_WOBBLE = ${glslLiteral(SWASH_SHEET_TUNING.edgeWobble)};
 /** Height of water below the edge at which the sheet counts as full thickness. */
-const float SWASH_FULL_DEPTH = 0.07;
+const float SWASH_FULL_DEPTH = ${glslLiteral(SWASH_SHEET_TUNING.fullDepth)};
 /** Surf cycle share the drained sand keeps its glossy film. */
-const float SWASH_LINGER = 0.12;
+const float SWASH_LINGER = ${glslLiteral(SWASH_SHEET_TUNING.linger)};
 /** Surf cycle share the foam left at the highest run-up takes to dissolve after the uprush stops. */
-const float SWASH_RESIDUE_LIFE = 0.5;
+const float SWASH_RESIDUE_LIFE = ${glslLiteral(SWASH_SHEET_TUNING.residueLife)};
 
 SwashSheet noSwashSheet() {
   return SwashSheet(0.0, 0.0, 0.0, 0.0, vec2(0.0));
@@ -270,12 +287,12 @@ const vec2 SHORE_DAMP_COAST = ${vec2Literal(SHORE_WETNESS_TUNING.dampCoast)};
 const float SHORE_DAMP = ${glslLiteral(SHORE_WETNESS_TUNING.damp)};
 const float SHORE_DAMP_CURVE = ${glslLiteral(SHORE_WETNESS_TUNING.dampCurve)};
 /** Bubble lace scale (noise cells per world unit) and the swash foam's colour on the sand. */
-const float SHORE_LACE_SCALE = 7.0;
-const vec3 SWASH_FOAM_ALBEDO = vec3(0.96, 0.97, 0.98);
+const float SHORE_LACE_SCALE = ${glslLiteral(SWASH_SHEET_TUNING.laceScale)};
+const vec3 SWASH_FOAM_ALBEDO = ${vec3Literal(SWASH_SHEET_TUNING.foamAlbedo)};
 /** Lit foam luminance where the roll-off starts (knee) and that it approaches (ceiling). */
 const vec2 SWASH_FOAM_ROLL_OFF = ${vec2Literal(SHORE_WETNESS_TUNING.foamRollOff)};
 /** Sand seen through the sheet: the water absorbs red first (a slight clear tint; wet sand stays warm). */
-const vec3 SWASH_WATER_TINT = vec3(0.9, 0.96, 0.95);
+const vec3 SWASH_WATER_TINT = ${vec3Literal(SWASH_SHEET_TUNING.waterTint)};
 
 /** Porosity of the ground mix: sand and soil 1, grass 0.5, gravel 0.7, rock 0.45. */
 float getGroundPorosity(vec4 splatA, vec4 splatB) {
