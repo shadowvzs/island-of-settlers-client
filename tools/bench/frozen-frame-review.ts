@@ -198,6 +198,10 @@ export const warmUp = (page: Page, draws: number) => page.evaluate(async count =
   }
 }, draws);
 
+/** Hides the HUD so only the WebGL and WebGPU canvases are captured. */
+export const HIDE_UI = `#viewport > :not(#view, #webgpu-view, #loading-screen) { display: none !important; }
+body > :not(#viewport) { display: none !important; }`;
+
 /**
  * WebGPU: `debug.renderer` is the hidden WebGL renderer and the presenter's canvas has no readable
  * drawing buffer, so the frame is a viewport screenshot (as in renderer-parity), decoded back into the
@@ -207,7 +211,10 @@ const readWebGpuFrame = async (page: Page) => {
   await page.evaluate(() => (window as any).__atmosphereLiveDebug.draw());
   await page.waitForTimeout(50);
   const { height, width } = page.viewportSize()!;
+  // The scene only, as readPixels sees it: the HUD is hidden for the shot.
+  const hideUi = await page.addStyleTag({ content: HIDE_UI });
   const png = (await page.screenshot({ clip: { height, width, x: 0, y: 0 } })).toString("base64");
+  await hideUi.evaluate(element => (element as HTMLElement).remove());
   return page.evaluate(async base64 => {
     const dataUrl = `data:image/png;base64,${base64}`;
     const image = new Image();

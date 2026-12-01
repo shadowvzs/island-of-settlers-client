@@ -5,6 +5,8 @@ import type { Browser, Page } from "playwright-core";
 
 import { patchReviewRoutes } from "./frozen-frame-review";
 
+export { HIDE_UI } from "./frozen-frame-review";
+
 /**
  * Shared inputs of the frozen-frame parity captures (WG-0 `wg0-webgl-parity`, WG-1b
  * `review/renderer-parity`): the owner save, the deterministic seed-123 save, the possessed entry
@@ -20,10 +22,6 @@ export const DIFF_THRESHOLD = 4;
 export const DIFF_AMPLIFY = 16;
 
 export type ParityRenderer = "webgl" | "webgpu" | "webgpu-gl";
-
-/** Hides the HUD so only the WebGL and WebGPU canvases are captured. */
-export const HIDE_UI = `#viewport > :not(#view, #webgpu-view, #loading-screen) { display: none !important; }
-body > :not(#viewport) { display: none !important; }`;
 
 /**
  * Re-draw the frozen frame after a >=1 s gap: the camera rig's target-height easing resets to the

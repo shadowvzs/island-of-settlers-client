@@ -98,12 +98,14 @@ export const prepareScene = (page: Page) => page.evaluate(async () => {
     return depthAt(x, z) > 2;
   };
   let deep = null as null | { x: number; z: number };
-  for (let ring = 0; ring < 60 && !deep; ring++) for (let step = 0; step < 8 * Math.max(1, ring) && !deep; step++) {
+  // Nearest first; a generated seed world may keep its deep sea farther out than the owner save did.
+  const rings = Math.max(world.cellsX, world.cellsZ);
+  for (let ring = 0; ring < rings && !deep; ring++) for (let step = 0; step < 8 * Math.max(1, ring) && !deep; step++) {
     const angle = step / (8 * Math.max(1, ring)) * Math.PI * 2;
     const x = centerX + Math.cos(angle) * ring, z = centerZ + Math.sin(angle) * ring;
     if (x > 10 && z > 10 && x < world.cellsX - 10 && z < world.cellsZ - 10 && clearCircle(x, z)) deep = { x, z };
   }
-  if (!deep) throw new Error("No deep water circle near the camera");
+  if (!deep) throw new Error("No deep water circle on the map");
   // A gentle port turn ending at the deep point: the pose `distance` units along it (negative: behind).
   const courseRadius = 35;
   const courseAt = (heading: number, distance: number) => {

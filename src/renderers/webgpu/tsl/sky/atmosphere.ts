@@ -243,8 +243,10 @@ export const createAtmosphereNodes = (bindings: UniformBindings) => {
       If(inRing, () => {
         const theta = degrees(acos(cosine)) as TslNode;
         const bows = vec3(0).toVar();
-        If(theta.greaterThan(37).and(theta.lessThan(44.5)),
-          () => bows.assign(rainbowPrimary(theta, 0.26, 0.44)));
+        // A braced body: an If callback that returns its assignment is emitted as a commented-out `return`.
+        If(theta.greaterThan(37).and(theta.lessThan(44.5)), () => {
+          bows.assign(rainbowPrimary(theta, 0.26, 0.44));
+        });
         const inside = exp(min(theta.sub(RAINBOW.primaryViolet), 0).div(RAINBOW.glowFalloff))
           .mul(float(1).sub(smoothstep(RAINBOW.primaryViolet, 42, theta)));
         const glow = inside.mul(RAINBOW.innerGlow).mul(smoothstep(25, 34, theta));

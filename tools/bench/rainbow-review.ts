@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type { Page } from "playwright-core";
 
 import { launchBrowser, startDevServer } from "./browser";
+import { readFrame, warmUp } from "./frozen-frame-review";
 import {
   enterPossessed,
   openReviewPage,
@@ -23,12 +24,14 @@ import {
  *
  *   SAVE=<save.json> OUTPUT_DIR=<dir> [QUALITIES=high,medium,minimal] [STRIP=1] [COST=1] [PAIRS=40]
  *   [AA=1] (with COST: the A/A noise floor, both halves without the bow)
+ *   [QUERY=&renderer=webgpu-gl] (extra page query, e.g. the WebGPU renderer's stills; COST needs WebGL)
  */
 const sourcePath = process.env.SAVE;
 const outputDir = process.env.OUTPUT_DIR;
 assert(sourcePath && outputDir, "Set SAVE and OUTPUT_DIR");
 const qualities = (process.env.QUALITIES ?? "high,medium,minimal").split(",");
 const stripMode = process.env.STRIP === "1";
+const pageQuery = process.env.QUERY ?? "";
 const costMode = process.env.COST === "1";
 const PAIRS = Number(process.env.PAIRS ?? 40);
 /** A/A noise floor: both halves of every cost pair draw without the bow. */
@@ -117,72 +120,81 @@ const setRainbowEye = (page: Page, site: "hillSite" | "seaSite") => page.evaluat
   debug.frozenFrame = frame;
 }, site);
 
+/** The settled frame (WebGL or WebGPU, frozen-frame-review readFrame) with the bow forced on (null) or off (0). */
+const readBowFrame = async (page: Page, force: number | null) => {
+  await page.evaluate(value => { (window as any).__rainbow.force = value; }, force);
+  // Temporal state (shadow cascades, exposure, history) settles over a few identical draws.
+  await warmUp(page, 4);
+  return (await readFrame(page)).dataUrl;
+};
+
 /**
  * Draws the frame with the bow and without it (strength forced to 0 through the DEV hook): the
  * full frame, a native-resolution crop at the bow's top, an 8x difference and the brightest
  * display value the bow touches (the bloom threshold is about 0.8).
  */
-const captureStill = (page: Page) => page.evaluate(crop => {
-  const debug = (window as any).__atmosphereLiveDebug, gl = debug.renderer.getContext();
-  const review = (window as any).__rainbow;
-  const read = () => {
-    // Temporal state (shadow cascades, exposure, history) settles over a few identical draws.
-    for (let warm = 0; warm < 4; warm++) debug.draw();
-    const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-    const pixels = new Uint8Array(width * height * 4);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    const image = new Uint8ClampedArray(pixels.length), row = width * 4;
-    for (let y = 0; y < height; y++) image.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
-    for (let index = 3; index < image.length; index += 4) image[index] = 255;
-    return { height, image, width };
-  };
-  type Area = typeof crop & { x: number; y: number };
-  const toUrl = (image: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, area?: Area) => {
-    const full = document.createElement("canvas");
-    full.width = width; full.height = height;
-    full.getContext("2d")!.putImageData(new ImageData(image, width, height), 0, 0);
-    if (!area) return full.toDataURL("image/png");
-    const canvas = document.createElement("canvas");
-    canvas.width = area.width; canvas.height = area.height;
-    canvas.getContext("2d")!.drawImage(full, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
-    return canvas.toDataURL("image/png");
-  };
-  review.force = null;
-  const on = read();
-  const strength = debug.inspect().uniforms.uAtmosphereRainbow;
-  review.force = 0;
-  const off = read();
-  review.force = null;
-  const difference = new Uint8ClampedArray(on.image.length);
-  let changed = 0, brightest = 0, largest = 0, nearChanged = 0;
-  for (let index = 0; index < on.image.length; index += 4) {
-    let delta = 0;
-    for (let channel = 0; channel < 3; channel++) {
-      const value = Math.abs(on.image[index + channel]! - off.image[index + channel]!);
-      difference[index + channel] = Math.min(255, value * 8);
-      delta = Math.max(delta, value);
+const captureStill = async (page: Page) => {
+  const onUrl = await readBowFrame(page, null);
+  const strength = await page.evaluate(() =>
+    (window as any).__atmosphereLiveDebug.inspect().uniforms.uAtmosphereRainbow);
+  const offUrl = await readBowFrame(page, 0);
+  await page.evaluate(() => { (window as any).__rainbow.force = null; });
+  return page.evaluate(async ({ crop, sources }) => {
+    const debug = (window as any).__atmosphereLiveDebug;
+    const decode = async (source: string) => {
+      const picture = new Image();
+      picture.src = source;
+      await picture.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = picture.width; canvas.height = picture.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(picture, 0, 0);
+      return { height: picture.height, image: context.getImageData(0, 0, picture.width, picture.height).data,
+        width: picture.width };
+    };
+    type Area = typeof crop & { x: number; y: number };
+    const toUrl = (image: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, area?: Area) => {
+      const full = document.createElement("canvas");
+      full.width = width; full.height = height;
+      full.getContext("2d")!.putImageData(new ImageData(image, width, height), 0, 0);
+      if (!area) return full.toDataURL("image/png");
+      const canvas = document.createElement("canvas");
+      canvas.width = area.width; canvas.height = area.height;
+      canvas.getContext("2d")!.drawImage(full, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
+      return canvas.toDataURL("image/png");
+    };
+    const on = await decode(sources.on), off = await decode(sources.off);
+    const difference = new Uint8ClampedArray(on.image.length);
+    let changed = 0, brightest = 0, largest = 0, nearChanged = 0;
+    for (let index = 0; index < on.image.length; index += 4) {
+      let delta = 0;
+      for (let channel = 0; channel < 3; channel++) {
+        const value = Math.abs(on.image[index + channel]! - off.image[index + channel]!);
+        difference[index + channel] = Math.min(255, value * 8);
+        delta = Math.max(delta, value);
+      }
+      difference[index + 3] = 255;
+      if (delta < 2) continue;
+      changed++;
+      largest = Math.max(largest, delta);
+      if (index / 4 / on.width > on.height * 0.8) nearChanged++;
+      brightest = Math.max(brightest, on.image[index]!, on.image[index + 1]!, on.image[index + 2]!);
     }
-    difference[index + 3] = 255;
-    if (delta < 2) continue;
-    changed++;
-    largest = Math.max(largest, delta);
-    if (index / 4 / on.width > on.height * 0.8) nearChanged++;
-    brightest = Math.max(brightest, on.image[index]!, on.image[index + 1]!, on.image[index + 2]!);
-  }
-  // The bow's top: the antisolar direction raised by 41.5 degrees, projected through the live camera.
-  const { sun } = debug.rainbow, camera = debug.camera;
-  const elevation = 41.5 * Math.PI / 180 - sun.elevation;
-  const projected = camera.position.clone().add({ x: -sun.azimuthX * Math.cos(elevation) * 500,
-    y: Math.sin(elevation) * 500, z: -sun.azimuthZ * Math.cos(elevation) * 500 }).project(camera);
-  const x = Math.round((projected.x * 0.5 + 0.5) * on.width - crop.width / 2);
-  const y = Math.round((0.5 - projected.y * 0.5) * on.height - crop.height / 2);
-  const area = { ...crop, x: Math.max(0, Math.min(on.width - crop.width, x)),
-    y: Math.max(0, Math.min(on.height - crop.height, y)) };
-  return { brightest: brightest / 255, changedShare: changed / (on.width * on.height),
-    crop: toUrl(on.image, on.width, on.height, area), difference: toUrl(difference, on.width, on.height),
-    full: toUrl(on.image, on.width, on.height), largestDelta: largest, nearRowsChanged: nearChanged,
-    off: toUrl(off.image, on.width, on.height), strength };
-}, CROP);
+    // The bow's top: the antisolar direction raised by 41.5 degrees, projected through the live camera.
+    const { sun } = debug.rainbow, camera = debug.camera;
+    const elevation = 41.5 * Math.PI / 180 - sun.elevation;
+    const projected = camera.position.clone().add({ x: -sun.azimuthX * Math.cos(elevation) * 500,
+      y: Math.sin(elevation) * 500, z: -sun.azimuthZ * Math.cos(elevation) * 500 }).project(camera);
+    const x = Math.round((projected.x * 0.5 + 0.5) * on.width - crop.width / 2);
+    const y = Math.round((0.5 - projected.y * 0.5) * on.height - crop.height / 2);
+    const area = { ...crop, x: Math.max(0, Math.min(on.width - crop.width, x)),
+      y: Math.max(0, Math.min(on.height - crop.height, y)) };
+    const onImage = new Uint8ClampedArray(on.image);
+    return { brightest: brightest / 255, changedShare: changed / (on.width * on.height),
+      crop: toUrl(onImage, on.width, on.height, area), difference: toUrl(difference, on.width, on.height),
+      full: sources.on, largestDelta: largest, nearRowsChanged: nearChanged, off: sources.off };
+  }, { crop: CROP, sources: { off: offUrl, on: onUrl } }).then(still => ({ ...still, strength }));
+};
 
 const writeStill = async (page: Page, name: string, withOff = false) => {
   const still = await captureStill(page);
@@ -275,7 +287,7 @@ const browser = await launchBrowser();
 try {
   for (const quality of qualities) {
     const { errors, page } = await openReviewPage(browser, url, quality, stageReviewSave(saveText),
-      { height: 1080, width: 1920 });
+      { height: 1080, width: 1920 }, pageQuery);
     report.pages.push({ errors, quality });
     await runPage(page, quality);
     await page.close();
