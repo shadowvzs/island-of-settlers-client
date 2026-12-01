@@ -10,6 +10,8 @@ import {
   Fn,
   fract,
   If,
+  int,
+  Loop,
   max,
   min,
   mix,
@@ -217,17 +219,19 @@ const createLookup = (inputs: ShadowInputs) => {
     const index = holds(0).select(float(0), holds(1).select(float(1), holds(2).select(float(2), float(-1)))).toVar();
     const visibility = float(1).toVar();
     If(index.greaterThanEqual(0), () => {
-      const lit = filter(tileAt(index, projected, worldDx, worldDy), angle).toVar();
-      const blend = count.equal(1).select(float(1), clamp(pick(index, edges).div(cascades.y), 0, 1));
-      If(blend.lessThan(1), () => {
-        const next = index.add(1);
-        const nextLit = float(1).toVar();
-        If(next.lessThan(count).and(pick(next, edges).greaterThanEqual(0)), () => {
-          nextLit.assign(filter(tileAt(next, projected, worldDx, worldDy), angle));
-        });
-        lit.assign(mix(nextLit, lit, blend));
+      const blend = count.equal(1).select(float(1), clamp(pick(index, edges).div(cascades.y), 0, 1)).toVar();
+      const next = index.add(1).toVar();
+      const blendsNext = blend.lessThan(1).and(next.lessThan(count)).and(pick(next, edges).greaterThanEqual(0));
+      // The tile's filter, then (inside the blend band) the next cascade's: one filter in the generated code,
+      // run once or twice (inlining it per tile doubled every receiver's shadow code).
+      const lit = float(1).toVar();
+      const nextLit = float(1).toVar();
+      Loop({ end: blendsNext.select(int(2), int(1)), start: int(0), type: "int" }, ({ i }: { i: TslNode }) => {
+        const tile = i.equal(0).select(index, next);
+        const value = filter(tileAt(tile, projected, worldDx, worldDy), angle).toVar();
+        If(i.equal(0), () => { lit.assign(value); }).Else(() => { nextLit.assign(value); });
       });
-      visibility.assign(mix(1, mix(shadowFloor, 1, lit), inputs.weight));
+      visibility.assign(mix(1, mix(shadowFloor, 1, mix(nextLit, lit, blend)), inputs.weight));
     });
     return visibility;
   });

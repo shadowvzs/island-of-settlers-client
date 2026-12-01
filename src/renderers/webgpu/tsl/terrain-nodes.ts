@@ -220,10 +220,20 @@ export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNod
  * k x 90 degrees are the exact 0/±1 rotation. The nested select became an if/else chain that
  * re-evaluated `value` in every arm (270 copies in the terrain shader).
  */
-export const turnQuarter = (value: TslNode, turns: TslNode) => {
+const quarterRotations = new WeakMap<object, { c: TslNode; s: TslNode }>();
+
+/** One rotation per turn node: the uv and both derivatives of a layer share it (no repeated cos/sin). */
+const quarterRotationOf = (turns: TslNode) => {
+  const known = quarterRotations.get(turns);
+  if (known !== undefined) return known;
   const angle = clamp(floor(turns.add(0.5)), 0, 3).mul(Math.PI / 2) as TslNode;
-  const c = round(cos(angle)) as TslNode;
-  const s = round(sin(angle)) as TslNode;
+  const rotation = { c: round(cos(angle)) as TslNode, s: round(sin(angle)) as TslNode };
+  quarterRotations.set(turns, rotation);
+  return rotation;
+};
+
+export const turnQuarter = (value: TslNode, turns: TslNode) => {
+  const { c, s } = quarterRotationOf(turns);
   return vec2(value.x.mul(c).sub(value.y.mul(s)), value.x.mul(s).add(value.y.mul(c))) as TslNode;
 };
 
