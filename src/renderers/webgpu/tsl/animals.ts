@@ -3,12 +3,11 @@ import {
   abs, cross, dFdx, dFdy, Discard, dot, float, floor, Fn, fract, fwidth, inverseSqrt, length, mat3, max, mix, normalize,
   pow, sin, smoothstep, step, texture, vec2, vec3
 } from "three/tsl";
-import {
-  GreaterDepth, type Material, MeshBasicNodeMaterial, type Texture, type Vector3, type Vector4
-} from "three/webgpu";
+import { GreaterDepth, type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu";
 
 import { SILHOUETTE_ALPHA, SILHOUETTE_COLOR } from "../../../render-common/wildlife/animal-silhouette";
 import { getSpotMask, shadeRabbitCoat } from "./animal-coat";
+import { type AnimalLayerValues, createAnimalLayerValues } from "./animal-layer";
 import { type AnimalVertex, createAnimalVertex } from "./animal-rig";
 import { colorSrgbDecode } from "./color-output";
 import { createFogNodes } from "./fog";
@@ -37,7 +36,6 @@ export const animalPassOf = (material: Material): AnimalMaterialPass | undefined
 const FUR_DEPTH = 0.003;
 
 const valueOf = <T>(uniforms: Record<string, IUniform>, key: string) => uniforms[key]?.value as T;
-const vec3Of = (value: Vector3) => vec3(value.x, value.y, value.z) as TslNode;
 
 /** GLSL `alongFlow`: one projection plane's coordinates with the strokes along the fur flow. */
 const alongFlow = (point: TslNode, flow: TslNode, strokeLength: TslNode): TslNode => {
@@ -84,11 +82,11 @@ const RUMP_STRAW = vec3(0.74, 0.66, 0.5);
 const RUMP_EDGE = vec3(0.14, 0.09, 0.07);
 
 /** GLSL `applyRumpPatch` (wapiti): the pale rump ellipse and its dark border, crisp at every LOD. */
-const applyRumpPatch = (albedo: TslNode, texel: TslNode, patch: Vector4, vertex: AnimalVertex): TslNode => {
+const applyRumpPatch = (albedo: TslNode, texel: TslNode, patch: TslNode, vertex: AnimalVertex): TslNode => {
   const rest = vertex.rest;
   const across = vec2(rest.y.sub(patch.y).div(patch.z), rest.z.div(patch.w)) as TslNode;
   const reach = length(across) as TslNode;
-  const behind = float(1).sub(smoothstep(patch.x - 0.01, patch.x + 0.04, rest.x)) as TslNode;
+  const behind = float(1).sub(smoothstep(patch.x.sub(0.01), patch.x.add(0.04), rest.x)) as TslNode;
   const soft = fwidth(reach).mul(1.5).add(0.03) as TslNode;
   const inside = float(1).sub(smoothstep(float(1).sub(soft), 1, reach)).mul(behind) as TslNode;
   const edge = smoothstep(0.92, 1, reach).mul(float(1).sub(smoothstep(1.12, 1.4, reach))).mul(behind) as TslNode;
@@ -98,23 +96,22 @@ const applyRumpPatch = (albedo: TslNode, texel: TslNode, patch: Vector4, vertex:
 };
 
 /** GLSL `getCoatColor`: the season coat (rabbit recolour or texel x tint with spots), winter grade. */
-const getCoatColor = (source: AnimalSource, texel: TslNode, vertex: AnimalVertex): TslNode => {
+const getCoatColor = (source: AnimalSource, texel: TslNode, vertex: AnimalVertex, layer: AnimalLayerValues) => {
   const uniforms = source.uniforms!;
   let color: TslNode;
   if (source.defines?.RABBIT_COAT !== undefined) {
-    color = shadeRabbitCoat(texel, vertex.masks.y, vertex.rest, vertex.coat, Number(uniforms.uJuvenile?.value ?? 0))
-      .mul(vertex.tone);
+    color = shadeRabbitCoat(texel, vertex.masks.y, vertex.rest, vertex.coat, layer.juvenile).mul(vertex.tone);
   } else {
-    color = texel.mul(vertex.color).mul(vec3Of(valueOf<Vector3>(uniforms, "uWarmTint")));
-    const spots = Number(uniforms.uSpots?.value ?? 0);
-    if (spots > 0) {
+    color = texel.mul(vertex.color).mul(layer.warmTint);
+    // Spotted variants compile the spot field (the signature keeps them apart from the plain coats).
+    if (Number(uniforms.uSpots?.value ?? 0) > 0) {
       const spot = getSpotMask(vertex.rest, Number(uniforms.uSpotCell!.value)).mul(max(vertex.spotRegion, 0))
-        .mul(spots) as TslNode;
-      color = mix(color, vec3Of(valueOf<Vector3>(uniforms, "uSpotColor")).mul(vertex.tone), spot);
+        .mul(layer.spots) as TslNode;
+      color = mix(color, layer.spotColor.mul(vertex.tone), spot);
     }
   }
-  if (source.defines?.WINTER_COAT === undefined) return color;
-  const grade = valueOf<Vector4>(uniforms, "uWinterGrade");
+  if (source.defines?.WINTER_COAT === undefined) return color as TslNode;
+  const grade = layer.winterGrade;
   const luma = dot(color, vec3(0.299, 0.587, 0.114)) as TslNode;
   return mix(vec3(luma), color, grade.x).mul(vec3(grade.y, grade.z, grade.w)) as TslNode;
 };
@@ -128,7 +125,8 @@ const createDropped = (hidden: (fog: TslNode, xz: TslNode) => TslNode, vertex: A
 };
 
 /** The lit fur body (FRAGMENT_GLSL main pass): coat, fur relief and sheen, sun shadow, fog, tail. */
-const createLitColor = (source: AnimalSource, sourceMaterial: Material, vertex: AnimalVertex) => {
+const createLitColor = (source: AnimalSource, sourceMaterial: Material, vertex: AnimalVertex,
+  layer: AnimalLayerValues) => {
   const uniforms = source.uniforms!;
   const bindings = createUniformBindings("animal", uniforms);
   const scene = createSceneLight(bindings, sourceMaterial, uniforms.uNoiseTexture!.value as Texture);
@@ -146,9 +144,9 @@ const createLitColor = (source: AnimalSource, sourceMaterial: Material, vertex: 
   const fur = sampleFur(valueOf<Texture>(uniforms, "uFurTexture"), furScale, vertex);
   const detail = fur.detail.mul(hair) as TslNode;
   const normal = perturbDerivativeNormal(world, surfaceNormal, fur.sample.r.mul(detail).mul(FUR_DEPTH / furScale));
-  let albedo = getCoatColor(source, texel, vertex).mul(mix(1, fur.sample.g.mul(0.24).add(0.88), detail.mul(0.5)));
+  let albedo = getCoatColor(source, texel, vertex, layer).mul(mix(1, fur.sample.g.mul(0.24).add(0.88), detail.mul(0.5)));
   if (source.defines?.ELK_RUMP !== undefined)
-    albedo = applyRumpPatch(albedo, texel, valueOf<Vector4>(uniforms, "uRumpPatch"), vertex);
+    albedo = applyRumpPatch(albedo, texel, layer.rumpPatch, vertex);
   if (source.defines?.FUR_CLUMPS !== undefined)
     albedo = albedo.mul(float(1).add(scene.valueNoise(vertex.rest.xy.mul(38).add(vertex.rest.z.mul(23))).sub(0.5)
       .mul(0.18).mul(hair)));
@@ -179,33 +177,35 @@ const createLitColor = (source: AnimalSource, sourceMaterial: Material, vertex: 
   };
 };
 
-/**
- * TSL twin of the skinned, fur-shaded animal (three-animal-material.ts): the rig pose, fur, coat
- * and its passes. `main` is the lit body; `silhouette` the faint shape drawn where the scene is
- * in front of the animal; `shadow` the sun-shadow caster (depth only, same pose and discards).
- */
-export const createTslAnimalMaterial = (sourceMaterial: Material): Material | null => {
-  const source = sourceMaterial as AnimalSource;
-  const pass = animalPassOf(sourceMaterial);
-  const uniforms = source.uniforms;
-  if (!pass || !uniforms?.uNoiseTexture?.value || !uniforms.uJoints) return null;
-  const vertex = createAnimalVertex({
-    antlerPivot: valueOf<Vector3>(uniforms, "uAntlerPivot"),
-    joints: valueOf<Vector3[]>(uniforms, "uJoints")
-  });
+/** What a build bakes in: pass, side, defines, textures, fur scale, spot cell and whether spots compile. */
+const signatureOf = (source: AnimalSource, sourceMaterial: Material, pass: AnimalMaterialPass) => {
+  const uniforms = source.uniforms!;
+  const id = (key: string) => (uniforms[key]?.value as Texture | null | undefined)?.uuid ?? "-";
+  return [pass, sourceMaterial.side, Object.keys(source.defines ?? {}).sort().join("+"), id("uFurTexture"),
+    id("uNormalMap"), uniforms.uFurScale?.value, uniforms.uSpotCell?.value, Number(uniforms.uSpots?.value ?? 0) > 0]
+    .join("|");
+};
+
+/** Shared twins per species textures (released with them when a world is replaced), by build signature. */
+const twinsByAlbedo = new WeakMap<Texture, Map<string, Material>>();
+
+const buildAnimalMaterial = (source: AnimalSource, sourceMaterial: Material, pass: AnimalMaterialPass) => {
+  const uniforms = source.uniforms!;
+  const layer = createAnimalLayerValues(uniforms);
+  const vertex = createAnimalVertex({ antlerPivot: layer.antlerPivot, joints: layer.joints });
   const material = new MeshBasicNodeMaterial({ side: sourceMaterial.side });
   material.positionNode = vertex.world;
   material.toneMapped = false;
   material.userData.wg6Ported = true;
   if (pass === "main") {
-    const lit = createLitColor(source, sourceMaterial, vertex);
+    const lit = createLitColor(source, sourceMaterial, vertex, layer);
     material.name = "wg6:animal";
     material.colorNode = lit.color;
     material.userData.syncUniforms = () => syncUniformBindings(lit.bindings);
     return material;
   }
   const bindings = createUniformBindings(`animal-${pass}`, uniforms);
-  const scene = createSceneLight(bindings, sourceMaterial, uniforms.uNoiseTexture.value as Texture);
+  const scene = createSceneLight(bindings, sourceMaterial, uniforms.uNoiseTexture!.value as Texture);
   const dropped = createDropped(scene.hidden, vertex);
   material.userData.syncUniforms = () => syncUniformBindings(bindings);
   if (pass === "shadow") {
@@ -226,5 +226,27 @@ export const createTslAnimalMaterial = (sourceMaterial: Material): Material | nu
     return colorSrgbDecode(vec3(...SILHOUETTE_COLOR));
   })();
   material.opacityNode = smoothstep(0.03, 0.12, vertex.height).mul(SILHOUETTE_ALPHA) as TslNode;
+  return material;
+};
+
+/**
+ * TSL twin of the skinned, fur-shaded animal (three-animal-material.ts): the rig pose, fur, coat
+ * and its passes. `main` is the lit body; `silhouette` the faint shape drawn where the scene is
+ * in front of the animal; `shadow` the sun-shadow caster (depth only, same pose and discards).
+ * Every life stage and level of detail of a species shares one twin per pass (animal-layer.ts).
+ */
+export const createTslAnimalMaterial = (sourceMaterial: Material): Material | null => {
+  const source = sourceMaterial as AnimalSource;
+  const pass = animalPassOf(sourceMaterial);
+  const uniforms = source.uniforms;
+  const albedo = uniforms?.uAlbedo?.value as Texture | undefined;
+  if (!pass || !uniforms?.uNoiseTexture?.value || !uniforms.uJoints || !albedo) return null;
+  const twins = twinsByAlbedo.get(albedo) ?? new Map<string, Material>();
+  twinsByAlbedo.set(albedo, twins);
+  const signature = signatureOf(source, sourceMaterial, pass);
+  const known = twins.get(signature);
+  if (known !== undefined) return known;
+  const material = buildAnimalMaterial(source, sourceMaterial, pass);
+  twins.set(signature, material);
   return material;
 };

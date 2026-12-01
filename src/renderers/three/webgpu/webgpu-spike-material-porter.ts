@@ -14,6 +14,7 @@ import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/ts
 import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
 import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../webgpu/tsl/leaf-particles";
+import { rememberObjectSource } from "../../webgpu/tsl/object-source";
 import {
   excludeFromSceneAmbientOcclusion, keepSceneDepthCopy, storeSceneDisplay
 } from "../../webgpu/tsl/post/scene-target";
@@ -192,6 +193,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
       keepSceneDepthCopy(replaced);
       storeSceneDisplay(replaced);
       if (replaced !== source && isAoExcluded(source)) excludeFromSceneAmbientOcclusion(replaced);
+      if (replaced !== source && !Array.isArray(material)) rememberObjectSource(object, source);
       // A shared prop build reads packed attributes by name: pack here too, so compiles and prewarms that skip
       // the draw hook build the same vertex layout (native WebGPU rejected the missing slots).
       const geometry = (object as { geometry?: BufferGeometry }).geometry;

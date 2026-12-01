@@ -25,6 +25,7 @@ import {
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
 import { createTslFaunaDepthMaterial } from "../../webgpu/tsl/fauna";
 import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
+import { rememberObjectSource } from "../../webgpu/tsl/object-source";
 import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
 import { createSunDepthMaterial, createTslPropDepthMaterial, createTslRockDepthMaterial } from
   "../../webgpu/tsl/sun-depth";
@@ -184,6 +185,7 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
     if (drawing?.override === true) return generic(DoubleSide);
     if (isNodeMaterial(source)) return source.colorWrite === false ? source : generic(source.side);
     if (!isShaderMaterial(source)) return generic(source.side);
+    rememberObjectSource(object, source);
     return portOf(source) ?? skip(source);
   };
 

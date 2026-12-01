@@ -63,7 +63,7 @@ const getPatchMask = (rest: TslNode, pattern: TslNode, seed: TslNode): TslNode =
  * coat = (archetype, pattern, seed, ear darkness).
  */
 export const shadeRabbitCoat = (texel: TslNode, accent: TslNode, rest: TslNode, coat: TslNode,
-  juvenile: number): TslNode => {
+  juvenile: TslNode): TslNode => {
   const archetype = int(coat.x.add(0.5)) as TslNode;
   const base = paletteOf(archetype, "base");
   const detail = dot(texel, COAT_LUMINANCE).div(AGOUTI_LUMINANCE) as TslNode;
@@ -73,5 +73,5 @@ export const shadeRabbitCoat = (texel: TslNode, accent: TslNode, rest: TslNode, 
   color = archetype.equal(RABBIT_COAT.agouti).select(texel, color);
   color = mix(color, paletteOf(archetype, "patch"), getPatchMask(rest, int(floor(coat.y.add(0.5))), coat.z));
   color = mix(color, paletteOf(archetype, "ear"), accent.mul(coat.w));
-  return mix(color, base, juvenile * 0.2) as TslNode;
+  return mix(color, base, juvenile.mul(0.2)) as TslNode;
 };

@@ -1,5 +1,4 @@
 import { abs, attribute, cos, float, Fn, max, mix, normalize, sin, varying, vec3 } from "three/tsl";
-import type { Vector3 } from "three/webgpu";
 
 import { JOINT_STEPS, type JointStep, PART } from "../../../render-common/wildlife/model/animal-rig";
 
@@ -46,16 +45,14 @@ const stepMask = (step: JointStep, part: TslNode): TslNode | null => {
 
 /** GLSL `poseVertex`: the antler scale, then every joint step of the part, children first. */
 const poseVertex = (position: TslNode, normal: TslNode, part: TslNode, antlers: TslNode, pose: readonly TslNode[],
-  joints: readonly Vector3[], antlerPivot: Vector3) => {
-  const pivot = vec3(antlerPivot.x, antlerPivot.y, antlerPivot.z) as TslNode;
+  joints: readonly TslNode[], pivot: TslNode) => {
   // Every step reads the previous result twice (moved or kept): without a variable per step TSL
   // inlines the chain and the shader doubles with every joint.
   let posed = abs(part.sub(PART.antler)).lessThan(0.5)
     .select(pivot.add(position.sub(pivot).mul(antlers)), position).toVar() as TslNode;
   let turned = normal.toVar() as TslNode;
   for (const step of JOINT_STEPS) {
-    const joint = joints[step.joint]!;
-    const pivotNode = vec3(joint.x, joint.y, joint.z) as TslNode;
+    const pivotNode = joints[step.joint]!;
     const angle = stepAngle(step, pose);
     const rotate = ROTATIONS[step.axis];
     const movedPosition = rotate(posed.sub(pivotNode), angle).add(pivotNode) as TslNode;
@@ -67,9 +64,10 @@ const poseVertex = (position: TslNode, normal: TslNode, part: TslNode, antlers: 
   return { normal: turned, position: posed };
 };
 
+/** The rest pivots of the drawn layer (per-draw uniforms: one twin serves every life stage and LOD). */
 export interface AnimalRigInputs {
-  antlerPivot: Vector3;
-  joints: readonly Vector3[];
+  antlerPivot: TslNode;
+  joints: readonly TslNode[];
 }
 
 /**
