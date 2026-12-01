@@ -25,6 +25,7 @@ import {
  *   [SPECIES=humpback,orca] [VIEWS=iso,close,possessed]
  *   [CLIP=1] (instead of stills: every event as 15 fps PNG frames in OUTPUT_DIR/clip-<name>/)
  *   [COST=1] (instead of stills: ABBA GPU timer pairs, whale shown vs hidden, mid-breach)
+ *   [QUERY=&renderer=webgpu-gl] (extra page query, e.g. the WebGPU renderer's stills; COST needs WebGL)
  */
 type Kind = "blow" | "breach" | "roll" | "tailSlap";
 const sourcePath = process.env.SAVE;
@@ -36,6 +37,7 @@ const speciesNames = (process.env.SPECIES ?? "humpback,orca").split(",");
 const views = (process.env.VIEWS ?? "iso,close,possessed").split(",");
 const clipMode = process.env.CLIP === "1";
 const costMode = process.env.COST === "1";
+const pageQuery = process.env.QUERY ?? "";
 const PAIRS = Number(process.env.PAIRS ?? 40);
 const saveText = readFileSync(sourcePath, "utf8");
 const stagedSave = stageReviewSave(saveText);
@@ -261,7 +263,8 @@ const { server, url } = await startDevServer();
 const browser = await launchBrowser();
 try {
   for (const quality of qualities) {
-    const { errors, page } = await openReviewPage(browser, url, quality, stagedSave, { height: 1080, width: 1920 });
+    const { errors, page } = await openReviewPage(browser, url, quality, stagedSave, { height: 1080, width: 1920 },
+      pageQuery);
     report.pages.push({ errors, quality });
     await runPage(page, quality);
     await page.close();

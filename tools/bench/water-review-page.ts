@@ -3,6 +3,7 @@ import type { Browser, Page } from "playwright-core";
 import { ADAPTIVE_PERFORMANCE_KEY } from "../../src/app/render-budget/constants";
 import { patchAtmosphereLiveCost, patchAtmosphereWeatherClock } from "./atmosphere-live-cost-patch";
 import { stageStartupSave } from "./frame-profile";
+import { readFrame as readReviewFrame } from "./frozen-frame-review";
 
 /**
  * Shared page helpers of the R18a water tools (water-coast-review.ts, water-cost-ab.ts): a frozen
@@ -56,11 +57,14 @@ export const openReviewPage = async (
   return { errors, page };
 };
 
-/** The owner save with the clock and weather pinned (clear, no day cycle). */
+/**
+ * The owner save with the clock and weather pinned (clear, no day cycle). A fresh generated save
+ * (renderer-parity's seed save) has no runtime clock yet and is used as it is.
+ */
 export const stageReviewSave = (saveText: string) => {
   const save = JSON.parse(saveText);
-  Object.assign(save.runtime.environment, { cycling: false, targetHour: save.runtime.environment.hour,
-    weatherState: "clear" });
+  const environment = save.runtime?.environment;
+  if (environment) Object.assign(environment, { cycling: false, targetHour: environment.hour, weatherState: "clear" });
   return JSON.stringify(save);
 };
 
@@ -228,28 +232,20 @@ export const setPossessedView = (page: Page, target: "coast" | "ship" | "waterli
  * Draws the frozen frame and returns it as a PNG data URL (opaque); with `crop` (drawing-buffer
  * pixels, top-left origin) only that rectangle, clamped to the frame.
  */
-export const readFrame = (page: Page, crop?: { height: number; width: number; x: number; y: number }) =>
-  page.evaluate(crop => {
-    const debug = (window as any).__atmosphereLiveDebug, gl = debug.renderer.getContext();
-    debug.draw();
-    const shotWidth = gl.drawingBufferWidth, shotHeight = gl.drawingBufferHeight;
-    const pixels = new Uint8Array(shotWidth * shotHeight * 4);
-    gl.readPixels(0, 0, shotWidth, shotHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    const image = new Uint8ClampedArray(pixels.length), rowBytes = shotWidth * 4;
-    for (let row = 0; row < shotHeight; row++)
-      image.set(pixels.subarray((shotHeight - 1 - row) * rowBytes, (shotHeight - row) * rowBytes), row * rowBytes);
-    for (let index = 3; index < image.length; index += 4) image[index] = 255;
-    const full = document.createElement("canvas");
-    full.width = shotWidth;
-    full.height = shotHeight;
-    full.getContext("2d")!.putImageData(new ImageData(image, shotWidth, shotHeight), 0, 0);
-    if (!crop) return full.toDataURL("image/png") as string;
-    const width = Math.min(crop.width, shotWidth), height = Math.min(crop.height, shotHeight);
-    const x = Math.min(Math.max(0, Math.round(crop.x)), shotWidth - width);
-    const y = Math.min(Math.max(0, Math.round(crop.y)), shotHeight - height);
+export const readFrame = async (page: Page, crop?: { height: number; width: number; x: number; y: number }) => {
+  const { dataUrl } = await readReviewFrame(page);
+  if (!crop) return dataUrl;
+  return page.evaluate(async ({ area, source }) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const width = Math.min(area.width, image.width), height = Math.min(area.height, image.height);
+    const x = Math.min(Math.max(0, Math.round(area.x)), image.width - width);
+    const y = Math.min(Math.max(0, Math.round(area.y)), image.height - height);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    canvas.getContext("2d")!.drawImage(full, x, y, width, height, 0, 0, width, height);
+    canvas.getContext("2d")!.drawImage(image, x, y, width, height, 0, 0, width, height);
     return canvas.toDataURL("image/png") as string;
-  }, crop);
+  }, { area: crop, source: dataUrl });
+};
