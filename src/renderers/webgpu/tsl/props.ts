@@ -1,5 +1,5 @@
 import type { IUniform } from "three";
-import { float, Fn, mix, positionLocal, screenCoordinate, texture, uniform, varying, vec4 } from "three/tsl";
+import { Discard, float, Fn, mix, positionLocal, screenCoordinate, texture, uniform, varying, vec4 } from "three/tsl";
 import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu";
 
 import { exposureForWeight } from "../../../render-common/color-output";
@@ -131,6 +131,9 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
     // GRASS_COVER hides tufts in the vertex stage; other props dissolve per fragment.
     const coverage = isGrass ? leaf.coverage
       : createPropFogHiding(liveFog, valueNoise)(instance.y, world.xz).select(float(0), leaf.coverage);
+    // GLSL: `if (coverage < 0.02) discard;`, then the raw coverage drives alpha to coverage. A material
+    // alphaTest would remap it through a sharp step (sparse, see-through needle crowns).
+    if (!isGrass) Discard(coverage.lessThan(0.02));
     return vec4(createColorTail(bindings)(fogged), coverage);
   })();
   return { clip: sources.clip, color, isGrass };
@@ -150,7 +153,6 @@ export const createTslPropMaterial = (sourceMaterial: Material): Material | null
   const bindings = createUniformBindings("prop", source.uniforms!);
   const { clip, color, isGrass } = createPropNodes(bindings, source, noiseTexture);
   const material = new PropNodeMaterial({
-    alphaTest: isGrass ? 0 : 0.5,
     alphaToCoverage: !isGrass,
     depthTest: sourceMaterial.depthTest,
     depthWrite: sourceMaterial.depthWrite,
