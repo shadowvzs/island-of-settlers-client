@@ -73,6 +73,8 @@ export const createThreeRain = (uniforms: Record<string, IUniform>, viewport: Ve
     },
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged overlay (renderers/webgpu/tsl/rain.ts).
+  material.userData.wgRain = true;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   const scene = new Scene();

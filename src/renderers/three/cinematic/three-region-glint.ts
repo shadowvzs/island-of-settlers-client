@@ -114,6 +114,8 @@ export const createThreeRegionGlint = ({ cellsX, groundHeight, spritesPerArea }:
     uniforms: { uPull: { value: SURFACE_PULL }, uTime: { value: 0 } },
     vertexShader: VERTEX
   });
+  // The WebGPU presenter ports the tagged glint (renderers/webgpu/tsl/region-glint.ts).
+  material.userData.wgRegionGlint = true;
   const mesh = new Mesh(geometry, material);
   mesh.name = "region-glint";
   mesh.frustumCulled = false;

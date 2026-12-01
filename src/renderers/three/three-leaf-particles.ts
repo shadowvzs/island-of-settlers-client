@@ -107,6 +107,8 @@ export const createLeafParticleMesh = (
     uniforms,
     vertexShader: VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged leaves (renderers/webgpu/tsl/leaf-particles.ts).
+  material.userData.wgLeafParticles = true;
   const mesh = new InstancedMesh(createLeafGeometry(), material, capacity);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);

@@ -11,8 +11,11 @@ import {
 } from "../../webgpu/tsl/fish-schools";
 import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
+import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../webgpu/tsl/leaf-particles";
 import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
+import { createTslRainMaterial, isRainMaterial } from "../../webgpu/tsl/rain";
+import { createTslRegionGlintMaterial, isRegionGlintMaterial } from "../../webgpu/tsl/region-glint";
 import { createTslRippleMaterial, isRippleMaterial } from "../../webgpu/tsl/ripples";
 import { createTslRoadMaterial, isRoadMaterial } from "../../webgpu/tsl/road";
 import { createTslRockMaterial, isRockMaterial } from "../../webgpu/tsl/rock";
@@ -21,6 +24,7 @@ import { createTslExplorationSkyMaterial, isExplorationSkyMaterial } from "../..
 import { createTslIsoSkyMaterial, isIsoSkyMaterial } from "../../webgpu/tsl/sky/iso-sky";
 import { createTslTerrainMaterial } from "../../webgpu/tsl/terrain";
 import { createTslTerritoryMarkerMaterial, isTerritoryMarkerMaterial } from "../../webgpu/tsl/territory-marker";
+import { createTslTreeViewMaterial, isTreeViewMaterial } from "../../webgpu/tsl/tree-views";
 import { createTslWaterMaterial, type WaterPassInputs } from "../../webgpu/tsl/water";
 import { createTslWaterWeedMaterial, isWaterWeedMaterial } from "../../webgpu/tsl/water-weeds";
 import { createTslWaterfallSheetMaterial, isWaterfallSheetMaterial } from "../../webgpu/tsl/waterfalls";
@@ -124,6 +128,11 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (whaleWaterLayerOf(source) !== undefined)
       return portMaterial(source, "wg6:whale-water", createTslWhaleWaterMaterial);
     if (isRippleMaterial(source)) return portMaterial(source, "wg6:ripples", createTslRippleMaterial);
+    if (isRainMaterial(source)) return portMaterial(source, "wg6:rain", createTslRainMaterial);
+    if (isTreeViewMaterial(source)) return portMaterial(source, "wg6:tree-views", createTslTreeViewMaterial);
+    if (isRegionGlintMaterial(source)) return portMaterial(source, "wg6:region-glint", createTslRegionGlintMaterial);
+    if (isLeafParticleMaterial(source))
+      return portMaterial(source, "wg6:leaf-particles", createTslLeafParticleMaterial);
     if (isWaterfallSheetMaterial(source)) return portMaterial(source, "wg6:waterfall", createTslWaterfallSheetMaterial);
     if (buildingBarKindOf(source) !== undefined)
       return portMaterial(source, "wg6:building-bar", createTslBuildingBarMaterial);

@@ -120,6 +120,8 @@ const createMaterial = (
     },
     vertexShader: TREE_VIEW_VERTEX_GLSL
   });
+  // The WebGPU presenter ports the tagged cards (renderers/webgpu/tsl/tree-views.ts).
+  material.userData.wgTreeViews = true;
   // A camera-facing card has flat depth: no screen-space occlusion (like the iso impostors).
   return excludeFromAmbientOcclusion(material);
 };
