@@ -290,6 +290,44 @@ export const sunShadowReceiverOf = (uniforms: ShadowUniforms | undefined): SunSh
   return createReceiver(source, map);
 };
 
+/** The live sun shadow uniforms (the presenter's registered set, else the given record). */
+export const sunShadowUniformsOf = (uniforms?: ShadowUniforms): ShadowUniforms | undefined =>
+  canonical ?? uniforms;
+
+/**
+ * The shadow map along one straight world ray (the god-ray march, frame-god-rays-glsl.ts): `along(eye,
+ * ray)` projects the ray's ends once per cascade (the shadow matrices are affine) and returns the
+ * visibility at a share 0..1 of the ray: the first cascade whose tile holds the point decides with one
+ * unfiltered depth test; outside every cascade the air counts as lit. Call it inside an `Fn`. Null
+ * without a shadow map.
+ */
+export const sunShadowRayOf = (uniforms?: ShadowUniforms) => {
+  const source = sunShadowUniformsOf(uniforms);
+  const map = source?.uShadowMap?.value as Texture | null | undefined;
+  if (source?.uShadowMatrix === undefined || !map) return null;
+  const { atlas, atlasScale, cascades, matrices, slots } = inputsOf(source, map);
+  const slotList = [slots.x, slots.y, slots.z];
+  return (eye: TslNode, ray: TslNode) => {
+    const count = floor(cascades.x.add(0.5)).toVar();
+    const starts = matrices.map(matrix => matrix.mul(vec4(eye, 1)).xyz.toVar());
+    const spans = matrices.map(matrix => matrix.mul(vec4(ray, 0)).xyz.toVar());
+    const origins = slotList.map(slot => vec2(mod(slot, slots.w), floor(slot.div(slots.w))).mul(atlasScale).toVar());
+    return (share: TslNode): TslNode => {
+      const visible = float(1).toVar();
+      const projected = starts.map((start, index) => start.add(spans[index]!.mul(share)).toVar());
+      const holds = (index: number) =>
+        count.greaterThan(index).and(edgeOf(projected[index]!, cascades.z).greaterThanEqual(0));
+      const test = (index: number) => () => {
+        const point = projected[index]!;
+        const depth = sampleAtlasDepth(atlas, origins[index]!.add(point.xy.mul(atlasScale)));
+        visible.assign(point.z.sub(depthBias).greaterThan(depth).select(float(0), float(1)));
+      };
+      If(holds(0), test(0)).ElseIf(holds(1), test(1)).ElseIf(holds(2), test(2));
+      return visible;
+    };
+  };
+};
+
 /** `sampleSunShadow(world)`, or fully lit when the material has no sun shadow uniforms. */
 export const sunShadowAt = (uniforms: ShadowUniforms | undefined, world: TslNode): TslNode =>
   sunShadowReceiverOf(uniforms)?.sample(world) ?? float(1);

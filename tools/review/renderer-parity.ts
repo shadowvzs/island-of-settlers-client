@@ -39,6 +39,8 @@ const SCENES = (process.env.PARITY_SCENES?.split(",") ?? ["s1", "s2"])
 const HOUR = process.env.PARITY_HOUR ?? "day";
 /** Optional forced possessed cloud cover (development sky/cloud review). */
 const CLOUD_COVER = process.env.PARITY_CLOUD;
+/** Optional page expression run before the scene is framed (DEV hooks for A/B: `__godRays(false)`). */
+const PAGE_EVAL = process.env.PARITY_EVAL;
 /** Possessed look direction and the iso camera placement for sky-visible captures. */
 const PITCH = Number(process.env.PARITY_PITCH ?? S2_AIM.pitch);
 const YAW = Number(process.env.PARITY_YAW ?? S2_AIM.yaw);
@@ -83,6 +85,7 @@ const capture = async (browser: Browser, url: string, scene: SceneKey, renderer:
       await page.waitForTimeout(1000);
     }
     await pinScene(page, HOUR, true);
+    if (PAGE_EVAL !== undefined) await page.evaluate(PAGE_EVAL);
     if (CLOUD_COVER !== undefined)
       await page.evaluate(cover => { (globalThis as any).__skyCloudCover = Number(cover); },
         CLOUD_COVER);

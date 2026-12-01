@@ -39,6 +39,7 @@ import { createTslAmbientOcclusion, type TslAmbientOcclusion } from "./ao";
 import { createTslBloom, type TslBloom } from "./bloom";
 import { createPostNodes } from "./colour-nodes";
 import { createTslExposure, type TslExposure } from "./exposure";
+import { createTslGodRays, type TslGodRays } from "./god-rays";
 import { createPassMaterial, createQuadPass, type QuadPass } from "./quad-pass";
 import { createTslSceneTarget, type TslSceneTarget } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
@@ -54,6 +55,8 @@ export interface TslPostSettings {
   exposureStrength: number;
   /** FXAA on the display pixels (DEV only): the scene target's 4x MSAA already matches WebGL. */
   antialias: boolean;
+  /** The possessed sun shafts' Sun rays strength (QualityPreset volumetricLightStrength); 0: off. */
+  godRays: number;
 }
 
 export interface TslPostChain {
@@ -106,7 +109,8 @@ const createCpuTexture = () => {
 
 /**
  * TSL twin of the frame compositor's post chain: a half-float scene target, the possessed eye's
- * exposure, the R11b bloom chain, the R12b ambient occlusion and one linear output pass. The
+ * exposure, the R11b bloom chain, the R12b ambient occlusion, the R06c sun shafts and one linear
+ * output pass. The
  * material tails still tonemap and grade per fragment (the target holds graded display pixels, as
  * the WebGL rgba8 path), so the output pass recovers radiance before it adds light and tonemaps
  * once at the end.
@@ -141,6 +145,9 @@ export const createTslPostChain = (
       level: settings.ambientOcclusion,
       quad
     });
+  const godRays: TslGodRays | null = settings.godRays > 0
+    ? createTslGodRays({ depthCopy: scene.depthCopy, quad, strength: settings.godRays, uniforms })
+    : null;
   const exposureTuning: EyeAdaptationTuning = scaleEyeAdaptationTuning(
     EYE_ADAPTATION_TUNING, settings.exposureStrength);
   const exposure: TslExposure | null = settings.exposure
@@ -162,6 +169,7 @@ export const createTslPostChain = (
       colour.toneWeight, colour.rain, colour.vivid);
     if (ao !== null)
       radiance = radiance.mul(ao.visibility(screenCoordinate.xy, scenePixel.a));
+    if (godRays !== null) radiance = godRays.apply(radiance, screenCoordinate.xy);
     radiance = radiance.add(bloomNode.sample(uv()).rgb.mul(bloomAmount));
     radiance = radiance.mul(eyeWeight.mul(exposureNode.sample(vec2(0.5)).r).exp2());
     const display = colorRadianceToDisplay(radiance, screenCoordinate.xy, colour.exposure,
@@ -178,6 +186,7 @@ export const createTslPostChain = (
     scene.resize(drawing.x, drawing.y);
     bloom?.resize(drawing.x, drawing.y);
     ao?.resize(drawing.x, drawing.y);
+    godRays?.resize(drawing.x, drawing.y);
     exposure?.resize(drawing.x, drawing.y);
     antialias?.resize(drawing.x, drawing.y);
     return { height: drawing.y, width: drawing.x };
@@ -204,6 +213,7 @@ export const createTslPostChain = (
       quad.dispose();
       bloom?.dispose();
       ao?.dispose();
+      godRays?.dispose();
       exposure?.dispose();
       finalMaterial.dispose();
       antialias?.dispose();
@@ -227,6 +237,7 @@ export const createTslPostChain = (
         step.reset = true;
       }
       if (aoActive && ao !== null) ao.render(camera, width, height);
+      if (godRays?.prepare()) godRays.render(camera);
       if (bloomActive && bloom !== null) {
         resolveBloomFrame(bloomTuning, { daylight: readNumber("uDaylight", 1),
           sunHeight: readSunHeight() }, readNumber("uHighlight", NEUTRAL_HIGHLIGHTS), bloomFrame);
@@ -240,6 +251,7 @@ export const createTslPostChain = (
       scene.resize(width, height);
       bloom?.resize(width, height);
       ao?.resize(width, height);
+      godRays?.resize(width, height);
       exposure?.resize(width, height);
       antialias?.resize(width, height);
     },

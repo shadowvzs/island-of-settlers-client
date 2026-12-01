@@ -1,5 +1,7 @@
-import { depth, float, floor, mrt, output, vec4 } from "three/tsl";
-import { HalfFloatType, LinearFilter, type Material, RenderTarget, type Texture } from "three/webgpu";
+import { float, floor, mrt, nodeObject, output, vec4 } from "three/tsl";
+import {
+  HalfFloatType, LinearFilter, type Material, Node, type NodeBuilder, RenderTarget, type Texture
+} from "three/webgpu";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -29,8 +31,25 @@ const encodeSceneDepth = (fragmentDepth: TslNode): TslNode => {
 export const decodeSceneDepth = (texel: TslNode): TslNode =>
   float(1).sub(texel.x.add(texel.y.div(DEPTH_SPLIT))) as TslNode;
 
+/**
+ * The rasterised window depth of the fragment (`gl_FragCoord.z`, WGSL `position.z`): the value the depth
+ * buffer holds. Three's `depth` node recomputes it from the material's `positionView`, which the ported
+ * materials never move (their `vertexNode` places instances and world vertices), so on perspective views
+ * the copy read the near plane and the sun shafts and possessed AO saw no surfaces.
+ */
+class FragmentDepthNode extends Node {
+  constructor() {
+    super("float");
+  }
+
+  generate(builder: NodeBuilder) {
+    // Both node builders implement getFragCoord (the GLSL and WGSL fragment coordinate, `.xy`).
+    return (builder as NodeBuilder & { getFragCoord: () => string }).getFragCoord().replace(/\.xy$/, ".z");
+  }
+}
+
 /** The scene target's outputs: the colour and the depth copy the ambient occlusion reads. */
-const SCENE_MRT = mrt({ [DEPTH_COPY]: encodeSceneDepth(depth), output });
+const SCENE_MRT = mrt({ [DEPTH_COPY]: encodeSceneDepth(nodeObject(new FragmentDepthNode())), output });
 
 /** Layers that write no depth keep the copy below them (zero colour and alpha blend to nothing). */
 const NO_DEPTH_COPY = mrt({ [DEPTH_COPY]: vec4(0) });
@@ -51,10 +70,15 @@ export interface TslSceneTarget {
   target: RenderTarget;
 }
 
-/** A layer that writes no depth must leave the depth copy untouched (blending, overlays). */
+/**
+ * A layer that writes no depth must leave the depth copy untouched (blending, overlays). GL writes no
+ * depth while the depth test is off either, so an overlay with `depthTest: false` keeps the copy too:
+ * as a colour attachment the copy would otherwise take the overlay's own (near) depth.
+ */
 export const keepSceneDepthCopy = (material: Material) => {
   const node = material as Material & { mrtNode?: TslNode };
-  if (material.depthWrite === false && node.mrtNode == null) node.mrtNode = NO_DEPTH_COPY;
+  const writesDepth = material.depthWrite !== false && material.depthTest !== false;
+  if (!writesDepth && node.mrtNode == null) node.mrtNode = NO_DEPTH_COPY;
 };
 
 export const createTslSceneTarget = (width: number, height: number): TslSceneTarget => {

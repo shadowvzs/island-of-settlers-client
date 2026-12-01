@@ -367,7 +367,7 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
   let postUniforms: Record<string, import("three").IUniform> | null = null;
   // The scene target's MSAA is the antialiasing; FXAA only as a DEV A/B (`?wgAa=1`).
   let postSettings: TslPostSettings = { ambientOcclusion: "soft", antialias: isPostAntialiasOptIn(), bloom: "on",
-    exposure: true, exposureStrength: 1 };
+    exposure: true, exposureStrength: 1, godRays: 0 };
   let eyeAdaptationWeight = 0;
   let lastCamera: Camera | null = null;
   let postBegun = false;

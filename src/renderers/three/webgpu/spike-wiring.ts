@@ -177,7 +177,8 @@ export const createWebGpuSpikeWiring = async (
       ambientOcclusion: input.quality.ambientOcclusion,
       bloom: input.quality.bloom,
       exposure: input.quality.exposureMode === "fps-auto",
-      exposureStrength: input.quality.exposureStrength
+      exposureStrength: input.quality.exposureStrength,
+      godRays: input.quality.volumetricLight === "off" ? 0 : input.quality.volumetricLightStrength
     });
     shaderCompileMs = await presenter.prepare(
       compileSceneList(input.quality, input.scenes, false), compileCamera);
