@@ -59,7 +59,7 @@ void main() {
 
 const createWaterMaterial = (uniforms: Record<string, IUniform>, detailed: boolean) => {
   const ripples = detailed && uniforms.uWaterNormals?.value;
-  return connectCustomAtmosphere(new ShaderMaterial({
+  const material = connectCustomAtmosphere(new ShaderMaterial({
     defines: ripples ? { PADDY_RIPPLES: "" } : {}, depthWrite: false, fragmentShader: WATER_FRAGMENT, transparent: true,
     uniforms: {
       uAmbientSky: uniforms.uAmbientSky ?? { value: [0.6, 0.7, 0.8] },
@@ -70,6 +70,9 @@ const createWaterMaterial = (uniforms: Record<string, IUniform>, detailed: boole
     },
     vertexShader: WATER_VERTEX
   }), uniforms);
+  // The WebGPU presenter ports the tagged sheet (renderers/webgpu/tsl/settlement-extras.ts).
+  material.userData.wgSettlementExtra = "paddy-water";
+  return material;
 };
 
 const createDikeGeometry = (neighbours: PaddyNeighbours, detailed: boolean) => {

@@ -1,6 +1,7 @@
 import type { Material, Object3D, Scene, Texture } from "three/webgpu";
 import { createTslAnimalContactMaterial, isAnimalContactMaterial } from "../../webgpu/tsl/animal-contact";
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
+import { burnTagOf, createTslBurnMaterial } from "../../webgpu/tsl/building-burn";
 import {
   buildingBarKindOf, createTslBuildingBarMaterial, createTslHoverHullMaterial, hoverHullInflationOf
 } from "../../webgpu/tsl/building-overlays";
@@ -10,6 +11,7 @@ import {
   createTslFishMaterial, createTslSeabedShadowMaterial, isFishMaterial, isSeabedShadowMaterial
 } from "../../webgpu/tsl/fish-schools";
 import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/tsl/grass-ring";
+import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
 import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../webgpu/tsl/leaf-particles";
 import { keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
@@ -19,6 +21,7 @@ import { createTslRegionGlintMaterial, isRegionGlintMaterial } from "../../webgp
 import { createTslRippleMaterial, isRippleMaterial } from "../../webgpu/tsl/ripples";
 import { createTslRoadMaterial, isRoadMaterial } from "../../webgpu/tsl/road";
 import { createTslRockMaterial, isRockMaterial } from "../../webgpu/tsl/rock";
+import { createTslSettlementExtraMaterial, settlementExtraOf } from "../../webgpu/tsl/settlement-extras";
 import { createTslShipWakeMaterial, isShipWakeMaterial } from "../../webgpu/tsl/ship-wake";
 import { createTslExplorationSkyMaterial, isExplorationSkyMaterial } from "../../webgpu/tsl/sky/exploration-sky";
 import { createTslIsoSkyMaterial, isIsoSkyMaterial } from "../../webgpu/tsl/sky/iso-sky";
@@ -130,6 +133,10 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     if (isRippleMaterial(source)) return portMaterial(source, "wg6:ripples", createTslRippleMaterial);
     if (isRainMaterial(source)) return portMaterial(source, "wg6:rain", createTslRainMaterial);
     if (isTreeViewMaterial(source)) return portMaterial(source, "wg6:tree-views", createTslTreeViewMaterial);
+    if (iceFloePassOf(source) === "main") return portMaterial(source, "wg6:ice-floe", createTslIceFloeMaterial);
+    if (burnTagOf(source) !== undefined) return portMaterial(source, "wg6:burn", createTslBurnMaterial);
+    if (settlementExtraOf(source) !== undefined)
+      return portMaterial(source, "wg6:settlement-extra", createTslSettlementExtraMaterial);
     if (isRegionGlintMaterial(source)) return portMaterial(source, "wg6:region-glint", createTslRegionGlintMaterial);
     if (isLeafParticleMaterial(source))
       return portMaterial(source, "wg6:leaf-particles", createTslLeafParticleMaterial);

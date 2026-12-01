@@ -26,6 +26,7 @@ import {
 
 import { animalPassOf, createTslAnimalMaterial } from "../../webgpu/tsl/animals";
 import { createTslFaunaDepthMaterial } from "../../webgpu/tsl/fauna";
+import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
 import { createTslWhaleMaterial, whalePassOf } from "../../webgpu/tsl/whales";
 import { createSunDepthMaterial, createTslPropDepthMaterial, createTslRockDepthMaterial } from
   "../../webgpu/tsl/sun-depth";
@@ -51,6 +52,15 @@ export interface SunShadowSetup {
 interface Renderable extends Object3D {
   isMesh?: boolean;
 }
+
+/** The ported casters other than the props (each returns null for a source that is not its own). */
+const PORTED_CASTERS: ReadonlyArray<(source: Material) => Material | null> = [
+  createTslRockDepthMaterial,
+  source => animalPassOf(source) === "shadow" ? createTslAnimalMaterial(source) : null,
+  createTslFaunaDepthMaterial,
+  source => whalePassOf(source) === "depth" ? createTslWhaleMaterial(source) : null,
+  source => iceFloePassOf(source) === "depth" ? createTslIceFloeMaterial(source) : null
+];
 
 /** Undefined: the caster has no depth twin on the node renderer and is not drawn (counted). */
 export type SunDepthChoice = Material | undefined;
@@ -160,9 +170,12 @@ export const createSunShadowPass = (renderer: WebGPURenderer) => {
 
   const portOf = (source: Material) => {
     if (ported.has(source)) return ported.get(source) ?? undefined;
-    const material = (propCasters ? createTslPropDepthMaterial(source) : null) ?? createTslRockDepthMaterial(source) ??
-      (animalPassOf(source) === "shadow" ? createTslAnimalMaterial(source) : null) ??
-      createTslFaunaDepthMaterial(source) ?? (whalePassOf(source) === "depth" ? createTslWhaleMaterial(source) : null);
+    const casters = propCasters ? [createTslPropDepthMaterial, ...PORTED_CASTERS] : PORTED_CASTERS;
+    let material: Material | null = null;
+    for (const create of casters) {
+      material = create(source);
+      if (material !== null) break;
+    }
     ported.set(source, material);
     const sync = material?.userData.syncUniforms;
     if (typeof sync === "function") syncs.add(sync as () => void);

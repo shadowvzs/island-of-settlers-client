@@ -9,7 +9,7 @@ import { FORT_FLAME_MILESTONES } from "../../../shared/settlement/fort-assault-r
 import { type BurnResources,coverBurnBounds } from "./building-burn-effects";
 import {
   BILLBOARD_VERTEX, burnMaterial, burnRandom, EMBER_FRAGMENT, EMBER_VERTEX, FLAME_VERTEX, flameFragment,
-  layOutCharredRuin, setBurnUniforms, smokeMaterial
+  layOutCharredRuin, setBurnUniforms, smokeMaterial, tagBurnMaterial
 } from "./building-burn-shaders";
 import { sampleBuildingFireAnchors } from "./building-fire-anchors";
 import { createFlameTexture } from "./roman-furnace-fire";
@@ -97,8 +97,8 @@ export const createFortSiegeFires = (high: boolean, resources: BurnResources) =>
   const flameMesh = (count: number) => high
     ? new InstancedMesh(resources.fireGeometry, burnMaterial(FLAME_VERTEX, flameFragment(16), {}, resources.atmosphereUniforms), count)
     : new InstancedMesh(resources.smokeGeometry,
-      burnMaterial(BILLBOARD_VERTEX, BILLBOARD_FLAME_FRAGMENT,
-        { flameMap: { value: minimalFlameMap() } }, resources.atmosphereUniforms), count);
+      tagBurnMaterial(burnMaterial(BILLBOARD_VERTEX, BILLBOARD_FLAME_FRAGMENT,
+        { flameMap: { value: minimalFlameMap() } }, resources.atmosphereUniforms), "billboard-flame"), count);
   const create = (bounds: Box3, identity: string, structure: Object3D) => {
     const root = new Group(); root.name = `siege-fire-${identity}`;
     root.position.set((bounds.min.x + bounds.max.x) / 2, bounds.min.y, (bounds.min.z + bounds.max.z) / 2);
@@ -112,7 +112,9 @@ export const createFortSiegeFires = (high: boolean, resources: BurnResources) =>
     const ruinMaterial = resources.timber.clone();
     const ruins = new InstancedMesh(resources.beamGeometry, ruinMaterial, high ? 40 : 20);
     const meshes = [fire, smoke, embers, ruins];
-    const glowMaterial = high ? burnMaterial(BILLBOARD_VERTEX, GLOW_FRAGMENT, {}, resources.atmosphereUniforms, true) : undefined;
+    const glowMaterial = high
+      ? tagBurnMaterial(burnMaterial(BILLBOARD_VERTEX, GLOW_FRAGMENT, {}, resources.atmosphereUniforms, true), "glow")
+      : undefined;
     if (glowMaterial) glowMaterial.blending = AdditiveBlending;
     const glow = glowMaterial && new InstancedMesh(resources.smokeGeometry, glowMaterial, FORT_FLAME_MILESTONES);
     if (glow) meshes.push(glow);

@@ -76,6 +76,8 @@ export const createThreeHiveBees = (uniforms: Record<string, IUniform>, capacity
   geometry.setAttribute("beeHive", hives);
   const material = connectCustomAtmosphere(new ShaderMaterial({ fragmentShader: FRAGMENT, side: DoubleSide,
     uniforms: { uTime: uniforms.uTime ?? { value: 0 } }, vertexShader: VERTEX }), uniforms);
+  // The WebGPU presenter ports the tagged bees (renderers/webgpu/tsl/settlement-extras.ts).
+  material.userData.wgSettlementExtra = "hive-bees";
   const mesh = new InstancedMesh(geometry, material, capacity);
   mesh.name = "hive_bees"; mesh.frustumCulled = false; mesh.count = 0;
   const identity = new Matrix4();

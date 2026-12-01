@@ -193,6 +193,9 @@ export const createThreeIceFloes = (
   const geometry = createGeometry(data, floes);
   const material = createFloeMaterial(uniforms, FRAGMENT_GLSL, seasonIce);
   const depth = createFloeMaterial(uniforms, DEPTH_FRAGMENT_GLSL, seasonIce);
+  // The WebGPU presenter ports the tagged floes (renderers/webgpu/tsl/ice-floes.ts).
+  material.userData.wgIceFloe = "main";
+  depth.userData.wgIceFloe = "depth";
   const mesh = new Mesh(geometry, material);
   const caster = new Mesh(geometry, depth);
   mesh.matrixAutoUpdate = false;

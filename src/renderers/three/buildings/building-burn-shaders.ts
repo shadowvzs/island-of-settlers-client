@@ -41,8 +41,26 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
 }`;
 
+/** The fire part a burn material draws, read by the WebGPU presenter (renderers/webgpu/tsl/building-burn.ts). */
+export type BurnKind = "billboard-flame" | "ember" | "flame" | "glow" | "smoke";
+
+/** Tags a burn material with its part (and the flame's ray steps) for the WebGPU twin. */
+export const tagBurnMaterial = <T extends RawShaderMaterial>(material: T, kind: BurnKind, steps?: number): T => {
+  material.userData.wgBurn = { kind, steps };
+  return material;
+};
+
+/** The ray steps of each generated flame fragment (burnMaterial tags the flame with them). */
+const FLAME_STEPS = new Map<string, number>();
+
 /** Integrate animated density inside a box; the box itself is never shaded or visible. */
-export const flameFragment = (steps: number) => `precision highp float;
+export const flameFragment = (steps: number) => {
+  const fragment = createFlameFragment(steps);
+  FLAME_STEPS.set(fragment, steps);
+  return fragment;
+};
+
+const createFlameFragment = (steps: number) => `precision highp float;
 uniform float age;
 uniform float fade;
 in vec3 local;
@@ -148,10 +166,17 @@ void main() {
 export const burnMaterial = (vertexShader: string, fragmentShader: string,
   extra: Record<string, { value: unknown }> = {},
   atmosphereUniforms: Record<string, IUniform> = {}, additive = false
-) => connectCustomAtmosphere(new RawShaderMaterial({
-  glslVersion: GLSL3, vertexShader, fragmentShader, side: DoubleSide,
-  transparent: true, depthWrite: false, uniforms: { age: { value: 0 }, fade: { value: 1 }, ...extra }
-}), atmosphereUniforms, "fragColor", additive);
+) => {
+  const material = connectCustomAtmosphere(new RawShaderMaterial({
+    glslVersion: GLSL3, vertexShader, fragmentShader, side: DoubleSide,
+    transparent: true, depthWrite: false, uniforms: { age: { value: 0 }, fade: { value: 1 }, ...extra }
+  }), atmosphereUniforms, "fragColor", additive);
+  const steps = FLAME_STEPS.get(fragmentShader);
+  if (steps !== undefined) return tagBurnMaterial(material, "flame", steps);
+  if (fragmentShader === EMBER_FRAGMENT) return tagBurnMaterial(material, "ember");
+  if (fragmentShader === SMOKE_FRAGMENT) return tagBurnMaterial(material, "smoke");
+  return material;
+};
 export type BurnMaterial = ReturnType<typeof burnMaterial>;
 /**
  * Smoke billboards: `shade` is the base grey, `density` the peak opacity (the demolition's dark smoke
