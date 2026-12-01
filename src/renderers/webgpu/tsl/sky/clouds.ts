@@ -258,13 +258,13 @@ export const createCloudNodes = (bindings: UniformBindings): CloudNodes => {
       const transmittance = float(1).toVar();
       const horizonFade = smoothstep(0, 0.05, direction.y).toVar();
       Loop(CLOUD.sampleLimit, ({ i }) => {
-        If(float(i).greaterThanEqual(stepCount), () => Break());
+        If(float(i).greaterThanEqual(stepCount), () => { Break(); });
         const distanceAlongRay = bottomDistance.add(float(i).add(jitter).mul(stepLength));
         const point = origin.add(direction.mul(distanceAlongRay));
         const fraction = clamp(skyHeightFraction(point), 0, 1);
         const sampleDensity = density(point, fraction, float(1), distanceAlongRay)
           .mul(horizonFade);
-        If(sampleDensity.lessThan(0.003), () => Continue());
+        If(sampleDensity.lessThan(0.003), () => { Continue(); });
         const extinction = sampleDensity.mul(CLOUD.extinction);
         const lightDepth = lightOpticalDepth(point, lightDirection, lightSteps);
         const scattered = scatteredLight(light, extinction, lightDepth, cosine, fraction);
@@ -275,7 +275,7 @@ export const createCloudNodes = (bindings: UniformBindings): CloudNodes => {
         radiance.assign(radiance.add(transmittance.mul(hazeMix)
           .mul(float(1).sub(stepTransmittance))));
         transmittance.assign(transmittance.mul(stepTransmittance));
-        If(transmittance.lessThan(0.01), () => Break());
+        If(transmittance.lessThan(0.01), () => { Break(); });
       });
       // Banks too far to march converge to the overall cover.
       const distant = smoothstep(CLOUD.marchLimit * 0.55, CLOUD.marchLimit, bottomDistance);

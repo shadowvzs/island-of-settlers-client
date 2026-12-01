@@ -354,7 +354,8 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   if (microAtlas) ({ albedo, surface } = applyMicroDetail(microAtlas, layers, { albedo, footprint, surface, worldDx,
     worldDy, xz }));
   ({ albedo, surface } = applySummitSnowLayer(albedo, surface, summitSnowLayer));
-  albedo = albedo.mul(mix(mix(0.9, 1.08, macro.region.w), 1, summitSnowLayer)) as TslNode;
+  // GLSL applyGroundPalette clamps the blended, tinted ground to white (the lifted summit snow went past 1, bluish).
+  albedo = min(albedo.mul(mix(mix(0.9, 1.08, macro.region.w), 1, summitSnowLayer)), vec3(1)) as TslNode;
 
   // GLSL `bumpStrength`: the top-down layer normals fade with distance and are suppressed on
   // rock walls, where the gravel's planar normals carry the relief (never mix them away).
