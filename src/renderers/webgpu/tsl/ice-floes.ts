@@ -1,24 +1,30 @@
-import { attribute, cameraPosition, cameraProjectionMatrix, clamp, Discard, dot, float, Fn, max, mix, modelViewMatrix,
-  normalize, pow, reflect, sin, smoothstep, varying, vec2, vec3, vec4 } from "three/tsl";
-import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu";
+import { abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, Discard, dot, float, Fn, max, mix,
+  modelViewMatrix, normalize, pow, reflect, sin, smoothstep, varying, vec2, vec3, vec4 } from "three/tsl";
+import { type Material, MeshBasicNodeMaterial, NoBlending, type Texture } from "three/webgpu";
 
+import { ICE_COLORS } from "../../../render-common/shaders/ice-floe-glsl";
 import { SEASON_ICE_RAMP } from "../../../render-common/shaders/season-ground-glsl";
 import { createFaunaScene, type FaunaScene } from "./flyer-common";
 import { evaluateSkySh } from "./lighting";
 import { createNoiseNodes } from "./noise";
 import { createWinterNodes } from "./prop-winter";
 import { sunShadowAt } from "./sun-shadow";
-import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
+import { createSurfaceAir, createSurfaceColorTail, surfaceLinearCapture } from "./surface-output";
 import { bindScalar, bindVector, bindVector3Array, syncUniformBindings } from "./uniform-bindings";
 import { createWaterMathNodes } from "./water-math";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
-const ICE_SNOW = vec3(0.6, 0.65, 0.71);
-const ICE_TOP = vec3(0.42, 0.54, 0.6);
-const ICE_WALL = vec3(0.52, 0.72, 0.8);
-const ICE_DEEP = vec3(0.24, 0.5, 0.58);
-const ICE_GLOW = vec3(0.45, 0.8, 0.95);
+const ICE_SNOW = vec3(...ICE_COLORS.snow);
+const ICE_TOP = vec3(...ICE_COLORS.top);
+const ICE_WALL = vec3(...ICE_COLORS.wall);
+const ICE_DEEP = vec3(...ICE_COLORS.deep);
+const ICE_GLOW = vec3(...ICE_COLORS.glow);
+const ICE_UNDERWATER = vec3(...ICE_COLORS.underwater);
+
+/** GLSL getIceUnderwaterFade: deeper and grazing views of the foot fade into the water. */
+const getUnderwaterFade = (height: TslNode, view: TslNode): TslNode =>
+  max(clamp(height.negate().div(0.2), 0, 1), float(1).sub(smoothstep(0.2, 0.75, abs(view.y)))) as TslNode;
 
 /** ICE-FLOES: the floe materials are RawShaderMaterials tagged for the presenter (main or depth). */
 export const iceFloePassOf = (material: Material): "main" | "depth" | undefined =>
@@ -54,9 +60,9 @@ const createFloeVertex = (fauna: FaunaScene, seasonIce: boolean) => {
 
 /**
  * TSL twin of the ice floes (three-ice-floes.ts, ice-floe-glsl.ts): the slab on the swell, relief,
- * snow drifts, wall/top albedo, translucency, glint and sky sheen, the cold hue kept at dusk. The
- * submerged foot WebGL draws into its seabed capture is not drawn on WebGPU yet. `depth` is the
- * sun-shadow caster.
+ * snow drifts, wall/top albedo, translucency, glint and sky sheen, the cold hue kept at dusk. In the
+ * seabed capture (surfaceLinearCapture) only the submerged foot draws, its alpha the share of the
+ * water column above it like a fish (NoBlending keeps that alpha). `depth` is the sun-shadow caster.
  */
 export const createTslIceFloeMaterial = (sourceMaterial: Material): Material | null => {
   const pass = iceFloePassOf(sourceMaterial);
@@ -126,8 +132,16 @@ export const createTslIceFloeMaterial = (sourceMaterial: Material): Material | n
     const brightness = dot(lit, vec3(0.299, 0.587, 0.114)) as TslNode;
     const warmth = clamp(lit.r.sub(lit.b.mul(0.85)).div(max(brightness, 1e-3)).mul(3), 0, 1) as TslNode;
     const cold = mix(lit, brightness.mul(vec3(0.66, 0.9, 1.1)), mix(0.55, 0.3, topness).mul(warmth)) as TslNode;
-    Discard(hidden);
-    return finish(fauna.applyFogOfWar(cold, float(1), xz), air.toward(world));
+    const capture = surfaceLinearCapture.greaterThan(0.5) as TslNode;
+    Discard(hidden.or(capture.and(ice.y.greaterThan(0))));
+    const foot = ICE_UNDERWATER.mul(scene.lighting.lightSurface(vec3(1), vec3(0, 1, 0), float(1), float(1), xz))
+      .mul(mix(1, 0.3, getUnderwaterFade(ice.y, view))) as TslNode;
+    return capture.select(foot, finish(fauna.applyFogOfWar(cold, float(1), xz), air.toward(world)));
   })();
+  const view = normalize(cameraPosition.sub(vertex.world)) as TslNode;
+  // GLSL getIceUnderwaterColumn in the capture; the floe itself stays opaque.
+  material.opacityNode = surfaceLinearCapture.greaterThan(0.5)
+    .select(getUnderwaterFade(vertex.ice.y, view).mul(0.13).add(0.52), float(1)) as TslNode;
+  material.blending = NoBlending;
   return material;
 };

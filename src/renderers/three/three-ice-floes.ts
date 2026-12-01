@@ -197,6 +197,8 @@ export const createThreeIceFloes = (
   material.userData.wgIceFloe = "main";
   depth.userData.wgIceFloe = "depth";
   const mesh = new Mesh(geometry, material);
+  // Its submerged foot also draws into the WebGPU seabed capture, as WebGL's capture draws the scene.
+  mesh.userData.wgSeabedCapture = true;
   const caster = new Mesh(geometry, depth);
   mesh.matrixAutoUpdate = false;
   caster.matrixAutoUpdate = false;

@@ -20,6 +20,8 @@ export const createScenePasses = (deps: ScenePassDeps) => {
   let mainScene: Scene | null = null;
   /** The scene WebGL draws only into the seabed capture: fish, their shadows and water weeds. */
   let seabedScene: Scene | null = null;
+  /** Main-scene objects that also draw into the capture (`wgSeabedCapture`: the ice floes' submerged foot). */
+  const seabedObjects = new Set<Object3D>();
   let waterRoot: Object3D | null = null;
 
   const prepareScene = (scene: Scene) => {
@@ -28,6 +30,7 @@ export const createScenePasses = (deps: ScenePassDeps) => {
       const category = object.userData[SPIKE_CATEGORY_KEY];
       if (category === "water") waterRoot = object;
       if (category === "terrain") groundRoot = object;
+      if (object.userData.wgSeabedCapture === true) seabedObjects.add(object);
     });
     scene.environment = null;
     scene.background = null;
@@ -55,7 +58,7 @@ export const createScenePasses = (deps: ScenePassDeps) => {
 
   /**
    * Half-resolution seabed capture: the terrain root, then the seabed scene (fish, their shadows and
-   * water weeds), so no water or above-water props.
+   * water weeds) and the tagged objects' submerged parts, so no water or above-water props.
    */
   const renderRefraction = (camera: Camera) => {
     if (mainScene === null || groundRoot === null || waterRoot === null) return;
@@ -77,6 +80,8 @@ export const createScenePasses = (deps: ScenePassDeps) => {
       camera.updateMatrixWorld();
       deps.renderer.render(groundRoot as unknown as Scene, camera);
       if (seabedScene !== null) deps.renderer.render(seabedScene, camera);
+      for (const object of seabedObjects)
+        if (object.parent !== null) deps.renderer.render(object as unknown as Scene, camera);
     } finally {
       surfaceLinearCapture.value = 0;
       restore();

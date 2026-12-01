@@ -1,5 +1,6 @@
 import { SNOW_MAP_GLSL } from "../snow-map";
 import { COMMON_UNIFORMS_GLSL } from "./common-glsl";
+import { glslLiteral } from "./glsl-literal";
 import { SEASON_ICE_GLSL } from "./season-ground-glsl";
 import { WATER_SWELL_GLSL } from "./water-glsl";
 
@@ -56,14 +57,30 @@ void main() {
 `;
 
 /** Old snow-dusted pan ice on top; glassy blue-cyan walls darkening to the wet waterline. */
+/**
+ * Ice colours shared with the TSL twin (renderers/webgpu/tsl/ice-floes.ts): snow, bare top, wall and its
+ * deep base, the translucent glow, and the submerged foot seen through the water (the water adds its own
+ * absorption on top).
+ */
+export const ICE_COLORS = {
+  deep: [0.24, 0.5, 0.58],
+  glow: [0.45, 0.8, 0.95],
+  snow: [0.6, 0.65, 0.71],
+  top: [0.42, 0.54, 0.6],
+  underwater: [0.06, 0.17, 0.19],
+  wall: [0.52, 0.72, 0.8]
+} as const;
+
+const iceVec3 = (values: readonly number[]) => `vec3(${values.map(value => glslLiteral(value)).join(", ")})`;
+
 export const ICE_FLOE_SHADING_GLSL = `
-const vec3 ICE_SNOW = vec3(0.6, 0.65, 0.71);
-const vec3 ICE_TOP = vec3(0.42, 0.54, 0.6);
-const vec3 ICE_WALL = vec3(0.52, 0.72, 0.8);
-const vec3 ICE_DEEP = vec3(0.24, 0.5, 0.58);
-const vec3 ICE_GLOW = vec3(0.45, 0.8, 0.95);
+const vec3 ICE_SNOW = ${iceVec3(ICE_COLORS.snow)};
+const vec3 ICE_TOP = ${iceVec3(ICE_COLORS.top)};
+const vec3 ICE_WALL = ${iceVec3(ICE_COLORS.wall)};
+const vec3 ICE_DEEP = ${iceVec3(ICE_COLORS.deep)};
+const vec3 ICE_GLOW = ${iceVec3(ICE_COLORS.glow)};
 /** The submerged foot seen through the water (the water adds its own absorption on top). */
-const vec3 ICE_UNDERWATER = vec3(0.06, 0.17, 0.19);
+const vec3 ICE_UNDERWATER = ${iceVec3(ICE_COLORS.underwater)};
 
 float getIceSnow(vec2 xz, float snowShare, float seed) {
   float drift = fbm3(xz * 1.1 + seed * 17.0) + (valueNoise(xz * 5.3) - 0.5) * 0.12;
