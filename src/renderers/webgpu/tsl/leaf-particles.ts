@@ -5,7 +5,7 @@ import type { InstancedMesh, Material, NodeBuilder } from "three/webgpu";
 
 import { createFaunaScene } from "./flyer-common";
 import { instanceMatrixColumn } from "./prop-instance";
-import { PropNodeMaterial } from "./props";
+import { PropNodeMaterial, worldClipPosition } from "./props";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { syncUniformBindings } from "./uniform-bindings";
 
@@ -51,7 +51,7 @@ export const createTslLeafParticleMaterial = (sourceMaterial: Material): Materia
   const air = createSurfaceAir(fauna.bindings);
   const material = new LeafNodeMaterial({ side: sourceMaterial.side });
   material.name = "wg6:leaf-particles";
-  material.positionNode = worldPosition;
+  material.vertexNode = worldClipPosition(worldPosition);
   material.colorNode = Fn(() => vec4(finish(lit, air.toward(world)), 1))();
   material.toneMapped = false;
   material.userData.wg6Ported = true;

@@ -1,12 +1,12 @@
 import type { IUniform } from "three";
 import {
-  attribute, cameraPosition, cos, cross, dot, float, fract, max, min, mix, normalize, positionLocal, pow, reflect, sin,
-  smoothstep, texture, uv, varying, vec2, vec3
+  attribute, cameraPosition, cos, cross, dot, float, Fn, fract, max, min, mix, normalize, positionLocal, pow,
+  reflect, sin, smoothstep, texture, uv, varying, vec2, vec3
 } from "three/tsl";
 import type { Material, Texture } from "three/webgpu";
 
 import { instanceMatrixColumn } from "./prop-instance";
-import { PropNodeMaterial } from "./props";
+import { PropNodeMaterial, worldClipPosition } from "./props";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
 
@@ -50,9 +50,10 @@ const createBeeMaterial = (sourceMaterial: Material, uniforms: Record<string, IU
   const world = centre.add(heading.mul(local.x)).add(vec3(0, local.y.add(flap), 0)).add(side.mul(local.z)) as TslNode;
   const worldVarying = varying(world, "vBeeWorld") as TslNode;
   const material = createMaterial(sourceMaterial, "wg6:hive-bees");
-  material.positionNode = world;
-  material.colorNode = createSurfaceColorTail(bindings)(varying(attribute("color", "vec3"), "vBeeColor"),
-    createSurfaceAir(bindings).toward(worldVarying));
+  material.vertexNode = worldClipPosition(world);
+  // The camera air's gates are `If` statements: the colour is built inside an Fn.
+  material.colorNode = Fn(() => createSurfaceColorTail(bindings)(varying(attribute("color", "vec3"), "vBeeColor"),
+    createSurfaceAir(bindings).toward(worldVarying)))();
   material.userData.syncUniforms = () => syncUniformBindings(bindings);
   return material;
 };
@@ -87,8 +88,8 @@ const createPaddyWaterMaterial = (sourceMaterial: Material, uniforms: Record<str
   const color = mix(vec3(0.26, 0.24, 0.12), sky, fresnel.mul(mix(0.35, 0.85, open)))
     .add(sunColor.mul(glint).mul(0.6).mul(highlight)) as TslNode;
   const material = createMaterial(sourceMaterial, "wg6:paddy-water");
-  material.positionNode = placed;
-  material.colorNode = createSurfaceColorTail(bindings)(color, createSurfaceAir(bindings).toward(world));
+  material.vertexNode = worldClipPosition(placed);
+  material.colorNode = Fn(() => createSurfaceColorTail(bindings)(color, createSurfaceAir(bindings).toward(world)))();
   material.opacityNode = mix(0.95, 0.82, open);
   material.userData.syncUniforms = () => syncUniformBindings(bindings);
   return material;

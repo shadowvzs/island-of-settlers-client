@@ -1,5 +1,8 @@
 import type { IUniform } from "three";
-import { Discard, float, Fn, mix, positionLocal, screenCoordinate, texture, uniform, varying, vec4 } from "three/tsl";
+import {
+  cameraProjectionMatrix, cameraViewMatrix, Discard, float, Fn, mix, positionLocal, screenCoordinate, texture, uniform,
+  varying, vec4
+} from "three/tsl";
 import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu";
 
 import { exposureForWeight } from "../../../render-common/color-output";
@@ -37,11 +40,20 @@ interface PropSource {
  * The prop vertex applies the instance matrix itself (after the prop-space sway, before the
  * world wind), so Three's automatic instancing transform must not run first.
  */
+/**
+ * A node material that skips Three's instancing transform (the prop twins read their instance matrix
+ * themselves, prop-instance.ts). It also skips `positionNode`: a twin places its vertices through
+ * `vertexNode`, e.g. `worldClipPosition(world)`.
+ */
 export class PropNodeMaterial extends MeshBasicNodeMaterial {
   override setupPosition() {
     return positionLocal;
   }
 }
+
+/** The clip position of a world-space vertex: the `vertexNode` of a PropNodeMaterial placed in world space. */
+export const worldClipPosition = (world: TslNode): TslNode =>
+  cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(world, 1));
 
 /** The colour prop material of three-prop-materials (not its sun-depth twin). */
 export const isPropMaterial = (material: Material) => {
