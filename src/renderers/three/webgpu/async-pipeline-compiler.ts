@@ -28,7 +28,7 @@ import {
  * whatever target a frame left behind.
  *
  * `prewarm` queues objects that have not been drawn yet (the idle prewarm) behind every drawn one,
- * replaying their scene's captured draw. Three r186 builds a missing pipeline inside
+ * replaying their scene's captured draw. Three r186/r187 build a missing pipeline inside
  * `_renderObjectDirect`, so that private method is replaced on this renderer instance by a gated
  * copy; another Three revision keeps the stock method (draw-time builds, as before) and warns once.
  */
@@ -320,7 +320,7 @@ export const createAsyncPipelineCompiler = (renderer: WebGPURenderer, trackAsync
       if (capturing) captureSceneDraw(args, renderObject);
       return mayDraw(renderObject, args[1]);
     });
-  } else console.warn("[webgpu] async pipeline compile needs Three r186; drawing compiles stay");
+  } else console.warn("[webgpu] async pipeline compile needs Three r186 or r187; drawing compiles stay");
 
   return {
     /** From now on an uncompiled draw is deferred (after the loading-screen prewarm). */

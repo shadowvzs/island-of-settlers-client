@@ -9,8 +9,8 @@ import {
   RGBAFormat,
   type Scene,
   type Texture,
-  type WebGLRenderer,
-  type WebGLRenderTarget
+  type WebGLCubeRenderTarget,
+  type WebGLRenderer
 } from "three";
 
 import type { EnvironmentState } from "../../render-common/environment";
@@ -60,7 +60,8 @@ export const createSkyEnvironment = (renderer: WebGLRenderer) => {
   const source = createSourceTexture(halfPixels);
   const pmrem = new PMREMGenerator(renderer);
   const isDue = createSkyEnvironmentSchedule();
-  let target: WebGLRenderTarget | null = null;
+  // Three r187: PMREMs are cube render targets.
+  let target: WebGLCubeRenderTarget | null = null;
   let bakes = 0;
   const bake = (environment: EnvironmentState) => {
     writeSkyRadianceMap(environment, getSkyLight(environment), radiance);

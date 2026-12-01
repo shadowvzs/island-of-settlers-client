@@ -1,7 +1,7 @@
 import {
-  faceDirection, float, Fn, instancedDynamicBufferAttribute, mat3, normalize, normalLocal, positionLocal, varying, vec4
+  faceDirection, float, Fn, mat3, normalize, normalLocal, positionLocal, referenceAttribute, varying, vec4
 } from "three/tsl";
-import type { InstancedBufferAttribute, InstancedMesh, Material, NodeBuilder } from "three/webgpu";
+import type { InstancedMesh, Material, NodeBuilder } from "three/webgpu";
 
 import { createFaunaScene } from "./flyer-common";
 import { instanceMatrixColumn } from "./prop-instance";
@@ -28,10 +28,8 @@ class LeafNodeMaterial extends PropNodeMaterial {
   }
 }
 
-/** The drawn InstancedMesh's instance colour (resolved per render object). */
-const instanceColorNode = (): TslNode => Fn((_inputs: unknown, builder: NodeBuilder) =>
-  instancedDynamicBufferAttribute((builder.object as InstancedMesh).instanceColor as InstancedBufferAttribute,
-    "vec3"))();
+/** The drawn InstancedMesh's instance colour, resolved per object when bound (shared builds, Three r187). */
+const instanceColorNode = (): TslNode => referenceAttribute("instanceColor", "vec3");
 
 /**
  * TSL twin of the falling leaves (three-leaf-particles.ts): the instance matrix places and turns

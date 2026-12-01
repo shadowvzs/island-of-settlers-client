@@ -1,6 +1,6 @@
 import type { BufferGeometry, Material, Object3D, WebGPURenderer } from "three/webgpu";
 
-import type { createInstanceMatrixVariants } from "./instance-matrix-variants";
+import { packPropGeometry, readsPackedProps } from "../../webgpu/tsl/prop-instance";
 import type { MaterialPorting } from "./webgpu-spike-material-porter";
 import { needsStandInMapSync } from "./stand-in-map";
 import type { createShaderRequests } from "./presenter-hooks";
@@ -17,7 +17,6 @@ interface DrawObjectDeps {
     sunVisibility: TslNode | null
   ) => Material;
   copyTextures: boolean;
-  instanceMatrixVariant: ReturnType<typeof createInstanceMatrixVariants>;
   materials: MaterialPorting;
   packer: ReturnType<typeof createVertexBufferPacker>;
   renderer: WebGPURenderer;
@@ -68,7 +67,8 @@ export const createDrawObject = (deps: DrawObjectDeps): RenderObjectFunction =>
     }
     const sync = drawn.userData.syncUniforms;
     if (typeof sync === "function") deps.materials.portedSync.add(sync as () => void);
-    drawn = deps.instanceMatrixVariant(drawn, object);
+    // A shared node build (Three r187) binds this geometry's packed prop attributes by name.
+    if (readsPackedProps(drawn)) packPropGeometry(geometry);
     deps.shaderRequests.capture(drawn, scene, camera, object);
     const twin = deps.packer.twinOf(geometry);
     if (twin === null) {

@@ -33,7 +33,6 @@ import { createDrawObject } from "./webgpu-spike-draw-object";
 import { createMaterialPorting } from "./webgpu-spike-material-porter";
 import { createScenePasses } from "./webgpu-spike-scene-passes";
 import { createIdlePipelinePrewarm } from "./idle-pipeline-prewarm";
-import { createInstanceMatrixVariants } from "./instance-matrix-variants";
 import { releaseInterleavedAttributesWithBuffer } from "./interleaved-attribute-release";
 import { createPipelineTracker } from "./pipeline-tracker";
 import { createShaderRequests, prewarmScenePrepasses, renderScenePrepasses } from "./presenter-hooks";
@@ -439,7 +438,6 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
   const drawObject = createDrawObject({
     createStandIn,
     copyTextures: COPY_TEXTURES,
-    instanceMatrixVariant: createInstanceMatrixVariants(),
     materials: materialPorting,
     packer,
     renderer,

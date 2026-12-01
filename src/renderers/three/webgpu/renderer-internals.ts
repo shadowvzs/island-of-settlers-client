@@ -1,13 +1,14 @@
 import { BackSide, DoubleSide, FrontSide, type Material, REVISION } from "three/webgpu";
 
 /**
- * The Three r186 `Renderer` internals the async pipeline compiler relies on: the private draw
+ * The Three r186/r187 `Renderer` internals the async pipeline compiler relies on: the private draw
  * method it gates, the node/pipeline caches it consults and the per-draw state (render target, MRT,
- * render context attachments, pass side) a deferred compile must replay. Pinned to one revision:
- * another one keeps Three's stock draw path.
+ * render context attachments, pass side) a deferred compile must replay. Pinned to the revisions
+ * checked against (r187: same non-bundle `_renderObjectDirect`; `_isPreCompiling` became
+ * `_precompilationState`); any other one keeps Three's stock draw path.
  */
 
-const SUPPORTED_REVISION = "186";
+const SUPPORTED_REVISIONS = new Set(["186", "187"]);
 /** The render context fields the pipeline key and the attachment formats are read from. */
 const CONTEXT_FIELDS = ["activeCubeFace", "activeMipmapLevel", "depth", "depthTexture", "height", "sampleCount",
   "stencil", "textures", "width"] as const;
@@ -40,13 +41,16 @@ export type DrawArguments = [
   passId: unknown
 ];
 
-/** The r186 `Renderer` members `_renderObjectDirect` and `compileAsync` use. */
+/** The r186/r187 `Renderer` members `_renderObjectDirect` and `compileAsync` use. */
 export interface RendererInternals {
   _bindings: { updateForRender(object: RenderObjectLike): void; updateSharedForRender(object: RenderObjectLike): void };
   _currentRenderBundle: unknown;
   _currentRenderContext: unknown;
   _geometries: { updateForRender(object: RenderObjectLike): void };
-  _isPreCompiling: boolean;
+  /** r186: true while pre-compiling (Three skips its shadow maps). */
+  _isPreCompiling?: boolean;
+  /** r187: non-null while pre-compiling (the same shadow-map skip). */
+  _precompilationState?: object | null;
   _nodes: {
     get(object: RenderObjectLike): { nodeBuilderState?: NodeBuilderStateLike };
     getForRender(object: RenderObjectLike): NodeBuilderStateLike;
@@ -92,7 +96,18 @@ export interface DrawPass {
   side: Material["side"];
 }
 
-export const supportsGatedDraws = () => REVISION === SUPPORTED_REVISION;
+export const supportsGatedDraws = () => SUPPORTED_REVISIONS.has(REVISION);
+
+/** Marks a deferred build as pre-compiling (r186 flag, r187 state); returns the restore. */
+const markPreCompiling = (internals: RendererInternals) => {
+  if ("_precompilationState" in internals) {
+    const previous = internals._precompilationState ?? null;
+    internals._precompilationState = previous ?? {};
+    return () => { internals._precompilationState = previous; };
+  }
+  internals._isPreCompiling = true;
+  return () => { internals._isPreCompiling = false; };
+};
 
 /** Three draws a transparent double-sided material as a back pass and a front pass. */
 export const drawPassesOf = (material: Material): DrawPass[] => {
@@ -142,10 +157,10 @@ export const withDrawState = <T>(internals: RendererInternals, renderObject: Ren
   internals.setMRT(state.mrt);
   assignContext(renderObject.context, state.context);
   material.side = state.side;
-  internals._isPreCompiling = true;
+  const restorePreCompiling = markPreCompiling(internals);
   try { return step(); }
   finally {
-    internals._isPreCompiling = false;
+    restorePreCompiling();
     material.side = current.side;
     assignContext(renderObject.context, current.context);
     internals.setMRT(current.mrt);
