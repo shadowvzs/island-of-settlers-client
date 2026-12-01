@@ -1,5 +1,6 @@
 import {
-  clamp, cos, dot, float, int, max, min, mix, normalize, sin, smoothstep, texture, vec2, vec3, vec4
+  clamp, cos, cross, dot, float, Fn, If, int, length, max, min, mix, normalize, sin, smoothstep, sqrt, texture, vec2,
+  vec3, vec4
 } from "three/tsl";
 import type { Texture } from "three/webgpu";
 
@@ -158,11 +159,18 @@ const getLitterMasks = ({ litter, seasonLitter, splats, themeWeights, world }: V
   ] as TslNode[];
 };
 
-/** `applyTilledSoil`'s furrow shading (the TSL twin keeps the blended normal: no furrow tilt). */
-const getTilledFurrows = (xz: TslNode, rows: TslNode) => {
+/** `applyTilledSoil`'s furrows: the across direction, the phase along it and the shading profile. */
+const getTilledFurrowWave = (xz: TslNode, rows: TslNode) => {
   const angle = getVariantNoise(xz.mul(0.07).add(29)).sub(0.5).mul(1.4).mul(float(1).sub(rows)) as TslNode;
-  const phase = xz.x.mul(cos(angle)).add(xz.y.mul(sin(angle))).div(tuning.tilledSpacing)
+  const across = vec2(cos(angle), sin(angle)) as TslNode;
+  const phase = xz.x.mul(across.x).add(xz.y.mul(across.y)).div(tuning.tilledSpacing)
     .add(getVariantNoise(xz.mul(0.8).add(3)).sub(0.5).mul(0.35)) as TslNode;
+  return { across, phase };
+};
+
+/** `applyTilledSoil`'s furrow shading. */
+const getTilledFurrows = (xz: TslNode, rows: TslNode) => {
+  const { phase } = getTilledFurrowWave(xz, rows);
   const profile = smoothstep(-0.7, 0.85, sin(phase.mul(6.2832))) as TslNode;
   return mix(tuning.tilledShade[0], tuning.tilledShade[1], profile) as TslNode;
 };
@@ -196,22 +204,112 @@ const listDetailLayers = (inputs: VariantInputs): DetailLayer[] => {
   ];
 };
 
+/** One variant tile of a pixel: its uv, explicit gradients (taken in uniform control flow) and layer. */
+interface VariantTile { gradX: TslNode; gradY: TslNode; layer: number; uv: TslNode; }
+
+/** GLSL VARIANT_TURN (mat2(0.8, 0.6, -0.6, 0.8)) times a 2D node. */
+const turn = (value: TslNode) =>
+  vec2(value.x.mul(0.8).sub(value.y.mul(0.6)), value.x.mul(0.6).add(value.y.mul(0.8))) as TslNode;
+
+const variantTileOf = (xz: TslNode, dx: TslNode, dy: TslNode, { layer, units }: DetailLayer): VariantTile => ({
+  gradX: turn(dx).mul(1 / units), gradY: turn(dy).mul(1 / units), layer,
+  uv: turn(xz).mul(1 / units).add(layer * 0.37)
+});
+
+/** GLSL overlayGroundVariant's share: the mask, height blended with the tile's alpha and a broken edge. */
+const variantShare = (detail: DetailLayer, alpha: TslNode, noise: TslNode) => {
+  const breakup = (detail.noise ? float(1).sub(noise) : noise) as TslNode;
+  const edge = detail.channel.add(alpha.sub(0.5).mul(tuning.heightShare))
+    .add(breakup.sub(0.5).mul(tuning.noiseShare)) as TslNode;
+  return smoothstep(tuning.edge[0], tuning.edge[1], edge) as TslNode;
+};
+
+const sampleTile = (source: Texture, tile: VariantTile): TslNode =>
+  texture(source, tile.uv).depth(int(tile.layer)).grad(tile.gradX, tile.gradY) as TslNode;
+
 /**
- * The variant tiles over the blended albedo (GLSL `applyGroundVariants`; the TSL twin, like Minimal, keeps the
- * blended normal and lays the albedo only).
+ * The variant tiles over the blended albedo (GLSL `applyGroundVariants`): each layer only where its mask shows
+ * (the GLSL early returns; explicit gradients, so the gated fetches stay defined).
  */
 export const applyTslGroundVariants = (albedo: TslNode, albedoTexture: Texture, xz: TslNode, inputs: VariantInputs) => {
   const noise = getVariantNoise(xz);
-  const turned = vec2(xz.x.mul(0.8).sub(xz.y.mul(0.6)), xz.x.mul(0.6).add(xz.y.mul(0.8))) as TslNode;
-  let result: TslNode = albedo;
-  for (const { channel, layer, noise: flipped, tint, units } of listDetailLayers(inputs)) {
-    const uv = turned.mul(1 / units).add(layer * 0.37) as TslNode;
-    const texel = texture(albedoTexture, uv).depth(int(layer)) as TslNode;
-    const breakup = (flipped ? float(1).sub(noise) : noise) as TslNode;
-    const edge = channel.add(texel.a.sub(0.5).mul(tuning.heightShare))
-      .add(breakup.sub(0.5).mul(tuning.noiseShare)) as TslNode;
-    const share = smoothstep(tuning.edge[0], tuning.edge[1], edge).mul(channel.greaterThan(0.02).select(1, 0)) as TslNode;
-    result = mix(result, min(texel.rgb.mul(tint), vec3(1)), share) as TslNode;
-  }
-  return result;
+  const layers = listDetailLayers(inputs);
+  return Fn(() => {
+    const dx = xz.dFdx().toVar() as TslNode;
+    const dy = xz.dFdy().toVar() as TslNode;
+    const result = albedo.toVar() as TslNode;
+    for (const detail of layers) {
+      If(detail.channel.greaterThanEqual(0.02), () => {
+        const texel = sampleTile(albedoTexture, variantTileOf(xz, dx, dy, detail));
+        result.assign(mix(result, min(texel.rgb.mul(detail.tint), vec3(1)), variantShare(detail, texel.a, noise)));
+      });
+    }
+    return result;
+  })() as TslNode;
 };
+
+/** GLSL groundTangentBasis applied to a tangent-space slope (the variant normal map, x0.9). */
+const tangentNormal = (geometryNormal: TslNode, slope: TslNode) => {
+  const xAxis = vec3(1, 0, 0).sub(geometryNormal.mul(geometryNormal.x)) as TslNode;
+  const zAxis = vec3(0, 0, 1).sub(geometryNormal.mul(geometryNormal.z)) as TslNode;
+  const tangent = geometryNormal.x.abs().lessThan(0.999).select(normalize(xAxis), normalize(zAxis)) as TslNode;
+  return normalize(geometryNormal.add(tangent.mul(slope.x.mul(0.9)))
+    .add(cross(tangent, geometryNormal).mul(slope.y.mul(0.9)))) as TslNode;
+};
+
+export interface VariantSurface {
+  geometryNormal: TslNode;
+  normal: TslNode;
+  normalTexture: Texture;
+  occlusion: TslNode;
+  roughness: TslNode;
+}
+
+/**
+ * GROUND_VARIANT_NORMALS (the full ground, High to Low): each variant tile also lays its normal, occlusion and
+ * roughness, and tilled soil tilts the normal across its furrows. Packed as vec4(normal.x, normal.z, occlusion,
+ * roughness); `unpackVariantNormal` rebuilds the up-facing normal.
+ */
+export const applyTslVariantSurface = (albedoTexture: Texture, xz: TslNode, inputs: VariantInputs,
+  surface: VariantSurface) => {
+  const noise = getVariantNoise(xz);
+  const layers = listDetailLayers(inputs);
+  const tilled = layers[layers.length - 1]!;
+  return Fn(() => {
+    const dx = xz.dFdx().toVar() as TslNode;
+    const dy = xz.dFdy().toVar() as TslNode;
+    const normal = surface.normal.toVar() as TslNode;
+    const occlusion = surface.occlusion.toVar() as TslNode;
+    const roughness = surface.roughness.toVar() as TslNode;
+    for (const detail of layers) {
+      If(detail.channel.greaterThanEqual(0.02), () => {
+        const tile = variantTileOf(xz, dx, dy, detail);
+        const share = variantShare(detail, sampleTile(albedoTexture, tile).a, noise).toVar() as TslNode;
+        If(share.greaterThan(0), () => {
+          const raw = sampleTile(surface.normalTexture, tile) as TslNode;
+          const encoded = raw.xy.mul(2).sub(1) as TslNode;
+          // transpose(VARIANT_TURN) * slope
+          const slope = vec2(encoded.x.mul(0.8).add(encoded.y.mul(0.6)),
+            encoded.y.mul(0.8).sub(encoded.x.mul(0.6))) as TslNode;
+          normal.assign(normalize(mix(normal, tangentNormal(surface.geometryNormal, slope), share) as TslNode));
+          occlusion.assign(mix(occlusion, raw.z, share));
+          roughness.assign(mix(roughness, raw.w, share));
+        });
+      });
+    }
+    // applyTilledSoil: the furrows tilt the normal across the rows (faded out where they shrink below a pixel).
+    If(tilled.channel.greaterThanEqual(0.02), () => {
+      const furrowShare = smoothstep(tuning.edge[0], tuning.edge[1], tilled.channel.add(noise.sub(0.5)
+        .mul(tuning.noiseShare)));
+      const fade = float(1).sub(smoothstep(tuning.tilledFade[0], tuning.tilledFade[1], max(length(dx), length(dy))));
+      const { across, phase } = getTilledFurrowWave(xz, inputs.fieldRows);
+      const tilt = cos(phase.mul(6.2832)).mul(tuning.tilledTilt).mul(furrowShare).mul(fade);
+      normal.assign(normalize(normal.sub(vec3(across.x, 0, across.y).mul(tilt))));
+    });
+    return vec4(normal.x, normal.z, occlusion, roughness);
+  })() as TslNode;
+};
+
+/** The normal packed by applyTslVariantSurface (ground normals face up: y is the positive root). */
+export const unpackVariantNormal = (packed: TslNode) =>
+  vec3(packed.x, sqrt(max(float(1).sub(packed.x.mul(packed.x)).sub(packed.y.mul(packed.y)), 0)), packed.y) as TslNode;

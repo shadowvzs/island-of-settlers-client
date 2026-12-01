@@ -61,7 +61,9 @@ import { createSnowyShore } from "./terrain-snowy-shore";
 import {
   coverWithSwash, createShoreState, createSwashSheet, getWetGroundSheen, rollOffSwashFoam
 } from "./terrain-swash";
-import { applyTslAlpineGrass, applyTslGroundVariants } from "./terrain-variants";
+import {
+  applyTslAlpineGrass, applyTslGroundVariants, applyTslVariantSurface, unpackVariantNormal
+} from "./terrain-variants";
 
 /** GLSL applyGroundPalette's quarry greying: real mine ground half desaturated before its tint. */
 const greyQuarry = (albedo: TslNode, apron: TslNode) =>
@@ -404,12 +406,22 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     GROUND_VARIANT_TUNING.basaltNormal[1], normalGeometry.y)) as TslNode;
   const seasonCover = bindVector(bindings, "uSeasonCover", 4) as TslNode;
   const coverAcceptance = (coverField ? texture(coverField, xz.div(safeWorldSize)).r : float(0)) as TslNode;
-  albedo = applyTslGroundVariants(albedo, albedoTexture, xz, {
+  const variantInputs = {
     basalt, canopy, context, cover: coverAcceptance, fieldRows: fieldSoil, litter, normal: normalGeometry,
     paint: attribute("variant", "vec4") as TslNode, seasonCover, seasonLitter: bindVector(bindings, "uSeasonLitter", 4),
     signedDepth, splats, surface: surfaceMask, themeWeights,
     tilled: max((attribute("theme", "vec4") as TslNode).w, fieldSoil), world
-  }) as TslNode;
+  };
+  albedo = applyTslGroundVariants(albedo, albedoTexture, xz, variantInputs) as TslNode;
+  // GROUND_VARIANT_NORMALS (the full ground; Minimal's lite ground lays the albedo only, as on WebGL).
+  let groundNormal = normalWithWall;
+  const fragmentShader = (sourceMaterial as { fragmentShader?: string }).fragmentShader ?? "";
+  if (fragmentShader.includes("#define GROUND_VARIANT_NORMALS")) {
+    const packed = applyTslVariantSurface(albedoTexture, xz, variantInputs, { geometryNormal: normalGeometry,
+      normal: normalWithWall, normalTexture, occlusion: surface.z, roughness: surface.w }) as TslNode;
+    groundNormal = unpackVariantNormal(packed);
+    surface = vec4(surface.x, surface.y, packed.z, packed.w) as TslNode;
+  }
   albedo = applyTslTidalSilt(albedo, tidal, xz) as TslNode;
   // Step 7: the tropical jungle floor and the scorched ground around fresh ruins.
   albedo = applyTslJungleFloor(albedo, splats[0]!.z, context.jungle) as TslNode;
@@ -445,7 +457,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   // `a.mix(b, t)` is TSL's mixElement (mix(b, t, a)) and bent every normal toward the horizon.
   const flatten = film.mul(0.65) as TslNode;
   const wetGround = coverWithSwash({
-    albedo: wetAlbedo, normal: normalize(normalWithWall.add(normalGeometry.sub(normalWithWall).mul(flatten))),
+    albedo: wetAlbedo, normal: normalize(groundNormal.add(normalGeometry.sub(groundNormal).mul(flatten))),
     roughness: wetRoughness
   }, sheet);
   const wetNormal = wetGround.normal as TslNode;
