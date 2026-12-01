@@ -1,5 +1,6 @@
 import {
   ClampToEdgeWrapping,
+  HalfFloatType,
   LinearFilter,
   NearestFilter,
   type RenderTarget,
@@ -28,7 +29,7 @@ export const createPostTarget = (width: number, height: number, options: PostTar
     generateMipmaps: false,
     magFilter: filter,
     minFilter: filter,
-    type: options.type
+    type: options.type ?? HalfFloatType
   });
   target.texture.wrapS = ClampToEdgeWrapping;
   target.texture.wrapT = ClampToEdgeWrapping;

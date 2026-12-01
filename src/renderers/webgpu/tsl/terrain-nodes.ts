@@ -143,19 +143,20 @@ export const shedOntoCliffs = (a: TslNode, b: TslNode, c: TslNode, normal: TslNo
   return { a: aOut, apron: clamp(apron.div(max(cOut.x, 1e-4)), 0, 1), b: bOut, c: cOut };
 };
 
+/** GLSL getSummitSnow: snow above a wandering line, lower in hollows and lee slopes, higher on steep rock. */
 export const getSummitSnow = (world: TslNode, normal: TslNode, occlusion: TslNode,
   noise: (point: TslNode) => TslNode) => {
   const broad = noise(world.xz.mul(0.07).add(2.3)) as TslNode;
   const hollow = clamp(float(0.92).sub(occlusion).mul(2.5), 0, 1) as TslNode;
   const lee = dot(normalize(normal.xz.add(vec2(1e-4))), SNOW_WIND).mul(float(1).sub(normal.y)) as TslNode;
-  const line = float(SUMMIT_SNOW_LINE).add(broad.sub(0.5).mul(SUMMIT_SNOW_WANDER)).sub(hollow.mul(SUMMIT_SNOW_HOLLOW_RUN)).sub(lee.mul(SUMMIT_SNOW_LEE)) as TslNode;
-  const altitude = smoothstep(line, line.add(SUMMIT_SNOW_FADE), world.y) as TslNode;
   const hold = smoothstep(SUMMIT_SNOW_HOLD[0], SUMMIT_SNOW_HOLD[1], normal.y.add(hollow.mul(0.45))) as TslNode;
-  const cover = altitude.mul(hold) as TslNode;
+  // Two isotropic octaves give the edge a small, irregular wander.
   const breakup = noise(world.xz.mul(0.16).add(world.y.mul(0.05)).add(9.1)).mul(0.55)
     .add(noise(world.xz.mul(0.45).add(4.7)).mul(0.45)) as TslNode;
-  return smoothstep(0.33, 0.6, cover.mul(0.85).add(breakup.mul(0.75)))
-    .mul(smoothstep(0.12, 0.3, cover)) as TslNode;
+  const line = float(SUMMIT_SNOW_LINE).add(broad.sub(0.5).mul(SUMMIT_SNOW_WANDER))
+    .sub(hollow.mul(SUMMIT_SNOW_HOLLOW_RUN)).sub(lee.mul(SUMMIT_SNOW_LEE))
+    .add(float(1).sub(hold).mul(0.25)).add(breakup.sub(0.5).mul(0.3)) as TslNode;
+  return smoothstep(line, line.add(SUMMIT_SNOW_FADE), world.y) as TslNode;
 };
 
 export const shapeSummitSnow = (splats: SplatSet, world: TslNode, normal: TslNode, occlusion: TslNode,

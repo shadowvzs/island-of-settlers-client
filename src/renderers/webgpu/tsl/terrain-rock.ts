@@ -79,14 +79,16 @@ export const sampleWallRock = (inputs: WallRockInputs) => {
 };
 
 /**
- * GLSL applySummitSnowLayer (edge cue 1): inside the summit snow field the pits fill (flat normal, no
- * rock occlusion), a brighter lip runs along its edge and the rock just outside takes a contact shade.
+ * GLSL applySummitSnowLayer (edge cue 1): the snow reflects more sky light than rock (x1.65), inside the
+ * summit snow field the pits fill (flat normal, no rock occlusion), a brighter lip runs along its edge and
+ * the rock just outside takes a contact shade.
  */
 export const applySummitSnowLayer = (albedo: TslNode, surface: TslNode, layer: TslNode) => {
   const lip = smoothstep(0.4, 0.75, layer).mul(float(1).sub(smoothstep(0.9, 1, layer))) as TslNode;
   const contact = smoothstep(0.02, 0.15, layer).mul(float(1).sub(smoothstep(0.2, 0.4, layer))) as TslNode;
+  const brightened = albedo.mul(mix(1, 1.65, layer)) as TslNode;
   return {
-    albedo: albedo.mul(float(1).add(lip.mul(0.1)).sub(contact.mul(0.18))) as TslNode,
+    albedo: brightened.mul(float(1).add(lip.mul(0.1)).sub(contact.mul(0.18))) as TslNode,
     surface: vec4(surface.xy.mul(float(1).sub(layer.mul(0.9))), mix(surface.z, 1, layer.mul(0.9)),
       surface.w) as TslNode
   };
