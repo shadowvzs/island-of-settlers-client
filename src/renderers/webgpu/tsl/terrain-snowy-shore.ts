@@ -1,17 +1,22 @@
-import { dot, float, min, mix, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
-import type { Texture } from "three/webgpu";
+import { dot, float, int, min, mix, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import type { Node, Texture } from "three/webgpu";
 
 import { SNOWY_SHORE_TUNING } from "../../../render-common/shaders/snowy-shore-glsl";
 
-type TslNode = any; // TSL's generated types do not model the proxied node methods.
-type NoiseNode = (point: TslNode) => TslNode;
+type Float = Node<"float">;
+type Vec2 = Node<"vec2">;
+type Vec3 = Node<"vec3">;
+type Vec4 = Node<"vec4">;
+type NoiseNode = (point: Vec2) => Float;
 
 const { frozenTint, shoreSnowCoast, wetShoreCoast } = SNOWY_SHORE_TUNING;
 
 /** SNOW_MAP_GLSL `getSnowMap`: the snow map's red channel at a world position (texel centres). */
 export const createSnowMapSampler = (snowMap: Texture) => {
-  const map = texture(snowMap) as TslNode;
-  return (xz: TslNode): TslNode => map.sample(xz.add(0.5).div(vec2(map.size(0)))).r as TslNode;
+  const map = texture(snowMap);
+  // @types/three 0.187 leaves `size()` untyped (Node): its result is the texture's ivec2.
+  const texels = vec2(map.size(int(0)) as Node<"ivec2">);
+  return (xz: Vec2): Float => map.sample(xz.add(0.5).div(texels)).r;
 };
 
 /** True where the world has theme snow areas: the WebGL terrain then compiles SNOWY_SHORE_GLSL. */
@@ -27,25 +32,25 @@ export const createSnowyShore = (snowMap: Texture | null | undefined, valueNoise
   if (!snowMap || !hasSnowyShore(snowMap)) return null;
   const snowAt = createSnowMapSampler(snowMap);
   /** `getShoreSnow`: the share of the beach sand under snow (ragged, never a ruled line). */
-  const shoreSnowAt = (xz: TslNode, coast: TslNode): TslNode => {
+  const shoreSnowAt = (xz: Vec2, coast: Float): Float => {
     const ragged = coast.add(valueNoise(xz.mul(1.3).add(4.1)).sub(0.5).mul(0.4));
-    return snowAt(xz).mul(smoothstep(shoreSnowCoast[0], shoreSnowCoast[1], ragged)) as TslNode;
+    return snowAt(xz).mul(smoothstep(shoreSnowCoast[0], shoreSnowCoast[1], ragged));
   };
   return {
     /** `coverSnowyShore`: splat B with the moved sand in the snow layer, and the moved share. */
-    cover: (splatB: TslNode, xz: TslNode, coast: TslNode) => {
-      const moved = splatB.x.mul(shoreSnowAt(xz, coast)) as TslNode;
-      return { moved, splatB: vec4(splatB.x.sub(moved), splatB.y, splatB.z.add(moved), splatB.w) as TslNode };
+    cover: (splatB: Vec4, xz: Vec2, coast: Float) => {
+      const moved = splatB.x.mul(shoreSnowAt(xz, coast));
+      return { moved, splatB: vec4(splatB.x.sub(moved), splatB.y, splatB.z.add(moved), splatB.w) };
     },
     /** `getSnowyShoreDepth`: the snow laid over the low beach is dry for the waterline shading. */
-    depth: (signedDepth: TslNode, moved: TslNode): TslNode => mix(signedDepth, min(signedDepth, -1), moved) as TslNode,
+    depth: (signedDepth: Float, moved: Float): Float => mix(signedDepth, min(signedDepth, -1), moved),
     /** `freezeWetShore`: the wet band at the waterline reads as cold, grey wet sand. */
-    freeze: (color: TslNode, xz: TslNode, signedDepth: TslNode, coast: TslNode): TslNode => {
+    freeze: (color: Vec3, xz: Vec2, signedDepth: Float, coast: Float): Vec3 => {
       const band = float(1).sub(smoothstep(-0.02, 0.1, signedDepth))
         .mul(float(1).sub(smoothstep(wetShoreCoast[0], wetShoreCoast[1], coast)));
       const frozen = band.mul(snowAt(xz)).mul(0.55);
       const luma = dot(color, vec3(0.3, 0.59, 0.11));
-      return mix(color, luma.mul(vec3(...frozenTint)).mul(0.8), frozen) as TslNode;
+      return mix(color, luma.mul(vec3(...frozenTint)).mul(0.8), frozen);
     },
     snowAt
   };
