@@ -5,7 +5,7 @@ import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { createPropFogHiding } from "./prop-vertex";
-import { createColorTail } from "./props";
+import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { createTerrainLighting } from "./terrain-nodes";
 import { bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
 
@@ -61,7 +61,8 @@ export const createTslTerritoryMarkerMaterial = (sourceMaterial: Material): Mate
     sun: bindVector(bindings, "uSunDirection", 3) as TslNode,
     sunColor: bindVector(bindings, "uSunColor", 3) as TslNode
   });
-  const colorTail = createColorTail(bindings);
+  const colorTail = createSurfaceColorTail(bindings);
+  const air = createSurfaceAir(bindings);
   const material = new MeshBasicNodeMaterial({ depthTest: source.depthTest, depthWrite: source.depthWrite,
     side: source.side });
   material.name = "tsl:territory-marker";
@@ -74,7 +75,7 @@ export const createTslTerritoryMarkerMaterial = (sourceMaterial: Material): Mate
       albedo.assign(albedo.mul(grit.mul(0.17).add(patches.mul(0.08)).add(0.88)));
     }
     return colorTail(lighting.lightSurface(albedo, normalWorld.normalize(), float(1), float(0.94),
-      positionWorld.xz));
+      positionWorld.xz), air.toward(positionWorld));
   })() as TslNode;
   material.userData.wg4Ported = true;
   material.userData.syncUniforms = () => {

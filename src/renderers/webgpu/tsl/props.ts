@@ -1,13 +1,10 @@
 import type { IUniform } from "three";
 import {
-  cameraProjectionMatrix, cameraViewMatrix, Discard, float, Fn, mix, positionLocal, screenCoordinate, texture, uniform,
-  varying, vec4
+  cameraProjectionMatrix, cameraViewMatrix, Discard, float, Fn, mix, positionLocal, texture, uniform, varying, vec4
 } from "three/tsl";
 import { type Material, MeshBasicNodeMaterial, type Texture } from "three/webgpu";
 
-import { exposureForWeight } from "../../../render-common/color-output";
 import type { SeasonClass } from "../../../render-common/seasonal-appearance/season-palettes";
-import { colorFinishDisplay, colorSrgbDecode, colorSrgbEncode, colorToneMap } from "./color-output";
 import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
@@ -16,9 +13,9 @@ import { createPropSurface } from "./prop-surface";
 import { createPropFogHiding, createPropVertex } from "./prop-vertex";
 import { createWinterNodes, foliageKindOf } from "./prop-winter";
 import { sunShadowAt } from "./sun-shadow";
+import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { createTerrainLighting } from "./terrain-nodes";
 import {
-  bindComputed,
   bindScalar,
   bindVector,
   createUniformBindings,
@@ -60,23 +57,6 @@ export const isPropMaterial = (material: Material) => {
   const { fragmentShader, uniforms, vertexShader } = material as PropSource;
   return uniforms?.uIsGrass !== undefined && uniforms.uLeafAtlas !== undefined &&
     vertexShader?.includes("instanceTint") === true && fragmentShader?.includes("lightPropSurface") === true;
-};
-
-/**
- * SURFACE_COLOR_OUTPUT_GLSL `finishSurface` without the camera air (not ported yet): display colour
- * -> linear -> exposure + tonemap -> sRGB -> grade + dither. The node renderer encodes the canvas,
- * so the finished display colour is handed over in linear light.
- */
-export const createColorTail = (bindings: UniformBindings) => {
-  const toneWeight = bindScalar(bindings, "uColorToneMapper", 0);
-  const exposure = bindComputed(bindings, () =>
-    exposureForWeight(Number(bindings.source.uColorToneMapper?.value ?? 0)));
-  const gradeRain = bindScalar(bindings, "uColorGradeRain", 0);
-  const vividBoost = bindScalar(bindings, "uColorVividBoost", 0);
-  return (color: TslNode): TslNode => {
-    const display = colorSrgbEncode(colorToneMap(colorSrgbDecode(color), exposure, toneWeight));
-    return colorSrgbDecode(colorFinishDisplay(display, screenCoordinate.xy, gradeRain, vividBoost, toneWeight));
-  };
 };
 
 /** 1 while the drawn camera is orthographic (the eye ray is then the view direction). */
@@ -146,7 +126,7 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
     // GLSL: `if (coverage < 0.02) discard;`, then the raw coverage drives alpha to coverage. A material
     // alphaTest would remap it through a sharp step (sparse, see-through needle crowns).
     if (!isGrass) Discard(coverage.lessThan(0.02));
-    return vec4(createColorTail(bindings)(fogged), coverage);
+    return vec4(createSurfaceColorTail(bindings)(fogged, createSurfaceAir(bindings).toward(world)), coverage);
   })();
   return { clip: sources.clip, color, isGrass };
 };
@@ -154,8 +134,7 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
 /**
  * TSL twin of the instanced prop material (trees, bushes, grass tufts, placed and felled props):
  * the PROP_VERTEX_GLSL vertex contract and the PROP_FRAGMENT_GLSL surface, fog-of-war and colour
- * tail. Not ported yet (see the receipt): the WINTER leaf/snow branch, the shell surfaces and the
- * camera air.
+ * tail with the camera air.
  */
 export const createTslPropMaterial = (sourceMaterial: Material): Material | null => {
   if (!isPropMaterial(sourceMaterial)) return null;
