@@ -4,7 +4,7 @@ import {
 
 import type { TslPostChain } from "../../webgpu/tsl/post/post-chain";
 import type { ReflectiveWaterSource } from "../../webgpu/tsl/post/water-reflection";
-import { waterKitOf } from "../../webgpu/tsl/water";
+import { isRefractingWater, waterKitOf } from "../../webgpu/tsl/water";
 import { surfaceLinearCapture } from "../../webgpu/tsl/surface-output";
 import { SCENE_BACKGROUND } from "../scene-background";
 import { prewarmPipelines } from "./pipeline-prewarm";
@@ -61,12 +61,16 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     }
   };
 
+  const waterMeshes = () => (waterRoot?.children ?? []).filter(child => (child as Mesh).isMesh === true) as Mesh[];
+
   /**
    * Half-resolution seabed capture: the terrain root, then the seabed scene (fish, their shadows and
    * water weeds) and the tagged objects' submerged parts, so no water or above-water props.
    */
   const renderRefraction = (camera: Camera) => {
     if (mainScene === null || groundRoot === null || waterRoot === null) return;
+    // Presets without the seabed refraction (Minimal, Low) blend the water over the drawn seabed.
+    if (!waterMeshes().some(mesh => isRefractingWater(mesh.material as Material))) return;
     const drawing = deps.renderer.getDrawingBufferSize(new Vector2());
     const width = Math.max(1, Math.floor(drawing.x * 0.5));
     const height = Math.max(1, Math.floor(drawing.y * 0.5));
@@ -96,8 +100,6 @@ export const createScenePasses = (deps: ScenePassDeps) => {
     deps.renderer.setClearColor(previousClear, previousAlpha);
     deps.renderer.setRenderTarget(null);
   };
-
-  const waterMeshes = () => (waterRoot?.children ?? []).filter(child => (child as Mesh).isMesh === true) as Mesh[];
 
   /**
    * The water surface for the R18b reflection pass: its meshes drawn once with the pass's material (the

@@ -12,7 +12,7 @@ import {
   SHORE_SWELL, WATER_FOAM_COLOR, WATER_PALETTES, WATER_REFRACTION, WATER_SHALLOW_CLARITY
 } from "../../../render-common/shaders/water-glsl";
 import { OPEN_SEA_BED } from "../../../render-common/water-field";
-import { colorSrgbEncode } from "./color-output";
+import { colorSrgbDecode, colorSrgbEncode } from "./color-output";
 import { createFogNodes } from "./fog";
 import { evaluateSkySh } from "./lighting";
 import { createLiveFogSampler } from "./live-fog";
@@ -97,6 +97,10 @@ const blendWaterPalette = (winterShare: TslNode) => {
  * same, synced nodes. A WeakMap, not userData: Material.copy serialises userData and the nodes are cyclic.
  */
 const waterKits = new WeakMap<Material, WaterKit>();
+
+/** The WebGL water material's seabed refraction switch (QualityPreset `refraction`, three-materials.ts). */
+export const isRefractingWater = (material: Material | undefined) =>
+  (material?.userData as { waterRefraction?: boolean } | undefined)?.waterRefraction !== false;
 
 /** The water twin's kit, or undefined for any other material. */
 export const waterKitOf = (material: Material | undefined) => (material ? waterKits.get(material) : undefined);
@@ -211,10 +215,11 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
       1 / 255) as TslNode;
     const tau = atmosphere.surfaceTau(vWaterWorld) as TslNode;
     const transmittance = atmosphere.airTransmittance(tau) as TslNode;
-    const airlight = colorTail(colorSrgbEncode(atmosphere.airlight(atmosphere.viewDirection(vWaterWorld),
-      tau))) as TslNode;
-    const source = colorTail(foggedLayer.div(coverage)).mul(coverage) as TslNode;
-    return vec4(source.mul(transmittance).add(airlight.mul(float(1).sub(transmittance))),
+    // In display space, as WebGL blends it: the scene target stores display colour (scene-target.ts).
+    const airlight = colorSrgbEncode(colorTail(colorSrgbEncode(atmosphere.airlight(
+      atmosphere.viewDirection(vWaterWorld), tau)))) as TslNode;
+    const source = colorSrgbEncode(colorTail(foggedLayer.div(coverage))).mul(coverage) as TslNode;
+    return vec4(colorSrgbDecode(source.mul(transmittance).add(airlight.mul(float(1).sub(transmittance)))) as TslNode,
       float(1).sub(transmittance.mul(seen)).clamp(0, 1));
   })() as TslNode;
   const screenUv = screenCoordinate.xy.div(max(viewport, vec2(1))) as TslNode;
@@ -227,7 +232,9 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
     smoothstep(WATER_REFRACTION.shallowDepth[0], WATER_REFRACTION.shallowDepth[1], depth)) as TslNode;
   const refractionOffset = normal.xz.mul(float(WATER_REFRACTION.strength).mul(min(depth, 1)))
     .mul(refractionFade).mul(shallowShift) as TslNode;
-  const refracted = inputs.refractionSample ? sampleRefraction(inputs.refractionSample, screenUv, refractionOffset)
+  // Detail presets without the seabed refraction (Minimal, Low) keep the premultiplied layer, as on WebGL.
+  const refracts = isRefractingWater(sourceMaterial) && inputs.refractionSample !== undefined;
+  const refracted = refracts ? sampleRefraction(inputs.refractionSample!, screenUv, refractionOffset)
     : null;
   let refractedColor: TslNode = null;
   if (refracted !== null) {
@@ -249,6 +256,7 @@ export const createTslWaterMaterial = (sourceMaterial: Material,
     transparent: refracted === null
   });
   material.name = winter ? "wg3:water-winter" : "wg3:water";
+  material.userData.waterRefraction = refracted !== null;
   material.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(lifted, 1)) as TslNode;
   if (refracted !== null) {
     material.colorNode = refractedColor as TslNode;

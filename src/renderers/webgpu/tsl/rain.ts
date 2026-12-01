@@ -5,7 +5,7 @@ import {
   CustomBlending, type Material, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, type Texture
 } from "three/webgpu";
 
-import { createSurfaceColorTail } from "./surface-output";
+import { createSurfaceColorTail, premultiplyDisplay } from "./surface-output";
 import { bindScalar, bindVector, createUniformBindings, syncUniformBindings } from "./uniform-bindings";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -84,7 +84,7 @@ export const createTslRainMaterial = (sourceMaterial: Material): Material | null
   const material = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, transparent: true });
   material.name = "wg6:rain";
   material.vertexNode = vec4(position.xy, 0, 1);
-  material.colorNode = finish(premultiplied.div(coverage)).mul(coverage);
+  material.colorNode = premultiplyDisplay(finish(premultiplied.div(coverage)), coverage);
   material.opacityNode = alpha;
   material.blending = CustomBlending;
   material.blendSrc = OneFactor;

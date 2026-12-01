@@ -40,6 +40,15 @@ export const createSurfaceColorTail = (bindings: UniformBindings) => {
 };
 
 /**
+ * GLSL `colorOutputPremultiplied` for a layer blended One / OneMinusSrcAlpha: the display colour of a
+ * finished (decoded) tail colour times `coverage`, handed over decoded. The scene target stores display
+ * colour (scene-target.ts), so the blend runs on display x coverage as on WebGL; multiplied in linear
+ * light, the layer read brighter and its hue shifted.
+ */
+export const premultiplyDisplay = (finished: TslNode, coverage: TslNode): TslNode =>
+  colorSrgbDecode(colorSrgbEncode(finished).mul(coverage));
+
+/**
  * Camera air of world surfaces (the material's atmosphere uniforms): `toward` is `finishSurface`'s
  * blend along the view ray to `world`; `forward` is `finishColor`'s along the camera forward with a
  * caller's optical depth (the terrain, whose submerged ground leaves the air to the water).
