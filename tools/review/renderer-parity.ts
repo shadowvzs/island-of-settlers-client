@@ -106,7 +106,8 @@ const capture = async (browser: Browser, url: string, scene: SceneKey, renderer:
 
 const main = async () => {
   mkdirSync(OUT, { recursive: true });
-  const ownerSave = readFileSync(OWNER_SAVE, "utf8");
+  // Only S1 needs the owner save (its drive may not be mounted for S2-only runs).
+  const ownerSave = SCENES.includes("s1") ? readFileSync(OWNER_SAVE, "utf8") : "";
   const { server, url } = await startDevServer();
   const browser = await launchBrowser();
   const errors: string[] = [];

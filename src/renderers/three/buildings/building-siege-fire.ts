@@ -111,6 +111,8 @@ export const createFortSiegeFires = (high: boolean, resources: BurnResources) =>
     const embers = new InstancedMesh(resources.emberGeometry, burnMaterial(EMBER_VERTEX, EMBER_FRAGMENT, {}, resources.atmosphereUniforms), EMBERS[detail]);
     const ruinMaterial = resources.timber.clone();
     const ruins = new InstancedMesh(resources.beamGeometry, ruinMaterial, high ? 40 : 20);
+    // The source materials: the WebGPU presenter swaps the meshes' materials for their TSL twins.
+    const sources = { embers: embers.material, fire: fire.material, smoke: smoke.material };
     const meshes = [fire, smoke, embers, ruins];
     const glowMaterial = high
       ? tagBurnMaterial(burnMaterial(BILLBOARD_VERTEX, GLOW_FRAGMENT, {}, resources.atmosphereUniforms, true), "glow")
@@ -188,9 +190,9 @@ export const createFortSiegeFires = (high: boolean, resources: BurnResources) =>
       const collapse = fortCollapseScale(state.fallenAge), flameFade = fortFlameFade(state.fallenAge);
       const smouldering = isFortSmouldering(state.fallenAge);
       const animation = time % 1000;
-      setBurnUniforms(fire.material, animation, flameFade);
-      setBurnUniforms(smoke.material, animation, smouldering ? .55 : 1);
-      setBurnUniforms(embers.material, animation, 1);
+      setBurnUniforms(sources.fire, animation, flameFade);
+      setBurnUniforms(sources.smoke, animation, smouldering ? .55 : 1);
+      setBurnUniforms(sources.embers, animation, 1);
       fire.visible = flameFade > 0;
       if (fire.visible) placeFlames(fires, time, collapse, fallen ? FALLEN_INTENSITY : 1);
       smoke.visible = fires > 0 && (high || !smouldering);
@@ -208,7 +210,7 @@ export const createFortSiegeFires = (high: boolean, resources: BurnResources) =>
     return { root, update, dispose: () => {
       root.removeFromParent();
       for (const mesh of meshes) mesh.dispose();
-      fire.material.dispose(); smoke.material.dispose(); embers.material.dispose(); ruinMaterial.dispose();
+      sources.fire.dispose(); sources.smoke.dispose(); sources.embers.dispose(); ruinMaterial.dispose();
       glowMaterial?.dispose();
     } };
   };

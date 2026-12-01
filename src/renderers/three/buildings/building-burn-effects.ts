@@ -50,14 +50,16 @@ export const createBuildingBurnEffects = (high: boolean, resources = createBurnR
     const embers = new InstancedMesh(resources.emberGeometry, burnMaterial(EMBER_VERTEX, EMBER_FRAGMENT, {}, resources.atmosphereUniforms), high ? 36 : 8);
     const ruinMaterial = resources.timber.clone();
     const ruins = new InstancedMesh(resources.beamGeometry, ruinMaterial, high ? 28 : 14);
+    // The source materials: the WebGPU presenter swaps the meshes' materials for their TSL twins.
+    const sources = { embers: embers.material, fire: fire.material, smoke: smoke.material };
     coverBurnBounds([fire, smoke, embers, ruins], width, depth, height);
     root.add(fire, smoke, embers, ruins);
     const random = burnRandom(width, depth);
     layOutCharredRuin(ruins, width, depth);
     const update = (age: number) => {
-      setBurnUniforms(fire.material, age, 1 - smoothstep(BUILDING_BURN_SECONDS - 2, BUILDING_BURN_SECONDS, age));
-      setBurnUniforms(smoke.material, age, 1 - smoothstep(15, 21, age));
-      setBurnUniforms(embers.material, age, 1 - smoothstep(15, 17, age));
+      setBurnUniforms(sources.fire, age, 1 - smoothstep(BUILDING_BURN_SECONDS - 2, BUILDING_BURN_SECONDS, age));
+      setBurnUniforms(sources.smoke, age, 1 - smoothstep(15, 21, age));
+      setBurnUniforms(sources.embers, age, 1 - smoothstep(15, 17, age));
       embers.visible = age < 17;
       fire.visible = age < BUILDING_BURN_SECONDS; smoke.visible = age < 21;
       ruins.visible = age >= 5 && age < BUILDING_DEMOLITION_SECONDS;
@@ -95,7 +97,7 @@ export const createBuildingBurnEffects = (high: boolean, resources = createBurnR
     };
     return { root, update, dispose: () => {
       root.removeFromParent(); fire.dispose(); smoke.dispose(); embers.dispose(); ruins.dispose();
-      fire.material.dispose(); smoke.material.dispose(); embers.material.dispose(); ruinMaterial.dispose();
+      sources.fire.dispose(); sources.smoke.dispose(); sources.embers.dispose(); ruinMaterial.dispose();
     } };
   };
   return { create, resources, dispose: resources.dispose };
