@@ -10,7 +10,7 @@ import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { sunShadowAt } from "./sun-shadow";
-import { createSurfaceColorTail } from "./surface-output";
+import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import {
   bindScalar, bindTexture, bindVector, createUniformBindings, syncUniformBindings
 } from "./uniform-bindings";
@@ -106,8 +106,9 @@ export const createTslShipWakeMaterial = (sourceMaterial: Material): Material | 
   const color = FOAM.mul(tint).mul(float(F.foamBase).add(float(F.foamLight).mul(light)))
     .mul(mix(F.shadowFloor, 1, sunShadowAt(uniforms, vWorld)))
     .mul(math.foamGlare()).mul(lace) as TslNode;
-  const fogged = colorTail(fog.applyFogOfWar(color, field.z, vWorld.xz, worldSize, time,
-    explorationFog, fogOfWarLit, fogColor, rain, viewDirection, sun, sunColor)) as TslNode;
+  const air = createSurfaceAir(bindings);
+  const fogged = Fn(() => colorTail(fog.applyFogOfWar(color, field.z, vWorld.xz, worldSize, time,
+    explorationFog, fogOfWarLit, fogColor, rain, viewDirection, sun, sunColor), air.toward(vWorld)))() as TslNode;
   const alpha = foam.mul(F.alpha).mul(hidden.select(0, 1)) as TslNode;
   const material = new MeshBasicNodeMaterial({
     depthTest: sourceMaterial.depthTest,

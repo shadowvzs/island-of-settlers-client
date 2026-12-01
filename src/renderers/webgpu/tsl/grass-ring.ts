@@ -22,7 +22,7 @@ import { createNoiseNodes } from "./noise";
 import { createGrassKeepNodes } from "./prop-grass";
 import { createPropFogHiding, createTrafficGrassKeep } from "./prop-vertex";
 import { sunShadowAt } from "./sun-shadow";
-import { createSurfaceColorTail } from "./surface-output";
+import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { createTerrainLighting } from "./terrain-nodes";
 import { getTslSeasonTuftTint } from "./terrain-season";
 import {
@@ -240,6 +240,7 @@ const createGrassRingNodes = (bindings: UniformBindings, source: Material) => {
   const backLightWeight = mix(0.3, 1, smoothstep(0.15, 0.5, sunDirection.y)) as TslNode;
   const fog = createFogNodes({ fbm3, liveFog, noiseTexture });
   const colorTail = createSurfaceColorTail(bindings);
+  const air = createSurfaceAir(bindings);
   const fragment = (() => {
     const world = vertex.world as TslNode;
     const normal = normalize((vertex.normal as TslNode).mul(faceDirection)) as TslNode;
@@ -251,7 +252,7 @@ const createGrassRingNodes = (bindings: UniformBindings, source: Material) => {
       .add(albedo.mul(sunColor).mul(back)) as TslNode;
     const fogged = fog.applyFogOfWar(lit, 1, world.xz, worldSize, time, explorationFog, fogOfWarLit,
       fogColor, rain, viewDirection, sunDirection, sunColor) as TslNode;
-    return vec4(colorTail(fogged), 1);
+    return Fn(() => vec4(colorTail(fogged, air.toward(world)), 1))();
   })();
 
   return { clip: vertex.clip, fragment };
