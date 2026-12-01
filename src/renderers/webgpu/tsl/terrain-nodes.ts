@@ -1,4 +1,6 @@
-import { abs, clamp, cross, dot, float, length, max, mix, normalize, sin, smoothstep, vec2, vec3, vec4 } from "three/tsl";
+import {
+  abs, clamp, cos, cross, dot, float, floor, length, max, mix, normalize, round, sin, smoothstep, vec2, vec3, vec4
+} from "three/tsl";
 import type { Material } from "three/webgpu";
 
 import {
@@ -214,13 +216,15 @@ export const getShoreWetness = (signedDepth: TslNode, coast: TslNode, xz: TslNod
 /**
  * GLSL `turnQuarter`: a quarter-turn rotation picked by ranges (< 0.5, < 1.5, < 2.5, else three turns).
  * Exact equality picks missed fractional or 4.0 turn values (`mod(4 - t, 4)`) and returned (0, 0).
+ * Branch-free: k = clamp(floor(turns + 0.5), 0, 3) picks the same turn, and the rounded cos/sin of
+ * k x 90 degrees are the exact 0/±1 rotation. The nested select became an if/else chain that
+ * re-evaluated `value` in every arm (270 copies in the terrain shader).
  */
 export const turnQuarter = (value: TslNode, turns: TslNode) => {
-  const one = vec2(value.y.negate(), value.x) as TslNode;
-  const two = value.negate() as TslNode;
-  const three = vec2(value.y, value.x.negate()) as TslNode;
-  return turns.lessThan(0.5).select(value,
-    turns.lessThan(1.5).select(one, turns.lessThan(2.5).select(two, three))) as TslNode;
+  const angle = clamp(floor(turns.add(0.5)), 0, 3).mul(Math.PI / 2) as TslNode;
+  const c = round(cos(angle)) as TslNode;
+  const s = round(sin(angle)) as TslNode;
+  return vec2(value.x.mul(c).sub(value.y.mul(s)), value.x.mul(s).add(value.y.mul(c))) as TslNode;
 };
 
 /** GLSL `layerTint` (the sand's palette is applied with its white clamp in terrain.ts). */

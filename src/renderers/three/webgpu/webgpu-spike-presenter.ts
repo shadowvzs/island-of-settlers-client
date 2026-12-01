@@ -29,6 +29,7 @@ import { setSunShadowUniforms, sunShadowReceiverOf, syncSunShadowUniforms } from
 import { SunShadowedStandardNodeMaterial } from "../../webgpu/tsl/sun-shadow-lighting";
 import { type WaterPassInputs } from "../../webgpu/tsl/water";
 import { createAsyncPipelineCompiler } from "./async-pipeline-compiler";
+import { installDevRenderTools } from "./dev-render-tools";
 import { createDrawObject } from "./webgpu-spike-draw-object";
 import { createMaterialPorting } from "./webgpu-spike-material-porter";
 import { createScenePasses } from "./webgpu-spike-scene-passes";
@@ -332,6 +333,7 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
     output.remove();
     return null;
   }
+  await installDevRenderTools(renderer);
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.setClearColor(CLEAR_COLOR, 1);

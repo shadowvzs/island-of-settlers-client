@@ -40,7 +40,8 @@ export const createShaderRequests = (renderer: WebGPURenderer) => {
       if (pending === null || material.name !== pending.name) return;
       const request = pending;
       pending = null;
-      request.resolve(renderer.debug.getShaderAsync(scene, camera, object as never));
+      // After the frame: the shader build inside a draw re-entered the renderer and broke its render list.
+      setTimeout(() => request.resolve(renderer.debug.getShaderAsync(scene, camera, object as never)), 0);
     },
     request: (name: string) => new Promise<GeneratedShaders>(resolve => { pending = { name, resolve }; })
   };
