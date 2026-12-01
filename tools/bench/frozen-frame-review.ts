@@ -196,8 +196,38 @@ export const warmUp = (page: Page, draws: number) => page.evaluate(async count =
   }
 }, draws);
 
-/** Reads the frame and encodes the PNG from the same opaque pixel buffer as the RGBA dump. */
-export const readFrame = (page: Page) => page.evaluate(() => {
+/**
+ * WebGPU: `debug.renderer` is the hidden WebGL renderer and the presenter's canvas has no readable
+ * drawing buffer, so the frame is a viewport screenshot (as in renderer-parity), decoded back into the
+ * same bottom-up opaque pixels as `readGlFrame`.
+ */
+const readWebGpuFrame = async (page: Page) => {
+  await page.evaluate(() => (window as any).__atmosphereLiveDebug.draw());
+  await page.waitForTimeout(50);
+  const { height, width } = page.viewportSize()!;
+  const png = (await page.screenshot({ clip: { height, width, x: 0, y: 0 } })).toString("base64");
+  return page.evaluate(async base64 => {
+    const dataUrl = `data:image/png;base64,${base64}`;
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const topDown = context.getImageData(0, 0, image.width, image.height).data;
+    const pixels = new Uint8Array(topDown.length);
+    const rowBytes = image.width * 4;
+    for (let row = 0; row < image.height; row++)
+      pixels.set(topDown.subarray(row * rowBytes, (row + 1) * rowBytes), (image.height - 1 - row) * rowBytes);
+    for (let index = 3; index < pixels.length; index += 4) pixels[index] = 255;
+    return { dataUrl, height: image.height, pixels, width: image.width };
+  }, png);
+};
+
+/** WebGL: the drawing buffer read back right after the draw. */
+const readGlFrame = (page: Page) => page.evaluate(() => {
   const debug = (window as any).__atmosphereLiveDebug, gl = debug.renderer.getContext();
   debug.draw();
   const shotWidth = gl.drawingBufferWidth, shotHeight = gl.drawingBufferHeight;
@@ -219,6 +249,12 @@ export const readFrame = (page: Page) => page.evaluate(() => {
   canvas.getContext("2d")!.putImageData(new ImageData(image, shotWidth, shotHeight), 0, 0);
   return { dataUrl: canvas.toDataURL("image/png") as string, height: shotHeight, pixels, width: shotWidth };
 });
+
+/** Reads the frame and encodes the PNG from the same opaque pixel buffer as the RGBA dump. */
+export const readFrame = async (page: Page) => {
+  const isWebGpu = await page.evaluate(() => (window as any).__webgpuSpike?.stats().mode !== undefined);
+  return isWebGpu ? readWebGpuFrame(page) : readGlFrame(page);
+};
 
 /** Warms the frozen frame up, reads it and writes `<name>.png` and `<name>.rgba` into `directory`. */
 export const captureFrame = async (page: Page, directory: string, name: string, draws: number) => {
