@@ -148,7 +148,8 @@ export const createTslPostChain = (
     : createTslAmbientOcclusion({
       depthCopy: scene.depthCopy,
       level: settings.ambientOcclusion,
-      quad
+      quad,
+      uniforms
     });
   const godRays: TslGodRays | null = settings.godRays > 0
     ? createTslGodRays({ depthCopy: scene.depthCopy, quad, strength: settings.godRays, uniforms })

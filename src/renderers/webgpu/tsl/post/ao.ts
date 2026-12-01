@@ -19,6 +19,7 @@ import {
   AO_SKY_VIEW_DEPTH,
   AO_TUNING
 } from "../../../../render-common/shaders/frame-ao-glsl";
+import { createAoDirectShare } from "./ao-direct-share";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
 import { decodeSceneDepth, setDepthToNdc } from "./scene-target";
 import { createPostTarget, resizePostTarget } from "./targets";
@@ -46,6 +47,8 @@ export interface TslAmbientOcclusionOptions {
   depthCopy: Texture;
   level: ActiveAmbientOcclusion;
   quad: QuadPass;
+  /** The shared shading uniforms (sun, sky light): the direct sun share the occlusion spares. */
+  uniforms: Record<string, import("three").IUniform>;
 }
 
 export interface TslAmbientOcclusion {
@@ -61,13 +64,14 @@ export interface TslAmbientOcclusion {
 /**
  * TSL twin of the R12b ambient occlusion (frame-ao.ts and frame-ao-glsl.ts): half-resolution view
  * depth, GTAO with the 4x4 Bayer rotation, the depth-aware tent blur along x and y, and the
- * full-resolution 2x2 upsample. The direct-sun share stays 0 until the sun shadow map is ported
- * (C-1), so the occlusion darkens the whole pixel as the GLSL pass does without AO-AMBIENT.
+ * full-resolution 2x2 upsample. With the sun shadow map the GTAO pass also writes the direct sun share
+ * (ao-direct-share.ts, AO-AMBIENT), which the upsample spares by the `sunlit` tuning.
  */
 export const createTslAmbientOcclusion = (
   options: TslAmbientOcclusionOptions
 ): TslAmbientOcclusion => {
-  const { depthCopy, level, quad } = options;
+  const { depthCopy, level, quad, uniforms } = options;
+  const directShare = createAoDirectShare(uniforms);
   const tuning = { ...AO_TUNING, ...AO_LEVEL_TUNING[level] };
   const viewDepthTarget = createPostTarget(1, 1, { format: RedFormat, type: FloatType });
   const occlusionTarget = createPostTarget(1, 1, { filter: NearestFilter, type: FloatType });
@@ -216,7 +220,8 @@ export const createTslAmbientOcclusion = (
     }
     const value = clamp(visibility.div(AO_GTAO_SLICES), 0, 1);
     const sky = viewDepth.greaterThanEqual(AO_SKY_VIEW_DEPTH).or(radiusTexels.lessThan(1));
-    return sky.select(vec4(1, viewDepth, 0, 1), vec4(value, viewDepth, 0, 1));
+    const sunShare = directShare?.share(centre, normal) ?? float(0);
+    return sky.select(vec4(1, viewDepth, 0, 1), vec4(value, viewDepth, sunShare, 1));
   })());
 
   const blurPass = createPassMaterial("tsl:ao-blur", (() => {
@@ -266,6 +271,7 @@ export const createTslAmbientOcclusion = (
         tuning.depthTolerance.relative * (1 - orthographic));
       depthToView.value.set(inverse[10]!, inverse[14]!, inverse[11]!, inverse[15]!);
       setDepthToNdc(depthToNdc.value, camera);
+      directShare?.update(camera);
       quad.draw(depthPass, viewDepthTarget);
       quad.draw(gtaoPass, occlusionTarget);
       blurSourceNode.value = occlusionTarget.texture;

@@ -332,6 +332,43 @@ export const sunShadowRayOf = (uniforms?: ShadowUniforms) => {
   };
 };
 
+/**
+ * GLSL `sampleSunShadowRaw` (the AO direct sun share): the raw lit share 0..1 (no floor, no strength) of a
+ * world point pushed two shadow texels along its normal, from four unfiltered taps in the first cascade
+ * whose tile holds it; lit outside every cascade. Call `sample` inside an `Fn`. Null without a shadow map.
+ */
+export const sunShadowRawOf = (uniforms?: ShadowUniforms) => {
+  const source = sunShadowUniformsOf(uniforms);
+  const map = source?.uShadowMap?.value as Texture | null | undefined;
+  if (source?.uShadowMatrix === undefined || !map) return null;
+  const { atlas, atlasScale, cascades, matrices, slots, texel, texelWorld, weight } = inputsOf(source, map);
+  const slotList = [slots.x, slots.y, slots.z];
+  const texelWorlds = [texelWorld.x, texelWorld.y, texelWorld.z];
+  const sample = (world: TslNode, normal: TslNode): TslNode => {
+    const count = floor(cascades.x.add(0.5));
+    const projected = matrices.map((matrix, index) =>
+      matrix.mul(vec4(world.add(normal.mul(texelWorlds[index]!.mul(2))), 1)).xyz.toVar());
+    const holds = (index: number) =>
+      count.greaterThan(index).and(edgeOf(projected[index]!, cascades.z).greaterThanEqual(0));
+    const lit = float(1).toVar();
+    const test = (index: number) => () => {
+      const point = projected[index]!;
+      const slot = slotList[index]!;
+      const origin = vec2(mod(slot, slots.w), floor(slot.div(slots.w))).mul(atlasScale);
+      let sum: TslNode = float(0);
+      for (let tap = 0; tap < 4; tap++) {
+        const corner = vec2((tap & 1) - 0.5, (tap >> 1) - 0.5);
+        const depth = sampleAtlasDepth(atlas, origin.add(point.xy.add(corner.mul(texel)).mul(atlasScale)));
+        sum = sum.add(point.z.sub(depthBias).greaterThan(depth).select(float(0), float(1)));
+      }
+      lit.assign(sum.mul(0.25));
+    };
+    If(holds(0), test(0)).ElseIf(holds(1), test(1)).ElseIf(holds(2), test(2));
+    return lit;
+  };
+  return { sample, source, weight };
+};
+
 /** `sampleSunShadow(world)`, or fully lit when the material has no sun shadow uniforms. */
 export const sunShadowAt = (uniforms: ShadowUniforms | undefined, world: TslNode): TslNode =>
   sunShadowReceiverOf(uniforms)?.sample(world) ?? float(1);
