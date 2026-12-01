@@ -71,8 +71,9 @@ export const createTslBloom = (options: TslBloomOptions): TslBloom => {
     return clipped.mul(mix(1, white, clipWhiteOnly));
   };
 
-  /** One scene texel as selected linear radiance (the GLSL bloomSource). */
-  const bloomSource = (stored: TslNode) => {
+  /** One scene texel as selected linear radiance (the GLSL bloomSource); saturated like the rgba8 target. */
+  const bloomSource = (sample: TslNode) => {
+    const stored = sample.clamp(0, 1);
     const display = colorGradeInverse(stored, colour.rain, colour.vivid, colour.toneWeight);
     const brightness = display.r.max(display.g).max(display.b);
     const selected = smoothstep(threshold, threshold.add(knee), brightness);
