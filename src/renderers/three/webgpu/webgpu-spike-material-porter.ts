@@ -14,7 +14,9 @@ import { createTslGrassRingMaterial, isGrassRingMaterial } from "../../webgpu/ts
 import { createTslIceFloeMaterial, iceFloePassOf } from "../../webgpu/tsl/ice-floes";
 import { createTslImpostorMaterial, isImpostorMaterial } from "../../webgpu/tsl/impostor";
 import { createTslLeafParticleMaterial, isLeafParticleMaterial } from "../../webgpu/tsl/leaf-particles";
-import { excludeFromSceneAmbientOcclusion, keepSceneDepthCopy } from "../../webgpu/tsl/post/scene-target";
+import {
+  excludeFromSceneAmbientOcclusion, keepSceneDepthCopy, storeSceneDisplay
+} from "../../webgpu/tsl/post/scene-target";
 import { createTslPropMaterial, isPropMaterial } from "../../webgpu/tsl/props";
 import { createTslRainMaterial, isRainMaterial } from "../../webgpu/tsl/rain";
 import { createTslRegionGlintMaterial, isRegionGlintMaterial } from "../../webgpu/tsl/region-glint";
@@ -187,6 +189,7 @@ export const createMaterialPorting = (deps: MaterialPortingDeps) => {
     const keep = (source: Material) => {
       const replaced = replace(source);
       keepSceneDepthCopy(replaced);
+      storeSceneDisplay(replaced);
       if (replaced !== source && isAoExcluded(source)) excludeFromSceneAmbientOcclusion(replaced);
       return replaced;
     };

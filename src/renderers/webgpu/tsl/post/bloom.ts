@@ -11,7 +11,7 @@ import {
   BLOOM_TENT_WEIGHTS,
   BLOOM_TUNING
 } from "../../../../render-common/shaders/frame-bloom-glsl";
-import { colorGradeInverse, colorSrgbDecode, colorSrgbEncode, colorToneMapInverse } from "../color-output";
+import { colorGradeInverse, colorSrgbDecode, colorToneMapInverse } from "../color-output";
 import type { PostColourNodes } from "./colour-nodes";
 import { createPassMaterial, type QuadPass } from "./quad-pass";
 import { createPostTarget, resizePostTarget } from "./targets";
@@ -72,8 +72,7 @@ export const createTslBloom = (options: TslBloomOptions): TslBloom => {
   };
 
   /** One scene texel as selected linear radiance (the GLSL bloomSource). */
-  const bloomSource = (sample: TslNode) => {
-    const stored = colorSrgbEncode(sample);
+  const bloomSource = (stored: TslNode) => {
     const display = colorGradeInverse(stored, colour.rain, colour.vivid, colour.toneWeight);
     const brightness = display.r.max(display.g).max(display.b);
     const selected = smoothstep(threshold, threshold.add(knee), brightness);

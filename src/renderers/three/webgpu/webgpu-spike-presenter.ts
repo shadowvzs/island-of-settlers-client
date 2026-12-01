@@ -24,6 +24,7 @@ import { applyBuildingMaterialExtensions } from "../../webgpu/tsl/buildings";
 import {
   createTslPostChain, isPostAntialiasOptIn, type TslPostChain, type TslPostSettings
 } from "../../webgpu/tsl/post/post-chain";
+import { sceneDisplayStorage } from "../../webgpu/tsl/post/scene-target";
 import { createShipClothNodes } from "../../webgpu/tsl/ship-cloth";
 import { setSunShadowUniforms, sunShadowReceiverOf, syncSunShadowUniforms } from "../../webgpu/tsl/sun-shadow";
 import { SunShadowedStandardNodeMaterial } from "../../webgpu/tsl/sun-shadow-lighting";
@@ -554,7 +555,9 @@ const createWebGpuSpikePresenter: CreateWebGpuSpikePresenter = async ({ canvas, 
       renderer.setMRT(chain !== null && target === chain.scene.target ? chain.scene.mrt : null);
       renderScenePrepasses(renderer, scene, camera);
       // The per-draw hook swaps in packed vertex layouts (`drawObject`).
+      sceneDisplayStorage.value = chain !== null && target === chain.scene.target ? 1 : 0;
       renderer.render(scene, camera);
+      sceneDisplayStorage.value = 0;
       renderer.setMRT(null);
     },
     renderSunShadow: sunShadows.render,

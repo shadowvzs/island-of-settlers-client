@@ -168,10 +168,9 @@ export const colorGradeInverse = Fn(([display, rain, vivid, toneWeight]: [TslNod
   return vec3(luma).add(saturated.sub(vec3(luma)).div(saturation.max(0.0001)));
 });
 
-/** The post chain's scene pixels are decoded display: encode, undo the grade, invert the tonemap. */
+/** The post chain's scene pixels are graded display (scene-target.ts): undo the grade, invert the tonemap. */
 export const colorSceneToRadiance = Fn(
-  ([scene, exposure, weight, rain, vivid]: [TslNode, TslNode, TslNode, TslNode, TslNode]) => {
-    const display = colorSrgbEncode(scene);
+  ([display, exposure, weight, rain, vivid]: [TslNode, TslNode, TslNode, TslNode, TslNode]) => {
     const ungraded = colorGradeInverse(display, rain, vivid, weight);
     return colorToneMapInverse(colorSrgbDecode(ungraded), exposure, weight);
   });

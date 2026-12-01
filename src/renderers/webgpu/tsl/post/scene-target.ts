@@ -1,9 +1,11 @@
-import { float, floor, mrt, nodeObject, output, vec4 } from "three/tsl";
+import { float, floor, mrt, nodeObject, output, uniform, vec4 } from "three/tsl";
 import {
   AddEquation, AdditiveBlending, type BlendingDstFactor, type BlendingSrcFactor, type Camera, CustomBlending,
   HalfFloatType, LinearFilter, type Material, Node, type NodeBuilder, NoBlending, NormalBlending, OneFactor,
   OneMinusSrcAlphaFactor, RenderTarget, SrcAlphaFactor, type Texture, type Vector2, WebGPUCoordinateSystem, ZeroFactor
 } from "three/webgpu";
+
+import { colorSrgbEncode } from "../color-output";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
 
@@ -15,6 +17,30 @@ export const SCENE_TARGET_SAMPLES = 4;
  * grid plus the remainder scaled up to 0..1, both exact enough in half float (about 20 bits).
  */
 const DEPTH_SPLIT = 1024;
+
+/**
+ * 1 while the frame draws into the scene target: the surfaces then store graded display colour there, as
+ * WebGL's rgba8 scene target holds it, so the MSAA resolve and the blending average display values. Stored
+ * in linear light, an edge or a partly covered needle pixel resolved far brighter (dark needles over snow:
+ * see-through, white winter conifers) and translucent layers blended lighter. 0 for the refraction
+ * capture and the canvas, which take linear light.
+ */
+export const sceneDisplayStorage = uniform(0);
+
+const toSceneStorage = (color: TslNode): TslNode =>
+  vec4(sceneDisplayStorage.greaterThan(0.5).select(colorSrgbEncode(color.rgb), color.rgb), color.a);
+
+/**
+ * Makes a scene material store display colour while `sceneDisplayStorage` is on: its output is encoded
+ * (a `fragmentNode` material is wrapped directly). Idempotent: the swap runs on every traversal.
+ */
+export const storeSceneDisplay = (material: Material) => {
+  if (material.userData.wgSceneDisplay === true) return;
+  material.userData.wgSceneDisplay = true;
+  const node = material as Material & { fragmentNode?: TslNode; outputNode?: TslNode };
+  if (node.fragmentNode != null) node.fragmentNode = toSceneStorage(node.fragmentNode);
+  else if (node.outputNode == null) node.outputNode = toSceneStorage(output);
+};
 
 /** MRT name of the depth copy (texture names pick the attachment). */
 export const DEPTH_COPY = "aoDepth";
