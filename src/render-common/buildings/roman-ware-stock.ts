@@ -18,6 +18,27 @@ export interface RomanWareStockSlot {
   horizontalSpan: readonly [number, number];
 }
 
+/**
+ * The ware a stock slot shows: its slot in the inventory of the bay's accepted wares, in their listed order, so
+ * every item is drawn as the ware it actually is (a Woodcutter bay holding logs and then mahogany logs after a tier
+ * switch shows both). Without an inventory (previews) the authored ware fills the authored capacity.
+ */
+export const romanWareStockSlotWare = (
+  slot: Pick<RomanWareStockSlot, "stock">, inventory: Readonly<Record<string, number>> | undefined
+) => {
+  if (!inventory) {
+    const capacity = slot.stock.ware === "fish" && slot.stock.kind !== "input" ? 9 : 6;
+    return slot.stock.slot < capacity ? slot.stock.ware : undefined;
+  }
+  let index = slot.stock.slot;
+  for (const ware of slot.stock.wares ?? [slot.stock.ware]) {
+    const count = Math.max(0, inventory[ware] ?? 0);
+    if (index < count) return ware;
+    index -= count;
+  }
+  return undefined;
+};
+
 export const isCanonicalRomanWareStock = (stock: BuildingPart["stock"]) =>
   Boolean(stock && stock.presentation !== "hanging" && resolveWareId(stock.ware));
 

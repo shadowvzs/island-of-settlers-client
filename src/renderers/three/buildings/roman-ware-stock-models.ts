@@ -2,7 +2,9 @@ import { Box3, type Group, type MeshStandardMaterial, Vector3 } from "three";
 
 import type { BuildingRecipe,BuildingSurface } from "../../../render-common/buildings/building-recipe";
 import { isIndigenousGraniteQuarry } from "../../../render-common/buildings/indigenous-quarry-bearing";
-import { getRomanWareStockSlots, isCanonicalRomanWareStock, romanWareStockPlacement } from "../../../render-common/buildings/roman-ware-stock";
+import {
+  getRomanWareStockSlots, isCanonicalRomanWareStock, romanWareStockPlacement, romanWareStockSlotWare
+} from "../../../render-common/buildings/roman-ware-stock";
 import { createWareRecipe } from "../../../render-common/wares/ware-recipe";
 import type { WorkerNation } from "../../../render-common/workers/worker-nation";
 import { createWareModel, mergeWareShapeMeshes } from "../settlement/ware-models";
@@ -25,19 +27,6 @@ export const createRomanWareStockModels = (
     return reference ? { ...reference, stock: slot.stock } : slot;
   });
   const residents = slots.map(slot => ({ slot, ware: "", model: undefined as ReturnType<typeof createWareModel> | undefined }));
-  const choose = (slot: typeof slots[number], inventory: Record<string, number> | undefined) => {
-    if (!inventory) {
-      const capacity = slot.stock.ware === "fish" && slot.stock.kind !== "input" ? 9 : 6;
-      return slot.stock.slot < capacity ? slot.stock.ware : undefined;
-    }
-    let index = slot.stock.slot;
-    for (const ware of slot.stock.wares ?? [slot.stock.ware]) {
-      const count = Math.max(0, inventory[ware] ?? 0);
-      if (index < count) return ware;
-      index -= count;
-    }
-    return undefined;
-  };
   const replace = (resident: typeof residents[number], ware: string) => {
     resident.model?.dispose();
     const compact = ware === "water" ? undefined : createWareRecipe(ware, detailed, true, ware === "grain" && recipe.parts.some(part=>part.shape === "pig-residents") ? .35 : 1);
@@ -84,7 +73,7 @@ export const createRomanWareStockModels = (
   const update = (input: Record<string, number> | undefined, output: Record<string, number> | undefined) => {
     for (const resident of residents) {
       const inventory = resident.slot.stock.kind === "input" ? input : output;
-      const ware = choose(resident.slot, inventory);
+      const ware = romanWareStockSlotWare(resident.slot, inventory);
       if (ware && resident.ware !== ware) replace(resident, ware);
       if (resident.model) {
         resident.model.root.visible = Boolean(ware);

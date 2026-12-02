@@ -54,7 +54,7 @@ it("keeps the published index and reports intact while separate fresh-only revis
     fixture.addPack(fixture.packs[0]!, "owner-r2-a");
     const partial = refreshRevisionProgress(fixture.output);
     expect(partial.published).toBe(false);
-    expect(partial.capturedFrames).toBe(570);
+    expect(partial.capturedFrames).toBe(450); // 45 active buildings (the 12 tier specialists are retired)
     fixture.expectOriginals();
     const staged = readFileSync(resolve(fixture.output, "owner-r2-progress.html"), "utf8");
     expect(staged).toContain("1/16 packs complete");

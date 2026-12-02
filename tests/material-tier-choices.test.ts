@@ -7,6 +7,9 @@ import { BuildingType } from "../../island-of-settlers-shared/src/building-types
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
+import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
+import { createRomanBuildingRecipe } from "../src/render-common/buildings/building-recipe";
+import { getRomanWareStockSlots, romanWareStockSlotWare } from "../src/render-common/buildings/roman-ware-stock";
 import { createTreeGrowth } from "../src/render-common/growth/tree-growth";
 import { TREE_GROWTH_SECONDS } from "../src/shared/balance/economy";
 import { treeGrowthSeconds, treeGrowthTime } from "../src/shared/balance/tree-growth-time";
@@ -242,5 +245,36 @@ describe("map conversion of the retired specialists", () => {
     expect(converted.disabledBuildings).toEqual([7]);
     const plain = createMapScenario();
     expect(convertTierSpecialists(plain)).toBe(plain);
+  });
+});
+
+describe("the wares a tier switch shows", () => {
+  it("draws every stocked item as the ware it is, old and new tier side by side", () => {
+    const recipe = createRomanBuildingRecipe(getBuildingDefinition(WOODCUTTER));
+    const slots = getRomanWareStockSlots(recipe).filter(slot => slot.stock.kind !== "input" &&
+      slot.stock.wares?.includes("mahoganyLogs"));
+    expect(slots.length).toBeGreaterThan(2);
+    const inventory = { logs: 1, mahoganyLogs: 2 };
+    const shown = [0, 1, 2, 3].map(index => romanWareStockSlotWare(slots.find(slot => slot.stock.slot === index)!,
+      inventory));
+    expect(shown).toEqual(["logs", "mahoganyLogs", "mahoganyLogs", undefined]);
+    const quarry = createRomanBuildingRecipe(getBuildingDefinition(QUARRY));
+    expect(getRomanWareStockSlots(quarry).some(slot => slot.stock.wares?.includes("marble"))).toBe(true);
+  });
+
+  it("commits every cycle after a switch to the new tier's ware (stock and carried ware follow it)", () => {
+    const world = huntingWorld();
+    world.colonyStoneDeposits = [{ id: 0, material: "marble", remaining: 50, x: 27.5, z: 24.5 }];
+    const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 8,
+      initialStock: STARTER_STOCK, canWorkerEnterPlot: () => true });
+    const placed = simulation.placeBuilding(QUARRY, 22, 17);
+    expect(placed.ok, placed.reason).toBe(true);
+    const quarry = placed.building!;
+    Object.assign(quarry, { construction: 1, foundationProgress: 1, required: {} });
+    expect(simulation.connectRoads(simulation.headquarters.access, quarry.access)).toBe(true);
+    expect(simulation.setProductionMode(quarry.uid, "marble")).toBe(true);
+    const worker = () => simulation.frames().find(actor => actor.building === quarry.uid && actor.productionOutput);
+    for (let step = 0; step < 6000 && !worker(); step++) simulation.update(.05);
+    expect(worker()?.productionOutput).toBe("marble");
   });
 });
