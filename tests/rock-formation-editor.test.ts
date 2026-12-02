@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { createEditorHistory } from "../src/app/map-editor/editor-history";
+import { createEditorStore } from "../src/app/map-editor/editor-store";
+import { MAP_EDITOR_MESSAGES as M } from "../src/app/map-editor/messages";
+import { createRockFormationEditor } from "../src/app/map-editor/rock-formation-editor";
+import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import {
+  createFormationParams, type FormationParams, MAX_ROCK_FORMATIONS
+} from "../src/shared/world/rock-formations";
+import { BLOCKING } from "../src/shared/world/world-data";
+import { huntingWorld } from "./helpers/hunting-world";
+
+const noop = () => undefined;
+
+const setup = () => {
+  const world = huntingWorld();
+  world.rockFormations = undefined;
+  world.rockMaterialDefault = undefined;
+  const store = createEditorStore();
+  const history = createEditorHistory({ animals: { list: () => [], place: () => true, remove: noop },
+    flush: noop, isQueued: () => false, rebuild: noop, terrain: createTerrainEditState(), world });
+  const refreshed: FormationParams[][] = [];
+  const editor = createRockFormationEditor(world, store, history, noop, formations => {
+    refreshed.push([...formations]);
+  });
+  return { editor, history, refreshed, store, world };
+};
+
+const expectRefusal = (store: ReturnType<typeof createEditorStore>, hint: unknown) =>
+  expect(store.getState()).toMatchObject({ hint, hintIsRefusal: true });
+
+describe("rock formation editor", () => {
+  /** The hunting world is cached across files: leave it without formations or water marks. */
+  afterEach(() => {
+    const world = huntingWorld();
+    world.rockFormations = undefined;
+    world.rockMaterialDefault = undefined;
+  });
+
+  it("arms a kind and places its defaults at the click with a deterministic seed", () => {
+    const { editor, refreshed, store, world } = setup();
+    editor.pick("hoodoo");
+    expect(store.getState().tool).toEqual({ kind: "rockFormation", value: 1 });
+    editor.stamp({ x: 20.123, z: 30.456 });
+    const placed = world.rockFormations![0]!;
+    expect(placed).toMatchObject({ kind: "hoodoo", rockType: "sandstone", x: 20.12, z: 30.46 });
+    expect(Number.isInteger(placed.seed)).toBe(true);
+    expect(refreshed).toEqual([[placed]]);
+    expect(editor.section.get()).toMatchObject({ height: "8.2", kind: "hoodoo", selected: "0", x: "20.12" });
+    expect(store.getState().hint).toBe(M.rocks.hints.placed);
+    editor.pick("hoodoo");
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it("uses the map default material for new formations and falls back to the kind default", () => {
+    const { editor, history, store, world } = setup();
+    editor.setDefaultMaterial("mossyStone");
+    expect(world.rockMaterialDefault).toBe("mossyStone");
+    store.selectTool("rockFormation", 0);
+    editor.stamp({ x: 10, z: 10 });
+    expect(world.rockFormations![0]!.rockType).toBe("mossyStone");
+    editor.setDefaultMaterial("");
+    expect(world.rockMaterialDefault).toBeUndefined();
+    editor.stamp({ x: 40, z: 40 });
+    expect(world.rockFormations![1]!.rockType).toBe("granite");
+    history.undo();
+    history.undo();
+    expect(world.rockMaterialDefault).toBe("mossyStone");
+    expect(editor.section.get().defaultMaterial).toBe("mossyStone");
+  });
+
+  it("applies the shape fields, rerolls the seed and refuses out-of-range values", () => {
+    const { editor, refreshed, store, world } = setup();
+    store.selectTool("rockFormation", 4);
+    editor.stamp({ x: 12, z: 12 });
+    editor.section.update({ height: "12.5", passageAngle: "90", rockType: "redSandstone" });
+    editor.apply();
+    expect(world.rockFormations![0]).toMatchObject({ height: 12.5, kind: "arch", rockType: "redSandstone" });
+    expect(world.rockFormations![0]!.passageAngle).toBeCloseTo(Math.PI / 2);
+    expect(refreshed).toHaveLength(2);
+    const seed = world.rockFormations![0]!.seed;
+    editor.newSeed();
+    expect(world.rockFormations![0]!.seed).not.toBe(seed);
+    expect(editor.section.get().seed).toBe(String(world.rockFormations![0]!.seed));
+    editor.section.update({ height: "99" });
+    editor.apply();
+    expectRefusal(store, M.rocks.hints.invalid);
+    expect(world.rockFormations![0]!.height).toBe(12.5);
+  });
+
+  it("moves and deletes the selected formation, refusing the map edge and water", () => {
+    const { editor, history, refreshed, store, world } = setup();
+    store.selectTool("rockFormation", 2);
+    editor.stamp({ x: 12, z: 12 });
+    editor.section.update({ x: "0.5", z: "20" });
+    editor.move();
+    expectRefusal(store, M.refusal.outside);
+    world.blocking[20 * world.cellsX + 30] = BLOCKING.water;
+    editor.section.update({ x: "30.5", z: "20.5" });
+    editor.move();
+    expectRefusal(store, M.refusal.water);
+    editor.section.update({ x: "31.5", z: "20.5" });
+    editor.move();
+    expect(world.rockFormations![0]).toMatchObject({ kind: "butte", x: 31.5, z: 20.5 });
+    expect(refreshed.at(-1)!.map(({ x }) => x)).toEqual([12, 31.5]);
+    editor.remove();
+    expect(world.rockFormations).toBeUndefined();
+    expect(store.getState().hint).toBe(M.rocks.hints.removed);
+    editor.remove();
+    expectRefusal(store, M.rocks.hints.chooseFormation);
+    history.undo();
+    expect(world.rockFormations).toHaveLength(1);
+    expect(editor.section.get().options).toHaveLength(1);
+  });
+
+  it("refuses clicks outside the map, in water and beyond the formation limit", () => {
+    const { editor, store, world } = setup();
+    store.selectTool("rockFormation", 0);
+    editor.stamp({ x: world.cellsX - .5, z: 10 });
+    expectRefusal(store, M.refusal.outside);
+    world.blocking[10 * world.cellsX + 10] = BLOCKING.water;
+    editor.stamp({ x: 10.5, z: 10.5 });
+    expectRefusal(store, M.refusal.water);
+    expect(world.rockFormations).toBeUndefined();
+    world.rockFormations = Array.from({ length: MAX_ROCK_FORMATIONS }, () =>
+      createFormationParams("crag", 30, 30, 1));
+    editor.stamp({ x: 40, z: 40 });
+    expect(store.getState().hintIsRefusal).toBe(true);
+    expect(world.rockFormations).toHaveLength(MAX_ROCK_FORMATIONS);
+  });
+});
