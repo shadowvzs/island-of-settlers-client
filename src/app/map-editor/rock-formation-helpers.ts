@@ -1,0 +1,167 @@
+import { deriveSeed } from "../../shared/world/rng";
+import {
+  type FormationKind, type FormationParams, ROCK_TYPES, type RockType, type Summit, SUMMITS
+} from "../../shared/world/rock-formations";
+import { BLOCKING, type WorldData } from "../../shared/world/world-data";
+import { type EditorState, isSameTool } from "./editor-store";
+import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { type FieldOption, toValueAsNumber } from "./section-store";
+
+/** The formation palette in its button order; a kind's tool value is its index here. */
+export const FORMATION_PALETTE: readonly FormationKind[] = ["pillar", "hoodoo", "butte", "crag", "arch"];
+
+const PLACE_ACTIONS: Readonly<Record<FormationKind, EditorText>> = {
+  arch: M.rocks.actions.placeArch,
+  butte: M.rocks.actions.placeButte,
+  crag: M.rocks.actions.placeCrag,
+  hoodoo: M.rocks.actions.placeHoodoo,
+  pillar: M.rocks.actions.placePillar
+};
+
+/** The palette buttons: caption (kind name), full label (tooltip) and kind. */
+export const FORMATION_KIND_BUTTONS = FORMATION_PALETTE.map(kind => ({
+  caption: M.rocks.kinds[kind],
+  kind,
+  label: PLACE_ACTIONS[kind]
+}));
+
+/** The palette buttons, pressed while their kind's placement is armed. */
+export const toFormationKindRows = (tool: EditorState["tool"]) => FORMATION_KIND_BUTTONS.map(button => ({
+  ...button,
+  pressed: isSameTool(tool, "rockFormation", FORMATION_PALETTE.indexOf(button.kind))
+}));
+
+export const FORMATION_KIND_OPTIONS: readonly FieldOption[] =
+  FORMATION_PALETTE.map(kind => ({ label: M.rocks.kinds[kind], value: kind }));
+
+export const ROCK_MATERIAL_OPTIONS: readonly FieldOption[] =
+  ROCK_TYPES.map(rockType => ({ label: M.rocks.materials[rockType], value: rockType }));
+
+/** The map default select: "each kind's own material" (no map default) first. */
+export const DEFAULT_MATERIAL_OPTIONS: readonly FieldOption[] =
+  [{ label: M.rocks.materials.kindDefault, value: "" }, ...ROCK_MATERIAL_OPTIONS];
+
+export const SUMMIT_OPTIONS: readonly FieldOption[] =
+  SUMMITS.map(summit => ({ label: M.rocks.summits[summit], value: summit }));
+
+/** Cells kept free along the map edge (formations stand inside the playable grid). */
+const EDGE_CELLS = 1;
+
+const roundHundredths = (value: number) => Math.round(value * 100) / 100;
+const toDegrees = (radians: number) => roundHundredths(radians * 180 / Math.PI);
+const toRadians = (degrees: number) => degrees * Math.PI / 180;
+
+/** The editable text fields of a formation (number fields hold text, like every editor section). */
+export interface FormationFields {
+  angular: string;
+  baseRadius: string;
+  capRadius: string;
+  crownRadius: string;
+  faceCount: string;
+  facetAmplitude: string;
+  height: string;
+  jointCount: string;
+  kind: string;
+  leanX: string;
+  leanZ: string;
+  middleRadius: string;
+  passageAngle: string;
+  passageHalfWidth: string;
+  passageSpring: string;
+  rockType: string;
+  satellites: string;
+  seed: string;
+  summit: string;
+  x: string;
+  z: string;
+}
+
+/** A formation's values as its field texts (passage angle in degrees). */
+export const toFormationFields = (formation: FormationParams): FormationFields => ({
+  angular: String(formation.angular),
+  baseRadius: String(formation.baseRadius),
+  capRadius: String(formation.capRadius),
+  crownRadius: String(formation.crownRadius),
+  faceCount: String(formation.faceCount),
+  facetAmplitude: String(formation.facetAmplitude),
+  height: String(formation.height),
+  jointCount: String(formation.jointCount),
+  kind: formation.kind,
+  leanX: String(formation.leanX),
+  leanZ: String(formation.leanZ),
+  middleRadius: String(formation.middleRadius),
+  passageAngle: String(toDegrees(formation.passageAngle)),
+  passageHalfWidth: String(formation.passageHalfWidth),
+  passageSpring: String(formation.passageSpring),
+  rockType: formation.rockType,
+  satellites: String(formation.satellites),
+  seed: String(formation.seed),
+  summit: formation.summit,
+  x: String(formation.x),
+  z: String(formation.z)
+});
+
+/**
+ * The shape fields applied onto a formation (position and terraces stay); invalid numbers come back
+ * as NaN, so the shared load-time validation refuses them.
+ */
+export const applyShapeFields = (formation: FormationParams, fields: FormationFields): FormationParams => ({
+  ...formation,
+  angular: toValueAsNumber(fields.angular),
+  baseRadius: toValueAsNumber(fields.baseRadius),
+  capRadius: toValueAsNumber(fields.capRadius),
+  crownRadius: toValueAsNumber(fields.crownRadius),
+  faceCount: toValueAsNumber(fields.faceCount),
+  facetAmplitude: toValueAsNumber(fields.facetAmplitude),
+  height: toValueAsNumber(fields.height),
+  jointCount: toValueAsNumber(fields.jointCount),
+  kind: fields.kind as FormationKind,
+  leanX: toValueAsNumber(fields.leanX),
+  leanZ: toValueAsNumber(fields.leanZ),
+  middleRadius: toValueAsNumber(fields.middleRadius),
+  passageAngle: toRadians(toValueAsNumber(fields.passageAngle)),
+  passageHalfWidth: toValueAsNumber(fields.passageHalfWidth),
+  passageSpring: toValueAsNumber(fields.passageSpring),
+  rockType: fields.rockType as RockType,
+  satellites: toValueAsNumber(fields.satellites),
+  seed: toValueAsNumber(fields.seed),
+  summit: fields.summit as Summit
+});
+
+/** Which kind-specific fields a kind uses (cap: hoodoo, satellites: pillar, passage: arch). */
+export const getKindFieldVisibility = (kind: string) => ({
+  showCap: kind === "hoodoo",
+  showPassage: kind === "arch",
+  showSatellites: kind === "pillar"
+});
+
+/** A placement point rounded to hundredths of a cell (readable position fields). */
+export const toFormationPoint = (point: { x: number; z: number }) =>
+  ({ x: roundHundredths(point.x), z: roundHundredths(point.z) });
+
+/** Deterministic seed of a new formation: the map seed, its position and the formation count. */
+export const createFormationSeed = (world: Pick<WorldData, "seed">, point: { x: number; z: number },
+  count: number) => deriveSeed(world.seed, `rock-formation:${point.x}:${point.z}:${count}`);
+
+/** The next seed of a reroll (deterministic from the current one). */
+export const rerollFormationSeed = (seed: number) => deriveSeed(Number.isInteger(seed) ? seed : 0, "reroll");
+
+/** Why a formation cannot stand at the point (outside the map or in water), or null. */
+export const getFormationSiteRefusal = (world: WorldData, point: { x: number; z: number }): EditorText | null => {
+  const inside = point.x >= EDGE_CELLS && point.z >= EDGE_CELLS &&
+    point.x < world.cellsX - EDGE_CELLS && point.z < world.cellsZ - EDGE_CELLS;
+  if (!inside) return M.refusal.outside;
+  const cell = Math.floor(point.z) * world.cellsX + Math.floor(point.x);
+  if (world.blocking[cell] === BLOCKING.water) return M.refusal.water;
+  return null;
+};
+
+/** A formation of the placed list: number, kind and material. */
+export const toFormationOption = (formation: FormationParams, index: number): FieldOption => ({
+  label: editorMessage(M.rocks.orderOption, {
+    kind: M.rocks.kinds[formation.kind],
+    material: M.rocks.materials[formation.rockType],
+    number: index + 1
+  }),
+  value: String(index)
+});

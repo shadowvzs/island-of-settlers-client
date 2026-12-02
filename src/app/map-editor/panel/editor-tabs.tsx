@@ -19,6 +19,7 @@ import {
   TilesSection, TreesSection
 } from "./palette-sections";
 import { CoastSection, ScopedRestoreSection } from "./reshape-sections";
+import { RockFormationSection } from "./rock-formation-section";
 import { ScenarioMapSection, ScenarioUnitsSection } from "./scenario-sections";
 import { ReliefSection, TerrainBrushSection } from "./terrain-brush-sections";
 import { RiverSection, TerrainFeatureSection } from "./terrain-feature-sections";
@@ -39,6 +40,11 @@ const TerrainTab = ({ coast, generatedFeatures, generatedTransforms, originalFea
     <CoastSection editor={coast} />
     <ScopedRestoreSection editor={scopedRestore} />
   </>
+);
+
+/** Cliffs & Rocks (owner Q18): its own tools; the Terrain tab stays unchanged. */
+const RocksTab = ({ rockFormations, store }: TabProps) => (
+  <RockFormationSection editor={rockFormations} store={store} />
 );
 
 const TilesTab = ({ store }: TabProps) => (
@@ -122,6 +128,7 @@ export const createTabContents = (controllers: EditorPanelControllers): Record<E
   grass: <VegetationTab {...controllers} />,
   map: <MapTab {...controllers} />,
   objects: <ObjectsTab {...controllers} />,
+  rocks: <RocksTab {...controllers} />,
   script: <ScriptTab {...controllers} />,
   terrain: <TerrainTab {...controllers} />,
   tiles: <TilesTab {...controllers} />,

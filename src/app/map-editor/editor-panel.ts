@@ -24,6 +24,7 @@ import type { OreEditor } from "./ore-editor";
 import type { OriginalFeatureSelector } from "./original-feature-selector";
 import type { PatrolEditor } from "./patrol-editor";
 import type { RiverEditor } from "./river-editor";
+import type { RockFormationEditor } from "./rock-formation-editor";
 import type { ScenarioEditor } from "./scenario-editor";
 import type { ScenarioRoadEditor } from "./scenario-road-editor";
 import type { ScenarioSpaceEditor } from "./scenario-space-editor";
@@ -57,6 +58,7 @@ export interface EditorPanelControllers {
   replacement?: (choice: import("../map-generator/helpers").IslandChoice, seed?: number) => void;
   river: RiverEditor;
   roads: ScenarioRoadEditor;
+  rockFormations: RockFormationEditor;
   scenario: ScenarioEditor;
   scenarioSpace: ScenarioSpaceEditor;
   scopedRestore: ScopedTerrainRestoreEditor;

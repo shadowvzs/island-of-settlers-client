@@ -1968,6 +1968,117 @@ export const MAP_EDITOR_MESSAGES = {
       message: "Loading needs browser storage, which is blocked here."
     })
   },
+  rocks: {
+    help: msg({
+      id: "mapEditor.rocks.help",
+      message: "Pick a formation kind, then click the map: it is placed with that kind's shape and the map's default rock material. Select a placed formation to change its material, size and seed (Advanced holds the detailed shape), move or delete it. Formations are scenery only: never mined or quarried."
+    }),
+    actions: {
+      apply: msg({ id: "mapEditor.rocks.actions.apply", message: "Apply the fields to the selected formation" }),
+      move: msg({ id: "mapEditor.rocks.actions.move", message: "Move the selected formation" }),
+      newSeed: msg({
+        id: "mapEditor.rocks.actions.newSeed",
+        message: "New seed: reroll the selected formation's shape"
+      }),
+      remove: msg({ id: "mapEditor.rocks.actions.remove", message: "Delete the selected formation" }),
+      placeArch: msg({
+        id: "mapEditor.rocks.actions.placeArch",
+        message: "Place an arch: a rock bridge over a passage"
+      }),
+      placeButte: msg({
+        id: "mapEditor.rocks.actions.placeButte",
+        message: "Place a butte: a wide flat-topped mesa"
+      }),
+      placeCrag: msg({ id: "mapEditor.rocks.actions.placeCrag", message: "Place a crag: a jagged rock peak" }),
+      placeHoodoo: msg({
+        id: "mapEditor.rocks.actions.placeHoodoo",
+        message: "Place a hoodoo: a slim column under a cap stone"
+      }),
+      placePillar: msg({
+        id: "mapEditor.rocks.actions.placePillar",
+        message: "Place a pillar: a rock stack with satellite pillars"
+      })
+    },
+    captions: {
+      apply: msg({ id: "mapEditor.rocks.captions.apply", message: "Apply" }),
+      move: msg({ id: "mapEditor.rocks.captions.move", message: "Move" }),
+      newSeed: msg({ id: "mapEditor.rocks.captions.newSeed", message: "New seed" }),
+      remove: msg({ id: "mapEditor.rocks.captions.remove", message: "Delete" })
+    },
+    fields: {
+      advanced: msg({ id: "mapEditor.rocks.fields.advanced", message: "Advanced" }),
+      angular: msg({ id: "mapEditor.rocks.fields.angular", message: "Angular (0–1)" }),
+      baseRadius: msg({ id: "mapEditor.rocks.fields.baseRadius", message: "Base radius" }),
+      capRadius: msg({ id: "mapEditor.rocks.fields.capRadius", message: "Cap radius" }),
+      crownRadius: msg({ id: "mapEditor.rocks.fields.crownRadius", message: "Crown radius" }),
+      defaultMaterial: msg({ id: "mapEditor.rocks.fields.defaultMaterial", message: "Default rock material" }),
+      faces: msg({ id: "mapEditor.rocks.fields.faces", message: "Faces" }),
+      facetAmount: msg({ id: "mapEditor.rocks.fields.facetAmount", message: "Facet amount (0–1)" }),
+      height: msg({ id: "mapEditor.rocks.fields.height", message: "Height" }),
+      joints: msg({ id: "mapEditor.rocks.fields.joints", message: "Joints" }),
+      kind: msg({ id: "mapEditor.rocks.fields.kind", message: "Formation kind" }),
+      leanX: msg({ id: "mapEditor.rocks.fields.leanX", message: "Lean X" }),
+      leanZ: msg({ id: "mapEditor.rocks.fields.leanZ", message: "Lean Z" }),
+      material: msg({ id: "mapEditor.rocks.fields.material", message: "Rock material" }),
+      middleRadius: msg({ id: "mapEditor.rocks.fields.middleRadius", message: "Middle radius" }),
+      passageAngle: msg({ id: "mapEditor.rocks.fields.passageAngle", message: "Passage angle (°)" }),
+      passageHalfWidth: msg({ id: "mapEditor.rocks.fields.passageHalfWidth", message: "Passage half width" }),
+      passageSpring: msg({ id: "mapEditor.rocks.fields.passageSpring", message: "Passage spring height" }),
+      placed: msg({ id: "mapEditor.rocks.fields.placed", message: "Placed formations" }),
+      satellites: msg({ id: "mapEditor.rocks.fields.satellites", message: "Satellite pillars" }),
+      seed: msg({ id: "mapEditor.rocks.fields.seed", message: "Seed" }),
+      summit: msg({ id: "mapEditor.rocks.fields.summit", message: "Summit" }),
+      x: msg({ id: "mapEditor.rocks.fields.x", message: "Formation X" }),
+      z: msg({ id: "mapEditor.rocks.fields.z", message: "Formation Z" })
+    },
+    hints: {
+      applied: msg({ id: "mapEditor.rocks.hints.applied", message: "Formation updated." }),
+      chooseFormation: msg({
+        id: "mapEditor.rocks.hints.chooseFormation",
+        message: "Choose a placed formation first."
+      }),
+      click: msg({ id: "mapEditor.rocks.hints.click", message: "Click the map to place the formation." }),
+      defaultMaterialSet: msg({
+        id: "mapEditor.rocks.hints.defaultMaterialSet",
+        message: "Default rock material set: new formations use it."
+      }),
+      invalid: msg({
+        id: "mapEditor.rocks.hints.invalid",
+        message: "A field is out of range; check the formation values."
+      }),
+      limit: msg({ id: "mapEditor.rocks.hints.limit", message: "A map holds at most {count} rock formations." }),
+      moved: msg({ id: "mapEditor.rocks.hints.moved", message: "Formation moved." }),
+      newSeed: msg({ id: "mapEditor.rocks.hints.newSeed", message: "New seed applied: the formation was reshaped." }),
+      placed: msg({
+        id: "mapEditor.rocks.hints.placed",
+        message: "Formation placed. Select it in the list to change its shape, material or position."
+      }),
+      removed: msg({ id: "mapEditor.rocks.hints.removed", message: "Formation deleted." })
+    },
+    kinds: {
+      arch: msg({ id: "mapEditor.rocks.kinds.arch", message: "Arch" }),
+      butte: msg({ id: "mapEditor.rocks.kinds.butte", message: "Butte" }),
+      crag: msg({ id: "mapEditor.rocks.kinds.crag", message: "Crag" }),
+      hoodoo: msg({ id: "mapEditor.rocks.kinds.hoodoo", message: "Hoodoo" }),
+      pillar: msg({ id: "mapEditor.rocks.kinds.pillar", message: "Pillar" })
+    },
+    materials: {
+      beddedRock: msg({ id: "mapEditor.rocks.materials.beddedRock", message: "Bedded rock" }),
+      granite: msg({ id: "mapEditor.rocks.materials.granite", message: "Granite" }),
+      kindDefault: msg({ id: "mapEditor.rocks.materials.kindDefault", message: "Each kind's own material" }),
+      limestone: msg({ id: "mapEditor.rocks.materials.limestone", message: "Limestone" }),
+      mossyStone: msg({ id: "mapEditor.rocks.materials.mossyStone", message: "Mossy stone" }),
+      redSandstone: msg({ id: "mapEditor.rocks.materials.redSandstone", message: "Red sandstone" }),
+      sandstone: msg({ id: "mapEditor.rocks.materials.sandstone", message: "Sandstone" })
+    },
+    summits: {
+      irregular: msg({ id: "mapEditor.rocks.summits.irregular", message: "Irregular" }),
+      plateau: msg({ id: "mapEditor.rocks.summits.plateau", message: "Plateau" }),
+      pointed: msg({ id: "mapEditor.rocks.summits.pointed", message: "Pointed" })
+    },
+    orderOption: msg({ id: "mapEditor.rocks.orderOption", message: "{number}. {kind} — {material}" }),
+    section: msg({ id: "mapEditor.rocks.section", message: "Rock formations" })
+  },
   sections: {
     animals: msg({ id: "mapEditor.sections.animals", message: "Animals" }),
     authoredScenario: msg({ id: "mapEditor.sections.authoredScenario", message: "Authored scenario" }),
@@ -2077,6 +2188,10 @@ export const MAP_EDITOR_MESSAGES = {
     trees: {
       label: msg({ id: "mapEditor.tabs.trees.label", message: "Trees" }),
       name: msg({ id: "mapEditor.tabs.trees.name", message: "Trees and forestry" })
+    },
+    rocks: {
+      label: msg({ id: "mapEditor.tabs.rocks.label", message: "Cliffs & Rocks" }),
+      name: msg({ id: "mapEditor.tabs.rocks.name", message: "Cliffs, rock formations and rock materials" })
     },
     units: {
       label: msg({ id: "mapEditor.tabs.units.label", message: "Units" }),

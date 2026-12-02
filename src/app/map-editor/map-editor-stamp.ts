@@ -12,6 +12,7 @@ import { type EditorStore, type EditorTool, getToolSettings } from "./editor-sto
 import type { MarbleEditor } from "./marble-editor";
 import { MAP_EDITOR_MESSAGES as M } from "./messages";
 import type { RiverEditor } from "./river-editor";
+import type { RockFormationEditor } from "./rock-formation-editor";
 import type { ScenarioEditor } from "./scenario-editor";
 import type { ScenarioRoadEditor } from "./scenario-road-editor";
 import type { ScriptWindow } from "./script/script-window";
@@ -48,6 +49,7 @@ export interface EditorStampHandlerOptions {
   onTreesPlaced: (ids: readonly number[]) => void;
   refresher: EditRefresher;
   riverEditor: RiverEditor;
+  rockFormations: RockFormationEditor;
   scenarioEditor: ScenarioEditor;
   scenarioRoads: ScenarioRoadEditor;
   scriptWindow: ScriptWindow;
@@ -116,6 +118,10 @@ export const createEditorStampHandler = (options: EditorStampHandlerOptions) => 
     }
     if (tool.kind === "marble") {
       if (press.first) options.marbleEditor.stamp(point);
+      return;
+    }
+    if (tool.kind === "rockFormation") {
+      if (press.first) options.rockFormations.stamp(point);
       return;
     }
     if (tool.kind === "river") {

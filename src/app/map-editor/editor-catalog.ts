@@ -244,6 +244,8 @@ export const HISTORY_ACTIONS = {
 export const EDITOR_TABS = [
   { id: "terrain", label: "Terrain", labelMessage: M.tabs.terrain.label, name: "Relief and water",
     nameMessage: M.tabs.terrain.name, icon: "relief-mountain" },
+  { id: "rocks", label: "Cliffs & Rocks", labelMessage: M.tabs.rocks.label,
+    name: "Cliffs, rock formations and rock materials", nameMessage: M.tabs.rocks.name, icon: "tile-rock" },
   { id: "tiles", label: "Tiles", labelMessage: M.tabs.tiles.label, name: "Tiles and biomes",
     nameMessage: M.tabs.tiles.name, icon: "tile-grass-3d" },
   { id: "grass", label: "Vegetation", labelMessage: M.tabs.grass.label,

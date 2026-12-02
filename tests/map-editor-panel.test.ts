@@ -33,6 +33,7 @@ import { getTimberAppearance } from "../src/app/map-editor/panel/palette-helpers
 import { getSlotsNote } from "../src/app/map-editor/panel/use-map-section";
 import { createPatrolEditor } from "../src/app/map-editor/patrol-editor";
 import { createRiverEditor, getRiverDimensionFields, toRiverOptions } from "../src/app/map-editor/river-editor";
+import { createRockFormationEditor } from "../src/app/map-editor/rock-formation-editor";
 import { createScenarioEditor } from "../src/app/map-editor/scenario-editor";
 import { createScenarioRoadEditor } from "../src/app/map-editor/scenario-road-editor";
 import { type ScenarioEntry, toScenarioSelectionView } from "../src/app/map-editor/scenario-selection-controls";
@@ -112,10 +113,10 @@ describe("map editor panel helpers", () => {
   it("selects one tab with the roving tab index and shows the scenario nation's soldier on Units", () => {
     const rows = getEditorTabRows("map-editor-x", "units", "viking");
     expect(rows.filter(row => row.selected).map(row => row.id)).toEqual(["units"]);
-    expect(rows.map(row => row.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1, -1, -1, -1, -1]);
-    expect(rows[3]).toMatchObject({ className: "map-editor__tab is-active", name: "Units and camps",
+    expect(rows.map(row => row.tabIndex)).toEqual([-1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1]);
+    expect(rows[4]).toMatchObject({ className: "map-editor__tab is-active", name: "Units and camps",
       panelId: "map-editor-x-panel-units", tabId: "map-editor-x-tab-units" });
-    expect(rows[3]!.icon!.src).toContain("viking");
+    expect(rows[4]!.icon!.src).toContain("viking");
   });
 
   it("marks only the active tool and hides an empty hint", () => {
@@ -217,6 +218,7 @@ const createControllers = (): EditorPanelControllers => {
     patrol: createPatrolEditor(world, viewport, renderer, history, store, noop),
     river: createRiverEditor(world, store, history, terrain, noop, noop, noop),
     roads: createScenarioRoadEditor(world, store, history, noop),
+    rockFormations: createRockFormationEditor(world, store, history, noop, noop),
     scenario: createScenarioEditor(world, store, history, noop, noop),
     scenarioSpace: createScenarioSpaceEditor(world, viewport, renderer, () => true),
     scopedRestore: createScopedTerrainRestoreEditor(world, terrain, history, store, () => null, noop),
@@ -247,7 +249,7 @@ describe("map editor panel markup", () => {
   });
   afterAll(() => { vi.unstubAllGlobals(); });
 
-  it("renders the shell: title, close, history, ten category tabs, brush levels and a hidden hint", () => {
+  it("renders the shell: title, close, history, eleven category tabs, brush levels and a hidden hint", () => {
     const markup = render(createElement(EditorPanel, controllers));
     expect(markup).toContain("<h2>Map editor</h2>");
     expect(markup).toContain('aria-label="Close map editor"');
@@ -255,11 +257,11 @@ describe("map editor panel markup", () => {
     expect(markup).toContain('aria-label="Undo (Ctrl+Z)" class="map-editor__tool map-editor__history-button" '
       + 'disabled=""');
     // The Map tab's start setup picker adds its own two tabs (wares, people).
-    expect(markup.match(/class="map-editor__tab[ "]/g)).toHaveLength(10);
+    expect(markup.match(/class="map-editor__tab[ "]/g)).toHaveLength(11);
     expect(markup).toMatch(/aria-label="Relief and water" aria-selected="true" class="map-editor__tab is-active"/);
     const editorPanels = markup.replace(/<section aria-labelledby="map-rules-start-tab[^>]*>/g, "");
-    expect(editorPanels.match(/role="tabpanel"/g)).toHaveLength(10);
-    expect(editorPanels.match(/role="tabpanel" hidden=""|hidden="" id="[^"]+" role="tabpanel"/g)).toHaveLength(9);
+    expect(editorPanels.match(/role="tabpanel"/g)).toHaveLength(11);
+    expect(editorPanels.match(/role="tabpanel" hidden=""|hidden="" id="[^"]+" role="tabpanel"/g)).toHaveLength(10);
     expect(markup).toContain("<span>Brush size: 3 cells</span>");
     expect(markup).toContain("<span>Brush strength: 100 %</span>");
     expect(markup).toContain('<p class="map-editor__status" hidden="" role="status"></p>');
@@ -377,6 +379,17 @@ describe("map editor panel markup", () => {
     expect(tabs.objects).toContain('aria-label="Remove objects: trees, plants and stones"');
     expect(tabs.objects).toContain('<input aria-label="Decoration scale" class="input-narrow" max="1.5" min=".5" '
       + 'step=".01" type="number" value="1"/>');
+  });
+
+  it("Cliffs & Rocks: formation palette, default material and the advanced shape fields", () => {
+    const markup = tabs.rocks!;
+    expect(markup).toContain("<span>Pillar</span></button>");
+    expect(markup).toMatch(/aria-label="Place an arch: a rock bridge over a passage" aria-pressed="false"/);
+    expect(markup).toContain('<select aria-label="Default rock material">');
+    expect(markup).toContain(">Red sandstone</option>");
+    expect(markup).toContain("<summary>Advanced</summary>");
+    expect(markup).toContain('aria-label="Satellite pillars"');
+    expect(markup).not.toContain('aria-label="Cap radius"');
   });
 
   it("Map: scenario, inspection, roads, weather and the map library with confirmed slot actions", () => {

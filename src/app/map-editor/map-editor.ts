@@ -232,7 +232,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const {
     coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
     generatedFeatures, generatedTransforms, groundPalette, harbourSpotOverlay, marbleEditor, navigationOverlay,
-    oreEditor, originalFeatures, patrolEditor, riverEditor, scenarioEditor, scenarioOverlay,
+    oreEditor, originalFeatures, patrolEditor, riverEditor, rockFormations, scenarioEditor, scenarioOverlay,
     scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, tileRuleOverlay, vegetationRegrowth
   } = overlays;
   let panel: ReturnType<typeof createEditorPanel> | undefined;
@@ -271,7 +271,8 @@ export const createMapEditor = (options: MapEditorOptions) => {
       generatedFeatures, generatedTransforms, groundPalette, history, library, marble: marbleEditor,
       navigation: navigationOverlay, ore: oreEditor, originalFeatures, patrol: patrolEditor,
       replacement: options.onGenerateMap, river: riverEditor,
-      roads: scenarioRoads, scenario: scenarioEditor, scenarioSpace, scopedRestore, script: scriptWindow, store,
+      roads: scenarioRoads, rockFormations, scenario: scenarioEditor, scenarioSpace, scopedRestore,
+      script: scriptWindow, store,
       terrainFeatures, vegetation: vegetationRegrowth, world
     }, options.i18n);
   };
@@ -302,6 +303,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     onTreesPlaced: options.onTreesPlaced,
     refresher,
     riverEditor,
+    rockFormations,
     scenarioEditor,
     scenarioRoads,
     scriptWindow,

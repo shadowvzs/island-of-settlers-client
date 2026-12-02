@@ -14,6 +14,7 @@ import { createGeneratedFeatureInspector } from "./generated-feature-inspector";
 import { createGeneratedFeatureTransformControls } from "./generated-feature-transform-controls";
 import { createGroundPaletteEditor } from "./ground-palette-editor";
 import { createHarbourSpotOverlay } from "./harbour-spot-overlay";
+import { refreshFormationChunks } from "./helpers";
 import type { MapEditorOptions } from "./map-editor";
 import type { MapLibrary } from "./map-library";
 import { createMarbleEditor } from "./marble-editor";
@@ -22,6 +23,7 @@ import { createOreEditor } from "./ore-editor";
 import { createOriginalFeatureSelector } from "./original-feature-selector";
 import { createPatrolEditor } from "./patrol-editor";
 import { createRiverEditor } from "./river-editor";
+import { createRockFormationEditor } from "./rock-formation-editor";
 import { createCatapultMarkerSelection } from "./scenario-catapult-helpers";
 import { createScenarioEditor } from "./scenario-editor";
 import { createScenarioOverlay } from "./scenario-overlay";
@@ -108,6 +110,8 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   });
   const scenarioRoads = createScenarioRoadEditor(world, store, history, onEdit, viewport, renderer, i18n);
   const marbleEditor = createMarbleEditor(world, store, history, onEdit);
+  const rockFormations = createRockFormationEditor(world, store, history, onEdit,
+    formations => refreshFormationChunks(world, renderer.mapEdit, formations));
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
   const scriptWindow = createScriptWindow(viewport, { i18n, mapExits: library.campaignExits, onEdit,
     onTestPlay: library.testPlay, store, world });
@@ -156,6 +160,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     originalFeatures,
     patrolEditor,
     riverEditor,
+    rockFormations,
     scenarioEditor,
     scenarioOverlay,
     scenarioRoads,
