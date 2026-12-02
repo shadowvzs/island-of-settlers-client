@@ -61,15 +61,13 @@ describe("material tier choices (the merged specialists)", () => {
       .toEqual(["marble", "limestone", "granite"]);
   });
 
-  it("offer a colony only its own pair; a computer town keeps the base tier", () => {
+  it("offer a colony only its own pair", () => {
     const colony = islandOf({ colonyTier: 2, stones: ["limestone", "marble"] });
     expect(hiddenProductionChoices(undefined, FORESTER, "roman", colony))
       .toEqual(["logs", "hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
     expect(hiddenProductionChoices(undefined, QUARRY, "roman", colony)).toEqual(["stone", "marble", "basalt",
       "granite"]);
     expect(hiddenProductionChoices(undefined, QUARRY, "roman", islandOf({ colonyTier: 2 }))).toHaveLength(5);
-    expect(hiddenProductionChoices(undefined, WOODCUTTER, "roman", { ...colony, computer: true }))
-      .toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
   });
 
   it("unlock each tier at the old specialist's player level", () => {
@@ -242,7 +240,7 @@ describe("loading a tier choice", () => {
 });
 
 describe("computer factions", () => {
-  it("keep the base tier on a colony island (EAI3a), without the player's level gate", () => {
+  it("keep the base wood tier on a colony (EAI3a) and quarry its pair, without the player's level gate", () => {
     const world = huntingWorld();
     world.colonyResourceTier = 2;
     world.scenario = economyCampaignScenario([2], "maintain", "colony");
@@ -254,6 +252,9 @@ describe("computer factions", () => {
     const cutter = simulation.buildings().find(building => building.typeId === WOODCUTTER)!;
     expect(cutter.selectedOutput).toBeUndefined();
     expect(simulation.hiddenProductionChoices(cutter.uid)).toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
+    const computerColony = islandOf({ colonyTier: 2, computer: true, stones: ["limestone"] });
+    expect(hiddenProductionChoices(undefined, QUARRY, "roman", computerColony))
+      .toEqual(["stone", "marble", "basalt", "granite"]);
   });
 });
 

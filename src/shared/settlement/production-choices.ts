@@ -25,6 +25,8 @@ export interface ProductionChoice {
   deposit?: string;
   /** How many of `wares` the map must allow (0: always allowed; 2: a mixed choice needs two products). */
   minimumAllowed: number;
+  /** A Quarry tier (its base tier quarries ordinary rocks, which a colony never offers). */
+  quarry?: true;
   /** The material tier (0 softwood/stone … 4 mahogany/granite) of a Forester, Woodcutter or Quarry choice. */
   tier?: number;
   value: string;
@@ -33,8 +35,9 @@ export interface ProductionChoice {
 
 /**
  * What an island offers the material tier choices, the old specialists' rules kept (owner 2026-12-02): a colony
- * only its own resource pair (a computer town also keeps the base tier, EAI3a); a quarry tier needs its stone
- * deposit on the island; the wood tiers grow only on their colony. `playerLevel`: the level that unlocks the tiers
+ * offers its own resource pair; a computer colony town also keeps the base wood tier (its ordinary logs build the
+ * town, EAI3a), but its quarry works the pair (a colony has no ordinary rock quarrying); a quarry tier needs its
+ * stone deposit on the island; the wood tiers grow only on their colony. `playerLevel`: the level that unlocks the tiers
  * (`RESOURCE_TIER_MINIMUM_LEVEL`, the specialists' unlock levels); undefined when nothing gates them (computer
  * factions, sandbox and all-unlocked maps).
  */
@@ -67,8 +70,9 @@ const workshopChoices = (typeId: number, nation: WorkerNation): ProductionChoice
 /** Woodcutter and Forester: the tier's logs (the Forester plants that species); Quarry: the tier's stone. */
 const materialChoices = (typeId: number): ProductionChoice[] => RESOURCE_TIERS.map(pair => {
   const ware = typeId === QUARRY_TYPE_ID ? pair.stone : pair.logs;
-  const deposit = typeId === QUARRY_TYPE_ID && pair.tier > 0 ? { deposit: pair.stone } : {};
-  return { ...single(ware, ware), ...deposit, tier: pair.tier };
+  if (typeId !== QUARRY_TYPE_ID) return { ...single(ware, ware), tier: pair.tier };
+  const deposit = pair.tier > 0 ? { deposit: pair.stone } : {};
+  return { ...single(ware, ware), ...deposit, quarry: true, tier: pair.tier };
 });
 
 const typeChoices = (typeId: number, nation: WorkerNation): ProductionChoice[] => {
@@ -95,7 +99,7 @@ export const productionChoices = (typeId: number, nation: WorkerNation = "roman"
 export const isChoiceOnIsland = (choice: ProductionChoice, island: ChoiceIsland | undefined) => {
   const { tier } = choice;
   if (tier === undefined || !island) return true;
-  if (tier === 0) return island.colonyTier === undefined || !!island.computer;
+  if (tier === 0) return island.colonyTier === undefined || (!!island.computer && !choice.quarry);
   if (island.colonyTier !== undefined && island.colonyTier !== tier) return false;
   if (choice.deposit) return island.hasDeposit(choice.deposit);
   return island.colonyTier === tier;
