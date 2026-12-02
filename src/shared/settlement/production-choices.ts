@@ -6,9 +6,9 @@ import {
 } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
 import { stoneDepositKey } from "../world/deposit-kinds";
+import { isMaterialProducer } from "./advanced-material-production";
 import {
-  ARMORY_TYPE_ID, BuildingType, FISHERY_TYPE_ID, FORESTER_TYPE_ID, QUARRY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID,
-  WOODCUTTER_TYPE_ID
+  ARMORY_TYPE_ID, BuildingType, FISHERY_TYPE_ID, QUARRY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID, WOODCUTTER_TYPE_ID
 } from "./building-type-ids";
 import { CATAPULT_AMMO_KINDS } from "./catapult-ammo-kinds";
 import { mixedProductionChoice } from "./mixed-output";
@@ -48,11 +48,6 @@ export interface ChoiceIsland {
   hasDeposit: (stone: string) => boolean;
   playerLevel?: number;
 }
-
-/** The Forester, Woodcutter and Quarry choose their material tier (the 12 tier specialists merged into them). */
-export const MATERIAL_PRODUCER_TYPES: ReadonlySet<number> = new Set([FORESTER_TYPE_ID, QUARRY_TYPE_ID,
-  WOODCUTTER_TYPE_ID]);
-export const isMaterialProducer = (typeId: number) => MATERIAL_PRODUCER_TYPES.has(typeId);
 
 /** The Sawmill's hand-cart choice (`setSawmillMode("handcart")`); its product is the `handcart` ware. */
 export const SAWMILL_HANDCART_CHOICE = "handcart";

@@ -1,9 +1,8 @@
 import type { I18n } from "@lingui/core";
 
 import { translateMessage } from "../../../shared/i18n/translate";
-import {
-  choiceUnlockLevel, isMaterialProducer, productionChoices
-} from "../../../shared/settlement/production-choices";
+import { isMaterialProducer } from "../../../shared/settlement/advanced-material-production";
+import { choiceUnlockLevel, productionChoices } from "../../../shared/settlement/production-choices";
 import { wareDisplayName } from "../../../shared/settlement/ware-names";
 import { SETTLEMENT_MESSAGES as M } from "../messages";
 import type { SettlementBuildingSummary } from "../types";

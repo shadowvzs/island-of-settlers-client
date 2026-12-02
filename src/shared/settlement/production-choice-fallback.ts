@@ -1,4 +1,5 @@
 import type { ColonyStone } from "../world/colony-resource-tiers";
+import { isMaterialProducer } from "./advanced-material-production";
 import { buildingGateLevel, contextBuildingAvailability } from "./building-availability-rules";
 import { BuildingType, FISHERY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID } from "./building-type-ids";
 import { catapultAmmoChoice, DEFAULT_CATAPULT_AMMO, isCatapultAmmoKind } from "./catapult-ammo-kinds";
@@ -7,8 +8,8 @@ import { contextIslandRole } from "./island-role";
 import { mixedProductionChoice } from "./mixed-output";
 import {
   allowedProductionChoices, type ChoiceIsland, choiceUnlockLevel, hiddenProductionChoices, isChoiceAllowed,
-  isChoiceUnlocked, isMaterialProducer, isProductionChoiceAllowed, materialChoice, type ProductionChoice,
-  productionChoices, SAWMILL_HANDCART_CHOICE
+  isChoiceUnlocked, isProductionChoiceAllowed, materialChoice, type ProductionChoice, productionChoices,
+  SAWMILL_HANDCART_CHOICE
 } from "./production-choices";
 import { selectedSawmillRecipe, unlockedSawmillRecipes } from "./sawmill-recipes";
 import { isOwnBuilding } from "./settlement-home";

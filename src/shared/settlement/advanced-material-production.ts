@@ -1,7 +1,6 @@
 import { colonyResourcePair } from "../world/colony-resource-tiers";
 import { PROP } from "../world/world-data";
 import { FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID } from "./building-type-ids";
-import { isMaterialProducer } from "./production-choices";
 import type {
   ProductionRule, ResourceTarget, SettlementActor, SettlementBuilding, SettlementContext
 } from "./settlement-types";
@@ -16,6 +15,10 @@ export const MATERIAL_TIER_GROUPS = [
   { tier: 3, tree: "walnutTree", logs: "walnutLogs", planks: "walnutPlanks", stone: "basalt" },
   { tier: 4, tree: "mahoganyTree", logs: "mahoganyLogs", planks: "mahoganyPlanks", stone: "granite" }
 ] as const;
+/** The Forester, Woodcutter and Quarry choose their material tier (the 12 tier specialists merged into them). */
+const MATERIAL_PRODUCER_TYPES: ReadonlySet<number> = new Set([FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID]);
+export const isMaterialProducer = (typeId: number) => MATERIAL_PRODUCER_TYPES.has(typeId);
+
 type MaterialSite = Pick<SettlementBuilding, "selectedOutput" | "typeId">;
 type MaterialGroup = (typeof MATERIAL_TIER_GROUPS)[number];
 

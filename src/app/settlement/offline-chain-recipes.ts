@@ -1,7 +1,6 @@
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
-import { isWoodcutter } from "../../shared/settlement/advanced-material-production";
+import { isMaterialProducer, isWoodcutter } from "../../shared/settlement/advanced-material-production";
 import { COLONY_FOODS } from "../../shared/settlement/colony-economy";
-import { isMaterialProducer } from "../../shared/settlement/production-choices";
 import { getBuildingProductionRule } from "../../shared/settlement/production-rules";
 import { effectiveProductionSeconds } from "../../shared/settlement/production-timing";
 import { isMineType } from "../../shared/settlement/settlement-placement";

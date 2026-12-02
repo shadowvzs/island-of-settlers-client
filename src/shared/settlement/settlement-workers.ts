@@ -7,7 +7,8 @@ import {
 } from "../script-world/script-building-events";
 import { emitJobAssigned, emitToolReceived } from "../script-world/script-unit-events";
 import {
-  cycleMaterialSite, isForester, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
+  cycleMaterialSite, isForester, isMaterialProducer, isMaterialQuarry, isWoodcutter, materialMineOutput,
+  materialPlantingSpecies
 } from "./advanced-material-production";
 import { completeArmoryOrder, nextArmoryOutput } from "./armory-orders";
 import { bridgeSiteBuilderLimit, bridgeStageStatus } from "./bridge-construction";
@@ -45,7 +46,7 @@ import {
 } from "./settlement-worker-stock-paths";
 const builderSides = new WeakMap<SettlementActor, { edge: number; side: number }>();
 import { HANDCART_OUTPUT } from "../../render-common/logistics/handcart-rules";
-import { allowedOutputs, isMaterialProducer } from "./production-choices";
+import { allowedOutputs } from "./production-choices";
 import { addGood, countGoods, getBuildingProductionRule, STORAGE_IDS } from "./production-rules";
 import { RESIDENCE_IDS } from "./residences";
 import { hasRoadRoute } from "./road-route-helpers";

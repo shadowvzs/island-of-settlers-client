@@ -35,7 +35,7 @@ import { withHarvestProgress } from "./plantation-harvest";
 import {
   fallBackAllChoices, hiddenBuildingChoices, isChoiceRefusedByMap, lockedBuildingChoices, setMaterialTier
 } from "./production-choice-fallback";
-import { isMaterialProducer } from "./production-choices";
+import { isMaterialProducer } from "./advanced-material-production";
 import { addGood, getProductionRule } from "./production-rules";
 import { type RoadUpgradeTier } from "./road-types";
 import { createRoadVergeCommands } from "./road-verge-planting";
