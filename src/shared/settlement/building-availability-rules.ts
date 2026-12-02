@@ -13,7 +13,9 @@ import { contextPlayerLevel } from "./sim-rules";
  * MAP BUILDING AVAILABILITY at runtime (owner 2026-11-17). The island's rules are the map file's
  * `availability` narrowed by a campaign map's blacklist, or, on the home island, the player's own saved
  * home rules (`homeBuildingRules`, changed only by the recorded `setHomeBuildingRules`). Placement and
- * upgrade requests read them; existing buildings are never touched by a rule change.
+ * upgrade requests read them; existing buildings stay, only a production choice the new rules refuse falls back
+ * to an allowed one (`production-choice-fallback`). Choices the map refuses (ware bans, the map tier cap) are
+ * hidden; tiers the player's level still locks stay visible, greyed (owner 2026-12-02).
  */
 export type { BuildingAvailability, HomeBuildingRules };
 export { isHomeBuildingRules };
@@ -118,7 +120,7 @@ export const withHomeSandbox = (rules: HomeBuildingRules | undefined, enabled: b
 
 /**
  * The recorded `setHomeBuildingRules` (owner: the player may change the home defaults, no penalty): home island
- * only; existing buildings stay, only new placements and upgrades follow the new rules.
+ * only; existing buildings stay (a refused production choice falls back), new placements and upgrades follow.
  */
 export const setHomeBuildingRules = (context: SettlementContext, rules: unknown): true | string => {
   if (contextIslandRole(context) !== "home") return "Only the home island's building rules can be changed";

@@ -136,7 +136,11 @@ export const allowedProductionChoices = (
   rules: BuildingAvailability | undefined, typeId: number, nation?: WorkerNation, island?: ChoiceIsland
 ) => productionChoices(typeId, nation).filter(choice => isChoiceAllowed(rules, choice, island));
 
-/** The choice values the map or the island hides on this type's panel; undefined when it hides none. */
+/**
+ * The choice values the map or the island hides on this type's panel; undefined when it hides none. Owner
+ * 2026-12-02: a choice the map refuses (ware or deposit ban, the map tier cap) or the island lacks is hidden; a tier
+ * the player's level still locks is not hidden here, it stays visible and greyed with its level.
+ */
 export const hiddenProductionChoices = (
   rules: BuildingAvailability | undefined, typeId: number, nation?: WorkerNation, island?: ChoiceIsland
 ): string[] | undefined => {

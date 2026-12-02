@@ -257,7 +257,6 @@ const beginInputFetch = (context: SettlementContext, actor: SettlementActor, bui
   if (path) {setActorPath(actor,path,"inputApproach");building.door=1;}
   else {actor.phase="inputFetchBlocked";actor.action="idle";actor.timer=1;building.status="Waiting for input access";}
 };
-/** Output a production order dictates: a hand cart, the armory's next order, or none (free rule). */
 /**
  * The ware a material producer or Sawmill commits to at cycle start: its choice, else its rule's product (a
  * Forester's choice is its tier's logs: it times the planting and names the species, it makes no ware).
@@ -271,6 +270,7 @@ const committedCycleOutput = (context: SettlementContext, building: SettlementBu
 const mixedOutputs = (context: SettlementContext, rule: ProductionRule) =>
   allowedOutputs(contextBuildingAvailability(context), rule.outputs);
 
+/** Output a production order dictates: a hand cart, the armory's next order, or none (free rule). */
 const getOrderedOutput = (building: SettlementBuilding, craftingCart: boolean) => {
   if (craftingCart) return HANDCART_OUTPUT;
   return building.typeId === 24 ? nextArmoryOutput(building) : undefined;

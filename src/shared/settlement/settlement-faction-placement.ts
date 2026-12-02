@@ -115,7 +115,8 @@ export const applyFactionAiStarts = (context: SettlementContext) => {
  * Building placement, demolition and road links of computer factions that run an economy (enemy
  * economy AI plan §4.2/§4.3, EAI1d). They share the player's core (`placeOwnedDraft`, `removeSite`,
  * the territory road controls) and skip the human-only gates: level unlocks, the campaign blacklist,
- * home-island-only types, the colony and adventure refusals and the colony's base producer refusal.
+ * home-island-only types and the colony and adventure refusals (a material producer still needs a tier the island
+ * offers it, `allowsMaterial`).
  * None is a recorded command: the AI calls them inside the tick, so a replay repeats them; `aiPlace`
  * is the recorded development command for testers and fixtures.
  */
@@ -133,8 +134,9 @@ export const createFactionPlacement = (context: SettlementContext, systems: Fact
   };
   /** Why the faction may not build this type now: never offered, its material, or its build limit. */
   const typeReason = (faction: number, typeId: number, finished: boolean) => {
-    if (!offersType(faction, typeId, finished) || !placement.allowsMaterial(typeId, faction, true)) return NOT_BUILDABLE;
-    // The map's bans and tier cap bind computer factions too (Easy one tier lower); the player's level never does.
+    if (!offersType(faction, typeId, finished) || !placement.allowsMaterial(typeId, faction, true))
+      return NOT_BUILDABLE;
+    // The map's bans bind computer factions too; the player's level never does.
     return factionAvailabilityRefusal(context, faction, typeId) ?? placement.countLimitReason(typeId, faction);
   };
   /** Why the faction may not ask for this building at all; the plot rules follow in the shared core. */
