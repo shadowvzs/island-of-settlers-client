@@ -1,4 +1,4 @@
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptSimplifier, type SimplifierFlags } from "meshoptimizer";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
 import { crownTileLayer, type FormationParams } from "../../shared/world/rock-formations";
@@ -94,13 +94,14 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain, c
 
 /**
  * Simplified index set on the same vertices (meshoptimizer: error-bounded, attribute aware); `lock` keeps marked
- * vertices in place (chunk joins of the cliff skirt).
+ * vertices in place (chunk joins of the cliff skirt); `regular` keeps triangles more even (fewer folding slivers).
  */
 export const simplifyTo = (mesh: SdfMesh, triangles: number, attributes: Float32Array, maxError: number,
-  lock: Uint8Array | null = null): Uint32Array => {
+  lock: Uint8Array | null = null, regular = false): Uint32Array => {
   if (!simplifierReady || mesh.index.length / 3 <= triangles) return mesh.index;
+  const flags: SimplifierFlags[] = regular ? ["ErrorAbsolute", "RegularizeLight"] : ["ErrorAbsolute"];
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(mesh.index, mesh.position, 3, attributes, 3,
-    [0.5, 0.5, 0.5], lock, triangles * 3, maxError, ["ErrorAbsolute"]);
+    [0.5, 0.5, 0.5], lock, triangles * 3, maxError, flags);
   return indices;
 };
 

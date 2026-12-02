@@ -26,6 +26,13 @@ export const smoothMax = (a: number, b: number, radius: number): number => -smoo
 export const bevelMax = (a: number, b: number, radius: number): number =>
   0.5 * (a + b + Math.hypot(a - b, radius));
 
+/**
+ * Intersection with a circular round of `radius` at the crease: exactly max(a, b) wherever either side lies over a
+ * radius inside (a level top stays level right up to its rounded edge, unlike the hyperbolic bevelMax).
+ */
+export const roundMax = (a: number, b: number, radius: number): number =>
+  Math.min(-radius, Math.max(a, b)) + Math.hypot(Math.max(0, a + radius), Math.max(0, b + radius));
+
 /** Integer hash of three lattice coordinates and a seed, in [0, 1]. */
 export const hash3 = (x: number, y: number, z: number, seed: number): number => {
   let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^

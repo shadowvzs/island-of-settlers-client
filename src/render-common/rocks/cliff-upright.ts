@@ -1,6 +1,7 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
+import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
-import { createCliffSkirtField, SKIRT_BAND_FADE, SKIRT_GRID_PAD } from "../formations/cliff-skirt-field";
+import { createCliffSkirtField, EDGE_DIP, SKIRT_BAND_FADE, SKIRT_GRID_PAD } from "../formations/cliff-skirt-field";
 import { BREAK_SHARE, createSkirtGrid, sampleSkirtGrid } from "../formations/cliff-skirt-grid";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
@@ -15,7 +16,7 @@ import type { VertexRegion } from "./face-upright";
 
 /** Distance (cells) past the break line over which vertices still move (the wall and the foot of the step). */
 const UPRIGHT_REACH: readonly [number, number] = [1.1, 1.5];
-/** Where the moved wall sheet stands outside the curve (cells): under the slab's flush top. */
+/** Where the moved wall sheet stands outside the curve (cells): inside the slab. */
 const SHEET_OFFSET = 0.06;
 /** Height over the foot level (world units) of the ground that runs level into the rock. */
 const FOOT_BAND = 0.08;
@@ -23,11 +24,16 @@ const FOOT_BAND = 0.08;
 const FOOT_SHARE = 0.35;
 /** Where foot ground under the face stands outside the curve (cells): inside the slab's thinnest foot. */
 const FOOT_OFFSET = 0.18;
-/** Where the top's moved edge stands inside the curve (cells), at the top's own height. */
-const EDGE_OFFSET = -0.02;
+/** Where the top's ground near the edge stands outside the curve (cells), at the top's own height. */
+const TOP_OFFSET = 0.02;
 /**
- * Top ground this close inside the curve (cells, a render quad) moves onto it too, so the top stays flat to the
- * edge: a top vertex left inside would slope its last quad down into the rock (a tray look).
+ * Where the top's outermost row stands (cells), EDGE_DIP under the top: inside the shoulder, so the top tile runs to
+ * the rounded edge and the terrain's open edge always lies in the rock.
+ */
+const RIM_OFFSET = 0.17;
+/**
+ * Top ground this close inside the curve (cells, a render quad) moves to it too, so the top stays flat to the edge: a
+ * top vertex left inside would slope its last quad down into the rock (a tray look).
  */
 const EDGE_REACH = 1;
 /** Projection steps onto the curve (it is smooth: three land within a few hundredths). */
@@ -35,36 +41,37 @@ const NEWTON_STEPS = 3;
 /** Step (cells) of the break distance's gradient. */
 const GRADIENT_STEP = 0.25;
 
-/** Where a moved vertex stands from the curve (cells): the top's edge, the foot under the face, or the wall sheet. */
-const getTargetOffset = (isTop: boolean, isFoot: boolean) => {
-  if (isTop) return EDGE_OFFSET;
-  return isFoot ? FOOT_OFFSET : SHEET_OFFSET;
+type VertexPlace = "foot" | "rim" | "top" | "wall";
+
+/** The eight render neighbours of a vertex (a quad's diagonal joins it too). */
+const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
+
+const TARGET_OFFSET: Record<VertexPlace, number> = {
+  foot: FOOT_OFFSET, rim: RIM_OFFSET, top: TOP_OFFSET, wall: SHEET_OFFSET
 };
 
 /** Writes the drawn offset of a vertex into `out`: x, z and a drop (negative: raised to the top level). */
 export type CliffUpright = (x: number, z: number, groundY: number, out: Float32Array) => void;
 
-export const createCliffUpright = (world: WorldData, region: VertexRegion): CliffUpright | undefined => {
+/**
+ * Cliff upright of a region's render vertices `spacing` apart (their neighbours tell the top's outermost row), or
+ * undefined without face walls.
+ */
+export const createCliffUpright = (world: WorldData, region: VertexRegion, spacing: number)
+  : CliffUpright | undefined => {
   if (!hasCliffCells(world, isCliffFaceCell)) return undefined;
   const grid = createSkirtGrid(world, region, SKIRT_GRID_PAD);
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
-  return (x, z, groundY, out) => {
-    out.fill(0);
-    const breakDistance = at(grid.signedTop, x, z);
-    const low = at(grid.low, x, z), high = at(grid.high, x, z);
+  /** Whether a top vertex borders ground under the break level, diagonals too (the top's outermost render row). */
+  const isRim = (x: number, z: number, breakLevel: number) => NEIGHBOURS.some(([dx, dz]) =>
+    sampleSmooth(world, world.heights, x + dx * spacing, z + dz * spacing) < breakLevel);
+  const placeOf = (x: number, z: number, groundY: number, low: number, high: number): VertexPlace => {
     const breakLevel = high - (high - low) * BREAK_SHARE;
-    const isTop = groundY >= breakLevel, isFoot = groundY <= low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE);
-    // top ground near or past the curve stands at the curve (a level top to the edge), wall ground just outside it,
-    // foot ground under the slab's face (the ground runs level into the rock): every steep piece lies in the slab
-    if (isTop && breakDistance <= -EDGE_REACH) return;
-    if (isFoot && breakDistance <= FOOT_OFFSET) return;
-    const target = getTargetOffset(isTop, isFoot);
-    // level foot ground moves whole or not at all (a half-moved foot vertex would tilt a quad up the rock)
-    const reach = isFoot ? Number(breakDistance <= UPRIGHT_REACH[1]) :
-      1 - smoothstep(UPRIGHT_REACH[0], UPRIGHT_REACH[1], breakDistance);
-    const band = (1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], at(grid.wallDistance, x, z))) * reach;
-    if (band <= 0) return;
-    // two Newton steps down the distance field's gradient onto the (curved) line
+    if (groundY >= breakLevel) return isRim(x, z, breakLevel) ? "rim" : "top";
+    return groundY <= low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE) ? "foot" : "wall";
+  };
+  /** Newton steps down the distance field's gradient onto the (curved) line at `target`. */
+  const project = (x: number, z: number, target: number) => {
     let px = x, pz = z;
     for (let step = 0; step < NEWTON_STEPS; step += 1) {
       const towardX = at(grid.signedTop, px - GRADIENT_STEP, pz) - at(grid.signedTop, px + GRADIENT_STEP, pz);
@@ -75,39 +82,55 @@ export const createCliffUpright = (world: WorldData, region: VertexRegion): Clif
       px += towardX * move;
       pz += towardZ * move;
     }
+    return [px, pz] as const;
+  };
+  return (x, z, groundY, out) => {
+    out.fill(0);
+    const breakDistance = at(grid.signedTop, x, z);
+    const low = at(grid.low, x, z), high = at(grid.high, x, z);
+    const place = placeOf(x, z, groundY, low, high);
+    const isTop = place === "top" || place === "rim";
+    // top ground near the curve stands at its edge, wall ground just outside it, foot ground under the slab's face
+    // (the ground runs level into the rock): every steep piece lies in the slab
+    if (isTop && breakDistance <= -EDGE_REACH) return;
+    if (place === "foot" && breakDistance <= FOOT_OFFSET) return;
+    // level foot ground moves whole or not at all (a half-moved foot vertex would tilt a quad up the rock)
+    const reach = place === "foot" ? Number(breakDistance <= UPRIGHT_REACH[1]) :
+      1 - smoothstep(UPRIGHT_REACH[0], UPRIGHT_REACH[1], breakDistance);
+    const band = (1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], at(grid.wallDistance, x, z))) * reach;
+    if (band <= 0) return;
+    const [px, pz] = project(x, z, TARGET_OFFSET[place]);
     out[0] = (px - x) * band;
     out[1] = (pz - z) * band;
-    // the top's edge sits exactly on the top level (a level top to the edge; the slab lies just under it)
-    if (isTop) out[2] = (groundY - high) * band;
+    // levels where the vertex is drawn (the slab's own there: a lower lip a cell along must not leave it outside)
+    const drawnX = x + out[0]!, drawnZ = z + out[1]!;
+    // the top runs level over the slab's top; its outermost row dips into the shoulder, where the rock takes over
+    const dip = place === "rim" ? EDGE_DIP : 0;
+    if (isTop) out[2] = (groundY - at(grid.high, drawnX, drawnZ) + dip) * band;
     // the lowest part of the wall lies down on the foot level, under the slab's face (level ground into the rock)
-    if (isFoot) out[2] = (groundY - low) * band;
+    if (place === "foot") out[2] = (groundY - at(grid.low, drawnX, drawnZ)) * band;
   };
 };
 
-/** Horizontal distance (cells) from the break line within which a terrain vertex counts as the top's edge. */
-const EDGE_BAND = 0.12;
+/** How far inside both slabs (field units) a terrain vertex must lie to be culled. */
+const CULL_DEPTH = 0.02;
 
 /**
- * Which drawn terrain triangles the slab hides (rendering only): every vertex inside the detailed and the lite slab,
- * or on the top's edge, and at least one inside. Culling them leaves no terrain wall or fringe, whatever its shape;
- * the slab's top runs on under the top's edge. Null where no face wall reaches the region.
+ * Which drawn terrain triangles the slab hides (rendering only): every vertex inside the detailed and the lite slab.
+ * The open edge the cull leaves then always lies inside the rock, so no slit or hole shows at any camera angle. Null
+ * where no face wall reaches the region.
  */
 export const createCliffSlabCull = (world: WorldData, region: VertexRegion, positions: Float32Array) => {
   if (!hasCliffCells(world, isCliffFaceCell)) return null;
   const field = createCliffSkirtField(world, { overlap: 1, rect: region });
   if (!field) return null;
   const flags = new Int8Array(positions.length / 3).fill(-1);
-  /** 2 inside both slabs, 1 on the top's edge, 0 neither. */
-  const flagOf = (vertex: number) => {
-    if (flags[vertex]! >= 0) return flags[vertex]!;
+  const isInside = (vertex: number) => {
+    if (flags[vertex]! >= 0) return flags[vertex] === 1;
     const x = positions[vertex * 3]!, y = positions[vertex * 3 + 1]!, z = positions[vertex * 3 + 2]!;
-    const inside = field.distance(x, y, z) < 0 && field.liteSdf(x, y, z) < 0;
-    const edge = Math.abs(field.breakDistance(x, z)) < EDGE_BAND;
-    flags[vertex] = inside ? 2 : Number(edge);
-    return flags[vertex]!;
+    const inside = field.distance(x, y, z) < -CULL_DEPTH && field.liteSdf(x, y, z) < -CULL_DEPTH;
+    flags[vertex] = Number(inside);
+    return inside;
   };
-  return (a: number, b: number, c: number) => {
-    const first = flagOf(a), second = flagOf(b), third = flagOf(c);
-    return first > 0 && second > 0 && third > 0 && Math.max(first, second, third) === 2;
-  };
+  return (a: number, b: number, c: number) => isInside(a) && isInside(b) && isInside(c);
 };

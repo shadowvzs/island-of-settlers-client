@@ -24,8 +24,6 @@ import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 /** Lattice cell and triangles per cliff-face cell (2.2 units of rise) of each index set. */
 export const CLIFF_SKIRT_DETAIL = Object.freeze({
   cell: 0.25,
-  /** Lattice cell of Minimal's calmer slab. */
-  liteCell: 0.5,
   errors: { far: 0.18, full: 0.05, lite: 0.18 },
   trianglesPerCell: { far: 75, full: 150, lite: 20 }
 } as const);
@@ -182,14 +180,27 @@ export interface CliffSkirtMesh {
   rockType: CliffSkirtField["rockType"];
 }
 
-/** The skirt of the cells in `rect` (a terrain chunk), or null where no visible face wall lies. */
+/** Depth under the top (world units) within which the lite slab's vertices are locked (and fitted). */
+const RIM_LOCK_DEPTH = 0.2;
+
+/** Locks the vertices of the slab's rim (simplification keeps the edge at the top level). */
+const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtField) => {
+  for (let vertex = 0; vertex < lock.length; vertex += 1) {
+    const [x, y, z] = vertexOf(position, vertex);
+    if (field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH) lock[vertex] = 1;
+  }
+};
+
 /** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
 const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
   layerAt: GroundLayerAt) => {
-  const cell = lite ? CLIFF_SKIRT_DETAIL.liteCell : CLIFF_SKIRT_DETAIL.cell;
+  const { cell } = CLIFF_SKIRT_DETAIL;
+  // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02); the calm lite slab
+  // fits only its rim, so its top meets the dipped top's edge as exactly as the detailed one
+  const sharpenAt = lite ? (x: number, y: number, z: number) => field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH
+    : (x: number, y: number, z: number) => y > field.ground(x, z) + SHARP_CLEARANCE;
   const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
-    // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02)
-    sharpen: !lite, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
+    sharpen: true, sharpenAt
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
   const lock = lockJoins(mesh.position, rect);
@@ -198,15 +209,33 @@ const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: Skirt
   return { ...bakeSkirtMasks(field, mesh, terrain, layerAt), lock, meshed, mesh };
 };
 
-/** Depth under the top (world units) within which the lite slab's vertices are locked. */
-const RIM_LOCK_DEPTH = 0.35;
+/** How strongly (cosine) a folded triangle faces against each of its vertex normals. */
+const FOLD_COSINE = -0.5;
 
-/** Locks the vertices of the slab's rim (simplification keeps the edge at the top level). */
-const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtField) => {
-  for (let vertex = 0; vertex < lock.length; vertex += 1) {
-    const [x, y, z] = vertexOf(position, vertex);
-    if (field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH) lock[vertex] = 1;
+/** Whether a triangle faces against all three of its vertex normals (the field's gradient): turned inside out. */
+const isFolded = (mesh: SdfMesh, a: number, b: number, c: number) => {
+  const { normal, position } = mesh;
+  const [ax, ay, az] = vertexOf(position, a), [bx, by, bz] = vertexOf(position, b);
+  const [cx, cy, cz] = vertexOf(position, c);
+  const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+  const facing = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const length = Math.hypot(facing[0]!, facing[1]!, facing[2]!);
+  if (length === 0) return false;
+  return [a, b, c].every(vertex => (facing[0]! * normal[vertex * 3]! + facing[1]! * normal[vertex * 3 + 1]! +
+    facing[2]! * normal[vertex * 3 + 2]!) / length < FOLD_COSINE);
+};
+
+/**
+ * The index set without triangles turned inside out: a simplifier collapse can fold a sliver over, which would show
+ * as a pinhole; the folded area is covered twice by its neighbours, so leaving it out opens nothing.
+ */
+const dropFolds = (mesh: SdfMesh, index: Uint32Array) => {
+  const kept: number[] = [];
+  for (let triangle = 0; triangle < index.length; triangle += 3) {
+    const a = index[triangle]!, b = index[triangle + 1]!, c = index[triangle + 2]!;
+    if (!isFolded(mesh, a, b, c)) kept.push(a, b, c);
   }
+  return kept.length === index.length ? index : Uint32Array.from(kept);
 };
 
 /** The lite part's vertices appended after the detailed ones (one buffer; its indices shifted). */
@@ -242,11 +271,13 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const coarse = meshSkirtPart(field, terrain, rect, true, layerAt);
   if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
   const { lock, mesh } = detailed;
-  const full = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock);
-  const far = simplifyTo({ ...mesh, index: full }, Math.round(budget * trianglesPerCell.far), mesh.normal, errors.far,
-    lock);
-  const lite = simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite), coarse.mesh.normal, errors.lite,
-    coarse.lock);
+  // even triangles: a sliver folded over on the level top would show as a pinhole
+  const simplified = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock, true);
+  const full = dropFolds(mesh, simplified);
+  const far = dropFolds(mesh, simplifyTo({ ...mesh, index: simplified }, Math.round(budget * trianglesPerCell.far),
+    mesh.normal, errors.far, lock, true));
+  const lite = dropFolds(coarse.mesh, simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite),
+    coarse.mesh.normal, errors.lite, coarse.lock, true));
   const joined = joinParts(detailed, coarse, lite);
   const data: RockMeshData = {
     ...joined, indices: full, lodIndices: far, triangles: full.length / 3, vertexCount: joined.positions.length / 3

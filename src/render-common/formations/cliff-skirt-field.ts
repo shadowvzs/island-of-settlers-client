@@ -8,7 +8,7 @@ import {
 import { createBlockField, createJointField, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SdfBounds, SignedDistance } from "./sdf-field";
-import { bevelMax, clamp, hash3, smoothstep, valueNoise2 } from "./sdf-math";
+import { clamp, hash3, roundMax, smoothstep, valueNoise2 } from "./sdf-math";
 
 /**
  * The cliff wall skirt solid (terrain tiers plan v2, 3.5 and 6), rebuilt from the break line of the edge: a rock slab
@@ -23,14 +23,21 @@ import { bevelMax, clamp, hash3, smoothstep, valueNoise2 } from "./sdf-math";
 export const SKIRT_MARGIN = 0.24;
 /** How far under the top level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
 export const SKIRT_SINK = 0.045;
-/** How far (world units) the slab reaches inward under the top, past the break line. */
-export const SKIRT_TUCK = 0.12;
+/** How far (cells) the slab reaches inward under the top, past the break line (its tuck). */
+const SKIRT_TUCK = 0.5;
+/** Fall of the slab top's tuck per cell inward of the break line: under the top, crossing its dipped edge row. */
+const TUCK_SLOPE = 2;
+/** Width (cells) over which the tuck's fall eases in (no crease the mesher's fitted vertices could fold at). */
+const TUCK_EASE = 0.1;
+/**
+ * How far under the top level the drawn top's edge row lies (cliff-upright.ts): inside the slab, so the terrain's open
+ * edge is never in view (no slit between the top and the rock at any camera angle).
+ */
+export const EDGE_DIP = 0.16;
+/** Width (cells) inside the break line the drawn top dips over (cliff-upright.ts EDGE_REACH plus a render quad). */
+const DRAWN_DIP_REACH = 1.5;
 /** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
 const LIP_ROUNDING: readonly [number, number] = [0.25, 0.4];
-/** Width (cells) inside the break line where the terrain may be culled, so the slab's top there is never hidden. */
-const DRAWN_EDGE_OPEN = 0.15;
-/** Width (cells) inside the break line where the drawn top lies on the top level (cliff-upright.ts EDGE_REACH). */
-const DRAWN_EDGE_REACH = 1;
 /** Width (cells) outside the break line where the slab's top stays level before the shoulder rounds down. */
 const EDGE_CLEARANCE = 0.12;
 /** How far inside the break line (cells) the shoulder reads the top's tile. */
@@ -92,6 +99,12 @@ export interface CliffSkirtField {
   /** Per-block tone, 0..1. */
   toneAt: (x: number, y: number, z: number) => number;
 }
+
+/** 0 up to 0, then a quadratic start over `width` and a slope of 1 (a ramp without a kink). */
+const easeRamp = (value: number, width: number) => {
+  if (value <= 0) return 0;
+  return value < width ? (value * value) / (2 * width) : value - width / 2;
+};
 
 /** Vertical joints (seams cutting into the face) of the face cells around a point, from per-cell hashes. */
 type JointField = ReturnType<typeof createJointField>;
@@ -195,19 +208,21 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   const faceOffset = (x: number, y: number, z: number, rise: number, height: number, lite: boolean) => {
     const flare = 0.18 * (1 - smoothstep(0, 0.3, height));
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    if (lite) return SKIRT_MARGIN + scale * (flare + LITE_RELIEF);
-    const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
-      blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
     // calm at the lip (a thin rim under the top tile) and right above the foot (no ledge just over the ground)
     const calm = (1 - smoothstep(0.6, 0.95, height)) * smoothstep(0.02, 0.18, height);
+    if (lite) return SKIRT_MARGIN + scale * (flare + LITE_RELIEF * calm);
+    const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
+      blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
     return SKIRT_MARGIN + scale * (Math.max(0, surface) * calm + flare);
   };
-  /** The ground as drawn (cliff-upright.ts): the foot level outside the line, the top level along its inside. */
+  /**
+   * The ground as drawn (cliff-upright.ts), at its lowest: the foot level outside the line (the wall stands upright
+   * in the slab), the dipped edge row's level along its inside, the heightfield farther in.
+   */
   const drawnGround = (x: number, z: number) => {
     const height = sampleSmooth(world, world.heights, x, z), breakDistance = at(grid.signedTop, x, z);
-    // along the edge the terrain is culled (cliff-upright.ts): the slab's own top is what shows there
-    if (breakDistance > -DRAWN_EDGE_OPEN) return Math.min(height, at(grid.low, x, z));
-    return breakDistance > -DRAWN_EDGE_REACH ? Math.max(height, at(grid.high, x, z)) : height;
+    if (breakDistance > 0) return Math.min(height, at(grid.low, x, z));
+    return breakDistance > -DRAWN_DIP_REACH ? at(grid.high, x, z) - EDGE_DIP : height;
   };
   const slab = (x: number, y: number, z: number, lite: boolean) => {
     const wall = at(grid.wallDistance, x, z);
@@ -218,15 +233,15 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const breakDistance = at(grid.signedTop, x, z);
     const face = faceOffset(x, y, z, rise, clamp((y - low) / rise, 0, 1), lite);
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
-    // under the break level (the lowest top ground) where it tucks under the top; the top sinks with the band, so a
-    // fading slab goes under the ground instead of ending in a cut
-    // one level just under the top (the terrain's edge sits on the top level); it sinks with the band
-    const top = high - SKIRT_SINK - (1 - band) * (rise + SKIRT_SINK);
+    // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
+    // so a fading slab goes under the ground instead of ending in a cut
+    const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE);
+    const top = high - SKIRT_SINK - tuckFall - (1 - band) * (rise + SKIRT_SINK);
     // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
     const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
       clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    // the rounding stays outside the top's edge: the slab's top runs level under it (no gap behind the edge)
-    const body = bevelMax(horizontal, y - top, Math.min(rounding, Math.max(0.04, face - EDGE_CLEARANCE)));
+    // the rounding starts outside the top's level edge, where its dipped edge row runs into the shoulder
+    const body = roundMax(horizontal, y - top, Math.min(rounding, Math.max(0.04, face - EDGE_CLEARANCE)));
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);
