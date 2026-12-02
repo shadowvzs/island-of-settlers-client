@@ -38,6 +38,8 @@ const RIM_OFFSET = 0.17;
  * top vertex left inside would slope its last quad down into the rock (a tray look).
  */
 const EDGE_REACH = 1;
+/** Depth (cells) inside the curve from which lower ground is filled up to the top (a bridged pit). */
+const FILL_DEPTH = 0.1;
 /** Projection steps onto the curve (it is smooth: three land within a few hundredths). */
 const NEWTON_STEPS = 3;
 /** Step (cells) of the break distance's gradient. */
@@ -65,8 +67,9 @@ export const createChunkCliffField = (world: WorldData, region: VertexRegion) =>
 /** Cliff upright of render vertices `spacing` apart (their neighbours tell the top's outermost row) on a skirt grid. */
 export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: number): CliffUpright => {
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
+  /** Top ground, or ground inside the curve (a pit the outline's closing bridged: filled to the top level). */
   const isTopAt = (x: number, z: number, y: number, low: number, high: number) =>
-    isTopGround(y, low, high, at(grid.wallDistance, x, z));
+    isTopGround(y, low, high, at(grid.wallDistance, x, z)) || at(grid.signedTop, x, z) < -FILL_DEPTH;
   /** Whether a top vertex borders ground off the top, diagonals too (the top's outermost render row). */
   const isRim = (x: number, z: number, low: number, high: number) => NEIGHBOURS.some(([dx, dz]) => {
     const nx = x + dx * spacing, nz = z + dz * spacing;

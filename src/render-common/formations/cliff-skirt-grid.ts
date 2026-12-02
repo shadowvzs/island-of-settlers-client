@@ -74,6 +74,11 @@ interface WindowFold {
 const MEAN: WindowFold = {
   finish: (folded, count) => folded / count, fold: (folded, value) => folded + value, start: 0
 };
+const MAX: WindowFold = { finish: folded => folded, fold: Math.max, start: -Infinity };
+const MIN: WindowFold = { finish: folded => folded, fold: Math.min, start: Infinity };
+
+/** Grid steps of the top mask's closing: pits and notches of the outline narrower than about a cell are bridged. */
+const MIN_FEATURE = 2;
 
 /** One pass of a sliding window along rows (`step` 1) or columns (`step` = columns). */
 const foldPass = (values: Float32Array, columns: number, rows: number, radius: number, along: "row" | "column",
@@ -208,10 +213,20 @@ const spreadSides = (grid: SkirtGrid, top: Uint8Array) => {
   return top;
 };
 
+/**
+ * The top mask closed (dilated, then eroded) by MIN_FEATURE: a one-cell pit or notch the rough brush leaves in the
+ * outline is drawn as top (the upright terrain fills it to the top level), not as a narrow rock inlet.
+ */
+const closeTop = (grid: SkirtGrid, top: Uint8Array) => {
+  const { columns, rows } = grid;
+  const grown = filterWindow(Float32Array.from(top), columns, rows, MIN_FEATURE, MAX);
+  return Uint8Array.from(filterWindow(grown, columns, rows, MIN_FEATURE, MIN));
+};
+
 /** Signed distance to the boundary between top and wall points (brute force in a small window; grid units). */
 const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
   levels: { high: Float32Array; low: Float32Array }) => {
-  const top = spreadSides(grid, markTop(grid, ground, levels));
+  const top = closeTop(grid, spreadSides(grid, markTop(grid, ground, levels)));
   const { columns, rows } = grid;
   const result = new Float32Array(ground.length);
   for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
