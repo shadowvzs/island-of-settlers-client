@@ -103,7 +103,7 @@ describe("offline economic finite sources", () => {
     expect(f.world.oreAmount[cell]).toBe(1);
   });
   it("shares finite material deposits across overlapping quarries and records depletion", () => {
-    const f = fixture(); f.building(1, 43); f.building(2, 43);
+    const f = fixture(); f.building(1, 19).selectedOutput = "marble"; f.building(2, 19).selectedOutput = "marble";
     f.save.settlement.marbleDeposits = [{ id: 0, x: 24, z: 20, remaining: 3, material: "marble" }];
     const mining = f.job("~source:1");
     const sources = prepareOfflineEconomySources(f.save, f.world,
@@ -181,7 +181,7 @@ describe("offline economic finite sources", () => {
     expect(sources.capacities["~source:1"]).toBe(6);
   });
   it("requires a consistent final source balance before applying a renewal", () => {
-    const f = fixture(); f.building(1, 43);
+    const f = fixture(); f.building(1, 19).selectedOutput = "marble";
     f.save.settlement.marbleDeposits = [{ id: 0, x: 24, z: 20, remaining: 3, material: "marble" }];
     const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~source:1")]);
     expect(() => sources.apply({ "~source:1": 4 }, { "~source:1": 48 }, { "~source:1": 48 }))
@@ -191,7 +191,7 @@ describe("offline economic finite sources", () => {
     expect(f.save.settlement.marbleDeposits[0]!.remaining).toBe(47);
   });
   it("retains an original work source in full while other material deposits replenish", () => {
-    const f = fixture(); f.building(1, 43);
+    const f = fixture(); f.building(1, 19).selectedOutput = "marble";
     f.save.settlement.marbleDeposits = [
       { id: 0, x: 24, z: 20, remaining: 48, material: "marble" },
       { id: 1, x: 26, z: 20, remaining: 3, material: "marble" }

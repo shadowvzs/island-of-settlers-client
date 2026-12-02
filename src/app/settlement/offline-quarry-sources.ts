@@ -1,5 +1,6 @@
 import type { Goods } from "../../../../island-of-settlers-shared/src/goods";
 import { STONE_SOURCE_REST_SECONDS } from "../../shared/balance/resources";
+import { isMaterialQuarry } from "../../shared/settlement/advanced-material-production";
 import { canRespawnStoneAt, type StoneRespawnPlacementContext } from "../../shared/settlement/boulder-respawn";
 import type { GameSaveV1 } from "../../shared/settlement/game-save";
 import { createRoadNetwork } from "../../shared/settlement/road-network";
@@ -41,7 +42,9 @@ export const prepareOfflineQuarrySources = (options: {
   const stock: Goods = {}, capacities: Goods = {}, sourceJobs: OfflineEconomyJob[] = [];
   const managedKeys = new Set<string>(), sources = new Map<number, Source>();
   const receipts = new Map<string, Source>(), identities = new Map<string, Source>();
-  const quarries = save.settlement.buildings.filter(building => building.typeId === 19)
+  // Plain-stone quarries only; a quarry on a material tier works its finite deposits (offline-economy-sources).
+  const quarries = save.settlement.buildings
+    .filter(building => building.typeId === 19 && !isMaterialQuarry(building))
     .flatMap(building => {
       const input = `~source:${building.uid}`, job = jobs.find(job => job.inputs[input] === 1);
       return job ? [{ building, input, job }] : [];

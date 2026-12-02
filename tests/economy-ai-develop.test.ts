@@ -79,11 +79,13 @@ const run = (simulation: Simulation, frames: readonly number[], ticks: number) =
 };
 
 describe("develop: base producers on a colony (EAI2a finding)", () => {
-  it("lets a computer economy place a woodcutter on a colony map, never the player", () => {
+  it("lets a computer economy place a woodcutter on a colony map at the base tier; the player's works the pair", () => {
     const simulation = island("maintain");
     expect(simulation.placeFactionBuilding(AI, plotAt(WOODCUTTER, 55, 46)).ok).toBe(true);
-    expect(simulation.placeBuilding(WOODCUTTER, 16, 10).ok).toBe(false);
-    expect(simulation.offersBuilding(WOODCUTTER)).toBe(false);
+    const computer = simulation.buildings().find(building => building.typeId === WOODCUTTER)!;
+    expect(computer.selectedOutput).toBeUndefined();
+    // Owner 2026-12-02: the tier specialists merged into the base producers; a player's takes the island's pair.
+    expect(simulation.offersBuilding(WOODCUTTER)).toBe(true);
   });
 });
 
