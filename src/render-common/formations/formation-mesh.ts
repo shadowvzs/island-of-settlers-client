@@ -1,16 +1,15 @@
 import { MeshoptSimplifier } from "meshoptimizer";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
-
+import type { FormationParams } from "../../shared/world/rock-formations";
 import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
 import { getLooseCover, getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
 import type { FormationSolid } from "./column-recipe";
-import type { FormationParams } from "./formation-params";
 import { createFormationSolid } from "./formation-recipes";
-import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 import { clamp, smoothstep } from "./sdf-math";
+import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 
 /**
  * A formation as rock-layer mesh data (plan v2, sections 4 and 6): the SDF solid meshed in a worker, baked

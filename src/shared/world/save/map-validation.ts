@@ -13,6 +13,7 @@ import { validGroundPalette } from "../ground-palette";
 import { validMapDecorations } from "../map-decorations";
 import { isMapScenario } from "../map-scenario";
 import { validMarbleDeposits } from "../marble-deposit";
+import { validRockFormations } from "../rock-formations";
 import { convertRetiredScenarioBanditSites } from "../scenario-bandit-sites";
 import { getFormArchetype, getFormCompetition } from "../tree-forms";
 import { PROP, PROP_REMOVED, PROP_TYPE_COUNT } from "../world-data";
@@ -150,6 +151,9 @@ export const checkMapHeader = (header: unknown): MapHeader => {
   if (content.authoredDecorations !== undefined &&
     !validMapDecorations(content.authoredDecorations, header.cellsX as number, header.cellsZ as number))
     throw new MapFileError(`${MAP_DAMAGED} (authoredDecorations)`);
+  if (content.rockFormations !== undefined &&
+    !validRockFormations(content.rockFormations, header.cellsX as number, header.cellsZ as number))
+    throw new MapFileError(`${MAP_DAMAGED} (rockFormations)`);
   if (content.nextAuthoredObjectId !== undefined && !isAuthoredObjectCounter(content.nextAuthoredObjectId))
     throw new MapFileError(`${MAP_DAMAGED} (nextAuthoredObjectId)`);
   if (!validAuthoredObjectIds({

@@ -1,11 +1,13 @@
-import type { Summit } from "./column-recipe";
-
 /**
+ * Rock formations of a map (terrain tiers plan v2, Goal B): authored parameters only; meshes are always
+ * derived. Saved in the map file and game save content header (`rockFormations`).
+ *
  * Authored parameters of one rock formation (plan v2, section 4.2): every value is customisable per formation
  * and stored with it (own snapshot + seed). Kind defaults come from the owner-approved prototype shapes.
  */
 
 export type FormationKind = "arch" | "butte" | "crag" | "hoodoo" | "pillar";
+export type Summit = "irregular" | "plateau" | "pointed";
 /** Rock material ids of `assets/textures/rocks/rock-materials.json` (owner Q19: selectable, map default). */
 export type RockType = "beddedRock" | "granite" | "limestone" | "mossyStone" | "redSandstone" | "sandstone";
 
@@ -80,3 +82,40 @@ export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> =
 
 export const createFormationParams = (kind: FormationKind, x: number, z: number, seed: number): FormationParams =>
   ({ ...FORMATION_DEFAULTS[kind], seed, x, z });
+
+/** Upper bound of formations per map (meshing cost and the on-screen rock budget). */
+export const MAX_ROCK_FORMATIONS = 256;
+
+const KINDS: readonly FormationKind[] = ["arch", "butte", "crag", "hoodoo", "pillar"];
+const ROCK_TYPES: readonly RockType[] = ["beddedRock", "granite", "limestone", "mossyStone", "redSandstone",
+  "sandstone"];
+const SUMMITS: readonly Summit[] = ["irregular", "plateau", "pointed"];
+
+const finiteIn = (value: unknown, low: number, high: number) =>
+  typeof value === "number" && Number.isFinite(value) && value >= low && value <= high;
+
+const validTerrace = (terrace: TerraceParams) => finiteIn(terrace.angle, -10, 10) &&
+  finiteIn(terrace.heightShare, 0, 1) && finiteIn(terrace.reach, 0, 8) && finiteIn(terrace.width, 0, 8);
+
+const validFormation = (formation: FormationParams, width: number, height: number) =>
+  KINDS.includes(formation.kind) && ROCK_TYPES.includes(formation.rockType) && SUMMITS.includes(formation.summit) &&
+  finiteIn(formation.x, 0, width) && finiteIn(formation.z, 0, height) && Number.isInteger(formation.seed) &&
+  finiteIn(formation.height, 1, 40) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
+    formation.capRadius].every((radius) => finiteIn(radius, 0, 12)) &&
+  finiteIn(formation.angular, 0, 1) && finiteIn(formation.facetAmplitude, 0, 1) &&
+  Number.isInteger(formation.faceCount) && finiteIn(formation.faceCount, 3, 12) &&
+  Number.isInteger(formation.jointCount) && finiteIn(formation.jointCount, 0, 12) &&
+  Number.isInteger(formation.satellites) && finiteIn(formation.satellites, 0, 6) &&
+  finiteIn(formation.leanX, -0.5, 0.5) && finiteIn(formation.leanZ, -0.5, 0.5) &&
+  finiteIn(formation.passageAngle, -10, 10) && finiteIn(formation.passageHalfWidth, 0.5, 4) &&
+  finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) && formation.terraces.length <= 4 &&
+  formation.terraces.every(validTerrace);
+
+/** Load-time check of the map content list (bounds, enums, counts). */
+export const validRockFormations = (value: unknown, width: number, height: number): value is FormationParams[] =>
+  Array.isArray(value) && value.length <= MAX_ROCK_FORMATIONS &&
+  value.every((formation) => typeof formation === "object" && formation !== null &&
+    validFormation(formation as FormationParams, width, height));
+
+export const rockFormations = (world: { rockFormations?: FormationParams[] }): readonly FormationParams[] =>
+  world.rockFormations ?? [];

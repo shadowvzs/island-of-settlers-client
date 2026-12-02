@@ -1,8 +1,8 @@
+import type { FormationKind, FormationParams } from "../../shared/world/rock-formations";
 import {
   createColumn, insideBounds, type ColumnSettings, type FormationSolid, type GroundHeight
 } from "./column-recipe";
 import { createArch } from "./formation-arch";
-import type { FormationKind, FormationParams } from "./formation-params";
 import type { ShelfOptions } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SignedDistance } from "./sdf-field";

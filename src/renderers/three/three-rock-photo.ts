@@ -2,7 +2,7 @@ import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from "thre
 import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
-import type { RockType } from "../../render-common/formations/formation-params";
+import type { RockType } from "../../shared/world/rock-formations";
 
 /**
  * GPU textures of the selectable photo rock materials (plan v2, Q19): loaded lazily, only the materials a map

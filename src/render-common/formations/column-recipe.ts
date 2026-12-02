@@ -1,3 +1,4 @@
+import type { Summit } from "../../shared/world/rock-formations";
 import {
   createBlockField, createJointField, createShelf, type BlockSample, type Joint, type ShelfOptions
 } from "./rock-features";
@@ -13,7 +14,6 @@ import { bevelMax, clamp, createRandom, smoothMax, smoothMin, smoothstep, valueN
  */
 
 export type GroundHeight = (x: number, z: number) => number;
-export type Summit = "irregular" | "plateau" | "pointed";
 
 export interface ColumnSettings {
   /** Share of the polygonal face-plane distance against the round distance (0 round .. 1 angular). */

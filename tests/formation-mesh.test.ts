@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildFormationMesh, FORMATION_DETAIL } from "../src/render-common/formations/formation-mesh";
-import { createFormationParams, type FormationKind } from "../src/render-common/formations/formation-params";
+import { createFormationParams, type FormationKind } from "../src/shared/world/rock-formations";
 import type { RockTerrain } from "../src/render-common/rocks/rock-terrain";
 
 const flatTerrain: RockTerrain = {

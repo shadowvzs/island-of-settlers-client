@@ -10,6 +10,7 @@ import type { ThemeWeights } from "./generation/theme-field";
 import type { GroundPalette } from "./ground-palette";
 import type { MapDecoration } from "./map-decorations";
 import type { MarbleDeposit } from "./marble-deposit";
+import type { FormationParams } from "./rock-formations";
 import type { MineZone, PlayableIslandLayout, PropSet, SunDirection, Waterfall } from "./world-data";
 
 /**
@@ -47,6 +48,8 @@ export interface MapContent {
   generatedFeatureIdentities?: GeneratedFeatureIdentity[];
   /** Decoration models authored with the map; map content, independent of a scenario. */
   authoredDecorations?: MapDecoration[];
+  /** Rock formations (terrain tiers plan v2, Goal B): authored parameters; meshes are derived. */
+  rockFormations?: FormationParams[];
   /** The never-decreasing map-authored object id counter shared by units, buildings and decorations. */
   nextAuthoredObjectId?: number;
   /**

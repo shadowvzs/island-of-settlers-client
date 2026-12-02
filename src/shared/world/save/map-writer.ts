@@ -128,6 +128,7 @@ const createContentHeader = (world: WorldData, animals: readonly PlacedAnimal[])
   generatedRivers: world.generatedRivers && structuredClone(world.generatedRivers),
   generatedFeatureIdentities: world.generatedFeatureIdentities && structuredClone(world.generatedFeatureIdentities),
   authoredDecorations: world.authoredDecorations && structuredClone(world.authoredDecorations),
+  rockFormations: world.rockFormations && structuredClone(world.rockFormations),
   nextAuthoredObjectId: world.nextAuthoredObjectId,
   scenario: world.scenario && structuredClone(world.scenario),
   playableIslands: world.playableIslands,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFormationParams, type FormationKind } from "../src/render-common/formations/formation-params";
+import { createFormationParams, type FormationKind } from "../src/shared/world/rock-formations";
 import { createFormationSolid } from "../src/render-common/formations/formation-recipes";
 import { meshSignedDistance } from "../src/render-common/formations/sdf-mesher";
 

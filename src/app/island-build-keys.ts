@@ -132,6 +132,7 @@ const createBuildRevision = (world: WorldData) => {
   hash.json("mineZones", world.mineZones);
   hash.json("colonyStoneDeposits", world.colonyStoneDeposits);
   hash.json("authoredDecorations", world.authoredDecorations);
+  hash.json("rockFormations", world.rockFormations);
   hash.json("scenario", world.scenario);
   hash.number(world.colonyResourceTier);
   hash.text(world.expeditionKind ?? "");

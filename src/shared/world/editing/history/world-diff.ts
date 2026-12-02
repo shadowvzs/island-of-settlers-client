@@ -50,6 +50,7 @@ export interface WorldDiff {
   featureIdentities?: Sides<WorldData["generatedFeatureIdentities"]>;
   waterfalls?: Sides<WorldData["waterfalls"]>;
   authoredDecorations?: Sides<WorldData["authoredDecorations"]>;
+  rockFormations?: Sides<WorldData["rockFormations"]>;
   nextAuthoredObjectId?: Sides<WorldData["nextAuthoredObjectId"]>;
   scenario?: Sides<WorldData["scenario"]>;
   treeAges?: Sides<WorldData["authoredTreeAges"]>;
@@ -217,6 +218,7 @@ export const createWorldSnapshot = (world: WorldData, terrain: TerrainEditState 
   let featureIdentities: WorldData["generatedFeatureIdentities"];
   let waterfalls: WorldData["waterfalls"];
   let authoredDecorations: WorldData["authoredDecorations"];
+  let rockFormations: WorldData["rockFormations"];
   let nextAuthoredObjectId: WorldData["nextAuthoredObjectId"];
 
   const layerCapture = (name: string) => {
@@ -253,6 +255,7 @@ export const createWorldSnapshot = (world: WorldData, terrain: TerrainEditState 
     featureIdentities = structuredClone(world.generatedFeatureIdentities);
     waterfalls = structuredClone(world.waterfalls);
     authoredDecorations = structuredClone(world.authoredDecorations);
+    rockFormations = structuredClone(world.rockFormations);
     nextAuthoredObjectId = world.nextAuthoredObjectId;
     metaCaptured = true;
   };
@@ -414,11 +417,13 @@ export const createWorldSnapshot = (world: WorldData, terrain: TerrainEditState 
       : { before: waterfalls, after: structuredClone(world.waterfalls) };
     const decorationSides = JSON.stringify(authoredDecorations) === JSON.stringify(world.authoredDecorations)
       ? undefined : { before: authoredDecorations, after: structuredClone(world.authoredDecorations) };
+    const formationSides = JSON.stringify(rockFormations) === JSON.stringify(world.rockFormations)
+      ? undefined : { before: rockFormations, after: structuredClone(world.rockFormations) };
     const nextIdSides = nextAuthoredObjectId === world.nextAuthoredObjectId ? undefined
       : { before: nextAuthoredObjectId, after: world.nextAuthoredObjectId };
     if (changed.length === 0 && !terrainSides && !zoneSides && !scenarioSides &&
       !stoneSides && !treeAgeSides && !environmentSides && !paletteSides && !riverSides && !generatedRiverSides &&
-      !featureIdentitySides && !waterfallSides && !decorationSides && !nextIdSides) return null;
+      !featureIdentitySides && !waterfallSides && !decorationSides && !formationSides && !nextIdSides) return null;
     const spanBytes = changed.flatMap(({ spans }) => spans.map(getSpanBytes));
     const bytes =
       spanBytes.reduce((sum, value) => sum + value, 0) +
@@ -426,7 +431,7 @@ export const createWorldSnapshot = (world: WorldData, terrain: TerrainEditState 
       (zoneSides ? getZonesBytes(zoneSides) : 0);
     return {
       bytes: bytes + JSON.stringify([stoneSides, scenarioSides, treeAgeSides, environmentSides, paletteSides, riverSides, generatedRiverSides,
-        featureIdentitySides, waterfallSides, decorationSides, nextIdSides]).length * 2,
+        featureIdentitySides, waterfallSides, decorationSides, formationSides, nextIdSides]).length * 2,
       stoneDeposits: stoneSides,
       environment: environmentSides,
       groundPalette: paletteSides,
@@ -436,6 +441,7 @@ export const createWorldSnapshot = (world: WorldData, terrain: TerrainEditState 
       featureIdentities: featureIdentitySides,
       waterfalls: waterfallSides,
       authoredDecorations: decorationSides,
+      rockFormations: formationSides,
       nextAuthoredObjectId: nextIdSides,
       scenario: scenarioSides,
       layers: changed,
@@ -474,6 +480,7 @@ export const applyWorldDiff = (
   if (diff.featureIdentities) world.generatedFeatureIdentities = structuredClone(diff.featureIdentities[side]);
   if (diff.waterfalls) world.waterfalls = structuredClone(diff.waterfalls[side]);
   if (diff.authoredDecorations) world.authoredDecorations = structuredClone(diff.authoredDecorations[side]);
+  if (diff.rockFormations) world.rockFormations = structuredClone(diff.rockFormations[side]);
   if (diff.nextAuthoredObjectId) world.nextAuthoredObjectId = diff.nextAuthoredObjectId[side];
   if (diff.scenario) world.scenario = structuredClone(diff.scenario[side]);
   if (diff.treeAges) world.authoredTreeAges = structuredClone(diff.treeAges[side]);
