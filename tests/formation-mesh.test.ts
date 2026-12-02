@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildFormationMesh, FORMATION_DETAIL } from "../src/render-common/formations/formation-mesh";
+import {
+  buildFormationMesh, FORMATION_DETAIL, formationMeshReady
+} from "../src/render-common/formations/formation-mesh";
 import { createFormationParams, type FormationKind } from "../src/shared/world/rock-formations";
 import type { RockTerrain } from "../src/render-common/rocks/rock-terrain";
 
@@ -10,8 +12,9 @@ const flatTerrain: RockTerrain = {
 
 describe("formation mesh", () => {
   it.each(["pillar", "hoodoo", "arch"] satisfies FormationKind[])("bakes a %s within the detail budgets", async (kind) => {
+    await formationMeshReady;
     const started = performance.now();
-    const { data, meshedTriangles } = await buildFormationMesh(createFormationParams(kind, 30, 30, 4101),
+    const { data, meshedTriangles } = buildFormationMesh(createFormationParams(kind, 30, 30, 4101),
       flatTerrain, FORMATION_DETAIL.high);
     const milliseconds = performance.now() - started;
     expect(data.triangles).toBeLessThanOrEqual(FORMATION_DETAIL.high.fullTriangles * 1.05);

@@ -114,6 +114,7 @@ import { createRefractionRenderer, sizeRefractionTarget } from "./three-renderer
 import { createRendererSettlement } from "./three-renderer-settlement";
 import { createRendererShading } from "./three-renderer-shading";
 import { createCavalryLayer, createWorkerCrowdLoader } from "./three-renderer-workers";
+import { createRockPhotoLibrary } from "./three-rock-photo";
 import { createThreeRocks } from "./three-rocks";
 import { createSceneShadowCasters } from "./three-scene-shadow-casters";
 import { createSeasonalContentBuilders, getSeasonalVegetationUniforms } from "./three-seasonal-content";
@@ -450,8 +451,11 @@ const createThreeRendererWithOptions = async (input: RendererInput,
   let playerFlagColor: [number, number, number] = [...DEFAULT_PLAYER_COLOR];
   // The player's settlers carry the chosen nation from the start; its ships are built in that style.
   let playerNation: WorkerAppearance["nation"] = workerAppearances?.[0]?.nation ?? "roman";
+  // Rock formations' photo materials (plan v2 Q19): lazily loaded KTX2 tiers, only the materials a map uses.
+  const rockPhotos = createRockPhotoLibrary(workerTextures, quality.liteGround ? "minimal" : "high",
+    renderer.capabilities.getMaxAnisotropy());
   const rocks = profileStep("three rock meshes", () =>
-    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail)
+    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail, rockPhotos)
   );
   // Stone material deposits: quarry boulder clusters in the rock material, recoloured per stone.
   const marbleDeposits = createThreeStoneDeposits(world, quality.liteGround, rocks.createTintedMaterial);
@@ -948,6 +952,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
       skyEnvironment?.dispose();
       removeColorOutputHook();
       picking.dispose();
+      rockPhotos.dispose();
       depositSigns.dispose();
       vegetation.dispose();
       grassRing?.dispose();

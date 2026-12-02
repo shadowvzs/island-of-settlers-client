@@ -37,18 +37,12 @@ import {
 } from "../../render-common/shaders/rock-glsl";
 import { ROCK_PHOTO_GLSL } from "../../render-common/shaders/rock-photo-glsl";
 import type { PaintedTexture } from "../../render-common/trees/atlas-canvas";
+import type { RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import { createAtlasTexture } from "./three-materials";
-import type { RockPhotoTextures } from "./three-rock-photo";
+import type { RockPhotoLibrary, RockPhotoTextures } from "./three-rock-photo";
 import { createThreeRockGrowth } from "./three-rock-growth";
 import { SHADOW_NEAR_CASTER_LAYER, SUN_SHADOW_GLSL } from "./three-shadows";
-
-/** A formation mesh with its photo rock material (textures loaded by three-rock-photo.ts). */
-export interface FormationRenderMesh {
-  material: string;
-  mesh: IslandRockMesh;
-  textures: RockPhotoTextures;
-}
 
 const VERTEX_GLSL = `
 precision highp float;
@@ -221,7 +215,8 @@ export const createThreeRocks = (
   { chunks, count }: IslandRocks,
   uniforms: Record<string, IUniform>,
   texture: PaintedTexture,
-  detail: boolean
+  detail: boolean,
+  photos?: RockPhotoLibrary
 ) => {
   const rockUniforms = {
     uMacroNormals: { value: noMacroNormals },
@@ -264,10 +259,35 @@ export const createThreeRocks = (
     geometry.setDrawRange(0, indices.length);
   };
   let triangles = 0;
-  const addMesh = ({ chunk, data, group: stones, small }: IslandRockMesh,
-    surface: RawShaderMaterial = material) => {
+  /** One photo material per rock material id (formations of the same material share it). */
+  const photoMaterials = new Map<string, RawShaderMaterial>();
+  const photoMaterialOf = (id: string, textures: RockPhotoTextures) => {
+    const existing = photoMaterials.get(id);
+    if (existing) return existing;
+    const photo = new RawShaderMaterial({
+      defines: { ...material.defines, ROCK_PHOTO: "" },
+      fragmentShader: FRAGMENT_GLSL,
+      glslVersion: GLSL3,
+      uniforms: {
+        ...rockUniforms, uPhotoAlbedo: { value: textures.albedo }, uPhotoScale: { value: textures.scale },
+        uPhotoSurface: { value: textures.surface }
+      },
+      vertexShader: VERTEX_GLSL
+    });
+    photo.userData.rockPhotoMaterial = id;
+    photoMaterials.set(id, photo);
+    return photo;
+  };
+  /** Formation meshes draw with the island rock until their photo textures arrive, then swap. */
+  const applyPhotoMaterial = (mesh: Mesh, id: RockType, library: RockPhotoLibrary) => {
+    void library.load(id).then((textures) => {
+      if (mesh.parent) mesh.material = photoMaterialOf(id, textures);
+    });
+  };
+  const addMesh = ({ chunk, data, group: stones, rockMaterial, small }: IslandRockMesh) => {
     const geometry = toRockGeometry(data);
-    const main = new Mesh(geometry, surface);
+    const main = new Mesh(geometry, material);
+    if (rockMaterial && photos) applyPhotoMaterial(main, rockMaterial, photos);
     const caster = new Mesh(geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
     // cascade texel, so only the detailed cascades and the single map draw them (R08).
@@ -348,31 +368,6 @@ export const createThreeRocks = (
     if (family !== undefined) tinted.userData.rockDepositFamily = family;
     return tinted;
   };
-  /** One photo material per rock material id (formations of the same material share it). */
-  const photoMaterials = new Map<string, RawShaderMaterial>();
-  const photoMaterialOf = (id: string, textures: RockPhotoTextures) => {
-    const existing = photoMaterials.get(id);
-    if (existing) return existing;
-    const photo = new RawShaderMaterial({
-      defines: { ...material.defines, ROCK_PHOTO: "" },
-      fragmentShader: FRAGMENT_GLSL,
-      glslVersion: GLSL3,
-      uniforms: {
-        ...rockUniforms, uPhotoAlbedo: { value: textures.albedo }, uPhotoScale: { value: textures.scale },
-        uPhotoSurface: { value: textures.surface }
-      },
-      vertexShader: VERTEX_GLSL
-    });
-    photo.userData.rockPhotoMaterial = id;
-    photoMaterials.set(id, photo);
-    return photo;
-  };
-  /** Rock formations (plan v2 Goal B): replaces every formation mesh of the given chunks. */
-  const replaceFormations = (ids: number[], meshes: readonly FormationRenderMesh[]) => {
-    registry.remove(ids, "formation");
-    meshes.forEach(({ mesh, material: id, textures }) =>
-      addMesh({ ...mesh, group: "formation" }, photoMaterialOf(id, textures)));
-  };
   const setSmallRocksVisible = (visible: boolean) => {
     smallRocks.visible = visible;
     smallCasters.visible = visible;
@@ -383,7 +378,6 @@ export const createThreeRocks = (
     createTintedMaterial,
     group,
     growStones: growth.grow,
-    replaceFormations,
     replaceRockChunks,
     replaceStones,
     setSmallRocksVisible,

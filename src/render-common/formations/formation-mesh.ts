@@ -32,6 +32,16 @@ export const FORMATION_DETAIL = {
   minimal: { cell: 0.35, coarseTriangles: 700, fullTriangles: 2500 }
 } as const satisfies Record<string, FormationDetail>;
 
+/**
+ * meshoptimizer's WASM: workers await this before rock builds (world-worker PRELOADS) so formation meshes always
+ * get their LODs; a main-thread build before it resolves keeps the unsimplified mesh (editor fallback).
+ */
+export const formationMeshReady = MeshoptSimplifier.ready;
+let simplifierReady = false;
+void formationMeshReady.then(() => {
+  simplifierReady = true;
+});
+
 /** Largest simplification error (world units): close views keep 5 cm, the far set may move 30 cm. */
 const FULL_ERROR = 0.05;
 const FAR_ERROR = 0.3;
@@ -78,7 +88,7 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain) =
 
 /** Simplified index set on the same vertices (meshoptimizer: error-bounded, attribute aware). */
 const simplifyTo = (mesh: SdfMesh, triangles: number, attributes: Float32Array, maxError: number): Uint32Array => {
-  if (mesh.index.length / 3 <= triangles) return mesh.index;
+  if (!simplifierReady || mesh.index.length / 3 <= triangles) return mesh.index;
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(mesh.index, mesh.position, 3, attributes, 3,
     [0.5, 0.5, 0.5], null, triangles * 3, maxError, ["ErrorAbsolute"]);
   return indices;
@@ -91,9 +101,8 @@ export interface FormationMesh {
   solid: FormationSolid;
 }
 
-export const buildFormationMesh = async (params: FormationParams, terrain: RockTerrain,
-  detail: FormationDetail): Promise<FormationMesh> => {
-  await MeshoptSimplifier.ready;
+export const buildFormationMesh = (params: FormationParams, terrain: RockTerrain,
+  detail: FormationDetail): FormationMesh => {
   const solid = createFormationSolid(params, terrain.height);
   const mesh = meshSignedDistance(solid.sdf, solid.bounds, detail.cell, { sharpen: isSharpRock(params) });
   const { extra, mask } = bakeMasks(solid, mesh, terrain);

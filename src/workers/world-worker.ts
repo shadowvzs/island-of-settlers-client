@@ -7,6 +7,7 @@ import {
   type BuildingSurfacePaint,
   buildTerrainChunks} from "../render-common/content-builders";
 import { createFlyerAtlas } from "../render-common/flyers/flyer-atlas";
+import { formationMeshReady } from "../render-common/formations/formation-mesh";
 import { getLoadStages } from "../render-common/load-profile";
 import { type EditRevision,getEditRevision } from "../render-common/map-edit/edit-revision";
 import {
@@ -143,9 +144,12 @@ const handleRequest = (request: WorkerRequest) => {
 
 /** Data a request needs before it runs, fetched once per worker (tree and biome-grass vertex payloads). */
 const PRELOADS: Partial<Record<WorkerRequest["kind"], () => Promise<void>>> = {
+  // rock formations simplify their meshes with meshoptimizer (WASM) inside the rock builds
+  editRegion: () => formationMeshReady,
   propMeshes: async () => {
     await Promise.all([loadHardwoodMeshPayload(), loadBiomeGrassMeshPayload()]);
-  }
+  },
+  rockBodies: () => formationMeshReady
 };
 
 const runRequest = (request: WorkerRequest) => {

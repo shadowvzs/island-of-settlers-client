@@ -1,4 +1,6 @@
+import { rockFormations, type RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
+import { buildFormationMesh, FORMATION_DETAIL } from "../formations/formation-mesh";
 import { profileStep } from "../load-profile";
 import { CHUNK_CELLS, type ChunkKey,getChunkCounts } from "../terrain-chunks";
 import { createGeologyMap } from "./geology";
@@ -31,6 +33,8 @@ export type StoneGroup = "formation" | "meadow" | "mine";
 export interface IslandRockMesh {
   chunk: number;
   data: RockMeshData;
+  /** Photo rock material of a formation mesh (renderers load its textures); unset = the island rock. */
+  rockMaterial?: RockType;
   /**
    * Stones the map editor rebuilds per chunk (mine chips and meadow stones): their
    * own meshes; unset for the rest of the rock layer.
@@ -140,6 +144,22 @@ export const buildStoneGroupMeshes = (
 };
 
 /**
+ * Rock formations (plan v2 Goal B), one mesh per formation in the chunk of its centre, with its photo
+ * material; with `chunks` only the formations those chunks own (map editor rebuilds).
+ */
+export const buildFormationMeshes = (world: WorldData, terrain: RockTerrain, chunks?: readonly ChunkKey[]) => {
+  const keep = createChunkFilter(chunks);
+  const { chunksX } = getChunkCounts(world);
+  return rockFormations(world).filter((formation) => keep(formation.x, formation.z)).map((formation) => ({
+    chunk: Math.floor(formation.z / CHUNK_CELLS) * chunksX + Math.floor(formation.x / CHUNK_CELLS),
+    data: buildFormationMesh(formation, terrain, FORMATION_DETAIL.high).data,
+    group: "formation" as const,
+    rockMaterial: formation.rockType,
+    small: false
+  }));
+};
+
+/**
  * Loose stones and contact pebbles where rock meets the ground, merged per
  * terrain chunk (culled with the chunk) into a main mesh and a small-rock mesh (rubble,
  * pebbles: hidden when zoomed out). With `chunks` only those chunks are built (map editor: an
@@ -179,8 +199,10 @@ export const buildIslandRockBodies = (
   const mine = profileStep("mine stones", () =>
     buildStoneGroupMeshes(world, meshGround, "mine", chunks)
   );
+  const formations = profileStep("rock formations", () =>
+    buildFormationMeshes(world, ground.terrain, chunks));
   return {
-    chunks: [...bodies, ...meadow, ...mine],
+    chunks: [...bodies, ...meadow, ...mine, ...formations],
     count: rocks.length,
     masses: 0,
     pebbles: pebbles.length,
