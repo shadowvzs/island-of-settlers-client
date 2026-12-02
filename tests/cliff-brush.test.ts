@@ -3,59 +3,19 @@ import { describe, expect, it } from "vitest";
 import { createReliefHeights } from "../src/shared/world/cliff-relief";
 import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { countUnreachableBuildable } from "../src/shared/world/editing/cliffs/cliff-reachability";
-import { createCliffDabSculpt, createCliffWallSculpt } from "../src/shared/world/editing/cliffs/cliff-sculpts";
-import {
-  type CliffBrushSettings, createCliffStroke, getCliffDabRegion
-} from "../src/shared/world/editing/cliffs/cliff-stroke";
+import type { CliffBrushSettings } from "../src/shared/world/editing/cliffs/cliff-stroke";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { TERRAIN_BRUSH_MODES } from "../src/shared/world/editing/terrain/terrain-brush";
-import { createTerrainEditState, type TerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
-import { EMPTY_REGION, unionRegions } from "../src/shared/world/grid-geometry";
 import { createMountainField } from "../src/shared/world/rock-cover";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { BLOCKING, BUILD, type WorldData } from "../src/shared/world/world-data";
-import { huntingWorld } from "./helpers/hunting-world";
+import { brushStroke, flatWorld, planStroke, SHEER } from "./helpers/cliff-world";
 
 const CENTRE = { x: 32, z: 32 };
-
-const SHEER: CliffBrushSettings = {
-  levels: 1, mode: "sheer", radius: 6, roughness: 0.4, seed: 7, strength: 0.2, style: "cliff"
-};
-
-/** A private copy of the flat 64-cell hunting world: dry ground at height 2, sea level -1, no scenario. */
-const flatWorld = () => {
-  const world = structuredClone(huntingWorld());
-  world.waterDepth.fill(0);
-  world.waterSurface.fill(world.seaLevel);
-  world.riverDistance.fill(64);
-  world.coastDistance.fill(32);
-  world.lakeWater = undefined;
-  world.scenario = undefined;
-  world.cliffLift = undefined;
-  world.cliffWall = undefined;
-  world.cliffStyle = undefined;
-  world.settlementGroundClearance = undefined;
-  return world;
-};
-
-/** One stroke's terrain batch jobs, as the editor queues them: the dabs, then the wall mask on release. */
-const planStroke = (world: WorldData, settings: CliffBrushSettings, points: readonly { x: number; z: number }[]) => {
-  const stroke = createCliffStroke(world, settings);
-  const dabs = points.map(point => createCliffDabSculpt(world, stroke, point));
-  const dabCells = points.reduce((cells, point) =>
-    unionRegions(cells, getCliffDabRegion(world, settings, point)), EMPTY_REGION);
-  return { sculpts: [...dabs, createCliffWallSculpt(world, stroke, dabCells)], stroke };
-};
-
-const brushStroke = (world: WorldData, state: TerrainEditState, settings: CliffBrushSettings,
-  points: readonly { x: number; z: number }[]) => {
-  const { sculpts, stroke } = planStroke(world, settings, points);
-  applyStampChanges(world, state, [], null, [], sculpts);
-  return stroke;
-};
 
 const blockingAt = (world: WorldData, x: number, z: number) => getCellTerrain(world, world, x, z).blocking;
 const wallCount = (world: WorldData) => world.cliffWall?.reduce((sum, value) => sum + value, 0) ?? 0;
@@ -111,6 +71,18 @@ describe("cliff brush: Sheer", () => {
     expect(blockingAt(world, wall, z)).toBe(BLOCKING.cliff);
     expect(blockingAt(world, inside, z)).toBe(BLOCKING.free);
     expect(world.buildClass[z * world.cellsX + CENTRE.x]).toBe(BUILD.large);
+  });
+
+  it("keeps natural steps inside the painted area ordinary ground (walls only on the outline)", () => {
+    const world = flatWorld();
+    const stride = world.cellsX + 1;
+    for (let z = 0; z <= world.cellsZ; z += 1) for (let x = CENTRE.x + 1; x <= world.cellsX; x += 1) {
+      world.heights[z * stride + x] = 3.2;
+    }
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: 2, roughness: 0 }, [CENTRE]);
+    for (let z = CENTRE.z - 3; z <= CENTRE.z + 3; z += 1) {
+      expect(world.cliffWall![z * world.cellsX + CENTRE.x]).toBe(0);
+    }
   });
 
   it("never stacks dabs of one stroke", () => {

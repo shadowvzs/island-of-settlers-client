@@ -44,10 +44,14 @@ const isAutoWall = (world: WorldData, x: number, z: number) => {
   return getLocalDrop(world, x, z) >= minimumDrop;
 };
 
-/** Sheer's rule for one cell: a corner the stroke lifted and a corner rise of at least 1.0. */
+/**
+ * Sheer's rule for one cell: on the stroke's outline (a corner it lifted and one it did not) with a corner rise of at
+ * least 1.0. Natural steps inside the painted area stay ordinary ground (they are not the stroke's wall).
+ */
 const isSheerWall = (world: WorldData, stroke: CliffStroke, x: number, z: number) => {
   const { high, low, vertices } = readCorners(world, x, z);
-  return high - low >= CLIFF_WALL_RISE.sheer && vertices.some(vertex => stroke.changed.has(vertex));
+  const lifted = vertices.filter(vertex => stroke.changed.has(vertex)).length;
+  return high - low >= CLIFF_WALL_RISE.sheer && lifted > 0 && lifted < vertices.length;
 };
 
 /** A wall cell stays a wall (hysteresis) until its corner rise falls below 0.9. */
