@@ -22,11 +22,16 @@ const KIND_MATERIALS = [
   ["pillar", "granite", "grass"], ["hoodoo", "sandstone", "none"], ["butte", "redSandstone", "lushGrass"],
   ["crag", "limestone", "moss"], ["arch", "mossyStone", "forestFloor"]
 ] as const;
+/** Authored shaping on two of them: a terrace on the pillar, a carved notch through the crag's flank. */
+const SHAPING: Record<string, object> = {
+  crag: { cuts: [{ dx: 1.6, dy: 2.2, dz: 1.2, radius: 1.5 }, { dx: 2.2, dy: 2.4, dz: 0.4, radius: 1.3 }] },
+  pillar: { terraces: [{ angle: 0.6, heightShare: 0.45, reach: 2.2, width: 2 }] }
+};
 /** Camera zooms of the two views (iso camera; larger is closer). */
 const VIEWS = [["gameplay", 0.8], ["close", 1.35]] as const;
 
 /** Places the formations on dry, open land near the island centre and returns the review centre. */
-const placeFormations = (page: Page) => page.evaluate(async (kinds) => {
+const placeFormations = (page: Page) => page.evaluate(async ({ kinds, shaping }) => {
   const debug = (globalThis as any).__atmosphereLiveDebug;
   const world = debug.world;
   const { createFormationParams } = await import(/* @vite-ignore */ String("/src/shared/world/rock-formations.ts"));
@@ -56,10 +61,10 @@ const placeFormations = (page: Page) => page.evaluate(async (kinds) => {
   world.rockFormations = kinds.map(([kind, rockType, crownTile]: readonly [string, string, string],
     index: number) => ({
     ...createFormationParams(kind, spots[index]![0] + 0.5, spots[index]![1] + 0.5, 4101 + index * 97), crownTile,
-    rockType
+    rockType, ...shaping[kind]
   }));
   return spots;
-}, KIND_MATERIALS);
+}, { kinds: KIND_MATERIALS, shaping: SHAPING });
 
 /** Boots the seed island, places the formations live and rebuilds their chunks (renderer map-edit hook). */
 const openFormationPage = async (browser: Browser, url: string, quality: string) => {
