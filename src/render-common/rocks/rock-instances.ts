@@ -61,7 +61,7 @@ export interface RockInstance {
 
 
 /** Rodrigues rotation of `vector` around the unit `axis`. */
-const rotateAround = (vector: Vec3, axis: Vec3, angle: number): Vec3 => {
+export const rotateAround = (vector: Vec3, axis: Vec3, angle: number): Vec3 => {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const along = vector[0] * axis[0] + vector[1] * axis[1] + vector[2] * axis[2];
