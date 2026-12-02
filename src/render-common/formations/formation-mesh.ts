@@ -1,0 +1,105 @@
+import { MeshoptSimplifier } from "meshoptimizer";
+
+import { toByte } from "../color";
+import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
+import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
+import { getLooseCover, getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
+import type { FormationSolid } from "./column-recipe";
+import type { FormationParams } from "./formation-params";
+import { createFormationSolid } from "./formation-recipes";
+import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
+import { clamp, smoothstep } from "./sdf-math";
+
+/**
+ * A formation as rock-layer mesh data (plan v2, sections 4 and 6): the SDF solid meshed in a worker, baked
+ * per-vertex masks in the rock mesh layout (tint, moss/grass cover, loose soil at the foot, cavity from real
+ * SDF occlusion, weathering, wetness) and a far level of detail on the same vertex buffer, so it renders through
+ * the existing rock material on every preset and renderer (WebGL + the WebGPU TSL twin).
+ */
+
+export interface FormationDetail {
+  /** Lattice cell (world units): finer cells keep joints and facets. */
+  cell: number;
+  /** Triangle targets of the full and far index sets. */
+  coarseTriangles: number;
+  fullTriangles: number;
+}
+
+/** High keeps close-up detail; Minimal meshes coarser and simplifies harder (phones, plan 3.5 budgets). */
+export const FORMATION_DETAIL = {
+  high: { cell: 0.2, coarseTriangles: 2500, fullTriangles: 9000 },
+  minimal: { cell: 0.35, coarseTriangles: 700, fullTriangles: 2500 }
+} as const satisfies Record<string, FormationDetail>;
+
+/** Largest simplification error (world units): close views keep 5 cm, the far set may move 30 cm. */
+const FULL_ERROR = 0.05;
+const FAR_ERROR = 0.3;
+
+/** Sharp facets for jointed rock, rounded weathering for sandstone (plan 2.2). */
+const isSharpRock = (params: FormationParams) => params.rockType !== "sandstone";
+
+/** SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). */
+const sdfOcclusion = (solid: FormationSolid, x: number, y: number, z: number, n: readonly number[]) => {
+  let occlusion = 0;
+  let weight = 1;
+  for (let step = 1; step <= 5; step++) {
+    const h = 0.3 * step;
+    occlusion += weight * Math.max(0, h - solid.sdf(x + n[0]! * h, y + n[1]! * h, z + n[2]! * h));
+    weight *= 0.6;
+  }
+  return clamp(occlusion * 0.9, 0, 1);
+};
+
+const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain) => {
+  const count = mesh.position.length / 3;
+  const mask = new Uint8Array(count * 4);
+  const extra = new Uint8Array(count * 4);
+  for (let v = 0; v < count; v++) {
+    const x = mesh.position[v * 3]!, y = mesh.position[v * 3 + 1]!, z = mesh.position[v * 3 + 2]!;
+    const n = [mesh.normal[v * 3]!, mesh.normal[v * 3 + 1]!, mesh.normal[v * 3 + 2]!] as const;
+    const upward = getUpward(n[1]);
+    const occlusion = sdfOcclusion(solid, x, y, z, n);
+    const contact = smoothstep(0.35, -0.05, y - terrain.height(x, z));
+    const edge = solid.edgeAt(x, y, z);
+    const cover = solid.coverAt(x, y, z, n[1]);
+    const cavity = Math.max(occlusion, edge * 0.8, contact * 0.55, getOverhang(n[1]) * 0.6);
+    const moisture = terrain.moisture(x, z);
+    const moss = clamp(cover + occlusion * upward * 0.35 + moisture * upward * 0.15, 0, 1);
+    const tint = 0.35 + 0.4 * solid.toneAt(x, y, z);
+    mask.set([packTintByte(tint, false), toByte(moss), toByte(getLooseCover(contact, upward * 0.35)),
+      toByte(cavity)], v * 4);
+    const weathering = getWeathering({ cavity, exposure: 0.55, moisture, upward });
+    extra.set([0, toByte(terrain.visibility(x, z)), toByte(weathering), toByte(getWetness(terrain, x, z))], v * 4);
+  }
+  return { extra, mask };
+};
+
+/** Simplified index set on the same vertices (meshoptimizer: error-bounded, attribute aware). */
+const simplifyTo = (mesh: SdfMesh, triangles: number, attributes: Float32Array, maxError: number): Uint32Array => {
+  if (mesh.index.length / 3 <= triangles) return mesh.index;
+  const [indices] = MeshoptSimplifier.simplifyWithAttributes(mesh.index, mesh.position, 3, attributes, 3,
+    [0.5, 0.5, 0.5], null, triangles * 3, maxError, ["ErrorAbsolute"]);
+  return indices;
+};
+
+export interface FormationMesh {
+  data: RockMeshData;
+  /** Full-detail triangle count before simplification (receipts and the budget meter). */
+  meshedTriangles: number;
+  solid: FormationSolid;
+}
+
+export const buildFormationMesh = async (params: FormationParams, terrain: RockTerrain,
+  detail: FormationDetail): Promise<FormationMesh> => {
+  await MeshoptSimplifier.ready;
+  const solid = createFormationSolid(params, terrain.height);
+  const mesh = meshSignedDistance(solid.sdf, solid.bounds, detail.cell, { sharpen: isSharpRock(params) });
+  const { extra, mask } = bakeMasks(solid, mesh, terrain);
+  const full = simplifyTo(mesh, detail.fullTriangles, mesh.normal, FULL_ERROR);
+  const coarse = simplifyTo({ ...mesh, index: full }, detail.coarseTriangles, mesh.normal, FAR_ERROR);
+  const data: RockMeshData = {
+    extra, indices: full, lodIndices: coarse, mask, normals: mesh.normal,
+    positions: mesh.position, triangles: full.length / 3, vertexCount: mesh.position.length / 3
+  };
+  return { data, meshedTriangles: mesh.index.length / 3, solid };
+};
