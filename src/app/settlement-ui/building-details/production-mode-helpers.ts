@@ -63,6 +63,28 @@ export const getShipyardModeChoices = (
   value: choice.value
 }));
 
+/**
+ * The choices a panel shows (MAP-AWARE PRODUCTION CHOICES): the ones the map hides are left out, and none at all
+ * when at most one is left (the building simply uses it, owner 2026-12-02).
+ */
+export const visibleChoices = <Choice>(
+  choices: readonly Choice[], hidden: readonly string[] | undefined, valueOf: (choice: Choice) => string
+): Choice[] => {
+  const shown = hidden?.length ? choices.filter(choice => !hidden.includes(valueOf(choice))) : [...choices];
+  return shown.length > 1 ? shown : [];
+};
+
+const modeValue = <Mode extends string>(choice: ModeChoiceView<Mode>) => choice.value;
+
+/** The Shipyard's shown mode buttons and the selected mode's help. */
+export const getShipyardModeView = (building: SettlementBuildingSummary, i18n?: I18n) => {
+  const all = getShipyardModeChoices(building.shipyardMode ?? "boats", i18n);
+  return {
+    choices: visibleChoices(all, building.hiddenChoices, modeValue),
+    description: getSelectedModeDescription(all)
+  };
+};
+
 /** The pressed choice's help, shown under the toggle. */
 export const getSelectedModeDescription = <Mode extends string>(choices: readonly ModeChoiceView<Mode>[]) =>
   (choices.find(choice => choice.pressed) ?? choices[0])?.description ?? "";
@@ -211,13 +233,15 @@ export const getSawmillRecipes = (building: SettlementBuildingSummary, i18n?: I1
   };
 };
 
-/** Sawmill plank recipe radios plus the hand cart choice, in the shared output radio shape. */
+const outputValue = (choice: { value: string }) => choice.value;
+
+/** Sawmill plank recipe radios plus the hand cart choice, in the shared output radio shape (map-hidden left out). */
 export const getSawmillRecipeChoices = (
   building: SettlementBuildingSummary,
   recipes: ReturnType<typeof getSawmillRecipes>,
   handcartAvailable: boolean,
   i18n?: I18n
-) => [
+) => visibleChoices([
   ...recipes.buttons.map(button => ({
     disabled: button.disabled, label: button.label, name: button.name, selected: button.pressed,
     title: button.title, value: button.output, wares: [button.output]
@@ -229,7 +253,7 @@ export const getSawmillRecipeChoices = (
     name: translateMessage(i18n, M.details.production.handcarts),
     selected: building.sawmillMode === "handcart", title: recipes.handcartTitle,
     value: "handcart", wares: ["handcart"] }
-];
+], building.hiddenChoices, outputValue);
 
 /** Routes a sawmill choice: hand carts switch the sawmill mode, plank recipes select the output. */
 export const selectSawmillOutput = <Result>(
@@ -270,7 +294,9 @@ export const getOutputRadioChoices = (building: SettlementBuildingSummary, i18n?
   if (!choices) return null;
   const outputs = PRODUCTION_RULES[building.type]!.outputs;
   const selected = getProductionOutputValue(building);
-  return choices.map(choice => {
+  const shown = visibleChoices(choices, building.hiddenChoices, outputValue);
+  if (!shown.length) return null;
+  return shown.map(choice => {
     let wares = [choice.value];
     if (!outputs.includes(choice.value)) wares = outputs.slice(0, 3);
     return { label: translateMessage(i18n, M.details.production.produce, {

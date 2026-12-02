@@ -1,5 +1,8 @@
-import { type CatapultAmmoKind, catapultAmmoProfile } from "../../../shared/settlement/catapult-ammo-kinds";
+import {
+  CATAPULT_AMMO_KINDS, type CatapultAmmoKind, catapultAmmoProfile
+} from "../../../shared/settlement/catapult-ammo-kinds";
 import { CATAPULT_BASE_RANGE } from "../../../shared/settlement/military-catapult";
+import { visibleChoices } from "./production-mode-helpers";
 
 export interface CatapultAmmoFacts {
   damagePercent: number;
@@ -25,6 +28,10 @@ export const catapultAmmoFacts = (kind: CatapultAmmoKind): CatapultAmmoFacts => 
     ...(special ? { special } : {})
   };
 };
+
+/** The ammunition buttons the map leaves (none when only one kind is allowed: the tower simply uses it). */
+export const getCatapultAmmoChoices = (hidden?: readonly string[]): CatapultAmmoKind[] =>
+  visibleChoices(CATAPULT_AMMO_KINDS, hidden, kind => kind);
 
 /** "+50%", "−20%" or undefined when the value is unchanged. */
 export const signedPercent = (percent: number) =>

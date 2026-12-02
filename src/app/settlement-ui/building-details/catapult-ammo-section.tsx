@@ -1,16 +1,16 @@
 import { useLingui } from "@lingui/react";
 
 import { translateMessage } from "../../../shared/i18n/translate";
-import {
-  CATAPULT_AMMO_KINDS, type CatapultAmmoKind, catapultAmmoProfile
-} from "../../../shared/settlement/catapult-ammo-kinds";
+import { type CatapultAmmoKind, catapultAmmoProfile } from "../../../shared/settlement/catapult-ammo-kinds";
 import { wareDisplayName } from "../../../shared/settlement/ware-names";
 import { WareIcon } from "../../components/ware-icon";
 import { SETTLEMENT_MESSAGES as M } from "../messages";
-import { catapultAmmoFacts, signedPercent } from "./catapult-ammo-helpers";
+import { catapultAmmoFacts, getCatapultAmmoChoices, signedPercent } from "./catapult-ammo-helpers";
 
 interface CatapultAmmoSectionProps {
   ammo: CatapultAmmoKind;
+  /** Kinds the map hides (MAP-AWARE PRODUCTION CHOICES). */
+  hidden?: readonly string[];
   uid: number;
   onChange?: (uid: number, kind: CatapultAmmoKind) => boolean;
 }
@@ -28,14 +28,15 @@ const useAmmoDescription = (ammo: CatapultAmmoKind) => {
 };
 
 /** View-only selector (icons only, names in tooltips); the simulation command validates the choice. */
-export const CatapultAmmoSection = ({ ammo, uid, onChange }: CatapultAmmoSectionProps) => {
+export const CatapultAmmoSection = ({ ammo, hidden, uid, onChange }: CatapultAmmoSectionProps) => {
   const { i18n } = useLingui();
   const description = useAmmoDescription(ammo);
+  const kinds = getCatapultAmmoChoices(hidden);
   return (
     <section aria-label={translateMessage(i18n, M.details.catapultAmmo.aria)} className="settlement-ui__catapult-ammo">
       <b>{translateMessage(i18n, M.details.catapultAmmo.title)}</b>
-      <div className="settlement-ui__catapult-ammo-choices" role="radiogroup">
-        {CATAPULT_AMMO_KINDS.map(kind => {
+      {kinds.length > 0 && <div className="settlement-ui__catapult-ammo-choices" role="radiogroup">
+        {kinds.map(kind => {
           const name = wareDisplayName(kind), profile = catapultAmmoProfile(kind);
           const title = translateMessage(i18n, M.details.catapultAmmo.effect, {
             damage: profile.damage, flight: profile.flightTime, impact: profile.impactRadius,
@@ -58,7 +59,7 @@ export const CatapultAmmoSection = ({ ammo, uid, onChange }: CatapultAmmoSection
             </button>
           );
         })}
-      </div>
+      </div>}
       <p className="settlement-ui__catapult-ammo-description">
         {description.summary}
         {description.special && <><br />{description.special}</>}

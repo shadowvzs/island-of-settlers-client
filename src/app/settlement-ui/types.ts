@@ -39,6 +39,8 @@ export interface SettlementBuildingSummary {
   type: number;
   /** Not the player's (an enemy or bandit building): no details window, a hover tooltip instead. */
   hostile?: boolean;
+  /** Choice values (ammo, recipes, modes, products) the map rules hide on this panel; absent = none. */
+  hiddenChoices?: readonly string[];
   /** Catapult Tower ammunition kind for new deliveries (CAT-4); absent means plain stone. */
   catapultAmmo?: import("../../shared/settlement/catapult-ammo-kinds").CatapultAmmoKind;
   status?: string;

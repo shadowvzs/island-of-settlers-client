@@ -109,7 +109,8 @@ const ProductionControls = ({ building, options, sections }: Omit<SectionProps, 
         <ArmoryOrders building={building} onChange={(ware, amount) => options.onProductionOrder?.(uid, ware, amount)} />
       )}
       {sections.fisherMode && (
-        <FisherModeSection buildingId={building.id} status={building.fisherBoat!}
+        <FisherModeSection buildingId={building.id} hidden={building.hiddenChoices}
+          status={building.fisherBoat!}
           onChange={mode => options.onFisherMode?.(uid, mode)} />
       )}
       {sections.productionMode && (

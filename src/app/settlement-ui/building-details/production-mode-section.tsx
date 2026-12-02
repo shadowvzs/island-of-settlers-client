@@ -41,6 +41,7 @@ interface SawmillRecipesProps {
 const SawmillRecipes = ({ building, onSawmillMode, onSelect }: SawmillRecipesProps) => {
   const { i18n } = useLingui();
   const recipes = getSawmillRecipes(building, i18n);
+  const choices = getSawmillRecipeChoices(building, recipes, Boolean(onSawmillMode), i18n);
   const { setStatus, status } = useKeyedStatus(`${building.id}:${building.selectedOutput}:${building.sawmillMode}`);
   const select = (output: string) => {
     if (selectSawmillOutput(output, onSelect, onSawmillMode) === false)
@@ -48,11 +49,8 @@ const SawmillRecipes = ({ building, onSawmillMode, onSelect }: SawmillRecipesPro
   };
   return (
     <section className="settlement-ui__production-mode settlement-ui__sawmill-recipes" data-building-uid={building.id}>
-      <h3>{i18n._(M.details.production.chooseOutput)}</h3>
-      <OutputRadioChoices
-        choices={getSawmillRecipeChoices(building, recipes, Boolean(onSawmillMode), i18n)}
-        onSelect={select}
-      />
+      {choices.length > 0 && <h3>{i18n._(M.details.production.chooseOutput)}</h3>}
+      <OutputRadioChoices choices={choices} onSelect={select} />
       <SawmillStatus input={recipes.input} refusal={status} text={recipes.status} />
     </section>
   );

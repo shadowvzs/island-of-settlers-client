@@ -24,6 +24,7 @@ interface OutputRadioChoicesProps {
 export const OutputRadioChoices = ({ choices, onSelect }: OutputRadioChoicesProps) => {
   const { i18n } = useLingui();
   const groupName = useId();
+  if (!choices.length) return null;
   return (
     <div aria-label={i18n._(M.details.production.chooseOutput)}
       data-tool-choices={choices.some(choice => choice.value === RANDOM_TOOLS) || undefined}

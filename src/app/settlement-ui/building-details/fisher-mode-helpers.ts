@@ -6,7 +6,7 @@ import type {
 } from "../../../shared/settlement/settlement-fisher-boat-mode";
 import { getWareIconSource } from "../inventory";
 import { SETTLEMENT_MESSAGES as M } from "../messages";
-import { getSelectedModeDescription, type ModeChoiceView } from "./production-mode-helpers";
+import { getSelectedModeDescription, type ModeChoiceView, visibleChoices } from "./production-mode-helpers";
 
 const blockMessage = (block: FisherBoatBlock) =>
   block === "noBoat" ? M.details.production.fisherBoatNoBoat : M.details.production.fisherBoatNoShore;
@@ -35,9 +35,12 @@ const fisherChoice = (
 const blockReason = (status: FisherBoatStatus, i18n?: I18n) =>
   status.block && translateMessage(i18n, blockMessage(status.block));
 
-/** The Fishery's rod/boat toggle: the boat choice is unavailable with its reason as tooltip and note. */
-export const getFisherModeView = (status: FisherBoatStatus, i18n?: I18n) => {
-  const reason = blockReason(status, i18n);
+/**
+ * The Fishery's rod/boat toggle: the boat choice is unavailable with its reason as tooltip and note; a map that
+ * hides boats (`hidden`) leaves rod fishing alone, so no toggle shows.
+ */
+export const getFisherModeView = (status: FisherBoatStatus, i18n?: I18n, hidden?: readonly string[]) => {
+  const reason = hidden?.includes("boat") ? undefined : blockReason(status, i18n);
   const boat = fisherChoice("boat", status, translateMessage(i18n, M.details.production.fisherBoat),
     reason ?? translateMessage(i18n, M.details.production.fisherBoatHelp), i18n);
   if (reason) boat.disabled = true;
@@ -48,7 +51,7 @@ export const getFisherModeView = (status: FisherBoatStatus, i18n?: I18n) => {
   ];
   return {
     blockReason: reason,
-    choices,
+    choices: visibleChoices(choices, hidden, choice => choice.value),
     description: getSelectedModeDescription(choices),
     heading: translateMessage(i18n, M.details.production.fisherMethod),
     place: status.place && translateMessage(i18n, placeMessage(status.place))

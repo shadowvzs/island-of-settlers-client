@@ -6,18 +6,21 @@ interface ProductionModeChoicesProps<Mode extends string> {
   helpId: string;
   onChange: (mode: Mode) => void;
 }
-/** The shared two-mode button row (Shipyard boats/ships, Fishery rod/boat). */
+/** The shared two-mode button row (Shipyard boats/ships, Fishery rod/boat); nothing without choices to show. */
 export const ProductionModeChoices = <Mode extends string>(
   { choices, helpId, onChange }: ProductionModeChoicesProps<Mode>
-) => (
-  <div className="settlement-ui__mode-choices">
-    {choices.map(choice => (
-      <button aria-describedby={helpId} aria-disabled={choice.disabled} aria-label={choice.ariaLabel}
-        aria-pressed={choice.pressed} className="settlement-ui__button" key={choice.value}
-        title={choice.description} type="button" onClick={() => onChange(choice.value)}>
-        <img alt="" aria-hidden="true" className="settlement-art-icon" draggable={false} src={choice.iconSource} />
-        <small>{choice.label}</small>
-      </button>
-    ))}
-  </div>
-);
+) => {
+  if (!choices.length) return null;
+  return (
+    <div className="settlement-ui__mode-choices">
+      {choices.map(choice => (
+        <button aria-describedby={helpId} aria-disabled={choice.disabled} aria-label={choice.ariaLabel}
+          aria-pressed={choice.pressed} className="settlement-ui__button" key={choice.value}
+          title={choice.description} type="button" onClick={() => onChange(choice.value)}>
+          <img alt="" aria-hidden="true" className="settlement-art-icon" draggable={false} src={choice.iconSource} />
+          <small>{choice.label}</small>
+        </button>
+      ))}
+    </div>
+  );
+};

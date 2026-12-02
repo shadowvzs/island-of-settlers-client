@@ -205,6 +205,7 @@ export const getSettlementUiSnapshot = (
       exports: { ...building.exports },
       completed: building.construction === 1,
       catapultAmmo: building.typeId === 16 ? simulation.catapultAmmo(building.uid) : undefined,
+      hiddenChoices: simulation.hiddenProductionChoices(building.uid),
       construction: building.construction < 1 ? {
         progress: building.construction, foundationProgress: building.foundationProgress ?? 1,
         required: { ...building.required }, consumed: { ...building.constructionConsumed },

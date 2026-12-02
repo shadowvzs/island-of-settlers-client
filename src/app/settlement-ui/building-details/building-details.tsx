@@ -98,7 +98,7 @@ export const BuildingDetails = ({ options, store, visibility }: BuildingDetailsP
     <BuildingDetailsView building={building} drafts={drafts} options={options} visible={visible}>
       {isSite && <ConstructionSection details={getConstructionDetails(building, i18n)} />}
       {building.type === 16 && <CatapultAmmoSection ammo={building.catapultAmmo ?? "stone"}
-        uid={Number(building.id)} onChange={options.onCatapultAmmo} />}
+        hidden={building.hiddenChoices} uid={Number(building.id)} onChange={options.onCatapultAmmo} />}
       {!isSite && <CompletedBuilding building={building} data={data} drafts={drafts} options={options} />}
       {shipping.map(demand => (
         <small data-harbour-demand={demand.id} key={demand.id} role="status">{demand.text}</small>

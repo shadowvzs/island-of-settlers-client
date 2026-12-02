@@ -7,13 +7,14 @@ import { selectModeChoice } from "./production-mode-helpers";
 
 interface FisherModeSectionProps {
   buildingId: string;
+  hidden?: readonly string[];
   status: FisherBoatStatus;
   onChange: (mode: FisherMode) => boolean | void;
 }
 /** Fishery: rod or boat fishing; an unavailable boat explains why (FISHER-BOAT §4). */
-export const FisherModeSection = ({ buildingId, status, onChange }: FisherModeSectionProps) => {
+export const FisherModeSection = ({ buildingId, hidden, status, onChange }: FisherModeSectionProps) => {
   const { i18n } = useLingui();
-  const view = getFisherModeView(status, i18n);
+  const view = getFisherModeView(status, i18n, hidden);
   const helpId = `fisher-mode-help-${buildingId}`;
   return (
     <section aria-label={view.heading} className="settlement-ui__fisher-mode">

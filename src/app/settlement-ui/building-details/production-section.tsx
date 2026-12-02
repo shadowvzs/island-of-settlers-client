@@ -8,7 +8,7 @@ import type { SettlementBuildingSummary } from "../types";
 import { getActivityText, getWorkerPhaseText, type getWorkProgress } from "./helpers";
 import { getProductionWares, getWorkProgressSlot, type ProductionWareGroup } from "./production-helpers";
 import { ProductionModeChoices } from "./production-mode-choices";
-import { getSelectedModeDescription, getShipyardModeChoices, getShipyardRecipeView } from "./production-mode-helpers";
+import { getShipyardModeView, getShipyardRecipeView } from "./production-mode-helpers";
 
 type WorkProgressView = NonNullable<ReturnType<typeof getWorkProgress>>;
 
@@ -84,15 +84,14 @@ interface ShipyardProductsProps {
 }
 const ShipyardProducts = ({ building, onChange }: ShipyardProductsProps) => {
   const { i18n } = useLingui();
-  const mode = building.shipyardMode ?? "boats";
-  const choices = getShipyardModeChoices(mode, i18n);
+  const modes = getShipyardModeView(building, i18n);
   const recipe = getShipyardRecipeView(building, i18n);
   const helpId = `shipyard-mode-help-${building.id}`;
   return (
     <div aria-label={i18n._(M.details.production.shipyardProduct)} className="settlement-ui__ware-group" role="group">
       <h3>{i18n._(M.details.production.output)}</h3>
-      <ProductionModeChoices choices={choices} helpId={helpId} onChange={onChange} />
-      <p className="settlement-ui__section-description" id={helpId}>{getSelectedModeDescription(choices)}</p>
+      <ProductionModeChoices choices={modes.choices} helpId={helpId} onChange={onChange} />
+      <p className="settlement-ui__section-description" id={helpId}>{modes.description}</p>
       <p className="settlement-ui__shipyard-requirement">{recipe.requirement}</p>
       <p className="settlement-ui__shipyard-progress">{recipe.progress}</p>
       <div aria-label={recipe.progress} className="settlement-ui__shipyard-recipe" role="status">
