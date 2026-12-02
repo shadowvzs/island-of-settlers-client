@@ -43,10 +43,13 @@ export const CLIFF_SHORE_HEIGHT = Object.freeze({ beach: 0.6, coast: 1 } as cons
 export const CLIFF_WALL_MARGIN = 3;
 
 /**
- * Highest ground (world height) a Cliff brush stroke may raise to, Sheer and Auto alike (owner 2026-12-02: the
- * formation height cap). Ground picking searches above it with a margin (PICK_HEIGHT_RANGE, ground-pick.ts).
+ * Highest ground (world height) a Cliff brush stroke may raise to, Sheer and Auto alike (owner 2026-12-02: the same
+ * cap as a formation's height). Ground picking searches above it with a margin (PICK_HEIGHT_RANGE, ground-pick.ts).
  */
-export const MAX_CLIFF_TOP_HEIGHT = 40;
+export const MAX_CLIFF_TOP_HEIGHT = 70;
+
+/** Tallest rock formation (world units above its foot): the cliff top cap (owner 2026-12-02). */
+export const MAX_FORMATION_HEIGHT = MAX_CLIFF_TOP_HEIGHT;
 
 /** A lowered vertex must stay this far above sea level (Q3: no basins below the sea in v1). */
 export const CLIFF_SEA_CLEARANCE = 0.05;

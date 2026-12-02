@@ -5,13 +5,14 @@ import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { countUnreachableBuildable } from "../src/shared/world/editing/cliffs/cliff-reachability";
 import { PICK_HEIGHT_RANGE } from "../src/render-common/ground-pick";
 import type { CliffBrushSettings } from "../src/shared/world/editing/cliffs/cliff-stroke";
-import { MAX_CLIFF_TOP_HEIGHT } from "../src/shared/world/editing/cliffs/constants";
+import { MAX_CLIFF_TOP_HEIGHT, MAX_FORMATION_HEIGHT } from "../src/shared/world/editing/cliffs/constants";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { TERRAIN_BRUSH_MODES } from "../src/shared/world/editing/terrain/terrain-brush";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
 import { createMountainField } from "../src/shared/world/rock-cover";
+import { createFormationParams, validRockFormations } from "../src/shared/world/rock-formations";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { BLOCKING, BUILD, type WorldData } from "../src/shared/world/world-data";
@@ -91,12 +92,19 @@ describe("cliff brush: Sheer", () => {
     const world = flatWorld();
     const state = createTerrainEditState();
     let refusal: string | null = null;
-    for (let stroke = 0; stroke < 6 && !refusal; stroke += 1) {
+    for (let stroke = 0; stroke < 10 && !refusal; stroke += 1) {
       refusal = brushStroke(world, state, { ...SHEER, levels: 8 }, [CENTRE]).refusal;
     }
     expect(refusal).toBe("tooHigh");
     expect(Math.max(...world.heights)).toBeCloseTo(MAX_CLIFF_TOP_HEIGHT, 5);
     expect(PICK_HEIGHT_RANGE.max).toBeGreaterThan(MAX_CLIFF_TOP_HEIGHT);
+  });
+
+  it("lets formations reach the cliff top cap and no higher", () => {
+    const formation = createFormationParams("pillar", 32, 32, 1);
+    expect(validRockFormations([{ ...formation, height: MAX_FORMATION_HEIGHT }], 64, 64)).toBe(true);
+    expect(validRockFormations([{ ...formation, height: MAX_FORMATION_HEIGHT + 0.1 }], 64, 64)).toBe(false);
+    expect(MAX_FORMATION_HEIGHT).toBe(MAX_CLIFF_TOP_HEIGHT);
   });
 
   it("never stacks dabs of one stroke", () => {

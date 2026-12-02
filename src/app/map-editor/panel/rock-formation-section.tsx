@@ -1,3 +1,4 @@
+import { MAX_FORMATION_HEIGHT } from "../../../shared/world/editing/cliffs/constants";
 import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RockFormationEditor } from "../rock-formation-editor";
@@ -37,7 +38,7 @@ const BasicFields = ({ field }: BasicFieldsProps) => (
   <>
     <ChoiceField {...field("kind")} label={M.rocks.fields.kind} options={FORMATION_KIND_OPTIONS} />
     <ChoiceField {...field("rockType")} label={M.rocks.fields.material} options={ROCK_MATERIAL_OPTIONS} />
-    <NumberField {...field("height")} label={M.rocks.fields.height} max={40} min={1} required step=".1" />
+    <NumberField {...field("height")} label={M.rocks.fields.height} max={MAX_FORMATION_HEIGHT} min={1} required step=".1" />
     <NumberField {...field("baseRadius")} label={M.rocks.fields.baseRadius} max={12} min={0} required step=".05" />
     <NumberField {...field("middleRadius")} label={M.rocks.fields.middleRadius} max={12} min={0} required
       step=".05" />

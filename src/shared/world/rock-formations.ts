@@ -1,3 +1,4 @@
+import { MAX_FORMATION_HEIGHT } from "./editing/cliffs/constants";
 import { GROUND_VARIANT_TILE_IDS } from "./ground-variants";
 import { MATERIAL, MATERIAL_COUNT } from "./world-data";
 
@@ -150,7 +151,7 @@ const validFormation = (formation: FormationParams, width: number, height: numbe
   finiteIn(formation.crownPlants, 0, 1) && Number.isInteger(formation.crownTrees) &&
   finiteIn(formation.crownTrees, 0, 12) &&
   finiteIn(formation.x, 0, width) && finiteIn(formation.z, 0, height) && Number.isInteger(formation.seed) &&
-  finiteIn(formation.height, 1, 40) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
+  finiteIn(formation.height, 1, MAX_FORMATION_HEIGHT) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
     formation.capRadius].every((radius) => finiteIn(radius, 0, 12)) &&
   finiteIn(formation.angular, 0, 1) && finiteIn(formation.facetAmplitude, 0, 1) &&
   Number.isInteger(formation.faceCount) && finiteIn(formation.faceCount, 3, 12) &&
