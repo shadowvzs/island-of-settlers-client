@@ -17,6 +17,8 @@ export interface RockMeshData {
   extra: Uint8Array;
   indices: Uint32Array;
   lodIndices?: Uint32Array;
+  /** Index set the lite rock preset (Minimal) draws at every distance (cliff skirts); unset: `indices`. */
+  liteIndices?: Uint32Array;
   mask: Uint8Array;
   normals: Float32Array;
   positions: Float32Array;

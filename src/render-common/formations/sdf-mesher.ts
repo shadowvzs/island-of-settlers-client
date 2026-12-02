@@ -16,6 +16,8 @@ export interface SdfMesh {
 export interface SdfMeshOptions {
   /** Fit each vertex to the surface planes (sharp facets: granite, slate). Off = rounded (sandstone). */
   sharpen: boolean;
+  /** Where the fit is worth its cost (by the cell's crossing centroid); everywhere when unset. */
+  sharpenAt?: (x: number, y: number, z: number) => boolean;
 }
 
 /** Cube edges as corner pairs; corner c has offsets (c & 1, (c >> 1) & 1, c >> 2). */
@@ -72,8 +74,10 @@ const placeCellVertices = (field: SampledField, sdf: SignedDistance,
       for (let i = 0; i < nx - 1; i++) {
         if (!readCorners(field, i, j, k, corners)) continue;
         const crossings = edgeCrossings(field, i, j, k, corners);
-        const vertex = options.sharpen ? fitVertex(sdf, field, i, j, k, crossings) : centroid(crossings);
-        evaluations += options.sharpen ? (crossings.length / 3) * 6 : 0;
+        const mean = centroid(crossings);
+        const sharpen = options.sharpen && (options.sharpenAt?.(mean[0], mean[1], mean[2]) ?? true);
+        const vertex = sharpen ? fitVertex(sdf, field, i, j, k, crossings) : mean;
+        evaluations += sharpen ? (crossings.length / 3) * 6 : 0;
         cellVertex[i + (nx - 1) * (j + (ny - 1) * k)] = positions.length / 3;
         positions.push(vertex[0], vertex[1], vertex[2]);
       }

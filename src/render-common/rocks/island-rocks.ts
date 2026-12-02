@@ -1,5 +1,7 @@
+import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { rockFormations, type RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
+import { buildCliffSkirtMesh, createGroundLayerSampler } from "../formations/cliff-skirt-mesh";
 import { buildFormationMesh, FORMATION_DETAIL } from "../formations/formation-mesh";
 import { profileStep } from "../load-profile";
 import { CHUNK_CELLS, type ChunkKey,getChunkCounts } from "../terrain-chunks";
@@ -25,9 +27,11 @@ const SMALL_ROCK_MIN_ZOOM = 0.6;
 export const showsSmallRocks = (zoom: number, isIsoView: boolean) =>
   !isIsoView || zoom >= SMALL_ROCK_MIN_ZOOM;
 
-/** Stone groups with their own meshes per chunk (rebuilt after map edits). */
-/** Separately rebuilt stone groups: meadow stones, mine chips and rock formations (plan v2 Goal B). */
-export type StoneGroup = "formation" | "meadow" | "mine";
+/**
+ * Separately rebuilt stone groups: meadow stones, mine chips, rock formations (plan v2 Goal B) and the cliff wall
+ * skirts (plan v2, 3.5).
+ */
+export type StoneGroup = "cliff" | "formation" | "meadow" | "mine";
 
 /** One draw call worth of rock: `small` meshes (rubble, pebbles) follow the distance LOD. */
 export interface IslandRockMesh {
@@ -159,6 +163,38 @@ export const buildFormationMeshes = (world: WorldData, terrain: RockTerrain, chu
   }));
 };
 
+/** Every chunk of the island, or the given ones. */
+const listChunks = (world: WorldData, chunks?: readonly ChunkKey[]): readonly ChunkKey[] => {
+  if (chunks) return chunks;
+  const { chunksX, chunksZ } = getChunkCounts(world);
+  return Array.from({ length: chunksX * chunksZ }, (_, id) =>
+    ({ chunkX: id % chunksX, chunkZ: Math.floor(id / chunksX) }));
+};
+
+/**
+ * Cliff wall skirts (plan v2, 3.5): one photo-rock mesh per chunk with cliff-face walls, in the map's rock material;
+ * with `chunks` only those chunks (map editor rebuilds after cliff edits, undo and redo).
+ */
+export const buildCliffSkirtMeshes = (world: WorldData, terrain: RockTerrain,
+  chunks?: readonly ChunkKey[]): IslandRockMesh[] => {
+  if (!hasCliffCells(world, isCliffFaceCell)) return [];
+  const { chunksX } = getChunkCounts(world);
+  const layerAt = createGroundLayerSampler(world);
+  return listChunks(world, chunks).flatMap(({ chunkX, chunkZ }) => {
+    const rect = {
+      maxX: Math.min(world.cellsX, (chunkX + 1) * CHUNK_CELLS),
+      maxZ: Math.min(world.cellsZ, (chunkZ + 1) * CHUNK_CELLS),
+      minX: chunkX * CHUNK_CELLS, minZ: chunkZ * CHUNK_CELLS
+    };
+    const skirt = buildCliffSkirtMesh(world, terrain, rect, layerAt);
+    if (!skirt) return [];
+    return [{
+      chunk: chunkZ * chunksX + chunkX, data: skirt.data, group: "cliff" as const, rockMaterial: skirt.rockType,
+      small: false
+    }];
+  });
+};
+
 /**
  * Loose stones and contact pebbles where rock meets the ground, merged per
  * terrain chunk (culled with the chunk) into a main mesh and a small-rock mesh (rubble,
@@ -201,8 +237,9 @@ export const buildIslandRockBodies = (
   );
   const formations = profileStep("rock formations", () =>
     buildFormationMeshes(world, ground.terrain, chunks));
+  const cliffs = profileStep("cliff skirts", () => buildCliffSkirtMeshes(world, ground.terrain, chunks));
   return {
-    chunks: [...bodies, ...meadow, ...mine, ...formations],
+    chunks: [...bodies, ...meadow, ...mine, ...formations, ...cliffs],
     count: rocks.length,
     masses: 0,
     pebbles: pebbles.length,

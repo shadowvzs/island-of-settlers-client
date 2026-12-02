@@ -8,6 +8,7 @@ import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
 import { getLooseCover, getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
 import type { FormationSolid } from "./column-recipe";
 import { createFormationSolid } from "./formation-recipes";
+import type { SignedDistance } from "./sdf-field";
 import { clamp, smoothstep } from "./sdf-math";
 import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 
@@ -51,12 +52,12 @@ const isSharpRock = (params: FormationParams) =>
   rockMaterials.materials.find((material) => material.id === params.rockType)?.sharp ?? true;
 
 /** SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). */
-const sdfOcclusion = (solid: FormationSolid, x: number, y: number, z: number, n: readonly number[]) => {
+export const sdfOcclusion = (sdf: SignedDistance, x: number, y: number, z: number, n: readonly number[]) => {
   let occlusion = 0;
   let weight = 1;
   for (let step = 1; step <= 5; step++) {
     const h = 0.3 * step;
-    occlusion += weight * Math.max(0, h - solid.sdf(x + n[0]! * h, y + n[1]! * h, z + n[2]! * h));
+    occlusion += weight * Math.max(0, h - sdf(x + n[0]! * h, y + n[1]! * h, z + n[2]! * h));
     weight *= 0.6;
   }
   return clamp(occlusion * 0.9, 0, 1);
@@ -74,7 +75,7 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain, c
     const x = mesh.position[v * 3]!, y = mesh.position[v * 3 + 1]!, z = mesh.position[v * 3 + 2]!;
     const n = [mesh.normal[v * 3]!, mesh.normal[v * 3 + 1]!, mesh.normal[v * 3 + 2]!] as const;
     const upward = getUpward(n[1]);
-    const occlusion = sdfOcclusion(solid, x, y, z, n);
+    const occlusion = sdfOcclusion(solid.sdf, x, y, z, n);
     const contact = smoothstep(0.35, -0.05, y - terrain.height(x, z));
     const edge = solid.edgeAt(x, y, z);
     const cover = crownLayer < 0 ? 0 : solid.coverAt(x, y, z, n[1]);
@@ -91,11 +92,15 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain, c
   return { extra, mask };
 };
 
-/** Simplified index set on the same vertices (meshoptimizer: error-bounded, attribute aware). */
-const simplifyTo = (mesh: SdfMesh, triangles: number, attributes: Float32Array, maxError: number): Uint32Array => {
+/**
+ * Simplified index set on the same vertices (meshoptimizer: error-bounded, attribute aware); `lock` keeps marked
+ * vertices in place (chunk joins of the cliff skirt).
+ */
+export const simplifyTo = (mesh: SdfMesh, triangles: number, attributes: Float32Array, maxError: number,
+  lock: Uint8Array | null = null): Uint32Array => {
   if (!simplifierReady || mesh.index.length / 3 <= triangles) return mesh.index;
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(mesh.index, mesh.position, 3, attributes, 3,
-    [0.5, 0.5, 0.5], null, triangles * 3, maxError, ["ErrorAbsolute"]);
+    [0.5, 0.5, 0.5], lock, triangles * 3, maxError, ["ErrorAbsolute"]);
   return indices;
 };
 

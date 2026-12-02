@@ -1,0 +1,132 @@
+import { isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
+import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
+
+/**
+ * The 2D ground facts the cliff wall skirt reads per column (terrain tiers plan v2, 3.5): distance to the nearest
+ * cliff-face wall cell, the rendered ground's gradient and the local foot and lip levels, sampled on a fine grid
+ * around one terrain chunk. Every value is a pure function of the world at that point, so neighbouring chunks
+ * agree wherever their grids overlap (seamless chunk joins).
+ */
+
+/** Grid spacing (cells). */
+export const SKIRT_GRID_STEP = 0.25;
+/** Cells searched around a point for face cells: farther points read this distance (outside every skirt). */
+export const SKIRT_WALL_SEARCH = 3;
+/** Radius (cells) of the local foot and lip levels. */
+const LEVEL_RADIUS = 1.5;
+/** Radius (cells) the wall direction is averaged over. */
+const WALL_RADIUS = 1;
+
+export interface SkirtRect {
+  maxX: number;
+  maxZ: number;
+  minX: number;
+  minZ: number;
+}
+
+export interface SkirtGrid {
+  columns: number;
+  /**
+   * Ground gradient averaged over WALL_RADIUS: across a wall it is the wall's own uphill direction and rise (the
+   * skirt shifts the ground along it), on open ground it stays small.
+   */
+  wallX: Float32Array;
+  wallZ: Float32Array;
+  /** Ground gradient (rise per cell). */
+  gradientX: Float32Array;
+  gradientZ: Float32Array;
+  /** Highest and lowest ground within LEVEL_RADIUS: the lip and foot levels of a wall there. */
+  high: Float32Array;
+  low: Float32Array;
+  rows: number;
+  /** Distance (cells) to the nearest face cell, capped at SKIRT_WALL_SEARCH. */
+  wallDistance: Float32Array;
+  x0: number;
+  z0: number;
+}
+
+type CliffWorld = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array; heights: Float32Array };
+
+/** How a square window folds its values: highest, lowest or mean. */
+interface WindowFold {
+  finish: (folded: number, count: number) => number;
+  fold: (folded: number, value: number) => number;
+  start: number;
+}
+
+const HIGHEST: WindowFold = { finish: folded => folded, fold: Math.max, start: -Infinity };
+const LOWEST: WindowFold = { finish: folded => folded, fold: Math.min, start: Infinity };
+const MEAN: WindowFold = {
+  finish: (folded, count) => folded / count, fold: (folded, value) => folded + value, start: 0
+};
+
+/** One pass of a sliding window along rows (`step` 1) or columns (`step` = columns). */
+const foldPass = (values: Float32Array, columns: number, rows: number, radius: number, along: "row" | "column",
+  window: WindowFold) => {
+  const result = new Float32Array(values.length);
+  const size = along === "row" ? columns : rows, step = along === "row" ? 1 : columns;
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const position = along === "row" ? column : row, base = row * columns + column - position * step;
+    let folded = window.start, count = 0;
+    for (let offset = Math.max(0, position - radius); offset <= Math.min(size - 1, position + radius); offset += 1) {
+      folded = window.fold(folded, values[base + offset * step]!);
+      count += 1;
+    }
+    result[row * columns + column] = window.finish(folded, count);
+  }
+  return result;
+};
+
+/** Square window filter (separable: rows, then columns). */
+const filterWindow = (values: Float32Array, columns: number, rows: number, radius: number, window: WindowFold) =>
+  foldPass(foldPass(values, columns, rows, radius, "row", window), columns, rows, radius, "column", window);
+
+/** Central differences of the ground on the grid (one-sided at its border). */
+const createGradients = (ground: Float32Array, columns: number, rows: number) => {
+  const gradientX = new Float32Array(ground.length), gradientZ = new Float32Array(ground.length);
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const left = Math.max(0, column - 1), right = Math.min(columns - 1, column + 1);
+    const up = Math.max(0, row - 1), down = Math.min(rows - 1, row + 1);
+    const index = row * columns + column;
+    const riseX = ground[row * columns + right]! - ground[row * columns + left]!;
+    const riseZ = ground[down * columns + column]! - ground[up * columns + column]!;
+    gradientX[index] = riseX / ((right - left) * SKIRT_GRID_STEP);
+    gradientZ[index] = riseZ / ((down - up) * SKIRT_GRID_STEP);
+  }
+  return { gradientX, gradientZ };
+};
+
+/** The grid over `rect` grown by `pad` cells, aligned to the world grid step. */
+export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number): SkirtGrid => {
+  const x0 = Math.floor((rect.minX - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
+  const z0 = Math.floor((rect.minZ - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
+  const columns = Math.ceil((rect.maxX + pad - x0) / SKIRT_GRID_STEP) + 1;
+  const rows = Math.ceil((rect.maxZ + pad - z0) / SKIRT_GRID_STEP) + 1;
+  const ground = new Float32Array(columns * rows), wallDistance = new Float32Array(columns * rows);
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const x = x0 + column * SKIRT_GRID_STEP, z = z0 + row * SKIRT_GRID_STEP;
+    ground[row * columns + column] = sampleSmooth(world, world.heights, x, z);
+    wallDistance[row * columns + column] = measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, isCliffFaceCell);
+  }
+  const radius = Math.round(LEVEL_RADIUS / SKIRT_GRID_STEP), wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
+  const { gradientX, gradientZ } = createGradients(ground, columns, rows);
+  return {
+    columns, gradientX, gradientZ, high: filterWindow(ground, columns, rows, radius, HIGHEST),
+    low: filterWindow(ground, columns, rows, radius, LOWEST), rows,
+    wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
+    wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
+    wallDistance, x0, z0
+  };
+};
+
+/** Bilinear value of a grid layer at a world point (clamped to the grid). */
+export const sampleSkirtGrid = (grid: SkirtGrid, values: Float32Array, x: number, z: number) => {
+  const u = Math.min(grid.columns - 1.0001, Math.max(0, (x - grid.x0) / SKIRT_GRID_STEP));
+  const v = Math.min(grid.rows - 1.0001, Math.max(0, (z - grid.z0) / SKIRT_GRID_STEP));
+  const column = Math.floor(u), row = Math.floor(v), fu = u - column, fv = v - row;
+  const index = row * grid.columns + column;
+  const top = values[index]! + (values[index + 1]! - values[index]!) * fu;
+  const below = index + grid.columns;
+  const bottom = values[below]! + (values[below + 1]! - values[below]!) * fu;
+  return top + (bottom - top) * fv;
+};

@@ -7,6 +7,9 @@ export const CLIFF_MODES = ["sheer", "auto"] as const;
  */
 export const CLIFF_STYLES = ["cliff", "boulders"] as const;
 
+/** CLIFF_STYLES index of the continuous rock face (the wall skirt); maps without the style layer draw faces. */
+export const CLIFF_FACE_STYLE = CLIFF_STYLES.indexOf("cliff");
+
 /** The Cliff brush fields: bounds and defaults. */
 export const CLIFF_BRUSH_LIMITS = Object.freeze({
   levels: { fallback: 1, max: 8, min: -8 },

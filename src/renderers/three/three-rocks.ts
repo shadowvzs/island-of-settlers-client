@@ -193,6 +193,21 @@ const createRepeat = (pixels: Uint8Array, texture: PaintedTexture) => {
   return result;
 };
 
+/** A shadow caster drawing another index set of the same vertices (the attributes are shared). */
+const toCasterGeometry = (geometry: BufferGeometry, indices: Uint32Array) => {
+  const caster = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) caster.setAttribute(name, attribute);
+  caster.setIndex(new BufferAttribute(indices, 1));
+  caster.boundingSphere = geometry.boundingSphere;
+  return caster;
+};
+
+/** Near and far index sets of a rock mesh: the lite rock preset draws a mesh's lite set at every distance. */
+const pickLevels = (data: RockMeshData, detail: boolean) => {
+  if (!detail && data.liteIndices) return { far: data.liteIndices, near: data.liteIndices };
+  return { far: data.lodIndices, near: data.indices };
+};
+
 /** The landform normals the rock's broad planes follow (uMacroNormals). */
 export const createMacroNormalTexture = (world: WorldData) => {
   const { height, pixels, width } = createMacroNormalPixels(world);
@@ -290,15 +305,17 @@ export const createThreeRocks = (
     const geometry = toRockGeometry(data);
     const main = new Mesh(geometry, material);
     if (rockMaterial && photos) applyPhotoMaterial(main, rockMaterial, photos.library);
-    const caster = new Mesh(geometry, depth);
+    // Cliff skirts cast from their lite set (shadow casters use the lower LOD, plan 3.5).
+    const caster = new Mesh(data.liteIndices ? toCasterGeometry(geometry, data.liteIndices) : geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
     // cascade texel, so only the detailed cascades and the single map draw them (R08).
     caster.matrixAutoUpdate = false;
     if (small) caster.layers.set(SHADOW_NEAR_CASTER_LAYER);
-    if (data.lodIndices) {
-      levels.set(geometry, { applied: coarse ? "coarse" : "full", full: data.indices, coarse: data.lodIndices, mesh: main });
+    const { far, near } = pickLevels(data, detail);
+    if (far) {
+      levels.set(geometry, { applied: coarse ? "coarse" : "full", full: near, coarse: far, mesh: main });
       geometry.addEventListener("dispose", () => levels.delete(geometry));
-      if (coarse) applyLevel(geometry, data.lodIndices);
+      if (coarse || near !== data.indices) applyLevel(geometry, coarse ? far : near);
     }
     (small ? smallRocks : group).add(main);
     (small ? smallCasters : casters).add(caster);

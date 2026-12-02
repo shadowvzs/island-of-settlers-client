@@ -1,4 +1,4 @@
-import { createReliefHeights } from "../../shared/world/cliff-relief";
+import { createReliefHeights, isCliffFaceCell, isNearCliffWall } from "../../shared/world/cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../shared/world/grid-geometry";
 import { createMountainField } from "../../shared/world/rock-cover";
 import { BLOCKING, BUILD, type Waterfall, type WorldData } from "../../shared/world/world-data";
@@ -28,6 +28,8 @@ export interface RockTerrain {
   waterfalls?: Waterfall[];
   /** Whether the spot is building land (house plots, settlement clearings): no boulders. */
   isBlockedCliff?: (x: number, z: number) => boolean;
+  /** Whether a cliff wall skirt draws the rock face here (plan v2, 3.5): no boulder band on it. */
+  isCliffFace?: (x: number, z: number) => boolean;
   isBuildLand?: (x: number, z: number) => boolean;
   /** Fog of war visibility 0..1. */
   visibility: (x: number, z: number) => number;
@@ -40,6 +42,9 @@ export const isInRockArea = (terrain: RockTerrain, x: number, z: number) =>
   terrain.area?.(x, z) ?? true;
 
 const STEP = 0.25;
+
+/** Cells around a cliff-face wall where its skirt replaces the boulder band (the wall's slope and its lip). */
+const CLIFF_FACE_REACH = 1;
 
 /** Wet rock 0..1 at a point (0 where the terrain has no water data, like the lab-cliff test terrain). */
 export const getWetness = (terrain: RockTerrain, x: number, z: number) =>
@@ -92,6 +97,7 @@ export const createWorldRockTerrain = (
       return build >= BUILD.small && build <= BUILD.large;
     },
     isBlockedCliff: (x, z) => world.blocking[Math.floor(z) * world.cellsX + Math.floor(x)] === BLOCKING.cliff,
+    isCliffFace: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffFaceCell),
     waterfalls: world.waterfalls,
     wetness: (x, z) => sampleBilinear(world, world.wetRock, x, z) / 255
   };

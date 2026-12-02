@@ -1,3 +1,4 @@
+import { isNearCliffWall } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleBilinear } from "../../shared/world/grid-geometry";
 import { createFbm, smoothstep } from "../../shared/world/noise";
 import { deriveSeed } from "../../shared/world/rng";
@@ -44,6 +45,11 @@ const MIN_AREA_RATIO = 0.1;
  */
 const RELIEF_SHARE = 0.32;
 const RELIEF_SPACING = 2.2;
+/**
+ * Vertices within this many cells of a Cliff brush wall keep the heightfield: a face skirt encloses it (plan 3.5)
+ * and a boulder band's stones were placed on it (a moved surface left them floating).
+ */
+const CLIFF_CLEARANCE = 1.5;
 /** Extra vertices computed around a region (the fold clamp reads neighbours, twice). */
 const HALO = 3;
 /**
@@ -151,7 +157,7 @@ const getRawShift = (world: WorldData, height: Heights, relief: Relief, x: numbe
   const gradientX = height(x + .5, z) - height(x - .5, z);
   const gradientZ = height(x, z + .5) - height(x, z - .5);
   const slope = Math.hypot(gradientX, gradientZ);
-  if (slope < MOVING_SLOPE) return [0, 0];
+  if (slope < MOVING_SLOPE || isNearCliffWall(world, x, z, CLIFF_CLEARANCE)) return [0, 0];
   const water = Math.min(sampleBilinear(world, world.coastDistance, x, z), sampleBilinear(world, world.riverDistance, x, z));
   const open = smoothstep(WATER_OPEN[0], WATER_OPEN[1], water);
   if (open <= 0) return [0, 0];

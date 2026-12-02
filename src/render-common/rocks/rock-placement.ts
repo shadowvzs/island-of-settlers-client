@@ -116,7 +116,7 @@ const collectFacePoints = (context: PlacementContext, tile: RockTile, minSlope: 
     for (const x of columns) {
       const jx = x + (random() - 0.5) * CANDIDATE_SPACING;
       const jz = z + (random() - 0.5) * CANDIDATE_SPACING;
-      if (terrain.height(jx, jz) < -0.3) continue;
+      if (terrain.height(jx, jz) < -0.3 || terrain.isCliffFace?.(jx, jz)) continue;
       const point = analyseFacePoint(terrain, jx, jz, minSlope);
       if (point) points.push(point);
     }

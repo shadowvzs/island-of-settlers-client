@@ -1,3 +1,4 @@
+import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
 
 /** What the relief reads: the heights and the Cliff brush's per-vertex lift (absent: no cliffs). */
@@ -29,6 +30,51 @@ export const createReliefHeights = (inputs: ReliefInputs): Float32Array => {
 /** Whether a cell is a cliff wall (the saved mask). */
 export const isCliffWallCell = (world: GridSize & { cliffWall?: Uint8Array }, cellX: number, cellZ: number) =>
   world.cliffWall?.[cellZ * world.cellsX + cellX] === 1;
+
+type CliffLayers = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array };
+
+/** Whether a cell is a cliff wall drawn as a continuous rock face (the wall skirt), not as a boulder band. */
+export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
+  world.cliffWall?.[cell] === 1 && (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE;
+
+/** Whether a cell is a cliff wall drawn as a band of boulders. */
+export const isCliffBoulderCell = (world: CliffLayers, cell: number) =>
+  world.cliffWall?.[cell] === 1 && !isCliffFaceCell(world, cell);
+
+/** Whether a cell is a cliff wall of either style. */
+export const isAnyCliffWallCell = (world: CliffLayers, cell: number) => world.cliffWall?.[cell] === 1;
+
+export type CliffCellTest = (world: CliffLayers, cell: number) => boolean;
+
+/** Whether the map has any wall cell the test accepts. */
+export const hasCliffCells = (world: CliffLayers, accepts: CliffCellTest) => {
+  const walls = world.cliffWall;
+  if (!walls) return false;
+  for (let cell = 0; cell < walls.length; cell += 1) if (accepts(world, cell)) return true;
+  return false;
+};
+
+/** Distance (cells) from a point to the nearest accepted wall cell's square, `reach` when none lies closer. */
+export const measureCliffDistance = (world: CliffLayers, x: number, z: number, reach: number,
+  accepts: CliffCellTest) => {
+  if (!world.cliffWall) return reach;
+  let best = reach;
+  const minX = Math.max(0, Math.floor(x - reach)), maxX = Math.min(world.cellsX - 1, Math.floor(x + reach));
+  const minZ = Math.max(0, Math.floor(z - reach)), maxZ = Math.min(world.cellsZ - 1, Math.floor(z + reach));
+  for (let cellZ = minZ; cellZ <= maxZ; cellZ += 1) {
+    const dz = Math.max(cellZ - z, 0, z - cellZ - 1);
+    if (dz >= best) continue;
+    for (let cellX = minX; cellX <= maxX; cellX += 1) {
+      if (!accepts(world, cellZ * world.cellsX + cellX)) continue;
+      best = Math.min(best, Math.hypot(Math.max(cellX - x, 0, x - cellX - 1), dz));
+    }
+  }
+  return best;
+};
+
+/** Whether an accepted wall cell lies closer than `reach` cells to a point. */
+export const isNearCliffWall = (world: CliffLayers, x: number, z: number, reach: number,
+  accepts: CliffCellTest = isAnyCliffWallCell) => measureCliffDistance(world, x, z, reach, accepts) < reach;
 
 /** Whether a vertex is a corner of a cliff wall cell (Terrain-tab brushes leave those vertices alone). */
 export const isCliffWallVertex = (world: GridSize & { cliffWall?: Uint8Array }, x: number, z: number) => {
