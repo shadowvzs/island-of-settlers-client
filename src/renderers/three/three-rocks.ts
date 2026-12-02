@@ -296,13 +296,21 @@ export const createThreeRocks = (
   let islandRock = photos?.islandRock;
   /** Respawning quarry boulders grow in with the meadow stones' material. */
   const growthMaterials = { depth, main: material };
-  const levels = new Map<BufferGeometry, { applied?: "coarse" | "full"; full: Uint32Array; coarse: Uint32Array; mesh: Mesh }>();
+  const levels = new Map<BufferGeometry, {
+    applied?: "coarse" | "full"; caster: Mesh; full: Uint32Array; coarse: Uint32Array; mesh: Mesh;
+  }>();
   let coarse = false;
   const applyLevel = (geometry: BufferGeometry, indices: Uint32Array) => {
     const index = geometry.getIndex()!;
     (index.array as Uint32Array).set(indices);
     index.needsUpdate = true;
     geometry.setDrawRange(0, indices.length);
+    // An empty level (a skirt simplified away at distance) is hidden: WebGPU warns on a zero-count draw.
+    const level = levels.get(geometry);
+    if (!level) return;
+    level.mesh.visible = indices.length > 0;
+    // a caster drawing the same index set (not a skirt's own lite set) hides with it
+    if (level.caster.geometry === geometry) level.caster.visible = level.mesh.visible;
   };
   let triangles = 0;
   /** One photo material per rock material id (formations of the same material share it). */
@@ -346,13 +354,14 @@ export const createThreeRocks = (
   };
   const addMesh = (mesh: IslandRockMesh) => {
     const { chunk, data, group: stones, rockMaterial, small } = mesh;
+    if (data.indices.length === 0) return;
     const geometry = toRockGeometry(data);
     const main = new Mesh(geometry, material);
     if (isIslandStoneMesh(mesh)) islandStones.add(main);
     const photo = rockMaterial ?? (isIslandStoneMesh(mesh) ? islandRock : undefined);
     if (photo && photos) applyPhotoMaterial(main, photo, photos.library);
     // Cliff skirts cast from their lite set (shadow casters use the lower LOD, plan 3.5).
-    const caster = data.liteIndices ? new Mesh(toCasterGeometry(geometry, data.liteIndices), skirtDepth)
+    const caster = data.liteIndices?.length ? new Mesh(toCasterGeometry(geometry, data.liteIndices), skirtDepth)
       : new Mesh(geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
     // cascade texel, so only the detailed cascades and the single map draw them (R08).
@@ -360,7 +369,7 @@ export const createThreeRocks = (
     if (small) caster.layers.set(SHADOW_NEAR_CASTER_LAYER);
     const { far, near } = pickLevels(data, detail);
     if (far) {
-      levels.set(geometry, { applied: coarse ? "coarse" : "full", full: near, coarse: far, mesh: main });
+      levels.set(geometry, { applied: coarse ? "coarse" : "full", caster, full: near, coarse: far, mesh: main });
       geometry.addEventListener("dispose", () => levels.delete(geometry));
       if (coarse || near !== data.indices) applyLevel(geometry, coarse ? far : near);
     }
