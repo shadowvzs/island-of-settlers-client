@@ -131,7 +131,8 @@ describe("cliff wall skirt", () => {
     const stride = world.cellsX + 1;
     // the top sinks 0.8 toward its middle (an uneven top, settled ground under props)
     for (let z = 0; z <= world.cellsZ; z += 1) for (let x = 0; x <= world.cellsX; x += 1) {
-      world.heights[z * stride + x] -= 0.8 * Math.max(0, 1 - Math.hypot(x - 32, z - 32) / 5);
+      const vertex = z * stride + x;
+      world.heights[vertex] = world.heights[vertex]! - 0.8 * Math.max(0, 1 - Math.hypot(x - 32, z - 32) / 5);
     }
     const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
     /** The top's own ground 1.1 cells inside the break line (past the moved edge rows), straight in from a point. */
