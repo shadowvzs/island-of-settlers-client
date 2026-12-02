@@ -2,7 +2,7 @@ import { bevelMax, clamp, createRandom, hash3, smoothstep, valueNoise2 } from ".
 
 /**
  * Rock surface features shared by formations and tier wall skirts (plan v2, sections 4 and 6): finite joints,
- * joint-bounded blocks with dipping beds, terrace shelves grown out of the rock and arch passage cutters.
+ * joint-bounded blocks with dipping beds and terrace shelves grown out of the rock.
  */
 
 export interface Joint {
@@ -182,40 +182,3 @@ export const createShelf = (shelf: ShelfOptions) => (x: number, y: number, z: nu
   const underside = (shelf.top - 0.45 - 1.6 * (1 - t) * (1 - t)) - y;
   return bevelMax(bevelMax(bevelMax(outline, topSurface, 0.25), underside, 0.3), -out - 2.5, 0.1);
 };
-
-export interface ArchOptions {
-  cx: number;
-  cz: number;
-  floor: number;
-  halfLength: number;
-  halfWidth: number;
-  /** Extra width that turns the round head into a pointed one (0 = round). */
-  pointed: number;
-  seed: number;
-  /** Height where the arch head starts. */
-  spring: number;
-  ux: number;
-  uz: number;
-}
-
-/**
- * SDF of an arch passage (box below the spring height plus a round or pointed head). The two parts overlap by
- * 0.45 units: if they only touched at the spring, surface noise left a thin rock sheet across the passage
- * (prototype finding, plan 6.3).
- */
-export const createArchCutter = (arch: ArchOptions) => (x: number, y: number, z: number): number => {
-  const ox = x - arch.cx, oz = z - arch.cz;
-  const along = ox * arch.ux + oz * arch.uz;
-  const across = -ox * arch.uz + oz * arch.ux;
-  const height = y - arch.floor;
-  const rough = (valueNoise2(along * 0.8 + arch.seed, height * 0.8 + across * 0.3, arch.seed) - 0.5) * 0.25;
-  const box = Math.max(Math.abs(across) - arch.halfWidth, Math.max(-height - 0.6, height - arch.spring - 0.45));
-  const headY = height - arch.spring;
-  const head = Math.hypot(Math.abs(across) + arch.pointed, headY) - (arch.halfWidth + arch.pointed);
-  const profile = Math.min(box, Math.max(head, -headY - 0.6)) + rough;
-  return Math.max(profile, Math.abs(along) - arch.halfLength);
-};
-
-/** Clear height of an arch passage above its floor. */
-export const archClearHeight = (arch: Pick<ArchOptions, "halfWidth" | "spring">): number =>
-  arch.spring + arch.halfWidth;

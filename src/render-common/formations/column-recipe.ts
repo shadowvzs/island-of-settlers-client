@@ -43,6 +43,11 @@ export interface ColumnSettings {
   /** Optional radius profile override (elevation 0..1 → radius). */
   profile?: (elevation: number, x: number, y: number, z: number) => number;
   seed: number;
+  /**
+   * The crown carries a ground tile (owner 2026-12-02): the summit and terrace tops are a gently undulating, smooth
+   * surface without rock facets; their rims and faces stay rough.
+   */
+  smoothCrown: boolean;
   summit: Summit;
   terraces: readonly ShelfOptions[];
 }
@@ -133,8 +138,10 @@ export const createColumn = (settings: ColumnSettings): FormationSolid => {
     const [lx, lz] = leanOffset(height);
     const radial = crossSection(x - centerX - lx, z - centerZ - lz, height) /
       Math.max(0.3, radiusAt(1, x, foot + height, z));
-    return summitHeight(settings.summit, foot + height, height, radial, broad(x, foot + height, z),
-      fine(x, foot + height, z), valueNoise2(x * 0.5, z * 0.5, seed));
+    const relief = { broad: broad(x, foot + height, z), fine: fine(x, foot + height, z),
+      noise: valueNoise2(x * 0.5, z * 0.5, seed), swell: valueNoise2(x * 0.3, z * 0.3, seed + 5) };
+    if (settings.smoothCrown) return smoothSummitHeight(settings.summit, foot + height, height, radial, relief);
+    return summitHeight(settings.summit, foot + height, height, radial, relief);
   };
   const blockAt = (x: number, y: number, z: number): BlockSample | null => blocks ? blocks(x, y, z) : null;
   const core: SignedDistance = (x, y, z) => {
@@ -155,7 +162,11 @@ export const createColumn = (settings: ColumnSettings): FormationSolid => {
   const shelves = settings.terraces.map(createShelf);
   const sdf: SignedDistance = (x, y, z) => {
     let distance = core(x, y, z);
-    for (const shelf of shelves) distance = smoothMin(distance, shelf(x, y, z) + 0.12 * fine(x, y, z), 0.3);
+    for (const [index, shelf] of shelves.entries()) {
+      // a tiled terrace keeps a smooth top: the fine facets fade out toward it
+      const fineShare = settings.smoothCrown ? smoothstep(0.2, 0.6, settings.terraces[index]!.top - y) : 1;
+      distance = smoothMin(distance, shelf(x, y, z) + 0.12 * fineShare * fine(x, y, z), 0.3);
+    }
     distance = Math.max(distance, ground(x, z) - 1.6 - y);
     for (const cutter of settings.cutters) distance = smoothMax(distance, -cutter(x, y, z), 0.2);
     return distance;
@@ -178,14 +189,39 @@ export const createColumn = (settings: ColumnSettings): FormationSolid => {
   };
 };
 
-const summitHeight = (summit: Summit, top: number, height: number, radial: number, broad: number, fine: number,
-  noise: number): number => {
+/** Facet and noise samples of a summit point (facets about +-0.5, noises 0..1). */
+interface SummitRelief {
+  broad: number;
+  fine: number;
+  noise: number;
+  /** Low-frequency noise: the gentle undulation of a smooth crown. */
+  swell: number;
+}
+
+const summitHeight = (summit: Summit, top: number, height: number, radial: number, relief: SummitRelief): number => {
   if (summit === "plateau") {
     return top - 0.22 * smoothstep(0.45, 0.95, radial) - 0.25 * smoothstep(0.95, 1.15, radial) +
-      0.18 * fine + 0.12 * (noise - 0.5);
+      0.18 * relief.fine + 0.12 * (relief.noise - 0.5);
   }
-  if (summit === "irregular") return top + 0.9 * broad + 0.35 * fine - 0.6 * smoothstep(0.3, 1.1, radial);
-  return top - height * 0.18 * smoothstep(0, 1.1, radial) + 0.5 * broad;
+  if (summit === "irregular") {
+    return top + 0.9 * relief.broad + 0.35 * relief.fine - 0.6 * smoothstep(0.3, 1.1, radial);
+  }
+  return top - height * 0.18 * smoothstep(0, 1.1, radial) + 0.5 * relief.broad;
+};
+
+/**
+ * Summit under a crown tile: the same summit forms without the fine facets and lumps (a levelled, gently undulating
+ * top where the tiles and grass sit); only the rim keeps a little roughness before the rounded edge.
+ */
+const smoothSummitHeight = (summit: Summit, top: number, height: number, radial: number,
+  relief: SummitRelief): number => {
+  const swell = 0.2 * (relief.swell - 0.5);
+  const rim = 0.18 * relief.fine * smoothstep(0.85, 1.1, radial);
+  if (summit === "plateau") {
+    return top - 0.18 * smoothstep(0.35, 1, radial) - 0.25 * smoothstep(0.95, 1.15, radial) + swell + rim;
+  }
+  if (summit === "irregular") return top + 0.45 * relief.broad - 0.6 * smoothstep(0.3, 1.1, radial) + swell + rim;
+  return top - height * 0.18 * smoothstep(0, 1.1, radial) + 0.3 * relief.broad + swell;
 };
 
 const terraceCover = (terraces: readonly ShelfOptions[], x: number, y: number, z: number, normalY: number) => {

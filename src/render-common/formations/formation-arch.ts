@@ -1,108 +1,164 @@
+import { ARCH_LIMITS } from "../../shared/world/rock-arch";
 import type { FormationParams } from "../../shared/world/rock-formations";
+import type { ColumnSettings, FormationSolid, GroundHeight } from "./column-recipe";
+import { createGateCutter } from "./formation-arch-gate";
 import {
-  createColumn, insideBounds, type ColumnSettings, type FormationSolid, type GroundHeight
-} from "./column-recipe";
-import { archClearHeight, createArchCutter } from "./rock-features";
-import { createFacets } from "./sdf-facets";
-import { bevelMax, smoothMax, smoothMin, smoothstep } from "./sdf-math";
+  createBlockField, createJointField, dullJointTone, getJointCavity, type Joint
+} from "./rock-features";
+import { createFacets, type FacetField } from "./sdf-facets";
+import { bevelMax, clamp, createRandom, smoothMax, smoothstep, valueNoise2 } from "./sdf-math";
 
-/** Half distance between the two pillar centres, as a share of the passage half width. */
-export const ARCH_PILLAR_OFFSET = 1.92;
-/** Rock between the passage's clear height and the span bottom (1.2), and under the span top (0.4). */
-const SPAN_FRAME = { bottom: 1.2, top: 0.4 } as const;
-/** Least rock over the passage (plan section 5: never paper thin), and its growth with the half width. */
-const SPAN_THICKNESS = { least: 1.5, perHalfWidth: 0.35 } as const;
 /**
- * Passage half widths from which an arch counts as wide (full at `to`): its pillars grow so their inner faces meet
- * the passage, the span deepens and its underside curves down into the pillars (an arch, not a beam). Arches up to
- * `from` (the default 1.75) keep their shape.
+ * The arch's rock mass: its extra depth at the foot and lean-in of its ends toward the top (a mass that widens
+ * downward), the rounding of its ends (share of the smaller half extent), the rise of its top over the arch height
+ * (keeps the least rock over the gate through the top's undulation) and the rounding of its top edge (rough rock,
+ * smooth tiled crown).
  */
-const WIDE_ARCH = { depth: 0.8, from: 2.5, innerGap: 0.5, to: 5 } as const;
-
-/** Lowest arch height (units) that keeps the span's least thickness over the passage. */
-export const getMinArchHeight = (halfWidth: number, spring: number) =>
-  archClearHeight({ halfWidth, spring }) + SPAN_FRAME.bottom + SPAN_FRAME.top +
-  Math.max(SPAN_THICKNESS.least, SPAN_THICKNESS.perHalfWidth * halfWidth);
-/** Without a plateau the pillars rise above the span as rocky peaks (units). */
-const PEAK_RISE = 1.6;
-/** Without a plateau the span top falls away from its spine into a rough ridge (units). */
-const RIDGE_FALL = 0.7;
+const MASS = {
+  bevel: { rough: 0.5, smooth: 0.75 }, endLean: 0.05, endRound: 0.85, footSpread: 0.25, topRise: 0.25
+} as const;
+/** Blocks and beds of the mass faces (the column recipe's block structure). */
+const MASS_BLOCKS = { bedMax: 2.4, bedMin: 1.1, chamfer: 0.08, setback: 0.2, spacing: 1.35, tilt: 0.07 } as const;
+/**
+ * Without a plateau the mass top sags over the gate between its ends (at most `saddle` units, never into the least
+ * rock above the gate) and falls from its spine toward the faces (`ridge`, a pointed summit further).
+ */
+const SUMMIT_FORM = { ridge: { irregular: 0.7, pointed: 1.3 }, saddle: 1.6 } as const;
+/** Margin of rock kept over the least rock above the gate through the top's undulation (units). */
+const ROCK_MARGIN = 0.15;
+/** How far the gate cut reaches past the mass faces (units). */
+const GATE_OVERRUN = 3;
 
 export interface ArchSolid extends FormationSolid {
-  /** Clear height of the passage above its floor (gameplay check: >= 2.5 units, plan section 5). */
+  /** Clear height of the gate above its floor (gameplay: >= ARCH_LIMITS.clearance). */
   clearHeight: number;
 }
 
+/** The mass's frame: centre, passage axis (u along the passage, v across) and half extents. */
+interface MassFrame {
+  foot: number;
+  halfDepth: number;
+  halfWidth: number;
+  params: FormationParams;
+  smoothCrown: boolean;
+  topFacets: FacetField;
+  ux: number;
+  uz: number;
+}
+
+const toLocal = (frame: MassFrame, x: number, z: number) => {
+  const ox = x - frame.params.x, oz = z - frame.params.z;
+  return { across: -ox * frame.uz + oz * frame.ux, along: ox * frame.ux + oz * frame.uz };
+};
+
 /**
- * Arch gate (plan v2, section 5): a pillar pair joined by a bedrock span, with a carved arch passage along
- * `passageAngle`. The passage floor sits on the ground, so units walk through on the heightfield.
+ * Height of the mass top over (x, z): level on a plateau (gentle undulation under a tiled crown, rock facets
+ * without); other summits sag over the gate between higher ends and fall from the spine into a ridge. The top never
+ * comes closer than the least rock to the gate.
+ */
+const getMassTop = (frame: MassFrame, x: number, z: number) => {
+  const { foot, halfDepth, halfWidth, params, smoothCrown, topFacets } = frame;
+  const { across, along } = toLocal(frame, x, z);
+  const least = foot + params.gateHeight + ARCH_LIMITS.rockAbove + ROCK_MARGIN;
+  const relief = smoothCrown
+    ? 0.2 * (valueNoise2(x * 0.3, z * 0.3, params.seed + 4) - 0.5)
+    : (params.summit === "irregular" ? 0.9 : 0.35) * topFacets(x, foot + params.height, z);
+  const top = foot + params.height + MASS.topRise + relief;
+  if (params.summit === "plateau") return Math.max(top, least);
+  const room = Math.max(0, top - least);
+  const saddle = Math.min(SUMMIT_FORM.saddle, room) *
+    (1 - smoothstep(params.gateWidth / 2, halfWidth * 0.85, Math.abs(across)));
+  const ridge = SUMMIT_FORM.ridge[params.summit] * smoothstep(0.2, halfDepth, Math.abs(along));
+  return Math.max(top - saddle - ridge, least);
+};
+
+/** Joints on the two long faces of the mass (finite oblique seams, as on the columns). */
+const createMassJoints = (frame: MassFrame): Joint[] => {
+  const { foot, halfDepth, halfWidth, params, ux, uz } = frame;
+  const random = createRandom(params.seed + 3);
+  return Array.from({ length: params.jointCount }, () => {
+    const side = random() < 0.5 ? -1 : 1;
+    const across = (random() * 2 - 1) * halfWidth * 0.85;
+    const angle = Math.atan2(uz, ux) + Math.PI / 2 + (random() - 0.5) * 0.8;
+    return {
+      depth: 0.18 + 0.22 * random(), extent: params.height * (0.18 + 0.25 * random()),
+      nx: Math.cos(angle), nz: Math.sin(angle), reach: 2, tilt: (random() - 0.5) * 0.8, width: 0.12 + 0.06 * random(),
+      x: params.x + ux * halfDepth * side - uz * across, y: foot + params.height * (0.3 + 0.5 * random()),
+      z: params.z + uz * halfDepth * side + ux * across
+    };
+  });
+};
+
+/** Signed distance of the mass's plan outline at an elevation share: a rectangle with rounded ends. */
+const getOutline = (frame: MassFrame, across: number, along: number, elevation: number) => {
+  const halfWidth = frame.halfWidth * (1 - MASS.endLean * elevation);
+  const halfDepth = frame.halfDepth * (1 + MASS.footSpread * (1 - elevation));
+  const round = Math.min(halfWidth, halfDepth) * MASS.endRound;
+  const qx = Math.abs(across) - (halfWidth - round), qz = Math.abs(along) - (halfDepth - round);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - round;
+};
+
+/**
+ * Arch (plan v2, section 5; owner 2026-12-02): a solid rock mass `archWidth` wide, `height` high and `archThickness`
+ * deep, with a gate `gateWidth` x `gateHeight` cut through its middle along `passageAngle`. The rock either side of
+ * the gate is the pillars; everything above the gate is solid rock, so a tall arch reads as an opening through a rock
+ * mass and only an arch barely above its gate as a slim bridge. The gate floor sits on the ground: units walk through.
  */
 export const createArch = (params: FormationParams, ground: GroundHeight,
   base: (params: FormationParams, ground: GroundHeight) => ColumnSettings): ArchSolid => {
+  const settings = base(params, ground);
   const foot = ground(params.x, params.z);
-  const ux = Math.cos(params.passageAngle), uz = Math.sin(params.passageAngle);
-  const vx = -uz, vz = ux;
-  const offset = params.passageHalfWidth * ARCH_PILLAR_OFFSET;
-  const plateau = params.summit === "plateau";
-  const peakRise = plateau ? 0 : PEAK_RISE;
-  const height = Math.max(params.height, getMinArchHeight(params.passageHalfWidth, params.passageSpring));
-  const wide = smoothstep(WIDE_ARCH.from, WIDE_ARCH.to, params.passageHalfWidth);
-  const innerRadius = offset - params.passageHalfWidth - WIDE_ARCH.innerGap;
-  const pillarScale = 1 + wide * Math.max(0, innerRadius / Math.max(0.5, params.baseRadius) - 1);
-  const pillarAt = (side: number, heightBonus: number, seedOffset: number) => createColumn({
-    ...base(params, ground), baseRadius: params.baseRadius * pillarScale,
-    centerX: params.x + vx * offset * side, centerZ: params.z + vz * offset * side,
-    crownRadius: params.crownRadius * pillarScale, height: height + heightBonus + peakRise,
-    middleRadius: params.middleRadius * pillarScale, seed: params.seed + seedOffset, summit: params.summit
+  const frame: MassFrame = {
+    foot, halfDepth: params.archThickness / 2, halfWidth: params.archWidth / 2, params,
+    smoothCrown: settings.smoothCrown, topFacets: createFacets(params.seed + 5, 1.6, 1.4),
+    ux: Math.cos(params.passageAngle), uz: Math.sin(params.passageAngle)
+  };
+  const broad = createFacets(params.seed + 1, 1.7, 1.7);
+  const detail = createFacets(params.seed + 6, 0.6, 1.1);
+  const joints = createJointField(createMassJoints(frame));
+  const blocks = createBlockField({
+    ...MASS_BLOCKS, dipX: 0.03, dipZ: -0.02, seed: params.seed + 23, y0: foot - 2, y1: foot + params.height + 3
   });
-  const left = pillarAt(1, 0, 0);
-  const right = pillarAt(-1, 0.8, 50);
-  const spanFacets = createFacets(params.seed + 5, 1.6, 1.4);
-  const spanDetail = createFacets(params.seed + 6, 0.6, 1.1);
-  const passage = { halfWidth: params.passageHalfWidth, spring: params.passageSpring };
-  // carve brush cuts also bite into the span (the pillars already carry them)
-  const cuts = base(params, ground).cutters;
-  const cutter = createArchCutter({
-    ...passage, cx: params.x, cz: params.z, floor: foot - 0.05, halfLength: offset * 1.8, pointed: 0,
-    seed: params.seed + 3, ux, uz
+  const gate = createGateCutter({
+    cx: params.x, cz: params.z, floor: ground, halfLength: frame.halfDepth * 1.3 + GATE_OVERRUN,
+    halfWidth: params.gateWidth / 2, height: params.gateHeight, roundness: params.gateRoundness, seed: params.seed + 3,
+    ux: frame.ux, uz: frame.uz
   });
-  const spanDepth = 1.55 * (1 + wide * WIDE_ARCH.depth * (pillarScale - 1));
-  const spanBottom = foot + archClearHeight(passage) + SPAN_FRAME.bottom;
-  /** A wide span's underside falls toward the pillars (haunches), down to the spring line at their centres. */
-  const haunchDrop = wide * (spanBottom - foot - params.passageSpring);
+  const bevel = frame.smoothCrown ? MASS.bevel.smooth : MASS.bevel.rough;
+  const mass = (x: number, y: number, z: number) => {
+    const { across, along } = toLocal(frame, x, z);
+    const above = y - foot;
+    let side = getOutline(frame, across, along, clamp(above / params.height, 0, 1));
+    const shell = 1 - smoothstep(0.8, 2.2, Math.abs(side));
+    if (shell > 0) {
+      side += shell * (params.facetAmplitude * 2 * broad(x, y, z) + joints(x, y, z) * smoothstep(0.5, 1.5, above));
+      side += shell * blocks(x, y, z).displacement * smoothstep(-0.3, 0.6, above);
+    }
+    const top = getMassTop(frame, x, z);
+    // a tiled crown keeps its top smooth: the fine detail fades out toward it
+    const fineShare = frame.smoothCrown ? smoothstep(0.25, 0.9, top - y) : 1;
+    return bevelMax(side - settings.flare * (1 - smoothstep(-0.3, 1.2, y - ground(x, z))), y - top, bevel) +
+      0.14 * fineShare * detail(x, y, z);
+  };
   const sdf = (x: number, y: number, z: number) => {
-    const ox = x - params.x, oz = z - params.z;
-    const along = ox * ux + oz * uz, across = ox * vx + oz * vz;
-    const ridge = plateau ? 0 : RIDGE_FALL * smoothstep(0.2, spanDepth, Math.abs(along));
-    const topY = foot + height - SPAN_FRAME.top + 0.35 * (across / offset) - ridge +
-      (plateau ? 0.35 : 0.6) * spanFacets(x, foot + height, z);
-    const bottomY = spanBottom - haunchDrop * Math.min(1, (across / offset) ** 2);
-    const span = bevelMax(
-      bevelMax(Math.abs(across) - offset, Math.abs(along) - spanDepth - 0.3 * spanFacets(x, y, z), 0.4),
-      bevelMax(y - topY, bottomY - y, 0.5), 0.5) + 0.12 * spanDetail(x, y, z);
-    const leftDistance = insideBounds(left, x, y, z, 0.8) ? left.sdf(x, y, z) : 1e3;
-    const rightDistance = insideBounds(right, x, y, z, 0.8) ? right.sdf(x, y, z) : 1e3;
-    let distance = smoothMin(smoothMin(leftDistance, rightDistance, 0.6), span, 0.9);
-    distance = Math.max(distance, ground(x, z) - 1.6 - y);
-    distance = smoothMax(distance, -cutter(x, y, z), 0.25);
-    for (const cut of cuts) distance = smoothMax(distance, -cut(x, y, z), 0.2);
+    let distance = Math.max(mass(x, y, z), ground(x, z) - 1.6 - y);
+    distance = smoothMax(distance, -gate(x, y, z), 0.25);
+    for (const cut of settings.cutters) distance = smoothMax(distance, -cut(x, y, z), 0.2);
     return distance;
   };
-  const reach = offset + params.baseRadius * pillarScale + 1.6;
+  const reach = Math.hypot(frame.halfWidth, frame.halfDepth * (1 + MASS.footSpread)) + 1.6;
   return {
-    bounds: { max: [params.x + reach, foot + height + 2.3 + peakRise, params.z + reach],
+    bounds: { max: [params.x + reach, foot + params.height + 1.6, params.z + reach],
       min: [params.x - reach, foot - 1.4, params.z - reach] },
-    clearHeight: archClearHeight(passage),
-    coverAt: (x, y, z, normalY) => Math.max(left.coverAt(x, y, z, normalY), right.coverAt(x, y, z, normalY),
-      plateau ? spanCover(foot + height, y, normalY) : 0),
-    edgeAt: (x, y, z) => Math.max(left.edgeAt(x, y, z), right.edgeAt(x, y, z)),
+    clearHeight: params.gateHeight,
+    coverAt: (x, y, z, normalY) => {
+      const top = getMassTop(frame, x, z);
+      return smoothstep(0.6, 0.85, normalY) * smoothstep(top - 1.4, top - 0.7, y);
+    },
+    edgeAt: (x, y, z) => getJointCavity(joints(x, y, z), blocks(x, y, z).edge),
     foot,
     sdf,
-    toneAt: (x, y, z) => left.toneAt(x, y, z),
-    top: foot + height + 0.8 + peakRise
+    toneAt: (x, y, z) => dullJointTone(blocks(x, y, z).tone, joints(x, y, z)),
+    top: foot + params.height + 0.8
   };
 };
-
-/** Crown-tile cover on a flat span top (plateau summit only). */
-const spanCover = (top: number, y: number, normalY: number) =>
-  smoothstep(0.6, 0.85, normalY) * smoothstep(top - 1.6, top - 0.9, y);

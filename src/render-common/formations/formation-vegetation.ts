@@ -1,5 +1,5 @@
 import { sampleSmooth } from "../../shared/world/grid-geometry";
-import { rockFormations, type FormationParams } from "../../shared/world/rock-formations";
+import { type FormationParams, hasCrownTile, rockFormations } from "../../shared/world/rock-formations";
 import { PROP, type WorldData } from "../../shared/world/world-data";
 import { getTreeInstanceScale, getTreeVariant } from "../props/island-trees";
 import { COVER, getMeshId, getVariantCount } from "../props/prop-meshes";
@@ -99,7 +99,7 @@ const treeInstance = (spot: CrownSpot, random: () => number): RawInstance => {
 
 /** The crown vegetation of one formation as raw instances. */
 export const placeFormationVegetation = (formation: FormationParams, ground: (x: number, z: number) => number) => {
-  if (formation.crownTile === "none") return [];
+  if (!hasCrownTile(formation)) return [];
   const solid = createFormationSolid(formation, ground);
   const random = createRandom(formation.seed + 7331);
   const raw: RawInstance[] = [];

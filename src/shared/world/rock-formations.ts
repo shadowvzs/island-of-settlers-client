@@ -1,5 +1,6 @@
 import { MAX_FORMATION_HEIGHT } from "./editing/cliffs/constants";
 import { GROUND_VARIANT_TILE_IDS } from "./ground-variants";
+import { ARCH_LIMITS, getMaxGateHeight, isArchValid } from "./rock-arch";
 import { MATERIAL, MATERIAL_COUNT } from "./world-data";
 
 /**
@@ -29,19 +30,40 @@ export interface TerraceParams {
   width: number;
 }
 
-/** One carve cut (map editor carve brush): a sphere of rock removed, relative to the formation centre and foot. */
-export interface FormationCut {
+/** A sphere cut (map editor carve brush): rock removed around a point relative to the formation's centre and foot. */
+export interface SphereCut {
   dx: number;
   dy: number;
   dz: number;
   radius: number;
+  shape: "sphere";
 }
+
+/**
+ * A gate cut (carve brush, owner 2026-12-02): the arch's gate opening carved through the formation along `angle`
+ * (radians), its floor on the ground at (dx, dz) relative to the formation's centre, so units walk through.
+ */
+export interface GateCut {
+  angle: number;
+  dx: number;
+  dz: number;
+  height: number;
+  shape: "gate";
+  width: number;
+}
+
+/** One carve cut: niches, overhang bites and caves (spheres), walkable gates (gates). */
+export type FormationCut = GateCut | SphereCut;
 
 export interface FormationParams {
   /** Share of polygonal faces against round sides (0..1). */
   angular: number;
+  /** Arch: depth of the rock mass along the passage (units, `ARCH_LIMITS`). */
+  archThickness: number;
+  /** Arch: whole width of the rock mass across the passage (units); the gate is cut through its middle. */
+  archWidth: number;
   baseRadius: number;
-  /** Arch: passage direction (radians), half width and spring height; hoodoo: cap radius. */
+  /** Hoodoo: cap radius. */
   capRadius: number;
   crownRadius: number;
   /**
@@ -57,15 +79,21 @@ export interface FormationParams {
   cuts: readonly FormationCut[];
   faceCount: number;
   facetAmplitude: number;
+  /** Arch: the gate's clear height above its floor (units, apex of the opening). */
+  gateHeight: number;
+  /** Arch: share of the gate height the rounded head takes, 0 (flat lintel) .. 1 (curved down to the floor). */
+  gateRoundness: number;
+  /** Arch: the gate's width (units). */
+  gateWidth: number;
+  /** Whole height (an arch: the top of its rock mass). */
   height: number;
   jointCount: number;
   kind: FormationKind;
   leanX: number;
   leanZ: number;
   middleRadius: number;
+  /** Arch: passage direction (radians); crag: the cleft's turn. */
   passageAngle: number;
-  passageHalfWidth: number;
-  passageSpring: number;
   rockType: RockType;
   /** Smaller satellite pillars around the main body (clusters, owner reference video 1). */
   satellites: number;
@@ -79,13 +107,14 @@ export interface FormationParams {
 type KindDefaults = Omit<FormationParams, "seed" | "x" | "z">;
 
 const COMMON = {
-  capRadius: 0, crownPlants: 0.6, crownTile: "grass", crownTrees: 0, leanX: 0, leanZ: 0, passageAngle: 0,
-  cuts: [], passageHalfWidth: 1.75, passageSpring: 1.6, satellites: 0, terraces: []
+  archThickness: 4, archWidth: 10, capRadius: 0, crownPlants: 0.6, crownTile: "grass", crownTrees: 0, cuts: [],
+  gateHeight: 4.2, gateRoundness: 0.75, gateWidth: 4, leanX: 0, leanZ: 0, passageAngle: 0, satellites: 0,
+  terraces: []
 } as const;
 
 export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> = {
   arch: {
-    ...COMMON, angular: 0.85, baseRadius: 2.2, crownRadius: 2, faceCount: 6, facetAmplitude: 0.3, height: 7.4,
+    ...COMMON, angular: 0.85, baseRadius: 2.2, crownRadius: 2, faceCount: 6, facetAmplitude: 0.3, height: 8,
     jointCount: 5, kind: "arch", middleRadius: 1.85, rockType: "granite", summit: "plateau"
   },
   butte: {
@@ -110,12 +139,8 @@ export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> =
 export const createFormationParams = (kind: FormationKind, x: number, z: number, seed: number): FormationParams =>
   ({ ...FORMATION_DEFAULTS[kind], seed, x, z });
 
-/**
- * Arch passage half width (units): a 3 to 12 unit passage (2026-12-02 review: wide spans keep a curved, thickened
- * span on grown pillars, formation-arch.ts; narrower passages lose their 2.5 clear height and close to walkers at
- * some angles, so the narrowest stays walkable at every angle and grid offset).
- */
-export const ARCH_PASSAGE_HALF_WIDTH = Object.freeze({ max: 6, min: 1.5 } as const);
+/** Radius range of a formation's base, middle, crown and cap (units). */
+export const FORMATION_RADIUS = Object.freeze({ max: 12, min: 0 } as const);
 
 /** Upper bound of formations per map (meshing cost and the on-screen rock budget). */
 export const MAX_ROCK_FORMATIONS = 256;
@@ -124,6 +149,30 @@ export const MAX_ROCK_FORMATIONS = 256;
 const CROWN_MATERIALS = ["grass", "lushGrass", "forestFloor", "dirt", "sand", "snow", "gravel"] as const;
 export type CrownTile = "none" | (typeof CROWN_MATERIALS)[number] | (typeof GROUND_VARIANT_TILE_IDS)[number];
 export const CROWN_TILES: readonly CrownTile[] = ["none", ...CROWN_MATERIALS, ...GROUND_VARIANT_TILE_IDS];
+
+/**
+ * A pillar's crown size chooses its look (owner 2026-12-02): up to `bareTip` a slim pillar with a bare rock tip (too
+ * small for crown tiles); about the base a plain pillar; wider than its neck by more than `capFrom` an overhanging
+ * caprock.
+ */
+export const PILLAR_CROWN = Object.freeze({ bareTip: 1, capFrom: 0.25 } as const);
+
+type CrownShape = Pick<FormationParams, "baseRadius" | "crownRadius" | "kind" | "middleRadius">;
+
+/** A pillar whose crown is too small for tiles: a bare rock tip. */
+export const isBareTipPillar = (formation: Pick<FormationParams, "crownRadius" | "kind">) =>
+  formation.kind === "pillar" && formation.crownRadius <= PILLAR_CROWN.bareTip;
+
+/** A pillar whose crown overhangs its neck (the wider of base and middle): it carries a caprock. */
+export const isCaprockPillar = (formation: CrownShape) => formation.kind === "pillar" &&
+  formation.crownRadius > Math.max(formation.baseRadius, formation.middleRadius) + PILLAR_CROWN.capFrom;
+
+/**
+ * Whether the formation's crown carries a ground tile (smooth top, crown vegetation): a tile is chosen and the crown
+ * is big enough for it (the saved tile stays as it is).
+ */
+export const hasCrownTile = (formation: Pick<FormationParams, "crownRadius" | "crownTile" | "kind">) =>
+  formation.crownTile !== "none" && !isBareTipPillar(formation);
 
 /** Ground texture array layer of a crown tile (the ground's own layer order), or -1 for a rocky crown. */
 export const crownTileLayer = (tile: CrownTile): number => {
@@ -150,8 +199,21 @@ export const MAX_FORMATION_TERRACES = 4;
 /** Carve cuts per formation (each one costs an SDF term per sample). */
 export const MAX_FORMATION_CUTS = 64;
 
-const validCut = (cut: FormationCut) => finiteIn(cut.dx, -20, 20) && finiteIn(cut.dy, -2, 45) &&
-  finiteIn(cut.dz, -20, 20) && finiteIn(cut.radius, 0.2, 6);
+const validCut = (cut: FormationCut) => {
+  if (!finiteIn(cut.dx, -20, 20) || !finiteIn(cut.dz, -20, 20)) return false;
+  if (cut.shape === "sphere") return finiteIn(cut.dy, -2, 45) && finiteIn(cut.radius, 0.2, 6);
+  return cut.shape === "gate" && finiteIn(cut.angle, -10, 10) &&
+    finiteIn(cut.width, ARCH_LIMITS.gateWidth.min, ARCH_LIMITS.gateWidth.max) &&
+    finiteIn(cut.height, ARCH_LIMITS.clearance, getMaxGateHeight(MAX_FORMATION_HEIGHT));
+};
+
+/** The arch fields every kind carries are in range; an arch also holds together (`isArchValid`). */
+const validArchFields = (formation: FormationParams) =>
+  finiteIn(formation.archWidth, ARCH_LIMITS.width.min, ARCH_LIMITS.width.max) &&
+  finiteIn(formation.archThickness, ARCH_LIMITS.thickness.min, ARCH_LIMITS.thickness.max) &&
+  finiteIn(formation.gateWidth, ARCH_LIMITS.gateWidth.min, ARCH_LIMITS.gateWidth.max) &&
+  finiteIn(formation.gateHeight, ARCH_LIMITS.clearance, getMaxGateHeight(MAX_FORMATION_HEIGHT)) &&
+  finiteIn(formation.gateRoundness, 0, 1) && (formation.kind !== "arch" || isArchValid(formation));
 
 const validTerrace = (terrace: TerraceParams) => finiteIn(terrace.angle, -10, 10) &&
   finiteIn(terrace.heightShare, 0, 1) && finiteIn(terrace.reach, 0, 8) && finiteIn(terrace.width, 0, 8);
@@ -163,15 +225,14 @@ const validFormation = (formation: FormationParams, width: number, height: numbe
   finiteIn(formation.crownTrees, 0, 12) &&
   finiteIn(formation.x, 0, width) && finiteIn(formation.z, 0, height) && Number.isInteger(formation.seed) &&
   finiteIn(formation.height, 1, MAX_FORMATION_HEIGHT) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
-    formation.capRadius].every((radius) => finiteIn(radius, 0, 12)) &&
+    formation.capRadius].every((radius) => finiteIn(radius, FORMATION_RADIUS.min, FORMATION_RADIUS.max)) &&
   finiteIn(formation.angular, 0, 1) && finiteIn(formation.facetAmplitude, 0, 1) &&
   Number.isInteger(formation.faceCount) && finiteIn(formation.faceCount, 3, 12) &&
   Number.isInteger(formation.jointCount) && finiteIn(formation.jointCount, 0, 12) &&
   Number.isInteger(formation.satellites) && finiteIn(formation.satellites, 0, 6) &&
   finiteIn(formation.leanX, -0.5, 0.5) && finiteIn(formation.leanZ, -0.5, 0.5) &&
-  finiteIn(formation.passageAngle, -10, 10) &&
-  finiteIn(formation.passageHalfWidth, ARCH_PASSAGE_HALF_WIDTH.min, ARCH_PASSAGE_HALF_WIDTH.max) &&
-  finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) &&
+  finiteIn(formation.passageAngle, -10, 10) && validArchFields(formation) &&
+  Array.isArray(formation.terraces) &&
   formation.terraces.length <= MAX_FORMATION_TERRACES &&
   formation.terraces.every(validTerrace) && Array.isArray(formation.cuts) &&
   formation.cuts.length <= MAX_FORMATION_CUTS && formation.cuts.every(validCut);

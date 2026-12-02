@@ -1,9 +1,13 @@
-import type { FormationKind, FormationParams } from "../../shared/world/rock-formations";
+import {
+  type FormationKind, type FormationParams, hasCrownTile, isCaprockPillar
+} from "../../shared/world/rock-formations";
 import {
   createColumn, insideBounds, padBounds, type ColumnSettings, type FormationSolid, type GroundHeight
 } from "./column-recipe";
 import { createArch } from "./formation-arch";
-import { createHoodoo } from "./formation-hoodoo";
+import { createCarvedGate } from "./formation-arch-gate";
+import { createCaprock } from "./formation-caprock";
+import { createHoodoo, HOODOO_CAP_SHARE } from "./formation-hoodoo";
 import type { ShelfOptions } from "./rock-features";
 import type { SignedDistance } from "./sdf-field";
 import { clamp, createRandom, smoothMax, smoothMin, smoothstep, valueNoise2 } from "./sdf-math";
@@ -14,11 +18,16 @@ import { clamp, createRandom, smoothMax, smoothMin, smoothstep, valueNoise2 } fr
  * uneven beds, split crag, arch gate through a pillar pair.
  */
 
-/** The carve brush cuts as subtractive spheres (empty space is negative), placed relative to the foot. */
+/**
+ * The carve brush cuts as subtractive solids (empty space is negative): spheres placed relative to the foot, and
+ * gates (the arch's own gate SDF) running through the formation with their floor on the ground.
+ */
 export const carveCutters = (params: FormationParams, ground: GroundHeight): SignedDistance[] => {
   const foot = ground(params.x, params.z);
-  return params.cuts.map((cut) => (x: number, y: number, z: number) =>
-    Math.hypot(x - params.x - cut.dx, y - foot - cut.dy, z - params.z - cut.dz) - cut.radius);
+  return params.cuts.map((cut, index): SignedDistance => {
+    if (cut.shape === "gate") return createCarvedGate(params, cut, ground, params.seed + 41 + index * 13);
+    return (x, y, z) => Math.hypot(x - params.x - cut.dx, y - foot - cut.dy, z - params.z - cut.dz) - cut.radius;
+  });
 };
 
 const columnSettings = (params: FormationParams, ground: GroundHeight): ColumnSettings => ({
@@ -27,7 +36,7 @@ const columnSettings = (params: FormationParams, ground: GroundHeight): ColumnSe
   crownRadius: params.crownRadius, cutters: carveCutters(params, ground), faceCount: params.faceCount,
   facetAmplitude: params.facetAmplitude, flare: 0.4, ground, height: params.height, jointCount: params.jointCount,
   leanX: params.leanX, leanZ: params.leanZ, middleRadius: params.middleRadius, seed: params.seed,
-  summit: params.summit, terraces: []
+  smoothCrown: hasCrownTile(params), summit: params.summit, terraces: []
 });
 
 const terraceShelves = (params: FormationParams, foot: number): ShelfOptions[] =>
@@ -56,11 +65,25 @@ const satelliteSolids = (params: FormationParams, ground: GroundHeight): Formati
   });
 };
 
+/**
+ * The caprock of a pillar whose crown overhangs its neck (owner 2026-12-02): the hoodoo's hard caprock over the
+ * leaning column's top, the neck below it keeping the middle radius (no thin funnel up to a wide crown).
+ */
+const pillarCaprock = (params: FormationParams, settings: ColumnSettings, foot: number) => createCaprock({
+  bottom: foot + params.height * HOODOO_CAP_SHARE + 0.15, centerX: params.x + params.leanX * params.height,
+  centerZ: params.z + params.leanZ * params.height, neckTop: params.middleRadius, radius: params.crownRadius,
+  seed: params.seed, smoothCrown: settings.smoothCrown, top: foot + params.height + 0.05, wide: 1
+});
+
 const pillar = (params: FormationParams, ground: GroundHeight): FormationSolid => {
   const satellites = satelliteSolids(params, ground);
   const foot = ground(params.x, params.z);
+  const settings = columnSettings(params, ground);
+  const cap = isCaprockPillar(params) ? pillarCaprock(params, settings, foot) : null;
+  const capBottom = foot + params.height * HOODOO_CAP_SHARE;
   const solid = createColumn({
-    ...columnSettings(params, ground),
+    ...settings,
+    crownRadius: cap ? params.middleRadius : params.crownRadius,
     extra: (distance, x, y, z) => {
       let union = distance;
       for (const satellite of satellites) {
@@ -68,12 +91,19 @@ const pillar = (params: FormationParams, ground: GroundHeight): FormationSolid =
         if (!insideBounds(satellite, x, y, z, 0.6)) continue;
         union = smoothMin(union, satellite.sdf(x, y, z), 0.45);
       }
-      return union;
+      if (!cap) return union;
+      return smoothMin(Math.max(union, y - capBottom - 0.4), cap.sdf(x, y, z), cap.fillet);
     },
     terraces: terraceShelves(params, foot)
   });
-  const pad = satellites.length > 0 ? params.middleRadius * 1.6 + 1.6 : 0;
-  return { ...solid, bounds: padBounds(solid, pad) };
+  const pad = Math.max(satellites.length > 0 ? params.middleRadius * 1.6 + 1.6 : 0, cap ? cap.pad : 0);
+  if (!cap) return { ...solid, bounds: padBounds(solid, pad) };
+  return {
+    ...solid,
+    bounds: padBounds(solid, pad),
+    edgeAt: (x, y, z) => cap.edgeAt(solid.edgeAt(x, y, z), x, y, z),
+    toneAt: (x, y, z) => cap.toneAt(solid.toneAt(x, y, z), x, y, z)
+  };
 };
 
 const butte = (params: FormationParams, ground: GroundHeight): FormationSolid => {

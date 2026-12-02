@@ -1,7 +1,7 @@
 import { MeshoptSimplifier, type SimplifierFlags } from "meshoptimizer";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
-import { crownTileLayer, type FormationParams } from "../../shared/world/rock-formations";
+import { crownTileLayer, type FormationParams, hasCrownTile } from "../../shared/world/rock-formations";
 import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
@@ -121,7 +121,8 @@ export const buildFormationMesh = (params: FormationParams, terrain: RockTerrain
   detail: FormationDetail): FormationMesh => {
   const solid = createFormationSolid(params, terrain.height);
   const mesh = meshSignedDistance(solid.sdf, solid.bounds, detail.cell, { sharpen: isSharpRock(params) });
-  const { extra, mask } = bakeMasks(solid, mesh, terrain, crownTileLayer(params.crownTile));
+  const crownTile = hasCrownTile(params) ? params.crownTile : "none";
+  const { extra, mask } = bakeMasks(solid, mesh, terrain, crownTileLayer(crownTile));
   const full = simplifyTo(mesh, detail.fullTriangles, mesh.normal, FULL_ERROR);
   const coarse = simplifyTo({ ...mesh, index: full }, detail.coarseTriangles, mesh.normal, FAR_ERROR);
   const data: RockMeshData = {

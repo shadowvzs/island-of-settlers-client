@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { placeFormationVegetation } from "../src/render-common/formations/formation-vegetation";
 import { getMeshKind } from "../src/render-common/props/prop-meshes";
-import { createFormationParams } from "../src/shared/world/rock-formations";
+import { createFormationParams, hasCrownTile } from "../src/shared/world/rock-formations";
 import { PROP } from "../src/shared/world/world-data";
 
 const ground = () => 2;
@@ -17,6 +17,14 @@ describe("formation crown vegetation", () => {
     const trees = raw.filter((instance) => treeKinds.has(getMeshKind(instance.meshId)));
     expect(trees).toHaveLength(3);
     expect(raw.every((instance) => instance.y > ground() + formation.height * 0.5)).toBe(true);
+  });
+
+  it("lays no tiles or plants on a pillar crown of 1 or less (the saved tile stays)", () => {
+    const formation = { ...createFormationParams("pillar", 30, 30, 4101), crownRadius: 1, crownTile: "grass" as const,
+      crownTrees: 2 };
+    expect(hasCrownTile(formation)).toBe(false);
+    expect(placeFormationVegetation(formation, ground)).toHaveLength(0);
+    expect(hasCrownTile({ ...formation, crownRadius: 1.2 })).toBe(true);
   });
 
   it("leaves a bare rocky crown empty and is deterministic", () => {

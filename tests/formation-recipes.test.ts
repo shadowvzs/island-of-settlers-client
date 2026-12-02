@@ -59,6 +59,23 @@ describe("formation recipes", () => {
     expect(plain.sdf(0, plain.top - 0.5, 0)).toBeLessThan(0);
   });
 
+  it("caps a pillar whose crown overhangs its neck with solid caprock, never a thin funnel", () => {
+    const params = { ...createFormationParams("pillar", 0, 0, 4101), baseRadius: 3.5, crownRadius: 7.5, leanX: 0,
+      leanZ: 0, middleRadius: 2.8, satellites: 0, terraces: [] };
+    const solid = createFormationSolid(params, flatGround);
+    /** Solid height of the crown at a radius toward +x (0.1 steps inside the rock above two thirds up). */
+    const solidSpan = (radius: number) => {
+      let inside = 0;
+      for (let y = solid.foot + params.height * 0.6; y < solid.top + 1; y += 0.1) {
+        if (solid.sdf(radius, y, 0.2) < 0) inside++;
+      }
+      return inside / 10;
+    };
+    expect(solidSpan(params.crownRadius - 1.5)).toBeGreaterThan(1.8);
+    // the neck below the cap keeps its own radius: open air just outside it
+    expect(solid.sdf(params.middleRadius + 1.2, solid.foot + params.height * 0.5, 0)).toBeGreaterThan(0);
+  });
+
   it("is deterministic per seed and differs between seeds", () => {
     const a = createFormationSolid(createFormationParams("pillar", 0, 0, 7), flatGround);
     const b = createFormationSolid(createFormationParams("pillar", 0, 0, 7), flatGround);
@@ -73,7 +90,8 @@ describe("formation recipes", () => {
     const solid = createFormationSolid(params, flatGround);
     const probe = [params.baseRadius - 0.6, solid.foot + 1.2, 0] as const;
     expect(solid.sdf(...probe)).toBeLessThan(0);
-    const carved = createFormationSolid({ ...params, cuts: [{ dx: params.baseRadius, dy: 1.2, dz: 0, radius: 1.4 }] },
+    const cut = { dx: params.baseRadius, dy: 1.2, dz: 0, radius: 1.4, shape: "sphere" as const };
+    const carved = createFormationSolid({ ...params, cuts: [cut] },
       flatGround);
     expect(carved.sdf(...probe)).toBeGreaterThan(0);
   });
