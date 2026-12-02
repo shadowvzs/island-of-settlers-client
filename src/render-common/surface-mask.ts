@@ -1,3 +1,4 @@
+import { createReliefHeights, type ReliefInputs } from "../shared/world/cliff-relief";
 import { computeCoastTypes } from "../shared/world/generation/coast-types";
 import { computeDistanceField } from "../shared/world/generation/distance-field";
 import { createTopographyFields } from "../shared/world/generation/topography-fields";
@@ -68,7 +69,7 @@ export const getNearbyRapids = (grid: GridSize, flow: Float32Array, vertexX: num
 
 /** The layers the mask is derived from (a WorldData satisfies it). */
 export type SurfaceMaskSource = GridSize & Pick<WorldData, "flow" | "heights" | "moisture" | "riverDistance" |
-  "seaLevel" | "waterDepth" | "wetRock">;
+  "seaLevel" | "waterDepth" | "wetRock"> & ReliefInputs;
 
 const toByte = (value: number) => Math.round(clamp01(value) * 255);
 
@@ -82,9 +83,10 @@ export const buildSurfaceMask = (source: SurfaceMaskSource) => {
   }
   const coast = computeCoastTypes(source, heights, source.seaLevel);
   const cliffDistance = computeDistanceField(source, index => slopes[index]! >= CLIFF_SLOPE);
-  // Talus and dryness are land channels: the costly wind exposure skips the water.
+  // Talus and dryness are land channels: the costly wind exposure skips the water. Exposure and heat read the relief
+  // without the Cliff brush's lift, so a raised meadow top keeps its meadow (no dry, bare top: terrain tiers 3.3).
   const { curvature, exposure, heatLoad } =
-    createTopographyFields(source, heights, index => waterDepth[index]! <= 0);
+    createTopographyFields(source, createReliefHeights(source), index => waterDepth[index]! <= 0);
   const mask = new Uint8Array(count * SURFACE_CHANNELS);
   for (let index = 0; index < count; index += 1) {
     const offset = index * SURFACE_CHANNELS;
