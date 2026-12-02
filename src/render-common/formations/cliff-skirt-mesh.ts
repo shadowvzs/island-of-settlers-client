@@ -132,6 +132,8 @@ type GroundLayerAt = ReturnType<typeof createGroundLayerSampler>;
 const SKIRT_OCCLUSION = Object.freeze({ gain: 1.4, probe: 0.1 });
 /** Cavity (shade, weathering) of the rounded shoulder. */
 const SHOULDER_SHADE = 0.35;
+/** Minimal's bare lip: a shaded, weathered edge under the turf (never a bright rock ring). */
+const LITE_SHOULDER_SHADE = 0.85;
 /** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
 const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
 
@@ -141,7 +143,8 @@ const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
  * rock (the shader fades it by the upward factor and breaks its edge with noise); loose soil only right at the foot
  * (mask.b); cavity (SDF occlusion, joints, undersides); extra: fog visibility, weathering, wetness.
  */
-const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerrain, layerAt: GroundLayerAt) => {
+const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerrain, layerAt: GroundLayerAt,
+  lite: boolean) => {
   const count = mesh.position.length / 3;
   const mask = new Uint8Array(count * 4), extra = new Uint8Array(count * 4);
   for (let v = 0; v < count; v++) {
@@ -154,9 +157,12 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const loose = foot * smoothstep(0.25, 0, gap) * 0.35;
     const occlusion = sdfOcclusion(field.distance, x, y, z, n, SKIRT_OCCLUSION.probe, SKIRT_OCCLUSION.gain);
     // the shoulder is weathered (matte, a little shaded), never a glossy white rim
-    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulder * SHOULDER_SHADE);
+    const shoulderShade = shoulder * (lite ? LITE_SHOULDER_SHADE : SHOULDER_SHADE);
+    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulderShade);
     const moisture = terrain.moisture(x, z);
-    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
+    // Minimal's lip is bare rock under the terrain's own turf (its one-lookup tile would read as a lighter rim)
+    const cover = lite ? 0 : shoulder * upward;
+    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(cover), toByte(loose),
       toByte(cavity)], v * 4);
     const weathering = getWeathering({ cavity, exposure: 0.6, moisture, upward });
     extra.set([layerAt(...field.topPoint(x, z)) + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
@@ -213,7 +219,7 @@ const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: Skirt
   const lock = lockJoins(mesh.position, rect);
   // the lite slab keeps its rim exact (its coarse simplification may not lower the edge under the top)
   if (lite) lockRim(lock, mesh.position, field);
-  return { ...bakeSkirtMasks(field, mesh, terrain, layerAt), lock, meshed, mesh };
+  return { ...bakeSkirtMasks(field, mesh, terrain, layerAt, lite), lock, meshed, mesh };
 };
 
 /** How strongly (cosine) a folded triangle faces against each of its vertex normals. */

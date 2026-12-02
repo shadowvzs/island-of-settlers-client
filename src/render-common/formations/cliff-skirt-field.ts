@@ -54,6 +54,10 @@ const BAND_LIMIT = 2.4;
 const OUTSIDE_BAND = 8;
 /** Mean outward relief of Minimal's calmer slab (its silhouette matches the detailed one). */
 const LITE_RELIEF = 0.25;
+/** Amplitude of Minimal's planar facets around its mean relief. */
+const LITE_FACETS = 0.28;
+/** Shoulder radius of Minimal's slab: a crisp lip under the top's turf. */
+const LITE_ROUNDING = 0.06;
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
@@ -246,7 +250,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
     // calm at the lip (a thin rim under the top tile) and right above the foot (no ledge just over the ground)
     const calm = smoothstep(0.05, 0.4, lip) * smoothstep(0.02, 0.18, foot);
-    if (lite) return SKIRT_MARGIN + scale * (flare + LITE_RELIEF * calm);
+    // Minimal: the broad planar facets only (crisp planes, same mean offset as the jointed face: one silhouette)
+    if (lite) return SKIRT_MARGIN + scale * (flare + (LITE_RELIEF + LITE_FACETS * broad(x, y, z)) * calm);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
     return SKIRT_MARGIN + scale * (Math.max(0, surface) * calm + flare);
@@ -279,7 +284,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
       clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
     // the rounding starts outside the top's level edge, where its dipped edge row runs into the shoulder
-    const body = roundMax(horizontal, y - top, Math.min(rounding, Math.max(0.04, face - EDGE_CLEARANCE)));
+    const shoulder = Math.min(lite ? LITE_ROUNDING : rounding, Math.max(0.04, face - EDGE_CLEARANCE));
+    const body = roundMax(horizontal, y - top, shoulder);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);
