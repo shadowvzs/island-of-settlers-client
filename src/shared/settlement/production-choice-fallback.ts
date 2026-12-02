@@ -62,6 +62,13 @@ const isUnlocked = (building: SettlementBuilding, choice: ProductionChoice, isla
   return unlockedSawmillRecipes(building).some(recipe => recipe.output === choice.value);
 };
 
+/**
+ * The fallback never resets a material tier for the player's level: the level may be unknown at load (no account
+ * yet), and placement and the tier command already enforce it. Other locks (Sawmill recipes, Fishery boat) apply.
+ */
+const isFallbackUnlocked = (building: SettlementBuilding, choice: ProductionChoice, island?: ChoiceIsland) =>
+  choice.tier !== undefined || isUnlocked(building, choice, island);
+
 const applyCatapultAmmo = (context: SettlementContext, building: SettlementBuilding, value: string) => {
   if (!isCatapultAmmoKind(value)) return;
   if (value === DEFAULT_CATAPULT_AMMO) delete building.catapultAmmo;
@@ -101,8 +108,9 @@ export const fallBackToAllowedChoice = (context: SettlementContext, building: Se
   const value = currentChoice(context, building);
   const current = choices.find(choice => choice.value === value);
   if (value === undefined || !current) return;
-  if (isChoiceAllowed(rules, current, island) && isUnlocked(building, current, island)) return;
-  const next = choices.find(choice => isChoiceAllowed(rules, choice, island) && isUnlocked(building, choice, island));
+  if (isChoiceAllowed(rules, current, island) && isFallbackUnlocked(building, current, island)) return;
+  const next = choices.find(choice =>
+    isChoiceAllowed(rules, choice, island) && isFallbackUnlocked(building, choice, island));
   if (next) applyChoice(context, building, next.value);
 };
 

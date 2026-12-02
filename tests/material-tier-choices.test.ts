@@ -206,6 +206,25 @@ describe("the tier selector", () => {
   });
 });
 
+describe("loading a tier choice", () => {
+  it("keeps a level-locked tier when the load does not know the real level; the command still checks it", () => {
+    const world = huntingWorld();
+    world.colonyStoneDeposits = [{ id: 0, material: "marble", remaining: 20, x: 40, z: 40 }];
+    let level = 30;
+    const after = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 4,
+      initialStock: STARTER_STOCK, playerLevel: () => level, canWorkerEnterPlot: () => true });
+    const quarry = after.placeBuilding(QUARRY, 22, 17).building!;
+    expect(after.setProductionMode(quarry.uid, "marble")).toBe(true);
+    const saved = after.saveState();
+    level = 1;
+    expect(after.loadState(saved).ok).toBe(true);
+    const loaded = after.buildings().find(building => building.uid === quarry.uid)!;
+    expect(loaded.selectedOutput).toBe("marble");
+    expect(after.setProductionMode(quarry.uid, "stone")).toBe(true);
+    expect(after.setProductionMode(quarry.uid, "marble")).toBe(false);
+  });
+});
+
 describe("computer factions", () => {
   it("keep the base tier on a colony island (EAI3a), without the player's level gate", () => {
     const world = huntingWorld();
