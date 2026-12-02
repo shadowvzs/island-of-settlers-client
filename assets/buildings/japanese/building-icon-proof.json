@@ -1,8 +1,8 @@
 {
   "nation": "japanese",
-  "generatedAt": "2026-11-11T06:10:53.751Z",
+  "generatedAt": "2026-12-02T15:32:16.006Z",
   "source": "canonical createNationBuilding via building-showcase",
-  "count": 57,
+  "count": 45,
   "icons": [
     {
       "id": 0,
@@ -10,7 +10,7 @@
       "nodeName": "japanese_0",
       "triangles": 25966,
       "path": "assets/building-icons/japanese-0.png",
-      "sha256": "00cce75e075937078177a27754956cdbc24d94a46355a95dedfa3a41c7b307ee",
+      "sha256": "c372792d5e942e8b5fcc3039c03608035ec0177c9a1337d41f32dbccb83dff41",
       "quality": "high",
       "level": 1
     },
@@ -20,7 +20,7 @@
       "nodeName": "japanese_1",
       "triangles": 4200,
       "path": "assets/building-icons/japanese-1.png",
-      "sha256": "af7e8051b587a541876172c2e4c22b26640e847b6bdeb39304b0529f8aa9f99f",
+      "sha256": "c5cc8285989ec616649de117fef59e0b3ae3df9b8eaaa616f7c662318a4b0326",
       "quality": "high",
       "level": 1
     },
@@ -30,7 +30,7 @@
       "nodeName": "japanese_2",
       "triangles": 6006,
       "path": "assets/building-icons/japanese-2.png",
-      "sha256": "95e1d70fba5a61866ad5558a7e815949dc920bbe178d721abbd6e746b17458e0",
+      "sha256": "643719033363c5b26450be83f9d159e6948457bb013d0b98907490b8435e87e4",
       "quality": "high",
       "level": 1
     },
@@ -48,9 +48,9 @@
       "id": 4,
       "nation": "japanese",
       "nodeName": "japanese_4",
-      "triangles": 4194,
+      "triangles": 4218,
       "path": "assets/building-icons/japanese-4.png",
-      "sha256": "56d0cd399ffc1cafe3f133cf1f8776e3a038f7a0bbf2e9de803539ba634ed61e",
+      "sha256": "f818a7310874dc9e97b129482c78bb8000dd6af773aee186da9710d93e094f3b",
       "quality": "high",
       "level": 1
     },
@@ -98,9 +98,9 @@
       "id": 9,
       "nation": "japanese",
       "nodeName": "japanese_9",
-      "triangles": 10016,
+      "triangles": 10076,
       "path": "assets/building-icons/japanese-9.png",
-      "sha256": "5b5afd02283d7484deb29aa9a9746c90b05d20f840b6c282ba83c8d4f8195a99",
+      "sha256": "07998fda0d9e4c77b950428b92636fa1529ef029943b75262a326aa5df33779d",
       "quality": "high",
       "level": 1
     },
@@ -148,9 +148,9 @@
       "id": 14,
       "nation": "japanese",
       "nodeName": "japanese_14",
-      "triangles": 4598,
+      "triangles": 4630,
       "path": "assets/building-icons/japanese-14.png",
-      "sha256": "38e5f7c420aeb065561c5fd91a62d7cb3ad19600de48a88012ea724a7f2e71f2",
+      "sha256": "9b315ade2e241ec0d142075f95f9235c7f8d6305d8e132d4d3561e94b48d36ef",
       "quality": "high",
       "level": 1
     },
@@ -168,9 +168,9 @@
       "id": 16,
       "nation": "japanese",
       "nodeName": "japanese_16",
-      "triangles": 18806,
+      "triangles": 18830,
       "path": "assets/building-icons/japanese-16.png",
-      "sha256": "7f4fe6aa1bcf2b982416fd45536ef472086111c216e4741604a0b7167064380d",
+      "sha256": "31bc1271e329230aadaa41d0b5e166bf24307c59601eef163db5c3bacc03b39f",
       "quality": "high",
       "level": 1
     },
@@ -190,7 +190,7 @@
       "nodeName": "japanese_18",
       "triangles": 10390,
       "path": "assets/building-icons/japanese-18.png",
-      "sha256": "6d897018a60e34458b5dff9203b812ff6aa41de40fe44bcf248e3482732840dd",
+      "sha256": "f0ed4409e627715564dd72b437ad4ad68b1f541d6ced9ce65f5ea1f156bc6bad",
       "quality": "high",
       "level": 1
     },
@@ -200,7 +200,7 @@
       "nodeName": "japanese_19",
       "triangles": 3954,
       "path": "assets/building-icons/japanese-19.png",
-      "sha256": "309287bb998d8e8e627a2922fb81ea6c97b71c669c2f3d24943bb4e749a7bf0c",
+      "sha256": "8ea927f7b390adfb12f80093aac27b96b3c2df8bfb2700adac9a63b6e334dd3d",
       "quality": "high",
       "level": 1
     },
@@ -220,7 +220,7 @@
       "nodeName": "japanese_21",
       "triangles": 22784,
       "path": "assets/building-icons/japanese-21.png",
-      "sha256": "0ed3de96b8ee18e0090071b2fd8674120aff7178d2c90d0f9364b0e1abc5c7d1",
+      "sha256": "bd540783ba9085be66407f38cafb9b4e53d9b261d98f79c889712e42046ef635",
       "quality": "high",
       "level": 1
     },
@@ -230,7 +230,7 @@
       "nodeName": "japanese_22",
       "triangles": 7068,
       "path": "assets/building-icons/japanese-22.png",
-      "sha256": "c5a47910f10342c875c3fd0fbe0d328279ccf244c9926869b99f81735f6eac91",
+      "sha256": "5643e2cad5b2f1a104b232f863b4d843124bdf4ef27a1ca848bac70476452a9d",
       "quality": "high",
       "level": 1
     },
@@ -260,7 +260,7 @@
       "nodeName": "japanese_25",
       "triangles": 9278,
       "path": "assets/building-icons/japanese-25.png",
-      "sha256": "18ed714d0aaf955edceb046b4a407c5a0288233e06b846448537e9812bedef7f",
+      "sha256": "f7fb3b240213143a6a1ecccb20ecbf6e1e17d3da52e9fa72dca2cf382e93cd51",
       "quality": "high",
       "level": 1
     },
@@ -270,7 +270,7 @@
       "nodeName": "japanese_26",
       "triangles": 9168,
       "path": "assets/building-icons/japanese-26.png",
-      "sha256": "404ecba60975876e002c079858349ccd44cf2616ef433ce40dc539900978c5e5",
+      "sha256": "d2ec02451b30092eb2fdffd074a701757b950155c7ebe4277f664229304de18d",
       "quality": "high",
       "level": 1
     },
@@ -300,7 +300,7 @@
       "nodeName": "japanese_29",
       "triangles": 12907,
       "path": "assets/building-icons/japanese-29.png",
-      "sha256": "8acc5612379762003f76eae09838588aacb0ec39d55013b1452283b0e742a889",
+      "sha256": "53698c4a67096190ac9dc170afae8bffc0ff913c133048e7a4cec4f69485097f",
       "quality": "high",
       "level": 1
     },
@@ -320,7 +320,7 @@
       "nodeName": "japanese_32",
       "triangles": 9220,
       "path": "assets/building-icons/japanese-32.png",
-      "sha256": "047a4af01d71696efed9f9ffb258b8d2f26e2372647b049b40e625999f19ae67",
+      "sha256": "3976950a8b3f48016464bd28228d3802dae5d418cec83c492307ac25131035fa",
       "quality": "high",
       "level": 1
     },
@@ -330,7 +330,7 @@
       "nodeName": "japanese_33",
       "triangles": 7130,
       "path": "assets/building-icons/japanese-33.png",
-      "sha256": "a6ca3753a312e27c92b458c75d7022da0c4891b90bb20474f9792c9cff686fbc",
+      "sha256": "e85bf2c761c7410740a3f3311ee7cc308c42ce6c5e9d6fe9974ad269bd789906",
       "quality": "high",
       "level": 1
     },
@@ -378,9 +378,9 @@
       "id": 39,
       "nation": "japanese",
       "nodeName": "japanese_39",
-      "triangles": 10780,
+      "triangles": 11352,
       "path": "assets/building-icons/japanese-39.png",
-      "sha256": "030367c021c0449dc355ee3b05a5de18c71d22bc44ee03679b14fd857ff60e93",
+      "sha256": "a880620916671e67a4db56ee91fb1d89f39db6e35733a075b9d4101e895910ca",
       "quality": "high",
       "level": 1
     },
@@ -391,126 +391,6 @@
       "triangles": 7478,
       "path": "assets/building-icons/japanese-40.png",
       "sha256": "44b9f2f16d3a1a6bb08c652a6d76efa9e0366966ccd073d2d6160f9a18a60526",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 41,
-      "nation": "japanese",
-      "nodeName": "japanese_41",
-      "triangles": 12860,
-      "path": "assets/building-icons/japanese-41.png",
-      "sha256": "2cf487fa95d476836b7b3e2883e6f7cbd0391592c4220300394a4fe0a15fd3de",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 42,
-      "nation": "japanese",
-      "nodeName": "japanese_42",
-      "triangles": 9288,
-      "path": "assets/building-icons/japanese-42.png",
-      "sha256": "86c033a53fa7476f5d9f12496b44e59060b5c3a840a98144b61e648de6bbf90c",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 43,
-      "nation": "japanese",
-      "nodeName": "japanese_43",
-      "triangles": 6426,
-      "path": "assets/building-icons/japanese-43.png",
-      "sha256": "572094a0bfd1ca4208bde1d5220e1cd280db7ba229c6018cb573dee912d53a8f",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 45,
-      "nation": "japanese",
-      "nodeName": "japanese_45",
-      "triangles": 12860,
-      "path": "assets/building-icons/japanese-45.png",
-      "sha256": "2cf487fa95d476836b7b3e2883e6f7cbd0391592c4220300394a4fe0a15fd3de",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 46,
-      "nation": "japanese",
-      "nodeName": "japanese_46",
-      "triangles": 10440,
-      "path": "assets/building-icons/japanese-46.png",
-      "sha256": "02eeff7227c51d80693601022e3bb92f6e193072b0316a2e9420f7c56e42b7a6",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 47,
-      "nation": "japanese",
-      "nodeName": "japanese_47",
-      "triangles": 4242,
-      "path": "assets/building-icons/japanese-47.png",
-      "sha256": "2bc843a219e3c05d79f50c7fb80600b4f23ddec1d2c0001a1a4b407c82a19052",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 49,
-      "nation": "japanese",
-      "nodeName": "japanese_49",
-      "triangles": 12860,
-      "path": "assets/building-icons/japanese-49.png",
-      "sha256": "2cf487fa95d476836b7b3e2883e6f7cbd0391592c4220300394a4fe0a15fd3de",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 50,
-      "nation": "japanese",
-      "nodeName": "japanese_50",
-      "triangles": 9288,
-      "path": "assets/building-icons/japanese-50.png",
-      "sha256": "1b619015e79615189b6ef89dcf0a251b3128c33695c860fcdd9767d780fb40a1",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 51,
-      "nation": "japanese",
-      "nodeName": "japanese_51",
-      "triangles": 4026,
-      "path": "assets/building-icons/japanese-51.png",
-      "sha256": "e48feffb6891008e0680fa23a5d8481ad97afb9293f991786b1c3910302b4713",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 53,
-      "nation": "japanese",
-      "nodeName": "japanese_53",
-      "triangles": 12860,
-      "path": "assets/building-icons/japanese-53.png",
-      "sha256": "2cf487fa95d476836b7b3e2883e6f7cbd0391592c4220300394a4fe0a15fd3de",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 54,
-      "nation": "japanese",
-      "nodeName": "japanese_54",
-      "triangles": 9288,
-      "path": "assets/building-icons/japanese-54.png",
-      "sha256": "5492438be8e3295f9bcbb4d31fcade41b473e4be0831f5914c295558a26e2dc9",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 55,
-      "nation": "japanese",
-      "nodeName": "japanese_55",
-      "triangles": 4842,
-      "path": "assets/building-icons/japanese-55.png",
-      "sha256": "22333970a3cd97a8d76becb1948d873b600b22eed97873dbf3bd62062ff7635d",
       "quality": "high",
       "level": 1
     },
@@ -573,14 +453,6 @@
       "sha256": "05229a9fe76ceadacc18588cc0025d7c9b5dbebd9f806ce1fb430f35f3df9c8f",
       "quality": "high",
       "level": 1
-    }
-  ],
-  "partialUpdates": [
-    {
-      "id": 18,
-      "generatedAt": "2026-11-11T15:02:39.000Z",
-      "source": "codex-building-export/report.json",
-      "sourceSha256": "0a4b27be65ee30cc4a37fbd02bfe887ecc2a53c9ec9c351933f4228851c77eec"
     }
   ]
 }

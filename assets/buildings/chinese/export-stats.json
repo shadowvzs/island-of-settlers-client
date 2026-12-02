@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T06:15:16.262Z",
+  "generatedAt": "2026-12-02T15:35:51.286Z",
   "preflight": {
     "mode": "run",
     "testsExecutedByThisScript": false,
@@ -9,15 +9,15 @@
   "libraries": [
     {
       "quality": "high",
-      "bytes": 113962540,
-      "models": 57,
-      "clips": 174
+      "bytes": 96840552,
+      "models": 45,
+      "clips": 138
     },
     {
       "quality": "minimal",
-      "bytes": 19215208,
-      "models": 57,
-      "clips": 174
+      "bytes": 15911672,
+      "models": 45,
+      "clips": 138
     }
   ],
   "buildings": [
@@ -30,7 +30,7 @@
         "wind"
       ],
       "id": 0,
-      "triangles": 44650,
+      "triangles": 44854,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -46,7 +46,7 @@
         "wind"
       ],
       "id": 1,
-      "triangles": 9758,
+      "triangles": 9766,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -62,7 +62,7 @@
         "wind"
       ],
       "id": 2,
-      "triangles": 15734,
+      "triangles": 15822,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -77,7 +77,7 @@
         "working"
       ],
       "id": 3,
-      "triangles": 12998,
+      "triangles": 13010,
       "stockTriangles": 1440,
       "animalTriangles": 2454,
       "residentTriangles": 2454,
@@ -93,7 +93,7 @@
         "wind"
       ],
       "id": 4,
-      "triangles": 4454,
+      "triangles": 4470,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -108,7 +108,7 @@
         "working"
       ],
       "id": 5,
-      "triangles": 26148,
+      "triangles": 26172,
       "stockTriangles": 816,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -123,7 +123,7 @@
         "working"
       ],
       "id": 6,
-      "triangles": 14415,
+      "triangles": 14455,
       "stockTriangles": 2528,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -134,7 +134,7 @@
       "quality": "high",
       "clips": [],
       "id": 7,
-      "triangles": 28464,
+      "triangles": 28560,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -149,7 +149,7 @@
         "working"
       ],
       "id": 8,
-      "triangles": 14638,
+      "triangles": 14666,
       "stockTriangles": 2396,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -165,7 +165,7 @@
         "wind"
       ],
       "id": 9,
-      "triangles": 20052,
+      "triangles": 20084,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -180,7 +180,7 @@
         "working"
       ],
       "id": 10,
-      "triangles": 8244,
+      "triangles": 8560,
       "stockTriangles": 304,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -195,7 +195,7 @@
         "working"
       ],
       "id": 11,
-      "triangles": 10980,
+      "triangles": 11296,
       "stockTriangles": 3112,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -210,7 +210,7 @@
         "working"
       ],
       "id": 12,
-      "triangles": 10980,
+      "triangles": 11296,
       "stockTriangles": 3112,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -225,7 +225,7 @@
         "working"
       ],
       "id": 13,
-      "triangles": 10980,
+      "triangles": 11296,
       "stockTriangles": 3112,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -240,7 +240,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 6886,
+      "triangles": 6902,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -255,7 +255,7 @@
         "working"
       ],
       "id": 15,
-      "triangles": 17956,
+      "triangles": 17988,
       "stockTriangles": 6788,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -270,7 +270,7 @@
         "working"
       ],
       "id": 16,
-      "triangles": 7880,
+      "triangles": 7904,
       "stockTriangles": 640,
       "animalTriangles": 10632,
       "residentTriangles": 10632,
@@ -285,7 +285,7 @@
         "working"
       ],
       "id": 17,
-      "triangles": 9480,
+      "triangles": 9724,
       "stockTriangles": 2016,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -300,8 +300,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 14918,
-      "stockTriangles": 1392,
+      "triangles": 15642,
+      "stockTriangles": 2088,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "chinese",
@@ -315,7 +315,7 @@
         "working"
       ],
       "id": 19,
-      "triangles": 7050,
+      "triangles": 7194,
       "stockTriangles": 72,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -330,7 +330,7 @@
         "working"
       ],
       "id": 20,
-      "triangles": 12448,
+      "triangles": 12768,
       "stockTriangles": 2628,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -345,7 +345,7 @@
         "working"
       ],
       "id": 21,
-      "triangles": 14324,
+      "triangles": 14364,
       "stockTriangles": 2304,
       "animalTriangles": 14724,
       "residentTriangles": 14724,
@@ -376,7 +376,7 @@
         "working"
       ],
       "id": 23,
-      "triangles": 18352,
+      "triangles": 18376,
       "stockTriangles": 4304,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -391,7 +391,7 @@
         "working"
       ],
       "id": 24,
-      "triangles": 14466,
+      "triangles": 14578,
       "stockTriangles": 1692,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -406,7 +406,7 @@
         "working"
       ],
       "id": 25,
-      "triangles": 13140,
+      "triangles": 13456,
       "stockTriangles": 2418,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -421,7 +421,7 @@
         "working"
       ],
       "id": 26,
-      "triangles": 12344,
+      "triangles": 12488,
       "stockTriangles": 1524,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -436,7 +436,7 @@
         "working"
       ],
       "id": 27,
-      "triangles": 11468,
+      "triangles": 11612,
       "stockTriangles": 4896,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -451,7 +451,7 @@
         "working"
       ],
       "id": 28,
-      "triangles": 15978,
+      "triangles": 16018,
       "stockTriangles": 3276,
       "animalTriangles": 19632,
       "residentTriangles": 19632,
@@ -466,7 +466,7 @@
         "working"
       ],
       "id": 29,
-      "triangles": 13054,
+      "triangles": 13166,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -481,7 +481,7 @@
         "working"
       ],
       "id": 31,
-      "triangles": 14070,
+      "triangles": 14114,
       "stockTriangles": 3776,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -496,7 +496,7 @@
         "working"
       ],
       "id": 32,
-      "triangles": 15274,
+      "triangles": 15282,
       "stockTriangles": 2516,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -511,7 +511,7 @@
         "working"
       ],
       "id": 33,
-      "triangles": 11104,
+      "triangles": 11404,
       "stockTriangles": 2616,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -526,7 +526,7 @@
         "working"
       ],
       "id": 34,
-      "triangles": 13578,
+      "triangles": 13618,
       "stockTriangles": 3264,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -541,7 +541,7 @@
         "working"
       ],
       "id": 35,
-      "triangles": 8534,
+      "triangles": 8562,
       "stockTriangles": 2520,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -556,7 +556,7 @@
         "working"
       ],
       "id": 36,
-      "triangles": 9076,
+      "triangles": 9380,
       "stockTriangles": 1584,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -571,7 +571,7 @@
         "working"
       ],
       "id": 37,
-      "triangles": 23122,
+      "triangles": 23158,
       "stockTriangles": 5232,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -586,7 +586,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 18406,
+      "triangles": 15690,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -601,7 +601,7 @@
         "working"
       ],
       "id": 40,
-      "triangles": 10232,
+      "triangles": 10256,
       "stockTriangles": 1984,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -615,284 +615,8 @@
         "door",
         "working"
       ],
-      "id": 41,
-      "triangles": 12672,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12448,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 224
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 10010,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9480,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 242
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 9636,
-      "stockTriangles": 2544,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 7050,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 2544,
-        "stockDelta": 2472,
-        "architectureDelta": 114
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 12672,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12448,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 224
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 11162,
-      "stockTriangles": 3456,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9480,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 3456,
-        "stockDelta": 1440,
-        "architectureDelta": 242
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 7452,
-      "stockTriangles": 360,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 7050,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 360,
-        "stockDelta": 288,
-        "architectureDelta": 114
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 12672,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12448,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 224
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 10010,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9480,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 242
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 7236,
-      "stockTriangles": 144,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 7050,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 144,
-        "stockDelta": 72,
-        "architectureDelta": 114
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 12672,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12448,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 224
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 10010,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9480,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 242
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 8052,
-      "stockTriangles": 960,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 7050,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 960,
-        "stockDelta": 888,
-        "architectureDelta": 114
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
       "id": 57,
-      "triangles": 8518,
+      "triangles": 8526,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -907,7 +631,7 @@
         "working"
       ],
       "id": 58,
-      "triangles": 13376,
+      "triangles": 13464,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -922,7 +646,7 @@
         "working"
       ],
       "id": 59,
-      "triangles": 14208,
+      "triangles": 14220,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -937,7 +661,7 @@
         "working"
       ],
       "id": 60,
-      "triangles": 13966,
+      "triangles": 13994,
       "stockTriangles": 2112,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -952,7 +676,7 @@
         "working"
       ],
       "id": 61,
-      "triangles": 16560,
+      "triangles": 16572,
       "stockTriangles": 760,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -967,7 +691,7 @@
         "working"
       ],
       "id": 62,
-      "triangles": 8965,
+      "triangles": 9001,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -983,7 +707,7 @@
         "wind"
       ],
       "id": 0,
-      "triangles": 8908,
+      "triangles": 8950,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -999,7 +723,7 @@
         "wind"
       ],
       "id": 1,
-      "triangles": 1703,
+      "triangles": 1711,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1015,7 +739,7 @@
         "wind"
       ],
       "id": 2,
-      "triangles": 3281,
+      "triangles": 3313,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1030,7 +754,7 @@
         "working"
       ],
       "id": 3,
-      "triangles": 2006,
+      "triangles": 2014,
       "stockTriangles": 108,
       "animalTriangles": 490,
       "residentTriangles": 490,
@@ -1046,7 +770,7 @@
         "wind"
       ],
       "id": 4,
-      "triangles": 1128,
+      "triangles": 1144,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1061,7 +785,7 @@
         "working"
       ],
       "id": 5,
-      "triangles": 3928,
+      "triangles": 3936,
       "stockTriangles": 576,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1076,7 +800,7 @@
         "working"
       ],
       "id": 6,
-      "triangles": 3517,
+      "triangles": 3533,
       "stockTriangles": 1016,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1087,7 +811,7 @@
       "quality": "minimal",
       "clips": [],
       "id": 7,
-      "triangles": 5652,
+      "triangles": 5664,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1102,7 +826,7 @@
         "working"
       ],
       "id": 8,
-      "triangles": 2350,
+      "triangles": 2358,
       "stockTriangles": 236,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1118,7 +842,7 @@
         "wind"
       ],
       "id": 9,
-      "triangles": 5142,
+      "triangles": 5222,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1133,7 +857,7 @@
         "working"
       ],
       "id": 10,
-      "triangles": 1964,
+      "triangles": 2120,
       "stockTriangles": 90,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1148,7 +872,7 @@
         "working"
       ],
       "id": 11,
-      "triangles": 2300,
+      "triangles": 2456,
       "stockTriangles": 450,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1163,7 +887,7 @@
         "working"
       ],
       "id": 12,
-      "triangles": 2300,
+      "triangles": 2456,
       "stockTriangles": 450,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1178,7 +902,7 @@
         "working"
       ],
       "id": 13,
-      "triangles": 2300,
+      "triangles": 2456,
       "stockTriangles": 450,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1193,7 +917,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 1554,
+      "triangles": 1570,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1208,7 +932,7 @@
         "working"
       ],
       "id": 15,
-      "triangles": 2928,
+      "triangles": 2936,
       "stockTriangles": 1068,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1238,7 +962,7 @@
         "working"
       ],
       "id": 17,
-      "triangles": 1669,
+      "triangles": 1845,
       "stockTriangles": 432,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1253,8 +977,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 2526,
-      "stockTriangles": 108,
+      "triangles": 2588,
+      "stockTriangles": 162,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "chinese",
@@ -1268,7 +992,7 @@
         "working"
       ],
       "id": 19,
-      "triangles": 1177,
+      "triangles": 1261,
       "stockTriangles": 72,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1283,7 +1007,7 @@
         "working"
       ],
       "id": 20,
-      "triangles": 2103,
+      "triangles": 2259,
       "stockTriangles": 396,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1298,7 +1022,7 @@
         "working"
       ],
       "id": 21,
-      "triangles": 2309,
+      "triangles": 2324,
       "stockTriangles": 240,
       "animalTriangles": 2940,
       "residentTriangles": 2940,
@@ -1314,7 +1038,7 @@
         "ambient_empty_cords"
       ],
       "id": 22,
-      "triangles": 2050,
+      "triangles": 2058,
       "stockTriangles": 528,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1329,7 +1053,7 @@
         "working"
       ],
       "id": 23,
-      "triangles": 3724,
+      "triangles": 3741,
       "stockTriangles": 900,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1344,7 +1068,7 @@
         "working"
       ],
       "id": 24,
-      "triangles": 3114,
+      "triangles": 3130,
       "stockTriangles": 768,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1359,7 +1083,7 @@
         "working"
       ],
       "id": 25,
-      "triangles": 2763,
+      "triangles": 2931,
       "stockTriangles": 500,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1374,7 +1098,7 @@
         "working"
       ],
       "id": 26,
-      "triangles": 2479,
+      "triangles": 2563,
       "stockTriangles": 708,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1389,7 +1113,7 @@
         "working"
       ],
       "id": 27,
-      "triangles": 2168,
+      "triangles": 2252,
       "stockTriangles": 864,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1404,7 +1128,7 @@
         "working"
       ],
       "id": 28,
-      "triangles": 3168,
+      "triangles": 3180,
       "stockTriangles": 672,
       "animalTriangles": 3920,
       "residentTriangles": 3920,
@@ -1419,7 +1143,7 @@
         "working"
       ],
       "id": 29,
-      "triangles": 2535,
+      "triangles": 2551,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1434,7 +1158,7 @@
         "working"
       ],
       "id": 31,
-      "triangles": 3051,
+      "triangles": 3075,
       "stockTriangles": 448,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1449,7 +1173,7 @@
         "working"
       ],
       "id": 32,
-      "triangles": 2528,
+      "triangles": 2536,
       "stockTriangles": 308,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1464,7 +1188,7 @@
         "working"
       ],
       "id": 33,
-      "triangles": 2045,
+      "triangles": 2213,
       "stockTriangles": 432,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1479,7 +1203,7 @@
         "working"
       ],
       "id": 34,
-      "triangles": 2940,
+      "triangles": 2948,
       "stockTriangles": 1224,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1494,7 +1218,7 @@
         "working"
       ],
       "id": 35,
-      "triangles": 2512,
+      "triangles": 2520,
       "stockTriangles": 960,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1509,7 +1233,7 @@
         "working"
       ],
       "id": 36,
-      "triangles": 1920,
+      "triangles": 2088,
       "stockTriangles": 180,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1524,7 +1248,7 @@
         "working"
       ],
       "id": 37,
-      "triangles": 4747,
+      "triangles": 4762,
       "stockTriangles": 672,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1539,7 +1263,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 3364,
+      "triangles": 3318,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1554,7 +1278,7 @@
         "working"
       ],
       "id": 40,
-      "triangles": 2410,
+      "triangles": 2418,
       "stockTriangles": 340,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1568,284 +1292,8 @@
         "door",
         "working"
       ],
-      "id": 41,
-      "triangles": 2177,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2103,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 74
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 1627,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1669,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 2235,
-      "stockTriangles": 1080,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1177,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 1080,
-        "stockDelta": 1008,
-        "architectureDelta": 50
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 2177,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2103,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 74
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 1771,
-      "stockTriangles": 432,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1669,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 432,
-        "stockDelta": 0,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 1371,
-      "stockTriangles": 216,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1177,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 216,
-        "stockDelta": 144,
-        "architectureDelta": 50
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 2177,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2103,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 74
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 1627,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1669,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 1275,
-      "stockTriangles": 120,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1177,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 120,
-        "stockDelta": 48,
-        "architectureDelta": 50
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 2177,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2103,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 74
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 1627,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1669,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 1395,
-      "stockTriangles": 240,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "chinese",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1177,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 240,
-        "stockDelta": 168,
-        "architectureDelta": 50
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
       "id": 57,
-      "triangles": 1470,
+      "triangles": 1478,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1860,7 +1308,7 @@
         "working"
       ],
       "id": 58,
-      "triangles": 2304,
+      "triangles": 2320,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1875,7 +1323,7 @@
         "working"
       ],
       "id": 59,
-      "triangles": 2488,
+      "triangles": 2496,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1890,7 +1338,7 @@
         "working"
       ],
       "id": 60,
-      "triangles": 3306,
+      "triangles": 3314,
       "stockTriangles": 864,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1905,7 +1353,7 @@
         "working"
       ],
       "id": 61,
-      "triangles": 3309,
+      "triangles": 3319,
       "stockTriangles": 360,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1920,7 +1368,7 @@
         "working"
       ],
       "id": 62,
-      "triangles": 2056,
+      "triangles": 2064,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,

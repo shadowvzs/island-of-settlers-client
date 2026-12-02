@@ -1,16 +1,16 @@
 {
   "nation": "roman",
-  "generatedAt": "2026-11-11T06:08:51.322Z",
+  "generatedAt": "2026-12-02T15:30:26.125Z",
   "source": "canonical createNationBuilding via building-showcase",
-  "count": 57,
+  "count": 45,
   "icons": [
     {
       "id": 0,
       "nation": "roman",
       "nodeName": "roman_0",
-      "triangles": 9970,
+      "triangles": 10074,
       "path": "assets/building-icons/roman-0.png",
-      "sha256": "008c4a0c1406e5fc6d823d865574f5ca7f18ed6e87c7545b60694c860f9beee9",
+      "sha256": "1f331d7103369e9e21b9521580b133298ce28592aa7248c78a5ebf72fc777fd1",
       "quality": "high",
       "level": 1
     },
@@ -378,9 +378,9 @@
       "id": 39,
       "nation": "roman",
       "nodeName": "roman_39",
-      "triangles": 9324,
+      "triangles": 9790,
       "path": "assets/building-icons/roman-39.png",
-      "sha256": "b619ece9f99da2ed066377e99c3929ede9b5a89b7286b20ced8e44e72356444d",
+      "sha256": "c0a451c78748bc5af7e057165ee2ea25342a71abb12e23cdbc4a8174aecbaa91",
       "quality": "high",
       "level": 1
     },
@@ -391,126 +391,6 @@
       "triangles": 8300,
       "path": "assets/building-icons/roman-40.png",
       "sha256": "69919b51ee32a6dac09bdd8f0a757c559b58bd51a5f70b8474cc52cf65aae98f",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 41,
-      "nation": "roman",
-      "nodeName": "roman_41",
-      "triangles": 7494,
-      "path": "assets/building-icons/roman-41.png",
-      "sha256": "b6323d6bb4a46c0d30fc96300da94dc6e0fe4c2abafe09c813e0560c99ca69ce",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 42,
-      "nation": "roman",
-      "nodeName": "roman_42",
-      "triangles": 6156,
-      "path": "assets/building-icons/roman-42.png",
-      "sha256": "9df16f114d37f49e9bdeae72c7ee2bdbf8a544687b38fec31954e92d566b4501",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 43,
-      "nation": "roman",
-      "nodeName": "roman_43",
-      "triangles": 5588,
-      "path": "assets/building-icons/roman-43.png",
-      "sha256": "4b1138aaf53ff6b2c04b882f047ec2fb89ad2e14d6adf42481b2bf010c1ad247",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 45,
-      "nation": "roman",
-      "nodeName": "roman_45",
-      "triangles": 7494,
-      "path": "assets/building-icons/roman-45.png",
-      "sha256": "b6323d6bb4a46c0d30fc96300da94dc6e0fe4c2abafe09c813e0560c99ca69ce",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 46,
-      "nation": "roman",
-      "nodeName": "roman_46",
-      "triangles": 7308,
-      "path": "assets/building-icons/roman-46.png",
-      "sha256": "4e88d88e2467955b4b198ddb16777b8143cc92b3a0ac191afb9051dcc47b76b6",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 47,
-      "nation": "roman",
-      "nodeName": "roman_47",
-      "triangles": 3404,
-      "path": "assets/building-icons/roman-47.png",
-      "sha256": "d4eb100aa94f62dfd873cd72cff515d272b8219932e9540bb5ceaf44c40b8141",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 49,
-      "nation": "roman",
-      "nodeName": "roman_49",
-      "triangles": 7494,
-      "path": "assets/building-icons/roman-49.png",
-      "sha256": "b6323d6bb4a46c0d30fc96300da94dc6e0fe4c2abafe09c813e0560c99ca69ce",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 50,
-      "nation": "roman",
-      "nodeName": "roman_50",
-      "triangles": 6156,
-      "path": "assets/building-icons/roman-50.png",
-      "sha256": "c2a8288a151671701d24bf975017b2aa1afc160b934446e1b8ee1f780ddd368d",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 51,
-      "nation": "roman",
-      "nodeName": "roman_51",
-      "triangles": 3188,
-      "path": "assets/building-icons/roman-51.png",
-      "sha256": "43b00e7a11736278b15d893d584c54a38d9540497e4d628bbe351db6ca34ac20",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 53,
-      "nation": "roman",
-      "nodeName": "roman_53",
-      "triangles": 7494,
-      "path": "assets/building-icons/roman-53.png",
-      "sha256": "b6323d6bb4a46c0d30fc96300da94dc6e0fe4c2abafe09c813e0560c99ca69ce",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 54,
-      "nation": "roman",
-      "nodeName": "roman_54",
-      "triangles": 6156,
-      "path": "assets/building-icons/roman-54.png",
-      "sha256": "a44c4acf3cf0f76b1ac41dc9e14f6356a346867a4844d6513fc9b35a597c31b9",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 55,
-      "nation": "roman",
-      "nodeName": "roman_55",
-      "triangles": 4004,
-      "path": "assets/building-icons/roman-55.png",
-      "sha256": "fff5a4227578e72deca6bb0687a94fe87dd9fc78c473a108bed1f8e0c525bb3d",
       "quality": "high",
       "level": 1
     },
@@ -573,32 +453,6 @@
       "sha256": "223ffa4257ee4954853e710e1171801e37106c7c3dd8e809c25009fb852e9158",
       "quality": "high",
       "level": 1
-    }
-  ],
-  "partialUpdates": [
-    {
-      "id": 18,
-      "generatedAt": "2026-11-11T15:02:39.000Z",
-      "source": "codex-building-export/report.json",
-      "sourceSha256": "0a4b27be65ee30cc4a37fbd02bfe887ecc2a53c9ec9c351933f4228851c77eec"
-    },
-    {
-      "id": 0,
-      "generatedAt": "2026-11-11T15:07:06.419Z",
-      "source": "codex-door-export/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
-    },
-    {
-      "id": 29,
-      "generatedAt": "2026-11-11T15:07:06.419Z",
-      "source": "codex-door-export/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
-    },
-    {
-      "id": 39,
-      "generatedAt": "2026-11-11T15:07:06.419Z",
-      "source": "codex-door-export/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
     }
   ]
 }

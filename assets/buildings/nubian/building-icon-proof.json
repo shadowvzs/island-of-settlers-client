@@ -1,8 +1,8 @@
 {
   "nation": "nubian",
-  "generatedAt": "2026-11-11T06:12:00.717Z",
+  "generatedAt": "2026-12-02T15:33:13.355Z",
   "source": "canonical createNationBuilding via building-showcase",
-  "count": 57,
+  "count": 45,
   "icons": [
     {
       "id": 0,
@@ -10,7 +10,7 @@
       "nodeName": "nubian_0",
       "triangles": 10142,
       "path": "assets/building-icons/nubian-0.png",
-      "sha256": "fa66d1659bcc96361de1c8650f2341a00f11d3b41308fdc51275fb5435effc5b",
+      "sha256": "068dc35c956c490921e936d77ae352ca082e8e4e22f596e33aca23c6d6cf1d1e",
       "quality": "high",
       "level": 1
     },
@@ -20,7 +20,7 @@
       "nodeName": "nubian_1",
       "triangles": 6068,
       "path": "assets/building-icons/nubian-1.png",
-      "sha256": "f2ce7e4d1752913250958ff14b5fe247b07bb198d440414b14133c4d57b80adb",
+      "sha256": "0bf9a9581fa66a33454bd00a7137b03a329322f7b78ad42118267c92024e9323",
       "quality": "high",
       "level": 1
     },
@@ -30,7 +30,7 @@
       "nodeName": "nubian_2",
       "triangles": 8262,
       "path": "assets/building-icons/nubian-2.png",
-      "sha256": "943fc38ff766c4204fc8e5bf72923bb07aa41f3c7a3651ffb0a5205394f1fc93",
+      "sha256": "b81f7d7bb118d867cd5f63eb2b47d5a0d433be36b15b59aee28b950bc3cd2d49",
       "quality": "high",
       "level": 1
     },
@@ -70,7 +70,7 @@
       "nodeName": "nubian_6",
       "triangles": 9094,
       "path": "assets/building-icons/nubian-6.png",
-      "sha256": "433998019b7f2336a8e9d5843fd9ccc6cc00833ee4e5c56dddc661b51db20035",
+      "sha256": "3a3fb2fdab29955dd09cbdfc78f16241e80dae44d537aae26a617c8e3f399754",
       "quality": "high",
       "level": 1
     },
@@ -90,7 +90,7 @@
       "nodeName": "nubian_8",
       "triangles": 8224,
       "path": "assets/building-icons/nubian-8.png",
-      "sha256": "e18453a23bc42deac1c6b763d5b036cb7ff26754716cd4262070e23e5ba42959",
+      "sha256": "50adc44549d21a8ff17ae39626292feb941522ef49451280d4bfaf38e80e217b",
       "quality": "high",
       "level": 1
     },
@@ -150,7 +150,7 @@
       "nodeName": "nubian_14",
       "triangles": 4622,
       "path": "assets/building-icons/nubian-14.png",
-      "sha256": "4a9d58c8788a0a40e029e760c1dc62798d7561f4e72a3594f0be4a925f175038",
+      "sha256": "a3c52a2b4203654f65bc5024e29021f077644ccfd2af5ab867454d8dbc0c6506",
       "quality": "high",
       "level": 1
     },
@@ -168,9 +168,9 @@
       "id": 16,
       "nation": "nubian",
       "nodeName": "nubian_16",
-      "triangles": 7102,
+      "triangles": 17734,
       "path": "assets/building-icons/nubian-16.png",
-      "sha256": "f77bb7a191931a6757cc1b78d96533e5edbeeebc6296888547e9337834b384f7",
+      "sha256": "39cffe151763829237c6d063397dc6224edadc71b0d8a7f99a67023e69338471",
       "quality": "high",
       "level": 1
     },
@@ -190,7 +190,7 @@
       "nodeName": "nubian_18",
       "triangles": 8828,
       "path": "assets/building-icons/nubian-18.png",
-      "sha256": "d6bd72e2e121bfab2c06de2933e3e651c78790de95b430354758d4611fd448b9",
+      "sha256": "7569963048b5d2fa46a06a298298cd7946068ebce37937cb2fd26d0bbe018d1d",
       "quality": "high",
       "level": 1
     },
@@ -200,7 +200,7 @@
       "nodeName": "nubian_19",
       "triangles": 4976,
       "path": "assets/building-icons/nubian-19.png",
-      "sha256": "a605845c7948c06a630e28266414ad5cea45d920c471857809ef0e664ca3af95",
+      "sha256": "5af5f4d1a965a12492b2ac8a3a7f96c556f0f8121a214bf62e0110f21f60b6b4",
       "quality": "high",
       "level": 1
     },
@@ -210,7 +210,7 @@
       "nodeName": "nubian_20",
       "triangles": 9550,
       "path": "assets/building-icons/nubian-20.png",
-      "sha256": "731cc08be106dac244e38c2f59fa18ff7c39d29f7f86692734e3ba5299545791",
+      "sha256": "50caac2bda1ef9e0ce8c92924aa924550392666611e479585a6192e313a69318",
       "quality": "high",
       "level": 1
     },
@@ -220,7 +220,7 @@
       "nodeName": "nubian_21",
       "triangles": 23408,
       "path": "assets/building-icons/nubian-21.png",
-      "sha256": "8c28e10f5329b2530c6436c070e7ce01491f3d22323f699e8076ce1257d04c58",
+      "sha256": "4ef4a49ed7bce360a33b0608f9fa0f2489cbb1e99a426726e08dba3ab28dc742",
       "quality": "high",
       "level": 1
     },
@@ -230,7 +230,7 @@
       "nodeName": "nubian_22",
       "triangles": 8032,
       "path": "assets/building-icons/nubian-22.png",
-      "sha256": "60ed39289db53cdd439bc2c706b25418ca9e911cadd0202694157177746789ae",
+      "sha256": "e318d5f6c045336a00d984bc0bc768db13c871dc5c47f3707173ae097f203fd7",
       "quality": "high",
       "level": 1
     },
@@ -240,7 +240,7 @@
       "nodeName": "nubian_23",
       "triangles": 9072,
       "path": "assets/building-icons/nubian-23.png",
-      "sha256": "ea86fbf0c28756d2dc5e28dc03034be407ef2dc8c6e7f33e342613fffd380d25",
+      "sha256": "2a08bd2f093c5c58353841e28e976f00258c115321998f0724170590b9cab181",
       "quality": "high",
       "level": 1
     },
@@ -260,7 +260,7 @@
       "nodeName": "nubian_25",
       "triangles": 7128,
       "path": "assets/building-icons/nubian-25.png",
-      "sha256": "7bda8573aa1e6caf2df7fee8f734a830de754fe21ca16f6b050ff2e6b0b939ab",
+      "sha256": "19c462755013de17d343a6cb10a7c2df3f6fb17a6df279bbdae07c27d2d6e1e6",
       "quality": "high",
       "level": 1
     },
@@ -270,7 +270,7 @@
       "nodeName": "nubian_26",
       "triangles": 9980,
       "path": "assets/building-icons/nubian-26.png",
-      "sha256": "9da4e209f23bc91945d6026363924c8f015aedb6b1ddb111b6cddb61fa26dfb9",
+      "sha256": "1b8d6be25ab73f806ecf23a8d0751139cd09674743296508d0512406337ef9e9",
       "quality": "high",
       "level": 1
     },
@@ -300,7 +300,7 @@
       "nodeName": "nubian_29",
       "triangles": 6410,
       "path": "assets/building-icons/nubian-29.png",
-      "sha256": "93c0edb6357bf40680b250695f5d11b053d536b80e5979b4a99eac998b2d6061",
+      "sha256": "2ec1b09cce3d472c291cdcaaaa88a57ed138fad88b0e77d2d3d79065b0506521",
       "quality": "high",
       "level": 1
     },
@@ -320,7 +320,7 @@
       "nodeName": "nubian_32",
       "triangles": 8476,
       "path": "assets/building-icons/nubian-32.png",
-      "sha256": "840a5f9db9b6b9605fda034b6316f92291d991e948f201bf16ddb45ea58874a8",
+      "sha256": "5f4d7535afeb3a1e5c7fd9e392d4a161acc058aff99c678a4051aedee419dd8c",
       "quality": "high",
       "level": 1
     },
@@ -330,7 +330,7 @@
       "nodeName": "nubian_33",
       "triangles": 8740,
       "path": "assets/building-icons/nubian-33.png",
-      "sha256": "3fc8a63c2e2520fb9c382796eafa247f9cd7cfd68804587b0c82be657503b9ed",
+      "sha256": "56123b331401f532a8ac6c40c78997c85e6435773d8afc2c50a64f0dd7564ac9",
       "quality": "high",
       "level": 1
     },
@@ -370,7 +370,7 @@
       "nodeName": "nubian_37",
       "triangles": 7076,
       "path": "assets/building-icons/nubian-37.png",
-      "sha256": "3728fab2fabbea33cb7ce2497dc598b076a33cd0c2486838d6f4a62b98a2a42d",
+      "sha256": "1002fd4c7cc703ae47cf31c3c1f24e109f967be53b0aa92c4612c9da284d483b",
       "quality": "high",
       "level": 1
     },
@@ -380,7 +380,7 @@
       "nodeName": "nubian_39",
       "triangles": 7426,
       "path": "assets/building-icons/nubian-39.png",
-      "sha256": "e7f948cc3d731aee30f0ff98bdec7808286d2a28dd715c212f6b124c4e6be0d7",
+      "sha256": "793e43fa94c39806b946b91cd34df3172dc87eaa2c75b410a28680fdabe0d9e5",
       "quality": "high",
       "level": 1
     },
@@ -390,127 +390,7 @@
       "nodeName": "nubian_40",
       "triangles": 9064,
       "path": "assets/building-icons/nubian-40.png",
-      "sha256": "588f4910ed4bf866fb0aee45cc46143cef8103bc0a85283623a85dcd53912982",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 41,
-      "nation": "nubian",
-      "nodeName": "nubian_41",
-      "triangles": 9802,
-      "path": "assets/building-icons/nubian-41.png",
-      "sha256": "3cc60ad8831e20f73bd26b8b0987a0052bbf4d847fda1438aa6e5ebfef724525",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 42,
-      "nation": "nubian",
-      "nodeName": "nubian_42",
-      "triangles": 7434,
-      "path": "assets/building-icons/nubian-42.png",
-      "sha256": "02e64e29192da9e27f1ac55dc2212c5849fd6482e0bdfffb15d79a3375160ff4",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 43,
-      "nation": "nubian",
-      "nodeName": "nubian_43",
-      "triangles": 7568,
-      "path": "assets/building-icons/nubian-43.png",
-      "sha256": "cbff06d44d15b37b8cfad9070fb89ffee54f14ace986039f23af38421a6773f3",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 45,
-      "nation": "nubian",
-      "nodeName": "nubian_45",
-      "triangles": 9802,
-      "path": "assets/building-icons/nubian-45.png",
-      "sha256": "3cc60ad8831e20f73bd26b8b0987a0052bbf4d847fda1438aa6e5ebfef724525",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 46,
-      "nation": "nubian",
-      "nodeName": "nubian_46",
-      "triangles": 8586,
-      "path": "assets/building-icons/nubian-46.png",
-      "sha256": "d641739e1a5f2be85cc9a3b4b6c1d914b1ae6313c30731244fc1b038f549ac3b",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 47,
-      "nation": "nubian",
-      "nodeName": "nubian_47",
-      "triangles": 5384,
-      "path": "assets/building-icons/nubian-47.png",
-      "sha256": "54af6a525371b64a2fa85d379b54e25bf74fb28a5a8375409c6e326994ddee30",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 49,
-      "nation": "nubian",
-      "nodeName": "nubian_49",
-      "triangles": 9802,
-      "path": "assets/building-icons/nubian-49.png",
-      "sha256": "3cc60ad8831e20f73bd26b8b0987a0052bbf4d847fda1438aa6e5ebfef724525",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 50,
-      "nation": "nubian",
-      "nodeName": "nubian_50",
-      "triangles": 7434,
-      "path": "assets/building-icons/nubian-50.png",
-      "sha256": "f108807d6f0ebfa2c05f9e82e49b253bc1406ed210fead206b144849618dd192",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 51,
-      "nation": "nubian",
-      "nodeName": "nubian_51",
-      "triangles": 5168,
-      "path": "assets/building-icons/nubian-51.png",
-      "sha256": "402b119e2b6236f0d6b30a620126810bf16d9e0c5aa936e82dfb5422082c7141",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 53,
-      "nation": "nubian",
-      "nodeName": "nubian_53",
-      "triangles": 9802,
-      "path": "assets/building-icons/nubian-53.png",
-      "sha256": "3cc60ad8831e20f73bd26b8b0987a0052bbf4d847fda1438aa6e5ebfef724525",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 54,
-      "nation": "nubian",
-      "nodeName": "nubian_54",
-      "triangles": 7434,
-      "path": "assets/building-icons/nubian-54.png",
-      "sha256": "f4c46b09eecd7537fbdf8ab9b1d54bca6d8807e76b81fb2989f9991679bcee5e",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 55,
-      "nation": "nubian",
-      "nodeName": "nubian_55",
-      "triangles": 5984,
-      "path": "assets/building-icons/nubian-55.png",
-      "sha256": "0186acdb69f255f1ee6ace4b2bb9e768c7ccb64887033fcc2362510cada48595",
+      "sha256": "8dbb31614ee30904ee049db794e06afb29de80e90d4779ba41138cdb75ead470",
       "quality": "high",
       "level": 1
     },
@@ -520,7 +400,7 @@
       "nodeName": "nubian_57",
       "triangles": 2925,
       "path": "assets/building-icons/nubian-57.png",
-      "sha256": "2ca66907969b8a8d1483af751ce0e5763015ed7e0941415afa85128f47066a5c",
+      "sha256": "c62e5bea40d58e57620ae084bef1ba341d8931bb384240c58265a88e4080875a",
       "quality": "high",
       "level": 1
     },
@@ -530,7 +410,7 @@
       "nodeName": "nubian_58",
       "triangles": 5741,
       "path": "assets/building-icons/nubian-58.png",
-      "sha256": "4d8c09ac78a3d429eed6f407c11de078e8f7123af05ee72f6e1f86ac96bf505c",
+      "sha256": "5b679899833a27237b0909c3ea46d7907b88946ef1334e18ab2f3a73a736ed51",
       "quality": "high",
       "level": 1
     },
@@ -540,7 +420,7 @@
       "nodeName": "nubian_59",
       "triangles": 6104,
       "path": "assets/building-icons/nubian-59.png",
-      "sha256": "4988278c556ab9c32bad3adf916328e153f9be135edf10507cbf3e16038bf88a",
+      "sha256": "c6c2c1d797fc47d7923522d922354020edc70230010035fd1323938eb15cdbe0",
       "quality": "high",
       "level": 1
     },
@@ -560,7 +440,7 @@
       "nodeName": "nubian_61",
       "triangles": 6876,
       "path": "assets/building-icons/nubian-61.png",
-      "sha256": "3bfb115bde6a9c77ecf23158f7170b30b112bf6466e54c79b0577e7ad5e1663f",
+      "sha256": "cd724e83fcebd6366ea3edfaa9406f0dda8ed5ae0282aa1918a5cec5ed79ae18",
       "quality": "high",
       "level": 1
     },
@@ -573,32 +453,6 @@
       "sha256": "b7a9a5b5fcc28af50731e78bbd355271377401eea5f2840f9ccb603fc91ce900",
       "quality": "high",
       "level": 1
-    }
-  ],
-  "partialUpdates": [
-    {
-      "id": 18,
-      "generatedAt": "2026-11-11T15:02:39.000Z",
-      "source": "codex-building-export/report.json",
-      "sourceSha256": "0a4b27be65ee30cc4a37fbd02bfe887ecc2a53c9ec9c351933f4228851c77eec"
-    },
-    {
-      "id": 16,
-      "generatedAt": "2026-11-11T15:07:59.900Z",
-      "source": "codex-nubian-export-final/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
-    },
-    {
-      "id": 60,
-      "generatedAt": "2026-11-11T15:07:59.900Z",
-      "source": "codex-nubian-export-final/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
-    },
-    {
-      "id": 61,
-      "generatedAt": "2026-11-11T15:07:59.900Z",
-      "source": "codex-nubian-export-final/report.json",
-      "sourceSha256": "d2a720286b49ca34b786b6aebcc9c03235fa7097ad2f7ec963127e30c4372a3b"
     }
   ]
 }

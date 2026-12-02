@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T06:10:53.757Z",
+  "generatedAt": "2026-12-02T15:32:16.011Z",
   "preflight": {
     "mode": "run",
     "testsExecutedByThisScript": false,
@@ -9,15 +9,15 @@
   "libraries": [
     {
       "quality": "high",
-      "bytes": 78274944,
-      "models": 57,
-      "clips": 174
+      "bytes": 65999460,
+      "models": 45,
+      "clips": 138
     },
     {
       "quality": "minimal",
-      "bytes": 20974692,
-      "models": 57,
-      "clips": 174
+      "bytes": 18130476,
+      "models": 45,
+      "clips": 138
     }
   ],
   "buildings": [
@@ -93,7 +93,7 @@
         "wind"
       ],
       "id": 4,
-      "triangles": 4194,
+      "triangles": 4218,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -165,7 +165,7 @@
         "wind"
       ],
       "id": 9,
-      "triangles": 10016,
+      "triangles": 10076,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -240,7 +240,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 4598,
+      "triangles": 4630,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -270,7 +270,7 @@
         "working"
       ],
       "id": 16,
-      "triangles": 8174,
+      "triangles": 8198,
       "stockTriangles": 640,
       "animalTriangles": 10632,
       "residentTriangles": 10632,
@@ -300,8 +300,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 9694,
-      "stockTriangles": 1392,
+      "triangles": 10390,
+      "stockTriangles": 2088,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "japanese",
@@ -586,7 +586,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 10780,
+      "triangles": 11352,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -607,282 +607,6 @@
       "residentTriangles": 0,
       "nation": "japanese",
       "budget": 15000
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 41,
-      "triangles": 12860,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12860,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 9288,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 17700,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9000,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 6426,
-      "stockTriangles": 2544,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 3954,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 2544,
-        "stockDelta": 2472,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 12860,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12860,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 10440,
-      "stockTriangles": 3456,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 17700,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9000,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 3456,
-        "stockDelta": 1440,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 4242,
-      "stockTriangles": 360,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 3954,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 360,
-        "stockDelta": 288,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 12860,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12860,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 9288,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 17700,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9000,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 4026,
-      "stockTriangles": 144,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 3954,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 144,
-        "stockDelta": 72,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 12860,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 12860,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 9288,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 17700,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9000,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 4842,
-      "stockTriangles": 960,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 16500,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 3954,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 960,
-        "stockDelta": 888,
-        "architectureDelta": 0
-      }
     },
     {
       "quality": "high",
@@ -1046,7 +770,7 @@
         "wind"
       ],
       "id": 4,
-      "triangles": 1230,
+      "triangles": 1238,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1193,7 +917,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 1106,
+      "triangles": 1114,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1253,8 +977,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 1560,
-      "stockTriangles": 108,
+      "triangles": 1614,
+      "stockTriangles": 162,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "japanese",
@@ -1539,7 +1263,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 2214,
+      "triangles": 2438,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1560,282 +1284,6 @@
       "residentTriangles": 0,
       "nation": "japanese",
       "budget": 3450
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 41,
-      "triangles": 3054,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 3054,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 1310,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1454,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 1752,
-      "stockTriangles": 1080,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 744,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 1080,
-        "stockDelta": 1008,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 3054,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 3054,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 1454,
-      "stockTriangles": 432,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1454,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 432,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 888,
-      "stockTriangles": 216,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 744,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 216,
-        "stockDelta": 144,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 3054,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 3054,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 1310,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1454,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 792,
-      "stockTriangles": 120,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 744,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 120,
-        "stockDelta": 48,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 3054,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 3054,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 1310,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1454,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 0
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 912,
-      "stockTriangles": 240,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "japanese",
-      "budget": 4050,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 744,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 240,
-        "stockDelta": 168,
-        "architectureDelta": 0
-      }
     },
     {
       "quality": "minimal",

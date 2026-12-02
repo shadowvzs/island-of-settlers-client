@@ -1,8 +1,8 @@
 {
   "nation": "indigenous",
-  "generatedAt": "2026-11-11T06:14:10.888Z",
+  "generatedAt": "2026-12-02T15:34:55.093Z",
   "source": "canonical createNationBuilding via building-showcase",
-  "count": 57,
+  "count": 45,
   "icons": [
     {
       "id": 0,
@@ -50,7 +50,7 @@
       "nodeName": "indigenous_4",
       "triangles": 5197,
       "path": "assets/building-icons/indigenous-4.png",
-      "sha256": "a2cfcb6b2486467f35e1bad549bbdab8d80ad9f5e23b71b056c7a852371ddd67",
+      "sha256": "0ff6f3b35726ceef05f461bc69038ae9dd42d374a217adbe93529c9bbc8647f2",
       "quality": "high",
       "level": 1
     },
@@ -70,7 +70,7 @@
       "nodeName": "indigenous_6",
       "triangles": 7414,
       "path": "assets/building-icons/indigenous-6.png",
-      "sha256": "3d45250eb99d9df70dda124b47e515e90bf7c9f3d9c4717370d1aead6e274a9c",
+      "sha256": "5d97116677e5bc3dacde81fc9660b18e5d75ffc5e1b73a2807941dc1cd48cef2",
       "quality": "high",
       "level": 1
     },
@@ -100,7 +100,7 @@
       "nodeName": "indigenous_9",
       "triangles": 16318,
       "path": "assets/building-icons/indigenous-9.png",
-      "sha256": "8aee4094aa127cafdc20afac398abee3c9b6595f5f8805f02a8e1a935f159081",
+      "sha256": "c0df5621553e912f492d2e646c9ec87fe9193c29988c3ad1a1aafffec56a76f0",
       "quality": "high",
       "level": 1
     },
@@ -140,7 +140,7 @@
       "nodeName": "indigenous_13",
       "triangles": 6556,
       "path": "assets/building-icons/indigenous-13.png",
-      "sha256": "516769870c6dbfa655c955f451fd3cc1f94775d34ef0ff3566cdcb92cd576108",
+      "sha256": "7531e07817964395592247b307061ad9ada921010cd9525076c04c7b97069564",
       "quality": "high",
       "level": 1
     },
@@ -190,7 +190,7 @@
       "nodeName": "indigenous_18",
       "triangles": 7792,
       "path": "assets/building-icons/indigenous-18.png",
-      "sha256": "75fef7e42a4c47595e4d7fddf72c17caa4d6371922627fe0fd1e1dccb499a3f2",
+      "sha256": "86a5b7264c491993dd8a81d3004471f719b8207f98b882842eea65cfbc68fbd5",
       "quality": "high",
       "level": 1
     },
@@ -200,7 +200,7 @@
       "nodeName": "indigenous_19",
       "triangles": 8753,
       "path": "assets/building-icons/indigenous-19.png",
-      "sha256": "172410397c83e15116d03123ddd4f24a714f6e6f2490c24152621f485c30f9f8",
+      "sha256": "4f2366f17bfa543f766acc5e8c80ba9f407b750794fa6441800fc7cd42815f3f",
       "quality": "high",
       "level": 1
     },
@@ -210,7 +210,7 @@
       "nodeName": "indigenous_20",
       "triangles": 7894,
       "path": "assets/building-icons/indigenous-20.png",
-      "sha256": "d628d8d0dc678821b1322c1fc3c693e6df1f0fb54c176d00238fb8c2b9433258",
+      "sha256": "2c87500f0cfe17b66e96568c8b7f20eef1bed785aa710c1f23fff50c7cb6f719",
       "quality": "high",
       "level": 1
     },
@@ -220,7 +220,7 @@
       "nodeName": "indigenous_21",
       "triangles": 22968,
       "path": "assets/building-icons/indigenous-21.png",
-      "sha256": "543f8384088f55513ea8dfd70f11e4735e3c662f2b3d5a4a82474c4064dd3af7",
+      "sha256": "9c3c45b359448b3b30947d2192b5da51de2899db45934610ed1d35acad97c67a",
       "quality": "high",
       "level": 1
     },
@@ -230,7 +230,7 @@
       "nodeName": "indigenous_22",
       "triangles": 8332,
       "path": "assets/building-icons/indigenous-22.png",
-      "sha256": "d4c5d6a939a5f7a085491659b39530df363513092283578ba593d47ada3407c1",
+      "sha256": "d28cdc132ea0936add4ed76ed7646d75aaebd0be3cd777c56c9cb638186dbb59",
       "quality": "high",
       "level": 1
     },
@@ -260,7 +260,7 @@
       "nodeName": "indigenous_25",
       "triangles": 9048,
       "path": "assets/building-icons/indigenous-25.png",
-      "sha256": "b3b0f595a1b795bf0afe42c91039f26a31cd8af8b52b6eb081e787a31ab1b903",
+      "sha256": "05b75878b9af4f56f500fd01dad74a20b91abb8e929bbdb36a8df15d4bbffae3",
       "quality": "high",
       "level": 1
     },
@@ -280,7 +280,7 @@
       "nodeName": "indigenous_27",
       "triangles": 8948,
       "path": "assets/building-icons/indigenous-27.png",
-      "sha256": "36e135734c2953b44bae60a3e8352d9b716ebce657760570488f5a2842640a64",
+      "sha256": "1fd80b124f95a01c4de2594ac58942114a0c04d3d13394a1a0d6e3d978c7b8a6",
       "quality": "high",
       "level": 1
     },
@@ -370,7 +370,7 @@
       "nodeName": "indigenous_37",
       "triangles": 9662,
       "path": "assets/building-icons/indigenous-37.png",
-      "sha256": "e204f0d4321fd4c456c1d27716a63be5e6344b43004fbd5914708209ffb2dcfc",
+      "sha256": "a1432ba9970bbcd42e7808a715577d1e54a20bf7885b9f2056b69f035b49ffd1",
       "quality": "high",
       "level": 1
     },
@@ -390,127 +390,7 @@
       "nodeName": "indigenous_40",
       "triangles": 7507,
       "path": "assets/building-icons/indigenous-40.png",
-      "sha256": "9954b7394d04e6a335e5b009f7b7d3e60e8cc598fa6eadb7c5fa9efd73000814",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 41,
-      "nation": "indigenous",
-      "nodeName": "indigenous_41",
-      "triangles": 7844,
-      "path": "assets/building-icons/indigenous-41.png",
-      "sha256": "7f346192f35bdd2c4bca304258d4fb3b5fab453cc4083d8a87148b1db5db5f30",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 42,
-      "nation": "indigenous",
-      "nodeName": "indigenous_42",
-      "triangles": 6456,
-      "path": "assets/building-icons/indigenous-42.png",
-      "sha256": "10d0aeb23635bbf3a4dcff565b5d980e8a81124f0e1aac971e203df5bf551ce3",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 43,
-      "nation": "indigenous",
-      "nodeName": "indigenous_43",
-      "triangles": 11225,
-      "path": "assets/building-icons/indigenous-43.png",
-      "sha256": "5c94455ac2a81e392e47a11f6a9b7c1cba6cf034c8f43e1cc1b8db50193434fb",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 45,
-      "nation": "indigenous",
-      "nodeName": "indigenous_45",
-      "triangles": 7844,
-      "path": "assets/building-icons/indigenous-45.png",
-      "sha256": "7f346192f35bdd2c4bca304258d4fb3b5fab453cc4083d8a87148b1db5db5f30",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 46,
-      "nation": "indigenous",
-      "nodeName": "indigenous_46",
-      "triangles": 7608,
-      "path": "assets/building-icons/indigenous-46.png",
-      "sha256": "3a5c33282667715ca2f369cdfae9e442521cdb1e3f98d7fde16dd0baa19fd6d1",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 47,
-      "nation": "indigenous",
-      "nodeName": "indigenous_47",
-      "triangles": 9041,
-      "path": "assets/building-icons/indigenous-47.png",
-      "sha256": "e4b4e85c6427a520a2c411efcded1d620aaaea57dbe122fd7b3c945124aa3edb",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 49,
-      "nation": "indigenous",
-      "nodeName": "indigenous_49",
-      "triangles": 7844,
-      "path": "assets/building-icons/indigenous-49.png",
-      "sha256": "7f346192f35bdd2c4bca304258d4fb3b5fab453cc4083d8a87148b1db5db5f30",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 50,
-      "nation": "indigenous",
-      "nodeName": "indigenous_50",
-      "triangles": 6456,
-      "path": "assets/building-icons/indigenous-50.png",
-      "sha256": "b55ab4e6dba8e1388cd97052dbc8629bf670600df414be8423629fc586d1655f",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 51,
-      "nation": "indigenous",
-      "nodeName": "indigenous_51",
-      "triangles": 8825,
-      "path": "assets/building-icons/indigenous-51.png",
-      "sha256": "d79e25f060b638b613eab5452b42788067661c2fc052b4fae3f1f7d110124777",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 53,
-      "nation": "indigenous",
-      "nodeName": "indigenous_53",
-      "triangles": 7844,
-      "path": "assets/building-icons/indigenous-53.png",
-      "sha256": "7f346192f35bdd2c4bca304258d4fb3b5fab453cc4083d8a87148b1db5db5f30",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 54,
-      "nation": "indigenous",
-      "nodeName": "indigenous_54",
-      "triangles": 6456,
-      "path": "assets/building-icons/indigenous-54.png",
-      "sha256": "1001c4557216035729d137f03b08b9d2f54365418dac75fc6e41d9fd434002d7",
-      "quality": "high",
-      "level": 1
-    },
-    {
-      "id": 55,
-      "nation": "indigenous",
-      "nodeName": "indigenous_55",
-      "triangles": 9657,
-      "path": "assets/building-icons/indigenous-55.png",
-      "sha256": "e4c3ed25626577993b0809c6ccdc7d868abe5a35458c72c90889ef6de995fa05",
+      "sha256": "21dd560b1f98531858e7df4d82595ea17a609d111dbcf0a7b3d14322878a86b3",
       "quality": "high",
       "level": 1
     },
@@ -520,7 +400,7 @@
       "nodeName": "indigenous_57",
       "triangles": 3896,
       "path": "assets/building-icons/indigenous-57.png",
-      "sha256": "7003534ccb3270fca152f984ceca9b4641d281be90cede9c2052f4c334edf779",
+      "sha256": "268bacf0a27681da8e681f5d32fbc6a3d07fe165845a57f35a309f15d195ac4c",
       "quality": "high",
       "level": 1
     },
@@ -530,7 +410,7 @@
       "nodeName": "indigenous_58",
       "triangles": 6136,
       "path": "assets/building-icons/indigenous-58.png",
-      "sha256": "d2a1b22817f6ef30aedc95764c0acf844c8229ce037ee985c8bddc4f26af6f74",
+      "sha256": "d76749032b7f05ae53a4b7adff163adbab65480a2883597e554314465a1d2389",
       "quality": "high",
       "level": 1
     },
@@ -540,7 +420,7 @@
       "nodeName": "indigenous_59",
       "triangles": 4336,
       "path": "assets/building-icons/indigenous-59.png",
-      "sha256": "20f08828761c3492781a9ac74e7fe8037645a945038ea522d2ec7f5ecfd14929",
+      "sha256": "df6a7b03908852c38c1105f91dfb6e6e6a04bbf4514f1d7e5669576dfedfcf9a",
       "quality": "high",
       "level": 1
     },
@@ -570,17 +450,9 @@
       "nodeName": "indigenous_62",
       "triangles": 5648,
       "path": "assets/building-icons/indigenous-62.png",
-      "sha256": "2e5fb2e40c4e5d09bc6a7466c7252bcc7eaf1b22d78e1c360b6516eb5af78280",
+      "sha256": "4b9aa6f943f885b261fad414cbe587905938be802d8fe6935bb0cb72afba10c3",
       "quality": "high",
       "level": 1
-    }
-  ],
-  "partialUpdates": [
-    {
-      "id": 18,
-      "generatedAt": "2026-11-11T15:02:39.000Z",
-      "source": "codex-building-export/report.json",
-      "sourceSha256": "0a4b27be65ee30cc4a37fbd02bfe887ecc2a53c9ec9c351933f4228851c77eec"
     }
   ]
 }

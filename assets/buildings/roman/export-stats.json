@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T06:08:40.370Z",
+  "generatedAt": "2026-12-02T15:30:16.568Z",
   "preflight": {
     "mode": "run",
     "testsExecuted": true,
@@ -9,9 +9,9 @@
   "libraries": [
     {
       "quality": "high",
-      "bytes": 66511580,
-      "models": 57,
-      "clips": 174,
+      "bytes": 57886332,
+      "models": 45,
+      "clips": 138,
       "maxTriangles": 12642,
       "buildings": [
         {
@@ -23,7 +23,7 @@
             "working",
             "wind"
           ],
-          "triangles": 9970,
+          "triangles": 10074,
           "animalTriangles": 0,
           "parts": 501
         },
@@ -239,9 +239,9 @@
             "door",
             "working"
           ],
-          "triangles": 9132,
+          "triangles": 9828,
           "animalTriangles": 0,
-          "parts": 514
+          "parts": 529
         },
         {
           "id": 19,
@@ -468,7 +468,7 @@
             "door",
             "working"
           ],
-          "triangles": 9324,
+          "triangles": 9790,
           "animalTriangles": 0,
           "parts": 502
         },
@@ -483,150 +483,6 @@
           "triangles": 8300,
           "animalTriangles": 0,
           "parts": 397
-        },
-        {
-          "id": 41,
-          "name": "Hardwood forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 7494,
-          "animalTriangles": 0,
-          "parts": 266
-        },
-        {
-          "id": 42,
-          "name": "Hardwood woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 6156,
-          "animalTriangles": 0,
-          "parts": 324
-        },
-        {
-          "id": 43,
-          "name": "Marble quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 5588,
-          "animalTriangles": 0,
-          "parts": 246
-        },
-        {
-          "id": 45,
-          "name": "Cedar forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 7494,
-          "animalTriangles": 0,
-          "parts": 266
-        },
-        {
-          "id": 46,
-          "name": "Cedar woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 7308,
-          "animalTriangles": 0,
-          "parts": 324
-        },
-        {
-          "id": 47,
-          "name": "Limestone quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 3404,
-          "animalTriangles": 0,
-          "parts": 246
-        },
-        {
-          "id": 49,
-          "name": "Walnut forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 7494,
-          "animalTriangles": 0,
-          "parts": 266
-        },
-        {
-          "id": 50,
-          "name": "Walnut woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 6156,
-          "animalTriangles": 0,
-          "parts": 324
-        },
-        {
-          "id": 51,
-          "name": "Basalt quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 3188,
-          "animalTriangles": 0,
-          "parts": 246
-        },
-        {
-          "id": 53,
-          "name": "Mahogany forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 7494,
-          "animalTriangles": 0,
-          "parts": 266
-        },
-        {
-          "id": 54,
-          "name": "Mahogany woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 6156,
-          "animalTriangles": 0,
-          "parts": 324
-        },
-        {
-          "id": 55,
-          "name": "Granite quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 4004,
-          "animalTriangles": 0,
-          "parts": 246
         },
         {
           "id": 57,
@@ -704,9 +560,9 @@
     },
     {
       "quality": "minimal",
-      "bytes": 18700456,
-      "models": 57,
-      "clips": 174,
+      "bytes": 16262016,
+      "models": 45,
+      "clips": 138,
       "maxTriangles": 2862,
       "buildings": [
         {
@@ -718,7 +574,7 @@
             "working",
             "wind"
           ],
-          "triangles": 1660,
+          "triangles": 1692,
           "animalTriangles": 0,
           "parts": 87
         },
@@ -934,9 +790,9 @@
             "door",
             "working"
           ],
-          "triangles": 1480,
+          "triangles": 1534,
           "animalTriangles": 0,
-          "parts": 112
+          "parts": 115
         },
         {
           "id": 19,
@@ -1163,7 +1019,7 @@
             "door",
             "working"
           ],
-          "triangles": 1562,
+          "triangles": 1636,
           "animalTriangles": 0,
           "parts": 80
         },
@@ -1178,150 +1034,6 @@
           "triangles": 1568,
           "animalTriangles": 0,
           "parts": 127
-        },
-        {
-          "id": 41,
-          "name": "Hardwood forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1256,
-          "animalTriangles": 0,
-          "parts": 67
-        },
-        {
-          "id": 42,
-          "name": "Hardwood woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1040,
-          "animalTriangles": 0,
-          "parts": 66
-        },
-        {
-          "id": 43,
-          "name": "Marble quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1520,
-          "animalTriangles": 0,
-          "parts": 63
-        },
-        {
-          "id": 45,
-          "name": "Cedar forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1256,
-          "animalTriangles": 0,
-          "parts": 67
-        },
-        {
-          "id": 46,
-          "name": "Cedar woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1184,
-          "animalTriangles": 0,
-          "parts": 66
-        },
-        {
-          "id": 47,
-          "name": "Limestone quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 656,
-          "animalTriangles": 0,
-          "parts": 63
-        },
-        {
-          "id": 49,
-          "name": "Walnut forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1256,
-          "animalTriangles": 0,
-          "parts": 67
-        },
-        {
-          "id": 50,
-          "name": "Walnut woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1040,
-          "animalTriangles": 0,
-          "parts": 66
-        },
-        {
-          "id": 51,
-          "name": "Basalt quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 560,
-          "animalTriangles": 0,
-          "parts": 63
-        },
-        {
-          "id": 53,
-          "name": "Mahogany forester",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1256,
-          "animalTriangles": 0,
-          "parts": 67
-        },
-        {
-          "id": 54,
-          "name": "Mahogany woodcutter",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 1040,
-          "animalTriangles": 0,
-          "parts": 66
-        },
-        {
-          "id": 55,
-          "name": "Granite quarry",
-          "clips": [
-            "construction",
-            "door",
-            "working"
-          ],
-          "triangles": 680,
-          "animalTriangles": 0,
-          "parts": 63
         },
         {
           "id": 57,

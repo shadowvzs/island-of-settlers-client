@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T06:16:08.509Z",
+  "generatedAt": "2026-12-02T15:36:36.085Z",
   "preflight": {
     "mode": "run",
     "testsExecutedByThisScript": false,
@@ -9,15 +9,15 @@
   "libraries": [
     {
       "quality": "high",
-      "bytes": 104655780,
-      "models": 57,
-      "clips": 174
+      "bytes": 85788332,
+      "models": 45,
+      "clips": 138
     },
     {
       "quality": "minimal",
-      "bytes": 17926096,
-      "models": 57,
-      "clips": 174
+      "bytes": 14164892,
+      "models": 45,
+      "clips": 138
     }
   ],
   "buildings": [
@@ -30,7 +30,7 @@
         "wind"
       ],
       "id": 0,
-      "triangles": 19038,
+      "triangles": 18862,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -46,7 +46,7 @@
         "wind"
       ],
       "id": 1,
-      "triangles": 7183,
+      "triangles": 6991,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -77,7 +77,7 @@
         "working"
       ],
       "id": 3,
-      "triangles": 14643,
+      "triangles": 14499,
       "stockTriangles": 1440,
       "animalTriangles": 2454,
       "residentTriangles": 2454,
@@ -108,7 +108,7 @@
         "working"
       ],
       "id": 5,
-      "triangles": 14466,
+      "triangles": 14274,
       "stockTriangles": 816,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -123,7 +123,7 @@
         "working"
       ],
       "id": 6,
-      "triangles": 17807,
+      "triangles": 17615,
       "stockTriangles": 1532,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -149,7 +149,7 @@
         "working"
       ],
       "id": 8,
-      "triangles": 15915,
+      "triangles": 15723,
       "stockTriangles": 2396,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -240,7 +240,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 5593,
+      "triangles": 5401,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -255,7 +255,7 @@
         "working"
       ],
       "id": 15,
-      "triangles": 19511,
+      "triangles": 19319,
       "stockTriangles": 6788,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -285,7 +285,7 @@
         "working"
       ],
       "id": 17,
-      "triangles": 9615,
+      "triangles": 9471,
       "stockTriangles": 2016,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -300,8 +300,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 13383,
-      "stockTriangles": 1392,
+      "triangles": 13935,
+      "stockTriangles": 2088,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "persian",
@@ -315,7 +315,7 @@
         "working"
       ],
       "id": 19,
-      "triangles": 6799,
+      "triangles": 6663,
       "stockTriangles": 72,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -330,7 +330,7 @@
         "working"
       ],
       "id": 20,
-      "triangles": 16567,
+      "triangles": 16375,
       "stockTriangles": 2628,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -345,7 +345,7 @@
         "working"
       ],
       "id": 21,
-      "triangles": 15739,
+      "triangles": 15603,
       "stockTriangles": 2304,
       "animalTriangles": 14724,
       "residentTriangles": 14724,
@@ -361,7 +361,7 @@
         "ambient_empty_cords"
       ],
       "id": 22,
-      "triangles": 10799,
+      "triangles": 10655,
       "stockTriangles": 3024,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -376,7 +376,7 @@
         "working"
       ],
       "id": 23,
-      "triangles": 14179,
+      "triangles": 13975,
       "stockTriangles": 4528,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -391,7 +391,7 @@
         "working"
       ],
       "id": 24,
-      "triangles": 20289,
+      "triangles": 20097,
       "stockTriangles": 1692,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -406,7 +406,7 @@
         "working"
       ],
       "id": 25,
-      "triangles": 15787,
+      "triangles": 15643,
       "stockTriangles": 2418,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -421,7 +421,7 @@
         "working"
       ],
       "id": 26,
-      "triangles": 10541,
+      "triangles": 10405,
       "stockTriangles": 1524,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -436,7 +436,7 @@
         "working"
       ],
       "id": 27,
-      "triangles": 12111,
+      "triangles": 11967,
       "stockTriangles": 4896,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -451,7 +451,7 @@
         "working"
       ],
       "id": 28,
-      "triangles": 13125,
+      "triangles": 12997,
       "stockTriangles": 3612,
       "animalTriangles": 19632,
       "residentTriangles": 19632,
@@ -466,7 +466,7 @@
         "working"
       ],
       "id": 29,
-      "triangles": 15047,
+      "triangles": 14855,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -481,7 +481,7 @@
         "working"
       ],
       "id": 31,
-      "triangles": 9902,
+      "triangles": 9710,
       "stockTriangles": 3776,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -496,7 +496,7 @@
         "working"
       ],
       "id": 32,
-      "triangles": 11639,
+      "triangles": 11503,
       "stockTriangles": 2628,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -511,7 +511,7 @@
         "working"
       ],
       "id": 33,
-      "triangles": 16075,
+      "triangles": 15939,
       "stockTriangles": 2616,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -526,7 +526,7 @@
         "working"
       ],
       "id": 34,
-      "triangles": 10595,
+      "triangles": 10403,
       "stockTriangles": 3264,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -556,7 +556,7 @@
         "working"
       ],
       "id": 36,
-      "triangles": 10887,
+      "triangles": 10767,
       "stockTriangles": 1584,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -571,7 +571,7 @@
         "working"
       ],
       "id": 37,
-      "triangles": 14631,
+      "triangles": 14463,
       "stockTriangles": 5232,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -586,7 +586,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 10730,
+      "triangles": 10538,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -601,7 +601,7 @@
         "working"
       ],
       "id": 40,
-      "triangles": 12052,
+      "triangles": 11908,
       "stockTriangles": 1984,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -615,284 +615,8 @@
         "door",
         "working"
       ],
-      "id": 41,
-      "triangles": 16819,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 16567,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 252
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 10147,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9615,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 244
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 9391,
-      "stockTriangles": 2544,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 6799,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 2544,
-        "stockDelta": 2472,
-        "architectureDelta": 120
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 16819,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 16567,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 252
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 11299,
-      "stockTriangles": 3456,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9615,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 3456,
-        "stockDelta": 1440,
-        "architectureDelta": 244
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 7207,
-      "stockTriangles": 360,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 6799,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 360,
-        "stockDelta": 288,
-        "architectureDelta": 120
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 16819,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 16567,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 252
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 10147,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9615,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 244
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 6991,
-      "stockTriangles": 144,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 6799,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 144,
-        "stockDelta": 72,
-        "architectureDelta": 120
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 16819,
-      "stockTriangles": 2628,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 16567,
-        "baseStockTriangles": 2628,
-        "canonicalStockTriangles": 2628,
-        "stockDelta": 0,
-        "architectureDelta": 252
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 10147,
-      "stockTriangles": 2304,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 9615,
-        "baseStockTriangles": 2016,
-        "canonicalStockTriangles": 2304,
-        "stockDelta": 288,
-        "architectureDelta": 244
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 7807,
-      "stockTriangles": 960,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 27000,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 6799,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 960,
-        "stockDelta": 888,
-        "architectureDelta": 120
-      }
-    },
-    {
-      "quality": "high",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
       "id": 57,
-      "triangles": 6667,
+      "triangles": 6475,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -907,7 +631,7 @@
         "working"
       ],
       "id": 58,
-      "triangles": 14511,
+      "triangles": 14319,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -922,7 +646,7 @@
         "working"
       ],
       "id": 59,
-      "triangles": 11012,
+      "triangles": 10820,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -937,7 +661,7 @@
         "working"
       ],
       "id": 60,
-      "triangles": 12215,
+      "triangles": 12023,
       "stockTriangles": 2112,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -952,7 +676,7 @@
         "working"
       ],
       "id": 61,
-      "triangles": 16779,
+      "triangles": 16575,
       "stockTriangles": 760,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -967,7 +691,7 @@
         "working"
       ],
       "id": 62,
-      "triangles": 12719,
+      "triangles": 12527,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -983,7 +707,7 @@
         "wind"
       ],
       "id": 0,
-      "triangles": 3460,
+      "triangles": 3416,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -999,7 +723,7 @@
         "wind"
       ],
       "id": 1,
-      "triangles": 1280,
+      "triangles": 1216,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1030,7 +754,7 @@
         "working"
       ],
       "id": 3,
-      "triangles": 1902,
+      "triangles": 1862,
       "stockTriangles": 108,
       "animalTriangles": 490,
       "residentTriangles": 490,
@@ -1061,7 +785,7 @@
         "working"
       ],
       "id": 5,
-      "triangles": 3005,
+      "triangles": 2941,
       "stockTriangles": 576,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1076,7 +800,7 @@
         "working"
       ],
       "id": 6,
-      "triangles": 2762,
+      "triangles": 2698,
       "stockTriangles": 652,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1102,7 +826,7 @@
         "working"
       ],
       "id": 8,
-      "triangles": 2112,
+      "triangles": 2048,
       "stockTriangles": 236,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1193,7 +917,7 @@
         "working"
       ],
       "id": 14,
-      "triangles": 1396,
+      "triangles": 1332,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1208,7 +932,7 @@
         "working"
       ],
       "id": 15,
-      "triangles": 2696,
+      "triangles": 2632,
       "stockTriangles": 1068,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1238,7 +962,7 @@
         "working"
       ],
       "id": 17,
-      "triangles": 1818,
+      "triangles": 1778,
       "stockTriangles": 432,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1253,8 +977,8 @@
         "working"
       ],
       "id": 18,
-      "triangles": 2212,
-      "stockTriangles": 108,
+      "triangles": 2226,
+      "stockTriangles": 162,
       "animalTriangles": 0,
       "residentTriangles": 0,
       "nation": "persian",
@@ -1268,7 +992,7 @@
         "working"
       ],
       "id": 19,
-      "triangles": 1228,
+      "triangles": 1188,
       "stockTriangles": 72,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1283,7 +1007,7 @@
         "working"
       ],
       "id": 20,
-      "triangles": 2080,
+      "triangles": 2016,
       "stockTriangles": 396,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1298,7 +1022,7 @@
         "working"
       ],
       "id": 21,
-      "triangles": 2012,
+      "triangles": 1972,
       "stockTriangles": 240,
       "animalTriangles": 2940,
       "residentTriangles": 2940,
@@ -1314,7 +1038,7 @@
         "ambient_empty_cords"
       ],
       "id": 22,
-      "triangles": 2022,
+      "triangles": 1982,
       "stockTriangles": 528,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1329,7 +1053,7 @@
         "working"
       ],
       "id": 23,
-      "triangles": 2908,
+      "triangles": 2858,
       "stockTriangles": 972,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1344,7 +1068,7 @@
         "working"
       ],
       "id": 24,
-      "triangles": 2772,
+      "triangles": 2708,
       "stockTriangles": 768,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1359,7 +1083,7 @@
         "working"
       ],
       "id": 25,
-      "triangles": 2596,
+      "triangles": 2556,
       "stockTriangles": 500,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1374,7 +1098,7 @@
         "working"
       ],
       "id": 26,
-      "triangles": 2398,
+      "triangles": 2358,
       "stockTriangles": 708,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1389,7 +1113,7 @@
         "working"
       ],
       "id": 27,
-      "triangles": 2254,
+      "triangles": 2214,
       "stockTriangles": 864,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1404,7 +1128,7 @@
         "working"
       ],
       "id": 28,
-      "triangles": 2664,
+      "triangles": 2640,
       "stockTriangles": 738,
       "animalTriangles": 3920,
       "residentTriangles": 3920,
@@ -1419,7 +1143,7 @@
         "working"
       ],
       "id": 29,
-      "triangles": 2106,
+      "triangles": 2042,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1434,7 +1158,7 @@
         "working"
       ],
       "id": 31,
-      "triangles": 2427,
+      "triangles": 2363,
       "stockTriangles": 448,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1449,7 +1173,7 @@
         "working"
       ],
       "id": 32,
-      "triangles": 2267,
+      "triangles": 2227,
       "stockTriangles": 344,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1464,7 +1188,7 @@
         "working"
       ],
       "id": 33,
-      "triangles": 2228,
+      "triangles": 2188,
       "stockTriangles": 432,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1479,7 +1203,7 @@
         "working"
       ],
       "id": 34,
-      "triangles": 2474,
+      "triangles": 2410,
       "stockTriangles": 1224,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1509,7 +1233,7 @@
         "working"
       ],
       "id": 36,
-      "triangles": 2100,
+      "triangles": 2076,
       "stockTriangles": 180,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1524,7 +1248,7 @@
         "working"
       ],
       "id": 37,
-      "triangles": 2488,
+      "triangles": 2440,
       "stockTriangles": 672,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1539,7 +1263,7 @@
         "working"
       ],
       "id": 39,
-      "triangles": 1568,
+      "triangles": 1504,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1554,7 +1278,7 @@
         "working"
       ],
       "id": 40,
-      "triangles": 1646,
+      "triangles": 1606,
       "stockTriangles": 340,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1568,284 +1292,8 @@
         "door",
         "working"
       ],
-      "id": 41,
-      "triangles": 2182,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2080,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 42,
-      "triangles": 1778,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1818,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 104
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 43,
-      "triangles": 2292,
-      "stockTriangles": 1080,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1228,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 1080,
-        "stockDelta": 1008,
-        "architectureDelta": 56
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 45,
-      "triangles": 2182,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2080,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 46,
-      "triangles": 1922,
-      "stockTriangles": 432,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1818,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 432,
-        "stockDelta": 0,
-        "architectureDelta": 104
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 47,
-      "triangles": 1428,
-      "stockTriangles": 216,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1228,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 216,
-        "stockDelta": 144,
-        "architectureDelta": 56
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 49,
-      "triangles": 2182,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2080,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 50,
-      "triangles": 1778,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1818,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 104
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 51,
-      "triangles": 1332,
-      "stockTriangles": 120,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1228,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 120,
-        "stockDelta": 48,
-        "architectureDelta": 56
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 53,
-      "triangles": 2182,
-      "stockTriangles": 396,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 20,
-        "baseTriangles": 2080,
-        "baseStockTriangles": 396,
-        "canonicalStockTriangles": 396,
-        "stockDelta": 0,
-        "architectureDelta": 102
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 54,
-      "triangles": 1778,
-      "stockTriangles": 288,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 17,
-        "baseTriangles": 1818,
-        "baseStockTriangles": 432,
-        "canonicalStockTriangles": 288,
-        "stockDelta": -144,
-        "architectureDelta": 104
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
-      "id": 55,
-      "triangles": 1452,
-      "stockTriangles": 240,
-      "animalTriangles": 0,
-      "residentTriangles": 0,
-      "nation": "persian",
-      "budget": 5250,
-      "attribution": {
-        "baseId": 19,
-        "baseTriangles": 1228,
-        "baseStockTriangles": 72,
-        "canonicalStockTriangles": 240,
-        "stockDelta": 168,
-        "architectureDelta": 56
-      }
-    },
-    {
-      "quality": "minimal",
-      "clips": [
-        "construction",
-        "door",
-        "working"
-      ],
       "id": 57,
-      "triangles": 1004,
+      "triangles": 940,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1860,7 +1308,7 @@
         "working"
       ],
       "id": 58,
-      "triangles": 1668,
+      "triangles": 1604,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1875,7 +1323,7 @@
         "working"
       ],
       "id": 59,
-      "triangles": 1531,
+      "triangles": 1467,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1890,7 +1338,7 @@
         "working"
       ],
       "id": 60,
-      "triangles": 2766,
+      "triangles": 2702,
       "stockTriangles": 864,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1905,7 +1353,7 @@
         "working"
       ],
       "id": 61,
-      "triangles": 3018,
+      "triangles": 2970,
       "stockTriangles": 360,
       "animalTriangles": 0,
       "residentTriangles": 0,
@@ -1920,7 +1368,7 @@
         "working"
       ],
       "id": 62,
-      "triangles": 1454,
+      "triangles": 1390,
       "stockTriangles": 0,
       "animalTriangles": 0,
       "residentTriangles": 0,
