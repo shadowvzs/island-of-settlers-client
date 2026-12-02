@@ -44,7 +44,7 @@ import { getFaceExposure } from "./rock-zones";
 
 const CANDIDATE_SPACING = 0.42;
 /** Share of a slab's usual protrusion on a boulder-style Cliff brush wall. */
-const BOULDER_WALL_PROTRUDE = 0.55;
+const BOULDER_WALL_PROTRUDE = 0.35;
 /** Most a slab of a boulder-style Cliff brush wall rises over the wall's lip (world units). */
 const BOULDER_LIP_PROUD = 0.2;
 const HASH_CELL = 3;
@@ -215,7 +215,10 @@ const createSlab = (context: PlacementContext, request: SlabRequest): RockInstan
   const { point } = request;
   const style = GEOLOGY[request.geology];
   const [x, , z] = point.position;
-  const base = style.alongSlope
+  // boulder-style Cliff brush walls bed their slabs in the bank (owner 2026-12-02: no stones perched or jutting out):
+  // flat along its slope, pushed deeper in
+  const isBoulderWall = terrain.isCliffBoulders?.(x, z) ?? false;
+  const base = style.alongSlope || isBoulderWall
     ? createSlopeFrame(getSurfaceNormal(terrain, x, z))
     : createUprightFrame(point.outward);
   const roll = geology.dip(x, z) + (random() - 0.5) * 2 * style.roll;
@@ -223,8 +226,6 @@ const createSlab = (context: PlacementContext, request: SlabRequest): RockInstan
   const size = pickSlabSize(style, point.height, random).map(
     (value) => value * request.scale
   ) as unknown as Vec3;
-  // boulder-style Cliff brush walls bed their slabs deeper into the bank (owner 2026-12-02: no stones perched on it)
-  const isBoulderWall = terrain.isCliffBoulders?.(x, z) ?? false;
   const bedding = isBoulderWall ? BOULDER_WALL_PROTRUDE : 1;
   const protrude =
     (style.protrude[0] + random() * (style.protrude[1] - style.protrude[0])) * request.scale * bedding;
