@@ -10,8 +10,8 @@ import { translateMessage } from "../../../shared/i18n/translate";
 import {
   type AvailabilityIssue, availabilityChainIssues, availabilityMaterialIssues
 } from "../../../shared/world/availability-checks";
-import type { MapScenario } from "../../../shared/world/map-scenario";
 import { type BannedDepositPresence, bannedDepositsPresent } from "../../../shared/world/deposit-kinds";
+import type { MapScenario } from "../../../shared/world/map-scenario";
 import { NEVER_BANNED_BUILDINGS } from "../../../shared/world/scenario-availability";
 import type { WorldData } from "../../../shared/world/world-data";
 import { ineffectiveLevelCaps, withoutCap, withoutCapsAtTier } from "./level-caps";

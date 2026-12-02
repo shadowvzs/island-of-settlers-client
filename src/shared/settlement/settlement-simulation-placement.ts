@@ -6,12 +6,12 @@ import { buildingLockReason, buildingUnlockLevel, isBuildingUnlocked } from "../
 import { availabilityBanReason, buildingGateLevel } from "./building-availability-rules";
 import { marblePlotBlocked } from "./colony-marble-deposits";
 import {
-  hasIslandMaterialChoice, materialProducerLockLevel, materialProducerRefusal
-} from "./production-choice-fallback";
-import {
   type ConstructionStockLookup, constructionStockReason, createCachedConstructionStock
 } from "./construction-stock-reason";
 import { contextIslandRole } from "./island-role";
+import {
+  hasIslandMaterialChoice, materialProducerLockLevel, materialProducerRefusal
+} from "./production-choice-fallback";
 import type { createSettlementAdventure } from "./settlement-adventure";
 import type { createSettlementColony } from "./settlement-colony";
 import { demolishSettlementBuilding, settlementDemolitionReason } from "./settlement-demolition";

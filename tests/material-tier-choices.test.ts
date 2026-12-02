@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
-import { getSettlementUiSnapshot } from "../src/app/settlement/settlement-ui-state";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
+import { getSettlementUiSnapshot } from "../src/app/settlement/settlement-ui-state";
 import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
 import { createRomanBuildingRecipe } from "../src/render-common/buildings/building-recipe";
 import { getRomanWareStockSlots, romanWareStockSlotWare } from "../src/render-common/buildings/roman-ware-stock";

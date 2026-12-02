@@ -38,7 +38,7 @@ export const withKeyBanToggled = (
 
 const STONE_NAMES: Readonly<Record<string, typeof G.stone.marble>> = G.stone;
 
-export const depositDisplayName = (kind: DepositKind, i18n?: I18n) => {
+const depositDisplayName = (kind: DepositKind, i18n?: I18n) => {
   if (kind.stone) return translateMessage(i18n, M.stoneDeposit,
     { stone: translateMessage(i18n, STONE_NAMES[kind.stone] ?? G.stone.stone) });
   return translateMessage(i18n, M.oreDeposit, { ore: translateMessage(i18n, contentDescriptor(kind.entry.text.name)) });

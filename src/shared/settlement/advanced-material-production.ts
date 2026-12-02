@@ -14,7 +14,7 @@ import type {
  */
 /** A colony material tier's tree species (`<wood>Tree`, a prop kind). */
 type MaterialTree = "hardwoodTree" | "cedarTree" | "walnutTree" | "mahoganyTree";
-export interface MaterialTierGroup {
+interface MaterialTierGroup {
   logs: string;
   planks: string;
   stone: ColonyStone;
@@ -42,7 +42,7 @@ export const buildingMaterialGroup = (building: MaterialSite): MaterialTierGroup
 };
 const isOfTier = (building: MaterialSite, typeId: number) =>
   building.typeId === typeId && !!buildingMaterialGroup(building);
-export const isMaterialForester = (building: MaterialSite) => isOfTier(building, FORESTER_TYPE_ID);
+const isMaterialForester = (building: MaterialSite) => isOfTier(building, FORESTER_TYPE_ID);
 export const isMaterialQuarry = (building: MaterialSite) => isOfTier(building, QUARRY_TYPE_ID);
 export const isMaterialWoodcutter = (building: MaterialSite) => isOfTier(building, WOODCUTTER_TYPE_ID);
 export const isWoodcutter = (typeId: number) => typeId === WOODCUTTER_TYPE_ID;

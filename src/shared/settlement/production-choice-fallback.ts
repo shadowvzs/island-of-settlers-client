@@ -30,7 +30,7 @@ import type { ShipyardMode } from "./shipyard-recipes";
  * the player's level. `survey`: simulation paths (commands, placement, fallback) may survey a colony's deposits;
  * UI and menu queries read only the deposits already known, so they never change state.
  */
-export const choiceIsland = (context: SettlementContext, owner = PLAYER_FACTION, survey = false): ChoiceIsland => {
+const choiceIsland = (context: SettlementContext, owner = PLAYER_FACTION, survey = false): ChoiceIsland => {
   const colony = contextIslandRole(context) === "colony";
   const playerLevel = owner === PLAYER_FACTION ? buildingGateLevel(context) : undefined;
   return {
@@ -133,7 +133,7 @@ export const isChoiceRefusedByMap = (
 };
 
 /** A material tier the player's level does not unlock yet (the tier command refuses it). */
-export const isChoiceLocked = (context: SettlementContext, building: SettlementBuilding, value: string) => {
+const isChoiceLocked = (context: SettlementContext, building: SettlementBuilding, value: string) => {
   const choice = productionChoices(building.typeId).find(entry => entry.value === value);
   return !!choice && !isUnlocked(building, choice, materialIsland(context, building));
 };

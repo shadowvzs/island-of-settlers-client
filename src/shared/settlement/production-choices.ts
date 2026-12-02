@@ -91,7 +91,7 @@ export const productionChoices = (typeId: number, nation: WorkerNation = "roman"
 };
 
 /** Whether the island offers a material tier choice (every other choice: always). */
-export const isChoiceOnIsland = (choice: ProductionChoice, island: ChoiceIsland | undefined) => {
+const isChoiceOnIsland = (choice: ProductionChoice, island: ChoiceIsland | undefined) => {
   const { tier } = choice;
   if (tier === undefined || !island) return true;
   if (tier === 0) return island.colonyTier === undefined || (!!island.computer && !choice.quarry);
