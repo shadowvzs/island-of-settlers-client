@@ -1,3 +1,4 @@
+import { hasCliffCells, isCliffBoulderCell, measureCliffDistance } from "../../shared/world/cliff-relief";
 import { type GridSize,sampleBilinear } from "../../shared/world/grid-geometry";
 import {
   type BufferSoil,
@@ -30,6 +31,8 @@ const MINE_BAND: [number, number] = [0.2, 0.45];
  * footprints) and a pebble band around it (1 at the rock's edge, 0 outside the band).
  */
 export interface RockContact {
+  /** 1 on a boulder-style Cliff brush wall .. 0 from BOULDER_WALL_REACH cells away (its natural foot). */
+  boulderWall: (x: number, z: number) => number;
   contact: (x: number, z: number) => number;
   mountain: (x: number, z: number) => number;
   rockness: (x: number, z: number) => number;
@@ -82,6 +85,23 @@ const markRockFootprints = (grid: GridSize, rockness: Float32Array, rocks: RockI
   }
 };
 
+/** Cells around a boulder-style wall that take its natural foot (owner 2026-12-02: no sandy band). */
+const BOULDER_WALL_REACH = 1.6;
+
+/** Closeness to boulder-style walls per contact sample (null on maps without them). */
+const markBoulderWalls = (world: WorldData, terrain: RockTerrain, grid: GridSize) => {
+  if (!hasCliffCells(world, isCliffBoulderCell)) return null;
+  const closeness = new Float32Array((grid.cellsX + 1) * (grid.cellsZ + 1));
+  closeness.forEach((_, index) => {
+    const x = (index % (grid.cellsX + 1)) / CONTACT_RESOLUTION;
+    const z = Math.floor(index / (grid.cellsX + 1)) / CONTACT_RESOLUTION;
+    if (!isInRockArea(terrain, x, z)) return;
+    const distance = measureCliffDistance(world, x, z, BOULDER_WALL_REACH, isCliffBoulderCell);
+    closeness[index] = 1 - smoothstep(0, BOULDER_WALL_REACH, distance);
+  });
+  return closeness;
+};
+
 const isInsideRock = (grid: GridSize, rockness: Float32Array, x: number, z: number) => {
   const stride = grid.cellsX + 1;
   const at = (dx: number, dz: number) =>
@@ -131,9 +151,11 @@ const createRockContact = (
   const rockness = markRockSurfaces(world, terrain, grid);
   markRockFootprints(grid, rockness, getIslandRocks(world, terrain));
   const contact = spreadContact(grid, rockness, world.seed);
+  const boulderWalls = markBoulderWalls(world, terrain, grid);
   const sample = (values: Float32Array) => (x: number, z: number) =>
     sampleBilinear(grid, values, x * CONTACT_RESOLUTION, z * CONTACT_RESOLUTION);
   return {
+    boulderWall: boulderWalls ? sample(boulderWalls) : () => 0,
     contact: sample(contact),
     mountain: (x, z) => terrain.height(x, z) < 6.8 && sampleBilinear(world, world.waterDepth, x, z) <= 0
       ? smoothstep(0.02, 0.15, terrain.mountain(x, z)) : 0,
@@ -179,6 +201,16 @@ const getMineShare = (weights: Float32Array) => {
  * mountain's apron the band is the mine gravel itself (rock -> mine gravel, no soil between).
  */
 const MINE_BUFFER_GROUNDS = [...GREEN_GROUNDS, MATERIAL.dirt, MATERIAL.sand, MATERIAL.gravel];
+
+/**
+ * The natural foot of a boulder-style cliff wall (owner 2026-12-02) instead of the pebble and sand band: the
+ * surrounding ground keeps most of its tile, with a share of earth (the theme's sand goes to earth too); the scree
+ * stones come from the ground's stone variant (see paintBoulderWall in chunk-sampling).
+ */
+export const shiftToCliffFoot = (weights: Float32Array, contact: number, soil: BufferSoil) => {
+  const earth = { dirt: soil.dirt + soil.sand, sand: 0, snow: soil.snow };
+  shiftGreenToBuffer(weights, 0, 0.4 * smoothstep(0.05, 0.6, contact), earth);
+};
 
 export const shiftToRockBuffer = (
   weights: Float32Array,

@@ -2,9 +2,9 @@ import { DMath } from "../shared/math/deterministic-math";
 import { THEME_COUNT } from "../shared/world/generation/island-themes";
 import { createThemeSampler } from "../shared/world/generation/theme-field";
 import { sampleSmooth } from "../shared/world/grid-geometry";
-import { GROUND_VARIANT_COUNT } from "../shared/world/ground-variants";
+import { GROUND_VARIANT_COUNT, GROUND_VARIANT_IDS } from "../shared/world/ground-variants";
 import { removePlanarOcclusion } from "../shared/world/lighting";
-import { clamp } from "../shared/world/noise";
+import { clamp, smoothstep } from "../shared/world/noise";
 import { sampleStillWater } from "../shared/world/still-water";
 import { isRandomTilePlacementEnabled } from "../shared/world/tile-materials";
 import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/world-data";
@@ -12,7 +12,7 @@ import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field"
 import { getGroundZoneField, GROUND_ZONE_CHANNELS } from "./ground-zone-field";
 import { getMineVertexField, type MineVertexField } from "./mine-field";
 import { createFaceUpright, type FaceUpright, type VertexRegion } from "./rocks/face-upright";
-import { getRockContact, shiftToRockBuffer } from "./rocks/rock-contact";
+import { getRockContact, shiftToCliffFoot, shiftToRockBuffer } from "./rocks/rock-contact";
 import { getSurfaceMask, SURFACE_CHANNELS } from "./surface-mask";
 
 /** Render mesh vertices per gameplay cell edge (2 = four render quads per cell). */
@@ -230,7 +230,26 @@ const writeLitter = (attributes: VertexAttributes, local: number, litter: Float3
 };
 
 /** No rock contact: a quick preview of edited terrain (the worker rebuild brings the band). */
-const NO_ROCK_CONTACT = { contact: () => 0, mountain: () => 0, rockness: () => 0 };
+const NO_ROCK_CONTACT = { boulderWall: () => 0, contact: () => 0, mountain: () => 0, rockness: () => 0 };
+
+/** Variant paint channels: angular scree stones and moss. */
+const SCREE_VARIANT = GROUND_VARIANT_IDS.indexOf("coarse-stones");
+const MOSS_VARIANT = GROUND_VARIANT_IDS.indexOf("moss");
+
+/**
+ * Render-only variant paint of a boulder-style cliff wall (owner 2026-12-02): moss on the bank between the boulders
+ * instead of the pale wall gravel, angular scree at its foot; never weaker than the editor's own paint.
+ */
+const paintBoulderWall = (attributes: VertexAttributes, local: number, wall: number, contact: number) => {
+  const moss = 0.95 * smoothstep(0.55, 0.85, wall);
+  const scree = 0.6 * smoothstep(0.15, 0.6, contact) * smoothstep(0.1, 0.5, wall) * (1 - smoothstep(0.7, 0.9, wall));
+  const raise = (channel: number, share: number) => {
+    const slot = local * 4 + channel;
+    attributes.variant[slot] = Math.max(attributes.variant[slot]!, Math.round(share * 255));
+  };
+  raise(MOSS_VARIANT, moss);
+  raise(SCREE_VARIANT, scree);
+};
 
 /**
  * Upright rock faces of the terrain surface (render only, rocks/face-upright.ts): a full build of
@@ -295,10 +314,13 @@ export const createVertexSampler = (
     if (upright?.active) applyFaceUpright(upright, world, attributes, local, shift);
     mixSplat(world, bilinear);
     const contact = rockContact.contact(x, z);
+    const boulderWall = rockContact.boulderWall(x, z);
     // Where rock meets the ground, green turns into pebbles and soil (the ground chain), unless the gravel tile's
-    // generator policy has turned those decorative bands off.
+    // generator policy has turned those decorative bands off; boulder walls keep a natural foot instead.
     if (ROCK_CONTACT_BUFFER && contact > 0) {
-      shiftToRockBuffer(splatScratch, contact, theme.at(x, z).rockBuffer, rockContact.mountain(x, z));
+      const soil = theme.at(x, z).rockBuffer;
+      if (boulderWall > 0) shiftToCliffFoot(splatScratch, contact, soil);
+      else shiftToRockBuffer(splatScratch, contact, soil, rockContact.mountain(x, z));
     }
     writeSplat(attributes, local);
     writeMineData(attributes, local, mine, bilinear);
@@ -306,6 +328,7 @@ export const createVertexSampler = (
       writeSurface(attributes, local, surface, bilinear);
       writeTheme(attributes, local, world.themeWeights, bilinear);
       if (world.groundVariants) writeVariant(attributes, local, world.groundVariants, bilinear);
+      if (boulderWall > 0) paintBoulderWall(attributes, local, boulderWall, contact);
       writeLitter(attributes, local, litter, zones, bilinear);
     }
     attributes.shading[local * 4] = Math.round(mixValue(world.sunShadow, bilinear));
