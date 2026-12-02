@@ -167,6 +167,7 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
       structuredClone(contentHeader.generatedFeatureIdentities),
     authoredDecorations: contentHeader.authoredDecorations && structuredClone(contentHeader.authoredDecorations),
     rockFormations: contentHeader.rockFormations && structuredClone(contentHeader.rockFormations),
+    rockMaterialDefault: contentHeader.rockMaterialDefault,
     nextAuthoredObjectId: contentHeader.nextAuthoredObjectId,
     environmentDefaults: contentHeader.environmentDefaults && { ...contentHeader.environmentDefaults },
     groundPalette: contentHeader.groundPalette && { ...contentHeader.groundPalette },

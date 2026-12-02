@@ -91,6 +91,7 @@ export interface MapContentHeader {
   /** Decoration models authored with the map (map content, independent of an authored scenario). */
   authoredDecorations?: import("../map-decorations").MapDecoration[];
   rockFormations?: import("../rock-formations").FormationParams[];
+  rockMaterialDefault?: import("../rock-formations").RockType;
   /** The map-authored object id counter shared by units, buildings and decoration models. */
   nextAuthoredObjectId?: number;
   /** Authored gameplay setup: starts, enemies, stock, rules and availability. */
