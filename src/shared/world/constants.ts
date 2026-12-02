@@ -62,3 +62,8 @@ export const MAX_DEVELOP_FACTIONS = 1;
 
 /** A `develop` faction on a map with fewer cells than this side squared is a Ready warning (plan §2.2). */
 export const FACTION_AI_DEVELOP_MIN_MAP_SIDE = 128;
+
+/** One gameplay terrain level (height units): a Cliff brush Sheer step (terrain tiers plan v2). */
+export const CLIFF_LEVEL_HEIGHT = 1.1;
+/** The highest `cliffLift` magnitude a map file may carry (height units; many stacked strokes). */
+export const MAX_CLIFF_LIFT = 100;

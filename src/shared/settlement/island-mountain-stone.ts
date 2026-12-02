@@ -1,13 +1,17 @@
 import { DMath } from "../math/deterministic-math";
+import { createReliefHeights, isCliffWallCell } from "../world/cliff-relief";
 import { sampleSmooth } from "../world/grid-geometry";
 import { createMountainField, getRockSkinCover } from "../world/rock-cover";
 import type { WorldData } from "../world/world-data";
 import { overlapsSettlementGround } from "./settlement-ground-clearance";
 import type { ResourceTarget, SettlementPoint } from "./settlement-types";
 
-/** Small finite seams in the existing rendered rocky skin; extracting chunks never reshapes terrain. */
+/**
+ * Small finite seams in the existing rendered rocky skin; extracting chunks never reshapes terrain. The mountain
+ * mass ignores the Cliff brush's lift and cliff walls are never quarried (terrain tiers plan v2, Q9).
+ */
 export const createMountainStoneDeposits = (world: WorldData) => {
-  const mountain = createMountainField(world, world.heights);
+  const mountain = createMountainField(world, createReliefHeights(world));
   const remaining = new Map<number, number>();
   const queries = new Map<string, ResourceTarget[]>();
   const seams = new Map<number, ResourceTarget>();
@@ -35,6 +39,7 @@ export const createMountainStoneDeposits = (world: WorldData) => {
   const discover = (id: number, x: number, z: number): ResourceTarget | undefined => {
     const known = seams.get(id);
     if (known) return known;
+    if (isCliffWallCell(world, Math.floor(x), Math.floor(z))) return;
     const gx = (height(x + .25, z) - height(x - .25, z)) / .5;
     const gz = (height(x, z + .25) - height(x, z - .25)) / .5;
     const slope = DMath.hypot(gx, gz);

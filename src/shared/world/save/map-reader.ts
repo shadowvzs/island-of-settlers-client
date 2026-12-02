@@ -186,6 +186,8 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     coverPaint: layers.has("coverPaint") ? take.u8("coverPaint") : undefined,
     coverDensity: layers.has("coverDensity") ? take.u8("coverDensity") : undefined,
     tileOverride: layers.has("tileOverride") ? take.u8("tileOverride") : undefined,
+    cliffLift: layers.has("cliffLift") ? take.f32("cliffLift") : undefined,
+    cliffWall: layers.has("cliffWall") ? take.u8("cliffWall") : undefined,
     mineZone: take.u16("mineZone"),
     mineZones: contentHeader.mineZones,
     moisture: take.u8("moisture"),

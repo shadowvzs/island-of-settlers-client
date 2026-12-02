@@ -21,6 +21,7 @@ export interface EditGround {
 /** The fixed ground of the world (without its splat), for the edits' build layer refresh. */
 export const createEditGround = (world: WorldData): EditGround => {
   const base = createRoughGround(world, {
+    cliffLift: world.cliffLift,
     heights: world.heights,
     riverDistance: world.riverDistance
   });
@@ -54,6 +55,7 @@ export const refreshEditGround = (world: WorldData, ground: EditGround, cells: C
   const window = expandRegion(world, cells, GROUND_WINDOW);
   const grid = { cellsX: window.maxX - window.minX + 1, cellsZ: window.maxZ - window.minZ + 1 };
   const local = createRoughGround(grid, {
+    cliffLift: world.cliffLift && cropVertices(world, world.cliffLift, window),
     heights: cropVertices(world, world.heights, window),
     riverDistance: cropVertices(world, world.riverDistance, window)
   });

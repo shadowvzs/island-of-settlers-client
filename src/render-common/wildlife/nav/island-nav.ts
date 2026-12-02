@@ -1,4 +1,5 @@
 import { DMath } from "../../../shared/math/deterministic-math";
+import { createReliefHeights } from "../../../shared/world/cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../../shared/world/grid-geometry";
 import { createMountainField, getRockSkinCover } from "../../../shared/world/rock-cover";
 import {
@@ -44,7 +45,7 @@ const getRockSplat = (world: WorldData, x: number, z: number) => {
  * cover formula as the render skin and prop placement) and bare rock high up the mountains.
  */
 const createBlockedGround = (world: WorldData) => {
-  const mountain = createMountainField(world, world.heights);
+  const mountain = createMountainField(world, createReliefHeights(world));
   return (x: number, z: number) => {
     const cell = Math.floor(z) * world.cellsX + Math.floor(x);
     if (world.blocking[cell] === BLOCKING.cliff) return true;

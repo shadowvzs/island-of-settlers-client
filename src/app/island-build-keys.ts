@@ -101,7 +101,7 @@ const createTerrainRevision = (world: WorldData) => {
   for (const layer of [
     "heights", "normals", "waterSurface", "waterDepth", "flow", "coastDistance", "riverDistance",
     "splat", "themeWeights", "ambientOcclusion", "sunShadow", "heightLevels", "moisture", "wetRock",
-    "lakeWater"
+    "lakeWater", "cliffLift"
   ] as const) hash.view(layer, world[layer]);
   hash.json("waterfalls", world.waterfalls);
   return hash.digest();
@@ -125,7 +125,7 @@ const createBuildRevision = (world: WorldData) => {
   addIdentity(hash, world);
   for (const layer of [
     "blocking", "buildCap", "buildClass", "slopeClass", "walkCost", "oreAmount", "mineZone",
-    "roadGradeBase", "roadGradeApplied"
+    "roadGradeBase", "roadGradeApplied", "cliffWall"
   ] as const) hash.view(layer, world[layer]);
   // The derived clearance is the same mask whether a live update or a map load provided it.
   hash.view("stone clearance", world.settlementGroundClearance ?? world.clearedStoneGround);

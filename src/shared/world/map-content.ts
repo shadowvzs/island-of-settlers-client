@@ -41,6 +41,13 @@ export interface MapContent {
   coverDensity?: Uint8Array;
   /** Map-editor tile rule override per cell (TILE_OVERRIDE, tile-buildable.ts); 0 follows the catalog tile. */
   tileOverride?: Uint8Array;
+  /** Cliff brush wall mask per cell (1: a cliff wall, `BLOCKING.cliff`; terrain tiers plan v2, 3.3). */
+  cliffWall?: Uint8Array;
+  /**
+   * Signed height per vertex the Cliff brush added (levels x 1.1): absolute-height rules (mountain rock,
+   * massif, snow) read `height - cliffLift`, so a raised top stays ordinary land (cliff-relief.ts).
+   */
+  cliffLift?: Float32Array;
   /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
   authoredTreeAges?: Record<number, number>;
   authoredRivers?: AuthoredRiver[];

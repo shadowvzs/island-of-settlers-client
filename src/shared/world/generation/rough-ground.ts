@@ -1,3 +1,4 @@
+import { createReliefHeights } from "../cliff-relief";
 import { getCellCount, getVertexSlope, type GridSize } from "../grid-geometry";
 import { createMountainField, getRockSkinCover } from "../rock-cover";
 import { listTileMaterialValues } from "../tile-materials";
@@ -6,6 +7,8 @@ import { computeDistanceField } from "./distance-field";
 
 /** What the rough ground test reads; without a splat (clearing planning) rock ground is skipped. */
 export interface RoughGroundInputs {
+  /** Cliff brush lift: the mountain mass reads the heights without it (cliff-relief.ts). */
+  cliffLift?: Float32Array;
   heights: Float32Array;
   riverDistance: Float32Array;
   splat?: Uint8Array;
@@ -77,7 +80,7 @@ const createRockCover = (grid: GridSize, heights: Float32Array, mountain: Float3
  * so the mine field sizing, which has no splat yet, measures the same clearance) and the river.
  */
 export const createRoughGround = (grid: GridSize, inputs: RoughGroundInputs): RoughGround => {
-  const mountain = createMountainField(grid, inputs.heights);
+  const mountain = createMountainField(grid, createReliefHeights(inputs));
   const rockCover = createRockCover(grid, inputs.heights, mountain);
   const rough = new Uint8Array(getCellCount(grid));
   const rock = new Uint8Array(rough.length);

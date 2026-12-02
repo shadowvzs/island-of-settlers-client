@@ -1,3 +1,4 @@
+import { getReliefHeight } from "../../cliff-relief";
 import { type CellRegion,getVertexSlope } from "../../grid-geometry";
 import { readSplatWeights, writeSplatWeights } from "../../ground-buffer";
 import { smoothstep } from "../../noise";
@@ -25,7 +26,7 @@ const weights = new Float32Array(MATERIAL_COUNT);
 const applyRiseGround = (world: WorldData, vertex: number, rise: number) => {
   const stride = world.cellsX + 1;
   const influence = smoothstep(0, 0.4, rise);
-  const height = world.heights[vertex]!;
+  const height = getReliefHeight(world, vertex);
   const slope = getVertexSlope(world, world.heights, vertex % stride, Math.floor(vertex / stride));
   const snow = smoothstep(7, 7.8, height);
   const rock = Math.min(1, smoothstep(0.75, 1.2, slope) + smoothstep(5, 7, height) * 0.55);
@@ -64,7 +65,7 @@ const deriveSplat = (
   if (rise > 0) applyRiseGround(world, vertex, rise);
   const x = vertex % (world.cellsX + 1);
   const z = Math.floor(vertex / (world.cellsX + 1));
-  const shelf = getMountainShelfShare(state.stamps, x, z, world.heights[vertex]!,
+  const shelf = getMountainShelfShare(state.stamps, x, z, getReliefHeight(world, vertex),
     getVertexSlope(world, world.heights, x, z));
   shiftOpenToMine(state.ring![vertex]! * RING_GROUND * (1 - shelf));
   const sand = lake.surface === null ? lake.bank * LAKE_SAND.bank : LAKE_SAND.bed;

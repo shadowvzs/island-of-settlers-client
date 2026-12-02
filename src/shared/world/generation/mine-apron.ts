@@ -1,3 +1,4 @@
+import { getReliefHeight, type ReliefInputs } from "../cliff-relief";
 import {
   forEachVertexNear,
   getCellCount,
@@ -129,7 +130,7 @@ const createSources = (grid: GridSize, terrain: MineTerrain, rock: Uint8Array) =
 /** Whether a vertex can carry mine gravel: dry, below the snow line, no rock face. */
 export const isGravelGround = (
   grid: GridSize,
-  layers: { heights: Float32Array; waterDepth: Float32Array },
+  layers: ReliefInputs & { waterDepth: Float32Array },
   vertex: number
 ) => {
   const stride = grid.cellsX + 1;
@@ -137,7 +138,7 @@ export const isGravelGround = (
   const z = Math.floor(vertex / stride);
   return (
     layers.waterDepth[vertex] === 0 &&
-    layers.heights[vertex]! < SNOW_LINE &&
+    getReliefHeight(layers, vertex) < SNOW_LINE &&
     getVertexSlope(grid, layers.heights, x, z) < MAX_SLOPE
   );
 };

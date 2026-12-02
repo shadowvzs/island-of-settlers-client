@@ -3,6 +3,7 @@ import { isFiniteNumber, isPlainObject } from "../../../../../island-of-settlers
 import { validAuthoredAnimals } from "../authored-animals";
 import { isAuthoredObjectCounter, validAuthoredObjectIds } from "../authored-object-ids";
 import { colonyResourcePair, isColonyResourceTier } from "../colony-resource-tiers";
+import { MAX_CLIFF_LIFT } from "../constants";
 import { isAuthoredRiverList } from "../editing/authored-rivers";
 import { isGeneratedRiverList } from "../editing/generated-river-types";
 import { type RiverWaterSuppression, validateRiverSuppressionBudget } from "../editing/river-water-suppression";
@@ -213,6 +214,11 @@ const hasValidZoneIds = (mineZone: LayerArray, zoneCount: number) =>
   mineZone.every((id) => id <= zoneCount);
 
 /** Content checks the renderers rely on: known prop types, mine zone ids with a record. */
+/** Cliff wall cells are 0 or 1; the lift is a finite height within the brush's reach. */
+const hasValidCliffLayers = (layers: Map<string, LayerArray>) =>
+  !layers.get("cliffWall")?.some(value => value > 1) &&
+  !layers.get("cliffLift")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT);
+
 export const checkMapContent = (layers: Map<string, LayerArray>, header: MapHeader) => {
   const content: MapContentHeader = header.content;
   const baselineNames = ["restoreBaselineHeights", "restoreBaselineWater", "restoreBaselineLake"];
@@ -237,4 +243,5 @@ export const checkMapContent = (layers: Map<string, LayerArray>, header: MapHead
   if (!hasValidZoneIds(layers.get("mineZone")!, content.mineZones.length)) {
     throw new MapFileError(`${MAP_DAMAGED} (mine zones)`);
   }
+  if (!hasValidCliffLayers(layers)) throw new MapFileError(`${MAP_DAMAGED} (cliff layers)`);
 };

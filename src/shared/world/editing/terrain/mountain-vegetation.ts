@@ -1,4 +1,5 @@
 import { DMath } from "../../../math/deterministic-math";
+import { sampleReliefHeight } from "../../cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../grid-geometry";
 import { smoothstep } from "../../noise";
 import { createRandom } from "../../rng";
@@ -24,7 +25,7 @@ const sampleSlope = (world: WorldData, x: number, z: number) => {
 const isRootableShelf = (world: WorldData, stamp: TerrainStamp, x: number, z: number) => {
   if (x < 1 || z < 1 || x >= world.cellsX - 1 || z >= world.cellsZ - 1) return false;
   if (getFootprintRatio(stamp, x, z) >= 0.95 || getStampRise(stamp, x, z) <= 0.25) return false;
-  const height = sampleSmooth(world, world.heights, x, z);
+  const height = sampleReliefHeight(world, x, z);
   if (height > 5.2 || sampleBilinear(world, world.waterDepth, x, z) > 0) return false;
   if (sampleBilinear(world, world.coastDistance, x, z) < 2) return false;
   const vertex = Math.round(z) * (world.cellsX + 1) + Math.round(x);

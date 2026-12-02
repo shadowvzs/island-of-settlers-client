@@ -1,3 +1,4 @@
+import { createReliefHeights } from "../../shared/world/cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../shared/world/grid-geometry";
 import { createMountainField } from "../../shared/world/rock-cover";
 import { BLOCKING, BUILD, type Waterfall, type WorldData } from "../../shared/world/world-data";
@@ -76,7 +77,7 @@ export const getSurfaceNormal = (terrain: RockTerrain, x: number, z: number): Ve
 export const createWorldRockTerrain = (
   world: WorldData,
   vertexFog: Float32Array,
-  mountain = createMountainField(world, world.heights)
+  mountain = createMountainField(world, createReliefHeights(world))
 ): RockTerrain => {
   return {
     cellsX: world.cellsX,
