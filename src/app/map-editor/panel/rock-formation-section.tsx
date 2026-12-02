@@ -1,4 +1,5 @@
 import { MAX_FORMATION_HEIGHT } from "../../../shared/world/editing/cliffs/constants";
+import { ARCH_PASSAGE_HALF_WIDTH } from "../../../shared/world/rock-formations";
 import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RockFormationEditor } from "../rock-formation-editor";
@@ -89,7 +90,8 @@ const PassageFields = ({ field }: BasicFieldsProps) => (
   <>
     <NumberField {...field("passageAngle")} label={M.rocks.fields.passageAngle} max={180} min={-180} required
       step="1" />
-    <NumberField {...field("passageHalfWidth")} label={M.rocks.fields.passageHalfWidth} max={4} min={.5} required
+    <NumberField {...field("passageHalfWidth")} label={M.rocks.fields.passageHalfWidth}
+      max={ARCH_PASSAGE_HALF_WIDTH.max} min={ARCH_PASSAGE_HALF_WIDTH.min} required
       step=".05" />
     <NumberField {...field("passageSpring")} label={M.rocks.fields.passageSpring} max={6} min={0} required
       step=".05" />

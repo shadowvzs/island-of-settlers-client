@@ -110,6 +110,12 @@ export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> =
 export const createFormationParams = (kind: FormationKind, x: number, z: number, seed: number): FormationParams =>
   ({ ...FORMATION_DEFAULTS[kind], seed, x, z });
 
+/**
+ * Arch passage half width (units): up to a 12 unit passage (owner 2026-12-02 review: wide spans keep a curved,
+ * thickened span on grown pillars, formation-arch.ts).
+ */
+export const ARCH_PASSAGE_HALF_WIDTH = Object.freeze({ max: 6, min: 0.5 } as const);
+
 /** Upper bound of formations per map (meshing cost and the on-screen rock budget). */
 export const MAX_ROCK_FORMATIONS = 256;
 
@@ -162,7 +168,7 @@ const validFormation = (formation: FormationParams, width: number, height: numbe
   Number.isInteger(formation.jointCount) && finiteIn(formation.jointCount, 0, 12) &&
   Number.isInteger(formation.satellites) && finiteIn(formation.satellites, 0, 6) &&
   finiteIn(formation.leanX, -0.5, 0.5) && finiteIn(formation.leanZ, -0.5, 0.5) &&
-  finiteIn(formation.passageAngle, -10, 10) && finiteIn(formation.passageHalfWidth, 0.5, 4) &&
+  finiteIn(formation.passageAngle, -10, 10) && finiteIn(formation.passageHalfWidth, ARCH_PASSAGE_HALF_WIDTH.min, ARCH_PASSAGE_HALF_WIDTH.max) &&
   finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) &&
   formation.terraces.length <= MAX_FORMATION_TERRACES &&
   formation.terraces.every(validTerrace) && Array.isArray(formation.cuts) &&

@@ -4,8 +4,11 @@ import type { WorldData } from "../world-data";
 import { createEditGround, refreshBuildLayers } from "./build-refresh";
 import { applyCellTerrain } from "./terrain/terrain-apply";
 
-/** Cells a formation may cover: its largest radius plus satellites, arch pillars and the foot flare. */
-export const FORMATION_REACH = 12;
+/**
+ * Cells a formation may cover: its largest radius plus satellites, arch pillars and the foot flare (the widest
+ * arch: pillar centres 11.5 out, grown pillars of radius 5, flare and facets).
+ */
+export const FORMATION_REACH = 18;
 
 const regionAround = (world: WorldData, points: readonly { x: number; z: number }[]): CellRegion => ({
   maxX: Math.min(world.cellsX - 1, Math.ceil(Math.max(...points.map(({ x }) => x)) + FORMATION_REACH)),

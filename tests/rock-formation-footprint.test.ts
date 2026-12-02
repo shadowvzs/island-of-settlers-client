@@ -38,6 +38,13 @@ describe("rock formation footprint", () => {
     expect(footprint[Math.floor(32 + offset) * 64 + 32]).toBe(1);
   });
 
+  it("keeps the passage of the widest arch walkable and blocks its grown pillars", () => {
+    const params = { ...createFormationParams("arch", 32, 32, 9001), passageHalfWidth: 6 };
+    const footprint = createFormationFootprint(flatWorld([params]))!;
+    for (const across of [0, 2, 4, 5]) expect(footprint[Math.floor(32 + across) * 64 + 32]).toBe(0);
+    expect(footprint[Math.floor(32 + params.passageHalfWidth * 1.92) * 64 + 32]).toBe(1);
+  });
+
   it("blocks only the neck of a wide mushroom-cap hoodoo; the raised cap overhangs walkable ground", () => {
     const params = { ...createFormationParams("hoodoo", 32, 32, 7), baseRadius: 3.5, capRadius: 7.5, height: 11,
       middleRadius: 4 };
