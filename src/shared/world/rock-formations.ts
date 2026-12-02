@@ -36,6 +36,10 @@ export interface FormationParams {
    * "none" keeps a bare rocky top in the formation's material.
    */
   crownTile: CrownTile;
+  /** Decorative grass and plants on the crown and terraces, 0 (none) .. 1 (dense); never harvestable. */
+  crownPlants: number;
+  /** Decorative trees on the crown and terraces (render only, never felled). */
+  crownTrees: number;
   faceCount: number;
   facetAmplitude: number;
   height: number;
@@ -60,8 +64,8 @@ export interface FormationParams {
 type KindDefaults = Omit<FormationParams, "seed" | "x" | "z">;
 
 const COMMON = {
-  capRadius: 0, crownTile: "grass", leanX: 0, leanZ: 0, passageAngle: 0, passageHalfWidth: 1.75, passageSpring: 1.6,
-  satellites: 0, terraces: []
+  capRadius: 0, crownPlants: 0.6, crownTile: "grass", crownTrees: 0, leanX: 0, leanZ: 0, passageAngle: 0,
+  passageHalfWidth: 1.75, passageSpring: 1.6, satellites: 0, terraces: []
 } as const;
 
 export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> = {
@@ -70,8 +74,8 @@ export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> =
     jointCount: 5, kind: "arch", middleRadius: 1.85, rockType: "granite", summit: "plateau"
   },
   butte: {
-    ...COMMON, angular: 0.7, baseRadius: 4.5, crownRadius: 3.2, faceCount: 7, facetAmplitude: 0.18, height: 6.6,
-    jointCount: 6, kind: "butte", middleRadius: 3.9, rockType: "sandstone", summit: "plateau"
+    ...COMMON, angular: 0.7, baseRadius: 4.5, crownRadius: 3.2, crownTrees: 3, faceCount: 7, facetAmplitude: 0.18,
+    height: 6.6, jointCount: 6, kind: "butte", middleRadius: 3.9, rockType: "sandstone", summit: "plateau"
   },
   crag: {
     ...COMMON, angular: 0.92, baseRadius: 3, crownRadius: 2, faceCount: 5, facetAmplitude: 0.3, height: 8.4,
@@ -82,8 +86,8 @@ export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> =
     height: 8.2, jointCount: 2, kind: "hoodoo", middleRadius: 1.3, rockType: "sandstone", summit: "irregular"
   },
   pillar: {
-    ...COMMON, angular: 0.85, baseRadius: 2.7, crownRadius: 2.35, faceCount: 6, facetAmplitude: 0.33, height: 9.5,
-    jointCount: 5, kind: "pillar", leanX: 0.05, leanZ: -0.03, middleRadius: 2.05, rockType: "granite",
+    ...COMMON, angular: 0.85, baseRadius: 2.7, crownRadius: 2.35, crownTrees: 2, faceCount: 6, facetAmplitude: 0.33,
+    height: 9.5, jointCount: 5, kind: "pillar", leanX: 0.05, leanZ: -0.03, middleRadius: 2.05, rockType: "granite",
     satellites: 3, summit: "plateau", terraces: [{ angle: 1.75, heightShare: 0.52, reach: 1.55, width: 1.7 }]
   }
 };
@@ -124,6 +128,8 @@ const validTerrace = (terrace: TerraceParams) => finiteIn(terrace.angle, -10, 10
 const validFormation = (formation: FormationParams, width: number, height: number) =>
   FORMATION_KINDS.includes(formation.kind) && isRockType(formation.rockType) && SUMMITS.includes(formation.summit) &&
   CROWN_TILES.includes(formation.crownTile) &&
+  finiteIn(formation.crownPlants, 0, 1) && Number.isInteger(formation.crownTrees) &&
+  finiteIn(formation.crownTrees, 0, 12) &&
   finiteIn(formation.x, 0, width) && finiteIn(formation.z, 0, height) && Number.isInteger(formation.seed) &&
   finiteIn(formation.height, 1, 40) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
     formation.capRadius].every((radius) => finiteIn(radius, 0, 12)) &&

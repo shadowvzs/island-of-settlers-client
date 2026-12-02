@@ -54,6 +54,8 @@ export interface MapEditTargets {
    * ones of that group go.
    */
   replaceStones: (group: StoneGroup, chunks: number[], meshes: IslandRockMesh[]) => void;
+  /** Rebuilds the decorative crown vegetation of every rock formation (formation edits, undo/redo). */
+  replaceFormationVegetation?: () => void;
   /** Every rock mesh of the chunks (ids chunkZ * chunksX + chunkX) replaced by `meshes`. */
   replaceRockChunks: (chunks: number[], meshes: IslandRockMesh[]) => void;
   /** New ground of an existing terrain chunk (same vertices, new splat and shading). */
@@ -124,6 +126,7 @@ export const createRendererMapEdit = (
     const { chunksX } = getChunkCounts(world);
     const ids = [...new Set(chunks.map(({ chunkX, chunkZ }) => chunkZ * chunksX + chunkX))];
     targets.replaceStones("formation", ids, buildFormationMeshes(world, getRockGround().terrain, chunks));
+    targets.replaceFormationVegetation?.();
   };
   /** New field cover of the cells' culling chunks (the exclusions are already updated). */
   const rebuildFieldCover = (cells: CellRegion) => {

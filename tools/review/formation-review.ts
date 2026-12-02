@@ -23,7 +23,7 @@ const KIND_MATERIALS = [
   ["crag", "limestone", "moss"], ["arch", "mossyStone", "forestFloor"]
 ] as const;
 /** Camera zooms of the two views (iso camera; larger is closer). */
-const VIEWS = [["gameplay", 0.8], ["close", 1.7]] as const;
+const VIEWS = [["gameplay", 0.8], ["close", 1.35]] as const;
 
 /** Places the formations on dry, open land near the island centre and returns the review centre. */
 const placeFormations = (page: Page) => page.evaluate(async (kinds) => {

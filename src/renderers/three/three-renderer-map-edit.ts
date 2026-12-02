@@ -56,6 +56,7 @@ export const createThreeMapEdit = ({
       vegetation.refreshPropGround(chunks);
       grassRing?.invalidate();
     },
+    replaceFormationVegetation: vegetation.replaceFormationVegetation,
     replaceRockChunks: (ids, meshes) => {
       rocks.replaceRockChunks(ids, meshes);
       refreshMacroNormalTexture(uniforms.uMacroNormals!.value as DataTexture, world);

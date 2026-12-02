@@ -12,6 +12,7 @@ import {
 import { createVertexFog } from "../../render-common/chunk-sampling";
 import type { ContentBuilders } from "../../render-common/content-builders";
 import type { FellingFrame } from "../../render-common/felling/felling-simulation";
+import { buildFormationVegetation } from "../../render-common/formations/formation-vegetation";
 import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { profileStep } from "../../render-common/load-profile";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
@@ -34,6 +35,7 @@ import { createSeasonalPropMaterials, needsBareWoodDetail } from "./seasonal-pro
 import { createContactShadows } from "./three-contact-shadows";
 import { createDeferredImpostors } from "./three-deferred-impostors";
 import { createThreeFelling } from "./three-felling";
+import { createFormationVegetationLayer } from "./three-formation-vegetation";
 import { createThreeGrowth, getMatureCapacities } from "./three-growth";
 import { isImpostorKind } from "./three-impostors";
 import { createThreePlacedProps } from "./three-placed-props";
@@ -214,6 +216,11 @@ export const createThreeVegetation = async (
   const grassInstances = await content.grass;
   const { ensureMesh, grass, grassMaterials, shortGrassMaterial } = profileStep("three field cover meshes", () =>
     createFieldCoverMeshes(meshes, grassInstances, world.cellsX, uniforms));
+  const formationVegetation = createFormationVegetationLayer(meshes, world.cellsX, propMaterials.forKind,
+    grassMaterials[0]!);
+  const replaceFormationVegetation = () =>
+    formationVegetation.replace(profileStep("formation vegetation", () => buildFormationVegetation(world, fog)));
+  replaceFormationVegetation();
   const setStaticVisible = (sourceIndex: number, visible: boolean) => {
     visible = visible && world.props.types[sourceIndex] !== PROP_REMOVED;
     props.some((prop) =>
@@ -347,6 +354,7 @@ export const createThreeVegetation = async (
     const viewTrees = eyeTreeLod && treeViews?.isReady() === true && treeViewsEnabled();
     refreshVisibleChunks(props, grass, visibility.visible, combined, treeVisibility, plantVisibility,
       treeLod, impostorReady, grassVisibility, baseChanged, treeChanged, plantChanged, grassChanged);
+    formationVegetation.update(visibility.visible, baseChanged, plantDetail);
     if (shadowFrustum) {
       // Keep near casters outside the main camera: their shadows can still land in the focus.
       if (!castersSeparate || baseChanged || shadowChanged || treeChanged || plantChanged) {
@@ -408,7 +416,7 @@ export const createThreeVegetation = async (
     for (const prop of all) prop.mesh.visible = false;
     impostors.mesh.visible = false;
     if (treeViews) treeViews.mesh.visible = false;
-    const dynamic = [felling.group, growth.group, placed.group, seasonExtras.group];
+    const dynamic = [felling.group, growth.group, placed.group, seasonExtras.group, formationVegetation.group];
     for (const layer of dynamic) layer.visible = false;
     contactShadows.mesh.visible = false;
     return () => {
@@ -502,10 +510,12 @@ export const createThreeVegetation = async (
       impostors.caster,
       felling.casters,
       growth.casters,
-      placed.casters
+      placed.casters,
+      formationVegetation.casters
     ],
     dispose: () => {
       for (const layer of farTrees) layer.dispose();
+      formationVegetation.dispose();
     },
     grassCount: grassInstances.count,
     hideForRefraction,
@@ -521,9 +531,11 @@ export const createThreeVegetation = async (
       felling.group,
       growth.group,
       placed.group,
-      seasonExtras.group
+      seasonExtras.group,
+      formationVegetation.group
     ],
     propTriangles: countTriangles(props) + countTriangles(grass),
+    replaceFormationVegetation,
     replaceGrass,
     shortGrassHole: shortGrassMaterial.uniforms.uGrassHole!.value as Vector4,
     shortGrassHoleShape: shortGrassMaterial.uniforms.uGrassHoleShape!.value as Vector4,
