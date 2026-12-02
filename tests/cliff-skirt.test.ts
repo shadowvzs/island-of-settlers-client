@@ -1,14 +1,16 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import {
-  type CliffSkirtField, createCliffSkirtField, SKIRT_MARGIN
+  type CliffSkirtField, createCliffSkirtField, SKIRT_MARGIN, SKIRT_SINK
 } from "../src/render-common/formations/cliff-skirt-field";
 import { buildCliffSkirtMesh, CLIFF_SKIRT_DETAIL } from "../src/render-common/formations/cliff-skirt-mesh";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
 import { createClearFog } from "../src/render-common/rocks/island-rock-instances";
 import { buildCliffSkirtMeshes } from "../src/render-common/rocks/island-rocks";
+import type { RockMeshData } from "../src/render-common/rocks/rock-mesh";
 import { createWorldRockTerrain } from "../src/render-common/rocks/rock-terrain";
 import { isCliffFaceCell } from "../src/shared/world/cliff-relief";
+import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import type { WorldData } from "../src/shared/world/world-data";
@@ -37,13 +39,15 @@ const downhillAt = (world: WorldData, x: number, z: number) => {
 
 /**
  * Points on the steep part of the heightfield wall inside face cells, below its lip (the band the skirt must hide;
- * the top tenth is the ground's own rounded grass lip).
+ * the top tenth, and at least the skirt's sink plus 0.1 under the top, is the ground's own rounded grass lip).
  */
-const listWallPoints = (world: WorldData, field: CliffSkirtField) => {
+const listWallPoints = (world: WorldData, field: CliffSkirtField, rise: number) => {
   const points: [number, number][] = [];
+  const lipShare = Math.max(0.1, (SKIRT_SINK + 0.1) / rise);
   for (let z = 0; z < world.cellsZ; z += 0.25) for (let x = 0; x < world.cellsX; x += 0.25) {
     if (!isCliffFaceCell(world, Math.floor(z) * world.cellsX + Math.floor(x))) continue;
-    if (downhillAt(world, x, z).slope <= 1.2 || field.heightOnWall(x, groundAt(world, x, z), z) > 0.9) continue;
+    const height = field.heightOnWall(x, groundAt(world, x, z), z);
+    if (downhillAt(world, x, z).slope <= 1.2 || height > 1 - lipShare) continue;
     points.push([x, z]);
   }
   return points;
@@ -55,7 +59,7 @@ describe("cliff wall skirt", () => {
   it.each([1, 2, 3])("encloses the +%i heightfield wall with a margin above every LOD's error", levels => {
     const world = plateauWorld(levels);
     const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
-    const points = listWallPoints(world, field);
+    const points = listWallPoints(world, field, levels * CLIFF_LEVEL_HEIGHT);
     const worstError = Math.max(...Object.values(CLIFF_SKIRT_DETAIL.errors));
     expect(worstError).toBeLessThan(SKIRT_MARGIN);
     expect(points.length).toBeGreaterThan(20);
@@ -112,13 +116,14 @@ describe("cliff wall skirt", () => {
   it("keeps each preset's triangles within its budget per face cell", () => {
     const world = plateauWorld(2);
     const faceCells = world.cliffWall!.reduce((sum, wall) => sum + wall, 0);
-    const [mesh] = buildCliffSkirtMeshes(world, terrainOf(world));
-    const { indices, liteIndices, lodIndices } = mesh!.data;
+    const meshes = buildCliffSkirtMeshes(world, terrainOf(world));
+    const count = (pick: (data: RockMeshData) => Uint32Array | undefined) =>
+      meshes.reduce((sum, mesh) => sum + pick(mesh.data)!.length / 3, 0);
     const { trianglesPerCell } = CLIFF_SKIRT_DETAIL;
-    expect(mesh!.group).toBe("cliff");
-    expect(indices.length / 3).toBeLessThanOrEqual(faceCells * trianglesPerCell.full * 1.1);
-    expect(lodIndices!.length / 3).toBeLessThanOrEqual(faceCells * trianglesPerCell.far * 1.1);
-    expect(liteIndices!.length / 3).toBeLessThanOrEqual(faceCells * 25);
-    expect(liteIndices!.length / 3).toBeGreaterThan(faceCells * 8);
+    expect(meshes.every(mesh => mesh.group === "cliff")).toBe(true);
+    expect(count(data => data.indices)).toBeLessThanOrEqual(faceCells * trianglesPerCell.full * 1.1);
+    expect(count(data => data.lodIndices)).toBeLessThanOrEqual(faceCells * trianglesPerCell.far * 1.1);
+    expect(count(data => data.liteIndices)).toBeLessThanOrEqual(faceCells * 25);
+    expect(count(data => data.liteIndices)).toBeGreaterThan(faceCells * 8);
   });
 });

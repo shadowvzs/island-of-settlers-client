@@ -22,12 +22,14 @@ import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 
 /** Lattice cell and triangles per cliff-face cell (2.2 units of rise) of each index set. */
 export const CLIFF_SKIRT_DETAIL = Object.freeze({
-  cell: 0.2,
-  errors: { far: 0.16, full: 0.03, lite: 0.2 },
+  cell: 0.25,
+  errors: { far: 0.2, full: 0.03, lite: 0.3 },
   trianglesPerCell: { far: 44, full: 150, lite: 20 }
 } as const);
 /** Space (cells) the field is meshed in beyond the chunk, so the cut never meets the lattice's sealed shell. */
 const CHUNK_OVERLAP = 1.2;
+/** Facets are fitted only this far over the ground (the face; the hidden shell keeps the cheap centroids). */
+const SHARP_CLEARANCE = 0.1;
 /** A triangle wholly this far under the ground is never seen. */
 const HIDDEN_DEPTH = 0.02;
 /** Vertices this close to a chunk join keep their place in every index set (both chunks share them). */
@@ -145,7 +147,7 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(cover), toByte(loose),
       toByte(cavity)], v * 4);
     const weathering = getWeathering({ cavity, exposure: 0.6, moisture, upward });
-    extra.set([layerAt(x, z) + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
+    extra.set([layerAt(...field.tilePoint(x, y, z)) + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
       toByte(getWetness(terrain, x, z))], v * 4);
   }
   return { extra, mask };
@@ -180,7 +182,7 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   if (!field) return null;
   const { cell, errors, trianglesPerCell } = CLIFF_SKIRT_DETAIL;
   const meshed = meshSignedDistance(field.sdf, alignBounds(field.bounds, cell), cell, {
-    sharpen: field.sharp, sharpenAt: (x, y, z) => y > field.ground(x, z) - HIDDEN_DEPTH - cell
+    sharpen: field.sharp, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
   if (mesh.index.length === 0) return null;

@@ -21,9 +21,9 @@ import { clamp, hash3, smoothstep } from "./sdf-math";
  */
 
 /** Outward offset (world units) the face always keeps from the heightfield wall: above every LOD's error. */
-export const SKIRT_MARGIN = 0.26;
+export const SKIRT_MARGIN = 0.34;
 /** How far under the ground the solid lies where no wall lifts it (z-fight rule: at least 0.04). */
-export const SKIRT_SINK = 0.12;
+export const SKIRT_SINK = 0.16;
 /** Depth of the shell under the ground (it is never seen; it bounds the meshed volume). */
 const SHELL_DEPTH = 0.35;
 /** Averaged wall slope (rise per run) over which the ground counts as a wall, and where it fully does. */
@@ -34,6 +34,10 @@ const LIP_FADE: [number, number] = [0.8, 1.04];
 const BAND_FADE: [number, number] = [1.3, 2.1];
 /** Distance (cells) where the solid stops (it lies under the ground from BAND_FADE's end on). */
 const BAND_LIMIT = 2.4;
+/** Height over the local lip level above which no shifted ground can reach (grid sampling slack). */
+const LIP_CLEARANCE = 0.1;
+/** How far (cells) onto the top and out onto the foot a skirt point reads its ground tile. */
+const TILE_REACH = Object.freeze({ foot: 1.2, top: 1.6 } as const);
 /** Field value beyond the band. */
 const OUTSIDE_BAND = 8;
 /** Wall rise (two levels) from which the face gets its full relief. */
@@ -68,6 +72,11 @@ export interface CliffSkirtField {
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip. */
   heightOnWall: (x: number, y: number, z: number) => number;
+  /**
+   * Where the ground tile of a skirt point is read: on the top for its upper half, at the foot for its lower half, so
+   * one face never mixes the two tiles across a triangle.
+   */
+  tilePoint: (x: number, y: number, z: number) => readonly [number, number];
   rockType: RockType;
   /** The skirt solid at true scale (baked occlusion). */
   distance: SignedDistance;
@@ -223,23 +232,34 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const scale = reach / Math.hypot(mixed[0], mixed[1]);
     const ux = mixed[0] * scale, uz = mixed[1] * scale;
     const at = (forward: number, side: number) => ground(x + ux * forward - uz * side, z + uz * forward + ux * side);
-    return Math.max(groundY, at(1, 0), at(0.5, 0), at(0.7, 0.6), at(0.7, -0.6));
+    return Math.max(groundY, at(1, 0), at(0.5, 0), at(0.7, 0.7), at(0.7, -0.7));
   };
   const distance: SignedDistance = (x, y, z) => {
     const wall = sampleSkirtGrid(grid, grid.wallDistance, x, z);
     // far outside the band (a jump inside empty space: the mesher skips those blocks)
     if (wall >= BAND_LIMIT) return OUTSIDE_BAND;
     const groundY = ground(x, z);
+    const shell = groundY - SHELL_DEPTH - y;
+    const [low, high] = levels(x, z);
+    // clearly under the shell or over every lip: a conservative distance without the shifted ground samples
+    if (shell > 0) return Math.max(shell, wall - BAND_LIMIT);
+    if (y > high + LIP_CLEARANCE) return Math.max(y - high - LIP_CLEARANCE + SKIRT_SINK, wall - BAND_LIMIT) * 0.5;
     const { mixed } = wallDirections(x, z);
     const slope = Math.hypot(mixed[0], mixed[1]);
-    const [low, high] = levels(x, z);
     const share = shiftShare(x, z, slope, high - low);
     const reach = share > 0 ? share * relief(x, y, z, high - low, clamp((y - low) / (high - low), 0, 1)) : 0;
     const solid = (y - shiftedGround(x, z, groundY, reach) + SKIRT_SINK) / Math.sqrt(1 + slope * slope);
-    return Math.max(solid, groundY - SHELL_DEPTH - y, wall - BAND_LIMIT);
+    return Math.max(solid, shell, wall - BAND_LIMIT);
+  };
+  const tilePoint = (x: number, y: number, z: number) => {
+    const { mixed } = wallDirections(x, z);
+    const length = Math.hypot(mixed[0], mixed[1]);
+    if (length < 1e-3) return [x, z] as const;
+    const reach = (heightOnWall(x, y, z) > 0.5 ? TILE_REACH.top : -TILE_REACH.foot) / length;
+    return [x + mixed[0] * reach, z + mixed[1] * reach] as const;
   };
   return {
-    bounds, distance, ground, heightOnWall, rockType, sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
+    bounds, distance, ground, heightOnWall, rockType, sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE, tilePoint,
     edgeAt: (x, y, z) => Math.max(Math.min(1, joints(x, y, z) * 2.5), 1 - smoothstep(0.03, 0.14, blocks(x, y, z).edge)),
     sharp: isSharpRock(rockType),
     toneAt: (x, y, z) => blocks(x, y, z).tone
