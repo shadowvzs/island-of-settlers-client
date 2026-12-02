@@ -15,6 +15,9 @@ import { MATERIAL_TILE_UNITS } from "./ground-common-glsl";
 /** World units per repeat of each crown tile layer: the ground's own tile sizes (variants repeat every 8 units). */
 export const CROWN_TILE_UNITS: readonly number[] = [...MATERIAL_TILE_UNITS, ...GROUND_VARIANT_TILE_IDS.map(() => 8)];
 
+/** Least roughness of dry photo rock (shared by the GLSL and TSL twins). */
+export const PHOTO_DRY_ROUGHNESS = 0.92;
+
 export const ROCK_PHOTO_GLSL = `
 precision mediump sampler2DArray;
 /** The ground's albedo array: crowns and terraces carry the map's own tiles. */
@@ -24,6 +27,8 @@ uniform sampler2D uPhotoAlbedo;
 uniform sampler2D uPhotoSurface;
 /** World units per texture repeat. */
 uniform float uPhotoScale;
+/** Least roughness of dry photo rock (matte: no glossy glints on walls, shoulders and formations). */
+const float PHOTO_DRY_ROUGHNESS = ${glslLiteral(PHOTO_DRY_ROUGHNESS)};
 
 struct PhotoUv {
   vec2 x;
@@ -158,7 +163,9 @@ RockSurface getRockPhotoSurface(vec3 world, vec3 normal, vec4 mask, vec4 extra) 
   surface.normal = normalize(mix(detailNormal, getSnowNormal(normal), snow));
 #endif
   surface.occlusion = mix(mix(1.0, surfaceMaps.b, 0.8) * (1.0 - crevice * 0.5), 1.0, snow * 0.7);
-  surface.roughness = mix(mix(mix(surfaceMaps.a, 0.95, loose), 0.97, covered.w), 0.45, wetness * 0.6);
+  // dry rock is matte (owner 2026-12-02: no glossy walls or tops); only rain-wet rock may glint
+  float matte = max(surfaceMaps.a, PHOTO_DRY_ROUGHNESS);
+  surface.roughness = mix(mix(mix(matte, 0.95, loose), 0.97, covered.w), 0.45, wetness * 0.6);
   surface.roughness = mix(surface.roughness, 0.6, snow);
   surface.snow = snow;
   surface.detailed = 1.0;

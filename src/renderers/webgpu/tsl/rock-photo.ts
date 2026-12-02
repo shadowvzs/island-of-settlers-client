@@ -22,7 +22,7 @@ import {
   vec4
 } from "three/tsl";
 
-import { CROWN_TILE_UNITS } from "../../../render-common/shaders/rock-photo-glsl";
+import { CROWN_TILE_UNITS, PHOTO_DRY_ROUGHNESS } from "../../../render-common/shaders/rock-photo-glsl";
 import { getRockNoise } from "./rock-detail";
 import { getRockSnowLine, getSnowColor, getSnowCover, getSnowNormal } from "./rock-form";
 import { applyWetRock, type RockSurface } from "./rock-surface";
@@ -213,7 +213,9 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
       const detailNormal = getPhotoNormal(normal, uv, uv.weights, strength);
       surfaceNormal = normalize(mix(detailNormal as TslNode, getSnowNormal(normal), snow) as TslNode);
     }
-    const dryRoughness = mix(mix(mix(surfaceMaps.a, 0.95, loose), 0.97, covered.w), 0.45, wetness.mul(0.6));
+    // dry rock is matte (GLSL PHOTO_DRY_ROUGHNESS); only rain-wet rock may glint
+    const matte = max(surfaceMaps.a, float(PHOTO_DRY_ROUGHNESS));
+    const dryRoughness = mix(mix(mix(matte, 0.95, loose), 0.97, covered.w), 0.45, wetness.mul(0.6));
     return {
       albedo: albedo.mul(float(1).sub(crevice.mul(0.22).mul(float(1).sub(snow)))),
       detailed: float(1),
