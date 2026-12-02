@@ -125,6 +125,11 @@ const createGroundLayerSampler = (world: Pick<WorldData, "cellsX" | "cellsZ" | "
 
 type GroundLayerAt = ReturnType<typeof createGroundLayerSampler>;
 
+/**
+ * Baked occlusion of the skirt: short probes (a seam or overhang shades its own recess softly, not a wide band down
+ * the face).
+ */
+const SKIRT_OCCLUSION = Object.freeze({ gain: 1.4, probe: 0.1 });
 /** Cavity (shade, weathering) of the rounded shoulder. */
 const SHOULDER_SHADE = 0.35;
 /** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
@@ -147,7 +152,7 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const foot = 1 - smoothstep(0.3, 0.5, field.heightOnWall(x, y, z));
     const shoulder = 1 - smoothstep(SHOULDER_TILE_DEPTH[0], SHOULDER_TILE_DEPTH[1], field.depthUnderTop(x, y, z));
     const loose = foot * smoothstep(0.25, 0, gap) * 0.35;
-    const occlusion = sdfOcclusion(field.distance, x, y, z, n);
+    const occlusion = sdfOcclusion(field.distance, x, y, z, n, SKIRT_OCCLUSION.probe, SKIRT_OCCLUSION.gain);
     // the shoulder is weathered (matte, a little shaded), never a glossy white rim
     const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulder * SHOULDER_SHADE);
     const moisture = terrain.moisture(x, z);

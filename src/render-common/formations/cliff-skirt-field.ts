@@ -111,6 +111,17 @@ const easeRamp = (value: number, width: number) => {
   return value < width ? (value * value) / (2 * width) : value - width / 2;
 };
 
+/** Cavity a joint's deep core adds over its baked occlusion (soft: no black drip down the face). */
+const JOINT_SHADE = 0.45;
+/** Cavity along a block's edge, and the edge distance range it fades over (a hairline, not a band). */
+const BLOCK_EDGE_SHADE = 0.4;
+const BLOCK_EDGE_WIDTH: readonly [number, number] = [0.02, 0.07];
+/** Share by which a joint's core dulls the block tone. */
+const JOINT_TONE = 0.35;
+
+/** 0 beside a joint .. 1 in its deep core (joint field depth). */
+const seamCore = (seam: number) => smoothstep(0.1, 0.5, seam);
+
 /** Vertical joints (seams cutting into the face) of the face cells around a point, from per-cell hashes. */
 type JointField = ReturnType<typeof createJointField>;
 
@@ -285,7 +296,10 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
       return [x + towardX * reach, z + towardZ * reach] as const;
     }, distance, grid, ground: drawnGround, heightOnWall, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
-    edgeAt: (x, y, z) => Math.max(Math.min(1, joints(x, y, z) * 2.5), 1 - smoothstep(0.03, 0.14, blocks(x, y, z).edge)),
-    toneAt: (x, y, z) => blocks(x, y, z).tone
+    // the seam's recess is shaded by the baked occlusion of its real geometry; its deep core adds only a soft cavity
+    edgeAt: (x, y, z) => Math.max(JOINT_SHADE * seamCore(joints(x, y, z)),
+      BLOCK_EDGE_SHADE * (1 - smoothstep(BLOCK_EDGE_WIDTH[0], BLOCK_EDGE_WIDTH[1], blocks(x, y, z).edge))),
+    // seams are a little duller than the block faces around them (colour variation, not black paint)
+    toneAt: (x, y, z) => blocks(x, y, z).tone * (1 - JOINT_TONE * seamCore(joints(x, y, z)))
   };
 };

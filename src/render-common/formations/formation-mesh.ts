@@ -52,15 +52,16 @@ const isSharpRock = (params: FormationParams) =>
   rockMaterials.materials.find((material) => material.id === params.rockType)?.sharp ?? true;
 
 /** SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). */
-export const sdfOcclusion = (sdf: SignedDistance, x: number, y: number, z: number, n: readonly number[]) => {
+export const sdfOcclusion = (sdf: SignedDistance, x: number, y: number, z: number, n: readonly number[],
+  probe = 0.3, gain = 0.9) => {
   let occlusion = 0;
   let weight = 1;
   for (let step = 1; step <= 5; step++) {
-    const h = 0.3 * step;
+    const h = probe * step;
     occlusion += weight * Math.max(0, h - sdf(x + n[0]! * h, y + n[1]! * h, z + n[2]! * h));
     weight *= 0.6;
   }
-  return clamp(occlusion * 0.9, 0, 1);
+  return clamp(occlusion * gain, 0, 1);
 };
 
 /**
