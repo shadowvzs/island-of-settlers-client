@@ -12,6 +12,7 @@ import {
 } from "./helpers";
 import { canCapLevel, levelCapOf, nextLevelCap } from "./level-caps";
 import { BUILDING_AVAILABILITY_MESSAGES as M } from "./messages";
+import { depositBanButtons, wareBanButtons } from "./ware-deposit-bans";
 
 /** What a click on a building icon edits: its ban, or its highest level. */
 export type BuildingClickMode = "ban" | "cap";
@@ -89,11 +90,15 @@ export const buildingAvailabilityView = (i18n: I18n, state: BuildingAvailability
   }));
   return {
     bans: BANNABLE_TYPES.map(id => buildingButton(source, id)),
+    depositBans: depositBanButtons(state.availability, i18n),
+    depositTitle: translateMessage(i18n, M.deposits),
     info: translateMessage(i18n, M.info),
     modes,
     tierTitle: translateMessage(i18n, M.tier),
     tiers,
     title: translateMessage(i18n, M.title),
-    validation: availabilityValidationLines(state, i18n)
+    validation: availabilityValidationLines(state, i18n),
+    wareBans: wareBanButtons(state.availability, i18n),
+    wareTitle: translateMessage(i18n, M.wares)
   };
 };

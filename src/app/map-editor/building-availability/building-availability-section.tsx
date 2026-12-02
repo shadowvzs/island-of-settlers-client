@@ -3,6 +3,7 @@ import { EditorSection } from "../panel/fields";
 import type { BuildingAvailabilityControls } from "./building-availability-controls";
 import { useBuildingAvailability } from "./use-building-availability";
 import type { BanButtonView, BuildingClickMode, ModeButtonView, TierButtonView } from "./view-model";
+import type { KeyBanButtonView } from "./ware-deposit-bans";
 
 import "./building-availability.css";
 
@@ -41,6 +42,32 @@ const BanButton = ({ ban, onClick }: BanButtonProps) => (
   </LabelledButton>
 );
 
+interface KeyBanButtonProps {
+  ban: KeyBanButtonView;
+  onClick: (key: string) => void;
+}
+/** A ware or deposit icon: pressed = banned on this map (dimmed and crossed, like a banned building). */
+const KeyBanButton = ({ ban, onClick }: KeyBanButtonProps) => (
+  <LabelledButton className="building-availability__ban" label={ban.label} pressed={ban.pressed}
+    onClick={() => onClick(ban.key)}>
+    {ban.icon && <img alt="" draggable={false} src={ban.icon} />}
+  </LabelledButton>
+);
+
+interface KeyBanGridProps {
+  bans: readonly KeyBanButtonView[];
+  title: string;
+  onClick: (key: string) => void;
+}
+const KeyBanGrid = ({ bans, title, onClick }: KeyBanGridProps) => (
+  <>
+    <span className="building-availability__label">{title}</span>
+    <div className="building-availability__bans">
+      {bans.map(ban => <KeyBanButton ban={ban} key={ban.key} onClick={onClick} />)}
+    </div>
+  </>
+);
+
 interface BuildingAvailabilitySectionProps {
   controls: BuildingAvailabilityControls;
 }
@@ -60,6 +87,8 @@ export const BuildingAvailabilitySection = ({ controls }: BuildingAvailabilitySe
         <div className="building-availability__bans">
           {view.bans.map(ban => <BanButton ban={ban} key={ban.id} onClick={view.onBuildingClick} />)}
         </div>
+        <KeyBanGrid bans={view.wareBans} title={view.wareTitle} onClick={view.onWareClick} />
+        <KeyBanGrid bans={view.depositBans} title={view.depositTitle} onClick={view.onDepositClick} />
         {view.validation.length > 0 && (
           <ul className="building-availability__warnings">
             {view.validation.map(line => (

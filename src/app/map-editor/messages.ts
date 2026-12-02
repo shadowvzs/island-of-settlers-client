@@ -798,6 +798,10 @@ export const MAP_EDITOR_MESSAGES = {
       id: "mapEditor.hints.depositPlaced",
       message: "Placed {material} ({remaining}); worked out, it vanishes and grows back here after {minutes} min. Click again for another."
     }),
+    depositBanned: msg({
+      id: "mapEditor.hints.depositBanned",
+      message: "This deposit is banned on this map (see Building availability)."
+    }),
     colonyStone: msg({
       id: "mapEditor.hints.colonyStone",
       message: "This colony's stone sources are {stone}."
@@ -1790,6 +1794,10 @@ export const MAP_EDITOR_MESSAGES = {
       message: "Not in a river or other fresh water."
     }),
     steep: msg({ id: "mapEditor.refusal.steep", message: "Too steep there." }),
+    tooHigh: msg({
+      id: "mapEditor.refusal.tooHigh",
+      message: "Ground cannot be raised higher here: it stops at the highest cliff top."
+    }),
     water: msg({ id: "mapEditor.refusal.water", message: "Not on water." })
   },
   phase: {

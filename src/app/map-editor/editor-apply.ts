@@ -1,3 +1,4 @@
+import { isDepositBanned } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { ZONE_REACH } from "../../render-common/mine-field";
 import {
   clearCoverPaintRegion, paintCoverCells, suppressCoverRegion
@@ -30,6 +31,7 @@ import {
   getCircleRegion,
   isRegionEmpty,
   unionRegions} from "../../shared/world/grid-geometry";
+import { oreDepositKey } from "../../shared/world/deposit-kinds";
 import { GREEN_GROUNDS } from "../../shared/world/ground-buffer";
 import { SAND_PALETTES } from "../../shared/world/ground-palette";
 import { getGroundVariantOfTile } from "../../shared/world/ground-variants";
@@ -122,6 +124,8 @@ const paintGroundTool = (context: EditContext, brush: Brush, tile: number): Edit
 };
 
 const stampOreTool = (context: EditContext, brush: Brush, ore: Ore): EditOutcome => {
+  if (isDepositBanned(context.world.scenario?.availability, oreDepositKey(ore) ?? ""))
+    return { ...refuse("blocked"), notice: M.hints.depositBanned };
   const stamp = stampOreDeposit(context.world, brush, ore);
   if (typeof stamp === "string") return refuse(stamp);
   return {

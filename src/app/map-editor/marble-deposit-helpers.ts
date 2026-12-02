@@ -1,5 +1,7 @@
+import { isDepositBanned } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { wareDisplayName } from "../../shared/settlement/ware-names";
 import { colonyResourcePair } from "../../shared/world/colony-resource-tiers";
+import { stoneDepositKey } from "../../shared/world/deposit-kinds";
 import { createMapScenario, type MapScenario } from "../../shared/world/map-scenario";
 import type { MarbleDeposit } from "../../shared/world/marble-deposit";
 import type { WorldData } from "../../shared/world/world-data";
@@ -29,8 +31,9 @@ export const setAuthoredDeposits = (world: WorldData, deposits: MarbleDeposit[])
 export const toValidationScenario = (world: WorldData, deposits: MarbleDeposit[]): MapScenario =>
   ({ ...(world.scenario ?? createMapScenario()), marbleDeposits: deposits });
 
-/** Why a colony map refuses the material (its saved tier allows one stone only), or null. */
+/** Why the map refuses the material: banned on this map, or a colony's saved tier allows one stone only; or null. */
 export const getMaterialRefusal = (world: WorldData, material: string): EditorText | null => {
+  if (isDepositBanned(world.scenario?.availability, stoneDepositKey(material))) return M.hints.depositBanned;
   if (world.scenario?.marbleDeposits || world.colonyResourceTier === undefined) return null;
   const stone = colonyResourcePair(world.colonyResourceTier).stone;
   if (material === stone) return null;

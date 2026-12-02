@@ -106,8 +106,8 @@ describe("editor level caps", () => {
 
   it("show the cap badge and the mode's own tooltips", () => {
     const i18n = setupI18n({ locale: "en", messages: { en: {} } });
-    const state = { availability: { levelCaps: [{ level: 2, type: SAWMILL }], tier: 4 }, materialIssues: [],
-      nation: "roman" as const };
+    const state = { availability: { levelCaps: [{ level: 2, type: SAWMILL }], tier: 4 }, bannedDeposits: [],
+      materialIssues: [], nation: "roman" as const };
     const capView = buildingAvailabilityView(i18n, state, "cap");
     const sawmill = capView.bans.find(entry => entry.id === SAWMILL)!;
     expect(sawmill).toMatchObject({ capText: "≤2", pressed: false });

@@ -7,6 +7,7 @@ import { type AssetRef, fillPathTokens, type PathTokenValues } from "@shared/cat
 const CLIENT_ASSET_PREFIX = "../../../assets/";
 const clientAssetUrls = import.meta.glob<string>([
   "../../../assets/commander-portraits/*.png", "../../../assets/editor-icons/*.webp",
+  "../../../assets/editor-icons/*-deposit.png",
   "../../../assets/troop-portraits/*.png",
   "../../../assets/ui-icons/army-*.png", "../../../assets/ui-icons/roman-merchant-ship.png",
   "../../../assets/ui-icons/ships/*.png", "../../../assets/ware-icons/*.png", "../../../assets/worker-icons/*.png"

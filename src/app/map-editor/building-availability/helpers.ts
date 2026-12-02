@@ -11,14 +11,18 @@ import {
   type AvailabilityIssue, availabilityChainIssues, availabilityMaterialIssues
 } from "../../../shared/world/availability-checks";
 import type { MapScenario } from "../../../shared/world/map-scenario";
+import { type BannedDepositPresence, bannedDepositsPresent } from "../../../shared/world/deposit-kinds";
 import { NEVER_BANNED_BUILDINGS } from "../../../shared/world/scenario-availability";
 import type { WorldData } from "../../../shared/world/world-data";
 import { ineffectiveLevelCaps, withoutCap, withoutCapsAtTier } from "./level-caps";
 import { BUILDING_AVAILABILITY_MESSAGES as M } from "./messages";
+import { bannedDepositLines } from "./ware-deposit-bans";
 
 /** What the section shows of the scenario (a plain copy, published after each edit). */
 export interface BuildingAvailabilityState {
   availability: BuildingAvailability;
+  /** Banned deposit kinds the map still holds, computed on refresh like the material issues. */
+  bannedDeposits: BannedDepositPresence[];
   /** Map-dependent issues (material sources), computed on refresh so the view never scans the props. */
   materialIssues: AvailabilityIssue[];
   nation: WorkerNation;
@@ -31,13 +35,18 @@ export const TIER_OPTIONS = Array.from({ length: MAX_BUILDING_TIER }, (_, index)
 export const BANNABLE_TYPES: readonly number[] = BUILDING_MENU.flatMap(group => group.buildings
   .map(building => building.id)).filter(id => !NEVER_BANNED_BUILDINGS.has(id));
 
+/** The map parts the section reads: deposits, ore zones and props. */
+export type AvailabilityWorld = Pick<WorldData, "colonyStoneDeposits" | "mineZones" | "props">;
+
 export const toBuildingAvailabilityState = (
-  scenario: MapScenario | undefined, world: Pick<WorldData, "colonyStoneDeposits" | "props"> | undefined
+  scenario: MapScenario | undefined, world: AvailabilityWorld | undefined
 ): BuildingAvailabilityState => {
   const availability = structuredClone(scenario?.availability ?? {});
   const deposits = [...scenario?.marbleDeposits ?? [], ...world?.colonyStoneDeposits ?? []];
+  const sources = { colonyStoneDeposits: world?.colonyStoneDeposits, mineZones: world?.mineZones ?? [], scenario };
   return {
     availability,
+    bannedDeposits: bannedDepositsPresent(sources, availability),
     materialIssues: availabilityMaterialIssues({ deposits, propTypes: world?.props.types ?? [], rules: availability }),
     nation: scenario?.nation ?? "roman"
   };
@@ -47,6 +56,8 @@ export const toBuildingAvailabilityState = (
 const normalized = (rules: BuildingAvailability): BuildingAvailability | undefined => {
   const next: BuildingAvailability = {};
   if (rules.banned?.length) next.banned = rules.banned;
+  if (rules.bannedDeposits?.length) next.bannedDeposits = rules.bannedDeposits;
+  if (rules.bannedWares?.length) next.bannedWares = rules.bannedWares;
   if (rules.levelCaps?.length) next.levelCaps = rules.levelCaps;
   if (rules.tier !== undefined && rules.tier < MAX_BUILDING_TIER) next.tier = rules.tier;
   return Object.keys(next).length ? next : undefined;
@@ -76,6 +87,11 @@ const nameList = (ids: readonly number[], nation: WorkerNation, i18n?: I18n) => 
   return translateMessage(i18n, M.more, { count: ids.length - NAMES_SHOWN, names });
 };
 
+const chainMessage = (issue: Extract<AvailabilityIssue, { kind: "chain" }>) => {
+  if (issue.wareBanned) return issue.severity === "error" ? M.wareChainBuild : M.wareChainWork;
+  return issue.severity === "error" ? M.chainBuild : M.chainWork;
+};
+
 /** One validation line per issue, in the editor's warning list shape. */
 const availabilityIssueLines = (
   issues: readonly AvailabilityIssue[], nation: WorkerNation, i18n?: I18n
@@ -83,7 +99,7 @@ const availabilityIssueLines = (
   const key = `${issue.kind}:${index}`;
   if (issue.kind === "noMaterialSource")
     return { key, severity: issue.severity, text: translateMessage(i18n, M.noSource, issue) };
-  const message = issue.severity === "error" ? M.chainBuild : M.chainWork;
+  const message = chainMessage(issue);
   return { key, severity: issue.severity, text: translateMessage(i18n, message, {
     banned: nameList(issue.banned, nation, i18n), buildings: nameList(issue.neededBy, nation, i18n),
     ware: displayWareName(issue.ware, i18n)
@@ -104,8 +120,9 @@ const levelCapIssueLines = (state: BuildingAvailabilityState, i18n?: I18n) => {
     text: translateMessage(i18n, M.capIneffective, { buildings }) }];
 };
 
-/** Every validation line: the availability issues, then the ineffective level caps. */
+/** Every validation line: the banned deposits left on the map, the availability issues, the ineffective caps. */
 export const availabilityValidationLines = (state: BuildingAvailabilityState, i18n?: I18n) => [
+  ...bannedDepositLines(state.bannedDeposits, i18n),
   ...availabilityIssueLines(availabilityIssues(state), state.nation, i18n), ...levelCapIssueLines(state, i18n)
 ];
 

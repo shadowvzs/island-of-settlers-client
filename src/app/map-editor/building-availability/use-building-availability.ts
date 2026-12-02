@@ -15,5 +15,9 @@ export const useBuildingAvailability = (controls: BuildingAvailabilityControls) 
   const [mode, setMode] = useState<BuildingClickMode>("ban");
   const view = useMemo(() => buildingAvailabilityView(i18n, state, mode), [i18n, mode, state]);
   const onBuildingClick = mode === "ban" ? controls.toggleBan : controls.cycleLevelCap;
-  return { ...view, onBuildingClick, onModeSelect: setMode, onTierSelect: controls.setTier };
+  return {
+    ...view, onBuildingClick, onDepositClick: (key: string) => controls.toggleKeyBan("bannedDeposits", key),
+    onModeSelect: setMode, onTierSelect: controls.setTier,
+    onWareClick: (key: string) => controls.toggleKeyBan("bannedWares", key)
+  };
 };

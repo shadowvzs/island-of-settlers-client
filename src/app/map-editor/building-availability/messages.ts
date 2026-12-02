@@ -24,10 +24,22 @@ export const BUILDING_AVAILABILITY_MESSAGES = {
   info: msg({ id: "buildingAvailability.info",
     message: "Highest tier = highest building level and material tier (2 hardwood + marble … 5 mahogany + granite). Banned buildings are hidden from the build menu; computer factions follow the same rules." }),
   levelCap: msg({ id: "buildingAvailability.levelCap", message: "Max level" }),
+  depositPresent: msg({ id: "buildingAvailability.depositPresent",
+    message: "{deposit} is banned but the map still holds {count}: remove it before Play or Save" }),
+  deposits: msg({ id: "buildingAvailability.deposits", message: "Banned deposits" }),
+  keyAllow: msg({ id: "buildingAvailability.keyAllow", message: "{name}: banned on this map (click to allow)" }),
+  keyBan: msg({ id: "buildingAvailability.keyBan", message: "{name}: allowed (click to ban on this map)" }),
   more: msg({ id: "buildingAvailability.more", message: "{names} and {count} more" }),
+  oreDeposit: msg({ id: "buildingAvailability.oreDeposit", message: "{ore} ore" }),
   noSource: msg({ id: "buildingAvailability.noSource",
     message: "Tier {tier} is allowed but the map has no {wood} trees or {stone} deposit" }),
+  stoneDeposit: msg({ id: "buildingAvailability.stoneDeposit", message: "Stone deposit: {stone}" }),
   tier: msg({ id: "buildingAvailability.tier", message: "Highest tier" }),
   tierOption: msg({ id: "buildingAvailability.tierOption", message: "Highest tier {tier}" }),
-  title: msg({ id: "buildingAvailability.title", message: "Building availability" })
+  title: msg({ id: "buildingAvailability.title", message: "Building availability" }),
+  wareChainBuild: msg({ id: "buildingAvailability.wareChainBuild",
+    message: "{ware} banned → {buildings} cannot be built" }),
+  wareChainWork: msg({ id: "buildingAvailability.wareChainWork",
+    message: "{ware} banned → {buildings} cannot work" }),
+  wares: msg({ id: "buildingAvailability.wares", message: "Banned wares" })
 };
