@@ -434,7 +434,7 @@ const partGeometry = (part: BuildingPart, detailed: boolean) => {
   else if (part.shape === "structural-rock") geometry = createStructuralRockGeometry(detailed, part.decorVariant, part.rockFacets, part.rockBuriedBack);
   else if (part.shape === "catapult-scoop") geometry = createCatapultScoopGeometry(detailed);
   else if (part.shape === "iron-ingot") geometry = createIronIngotGeometry();
-  else if (part.shape === "granite-block") geometry = createGraniteBlockGeometry(detailed);
+  else if (part.shape === "granite-block") geometry = createGraniteBlockGeometry(detailed, part.decorVariant);
   else if (part.shape === "rock") {
     geometry = new IcosahedronGeometry(0.5, detailed ? 1 : 0);
     const vertices = geometry.getAttribute("position");

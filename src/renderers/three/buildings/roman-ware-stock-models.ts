@@ -12,6 +12,7 @@ import { createRomanWaterStock } from "./roman-water-stock";
 import { seatTierStockColumns, type TierStockResident } from "./tier-stock-seating";
 
 const canonicalBounds = new Map<string, Box3>();
+const VARIANT_STOCK_SHAPES: ReadonlySet<string> = new Set(["granite-block"]);
 
 /** Slots own one current ware mesh, including mixed tool/ore output, rather than permanent proxies. */
 export const createRomanWareStockModels = (
@@ -36,6 +37,9 @@ export const createRomanWareStockModels = (
       for(const part of compact.parts) if(part.shape === "cord") part.shape="box";
     if(detailed && compact && ware === "pig" && recipe.parts.some(part=>part.shape === "pig-residents"))
       for(const part of compact.parts) if(part.surface === "dark") part.shape="box";
+    // Shaped stock blocks take their slot's variant, so neighbouring blocks never repeat one silhouette.
+    for (const part of compact?.parts ?? [])
+      if (VARIANT_STOCK_SHAPES.has(part.shape)) part.decorVariant = resident.slot.stock.slot;
     const model = ware === "water" ? createRomanWaterStock(materials, detailed, recipe.parts.some(part=>part.shape === "pig-residents"), nation)
       : createWareModel(ware, detailed, materials, "stock", compact);
     const key = `${ware}:${detailed}`;

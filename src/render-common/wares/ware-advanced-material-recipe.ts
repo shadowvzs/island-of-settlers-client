@@ -112,12 +112,12 @@ const addLimestone = (part: AddPart, detailed: boolean, appearance: { body: read
 
 /**
  * One quarried granite block in the stone ware's envelope and resting height (owner 2026-12-02): three fit side by
- * side in the Quarry's stone bays, readable at gameplay distance; carried like stone.
+ * side in the Quarry's stone bays, readable at gameplay distance; carried like stone. Its colour is the granite
+ * material's; the geometry's vertex tone lightens the break faces.
  */
-const addGranite = (part: AddPart, appearance: { body: readonly number[] }) => {
+const addGranite = (part: AddPart) => {
   const { centreY, edge } = STONE_WARE_BLOCK, height = edge * .94;
-  part("paint", [0, centreY - (edge - height) / 2, 0], [edge * .98, height, edge * .96], 3, "granite-block",
-    undefined, [...appearance.body] as Point3);
+  part("paint", [0, centreY - (edge - height) / 2, 0], [edge * .98, height, edge * .96], 3, "granite-block");
 };
 
 const addBasalt = (part: AddPart, appearance: { body: readonly number[]; seam: readonly number[] }) => {
@@ -129,7 +129,7 @@ export const addAdvancedMaterialWare = (part: AddPart, id: WareId | null, detail
   const stone = id ? stoneWareAppearance(id) : undefined;
   if (stone) {
     if (id === "limestone") addLimestone(part, detailed, stone);
-    else if (id === "granite") addGranite(part, stone);
+    else if (id === "granite") addGranite(part);
     else if (id === "basalt") addBasalt(part, stone);
     else addMarble(part, detailed, id!);
     return true;

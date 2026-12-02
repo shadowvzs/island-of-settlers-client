@@ -1,6 +1,7 @@
 import type { MeshStandardMaterial } from "three";
 
 import type { ColonyStone } from "../../../shared/world/colony-resource-tiers";
+import { GRANITE_GRAIN_FUNCTIONS, graniteGrainBody } from "./granite-grain-glsl";
 
 /** UV-bound mineral structure: static shader work, one existing material and draw pass. */
 export const applyStoneMaterialDetail = (material: MeshStandardMaterial, family: string, detailed: boolean) => {
@@ -18,27 +19,17 @@ export const applyStoneMaterialDetail = (material: MeshStandardMaterial, family:
       float fracture = pow(.5+.5*sin(vMapUv.x*19.0+vMapUv.y*13.0+sin(vMapUv.y*11.0)),32.0);
       diffuseColor.rgb *= mix(vec3(.84,.89,.96),vec3(1.12,1.14,1.18),fracture*.38);
       diffuseColor.rgb *= .94+.06*sin(vMapUv.x*9.0-vMapUv.y*7.0);`,
-    granite: `
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse, .62);
-      diffuseColor.rgb *= vec3(1.04,.94,.9);
-      vec2 grainUv = vMapUv * ${detailed ? "26.0" : "19.0"};
-      vec2 grainCell = floor(grainUv);
-      float mineral = fract(sin(dot(grainCell,vec2(127.1,311.7)))*43758.5453);
-      vec2 jitter = fract(sin(vec2(dot(grainCell,vec2(269.5,183.3)),dot(grainCell,vec2(419.2,371.9))))*43758.5453);
-      float grainMask = 1.0-smoothstep(.12+mineral*.12,.34+mineral*.14,length(fract(grainUv)-.25-jitter*.5));
-      float mica = step(.80,mineral)*grainMask;
-      float quartz = step(.66,mineral)*(1.0-step(.80,mineral))*grainMask;
-      float feldspar = (1.0-step(.40,mineral))*(1.0-smoothstep(.2,.5,length(fract(grainUv)-.5)));
-      diffuseColor.rgb *= mix(vec3(1.0),vec3(.32,.33,.36),mica*.85);
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.86,.85,.84),quartz*.45);
-      diffuseColor.rgb *= mix(vec3(1.0),vec3(1.12,.80,.68),feldspar*.75);
-      diffuseColor.rgb *= .95+.05*sin(vMapUv.x*13.0+vMapUv.y*8.0);`
+    granite: graniteGrainBody(detailed)
   };
   const detail = details[family]; if (!detail) return;
+  const functions = family === "granite" ? GRANITE_GRAIN_FUNCTIONS : "";
+  // Granite blocks carry a vertex tone (lighter break faces); the other stone wares keep the flat material colour.
+  material.vertexColors = family === "granite";
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>\n${detail}`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${functions}`)
+      .replace("#include <map_fragment>", `#include <map_fragment>\n${detail}`);
   };
-  material.customProgramCacheKey = () => `stone-mineral-v5:${family}:${detailed}`;
+  material.customProgramCacheKey = () => `stone-mineral-v6:${family}:${detailed}`;
 };
 
 /**
