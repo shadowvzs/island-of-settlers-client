@@ -110,3 +110,8 @@ export const SPIKE_PASSES = 2;
 
 /** Axis neighbours on original ground from which a kept lifted vertex counts as a spike. */
 export const SPIKE_FLAT_NEIGHBOURS = 3;
+/**
+ * Height (world units) under a raised vertex that its 2x2-cell window may still count as its own tier (a Sheer step
+ * on lifted ground leaves no tier narrower than that: no pillar, sliver or tooth over a lower top).
+ */
+export const NARROW_STEP_TOLERANCE = 0.05;

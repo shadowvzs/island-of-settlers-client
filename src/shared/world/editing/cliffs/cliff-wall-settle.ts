@@ -2,7 +2,7 @@ import { type CellRegion, expandRegion, isRegionEmpty } from "../../grid-geometr
 import type { WorldData } from "../../world-data";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { isCliffProtectedVertex } from "./cliff-protection";
-import { addSpikeVertices } from "./cliff-spikes";
+import { addNarrowStepVertices, addSpikeVertices } from "./cliff-spikes";
 import { type CliffStroke, writeVertexHeight } from "./cliff-stroke";
 import {
   clearCliffWallProps, type CliffWallPropChanges, hasQuarryRockIn, planQuarryRockMoves
@@ -67,12 +67,14 @@ const restoreRockCells = (world: WorldData, state: TerrainEditState, stroke: Cli
 /**
  * Sheer teeth (2026-12-02 review): a vertex the stroke lifted that stands alone (three axis neighbours unlifted) or
  * as a one-vertex-wide sliver, as a wobbly outline leaves on uneven ground, goes back to its ground: no isolated
- * lifted vertex survives a stroke. Returns whether water changed.
+ * lifted vertex survives a stroke. On a lower tier's top (nested tiers) no step narrower than two cells survives
+ * either. Returns whether water changed.
  */
 const dropSheerTeeth = (world: WorldData, state: TerrainEditState, stroke: CliffStroke) => {
   const teeth = new Set<number>();
-  addSpikeVertices(world, () => stroke.changed, teeth,
-    (x, z) => isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
+  const keeps = (x: number, z: number) => isCliffProtectedVertex(world, stroke.protectedVertices, x, z);
+  addNarrowStepVertices(world, stroke.origin, teeth, keeps);
+  addSpikeVertices(world, () => stroke.changed, teeth, keeps);
   let waterChanged = false;
   for (const vertex of teeth) waterChanged = restoreStrokeVertex(world, state, stroke, vertex) === true || waterChanged;
   return waterChanged;
