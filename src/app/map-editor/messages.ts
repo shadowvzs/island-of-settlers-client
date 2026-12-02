@@ -2265,6 +2265,10 @@ export const MAP_EDITOR_MESSAGES = {
       }),
       limit: msg({ id: "mapEditor.rocks.hints.limit", message: "A map holds at most {count} rock formations." }),
       moved: msg({ id: "mapEditor.rocks.hints.moved", message: "Formation moved." }),
+      nearBuilding: msg({
+        id: "mapEditor.rocks.hints.nearBuilding",
+        message: "Too close to a building: keep 2 units from buildings and 4 from their flag and entrance."
+      }),
       newSeed: msg({ id: "mapEditor.rocks.hints.newSeed", message: "New seed applied: the formation was reshaped." }),
       noCuts: msg({ id: "mapEditor.rocks.hints.noCuts", message: "The selected formation has no carve cuts." }),
       placed: msg({

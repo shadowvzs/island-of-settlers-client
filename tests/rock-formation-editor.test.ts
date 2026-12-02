@@ -29,7 +29,7 @@ const setup = () => {
   const refreshed: FormationParams[][] = [];
   const editor = createRockFormationEditor(world, store, history, noop, formations => {
     refreshed.push([...formations]);
-  });
+  }, () => []);
   return { editor, history, refreshed, store, world };
 };
 

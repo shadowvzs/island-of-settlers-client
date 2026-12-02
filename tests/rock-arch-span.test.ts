@@ -61,7 +61,7 @@ describe("two-point arch placement in the editor", () => {
     const store = createEditorStore();
     const history = createEditorHistory({ animals: { list: () => [], place: () => true, remove: noop },
       flush: noop, isQueued: () => false, rebuild: noop, terrain: createTerrainEditState(), world });
-    const editor = createRockFormationEditor(world, store, history, noop, noop);
+    const editor = createRockFormationEditor(world, store, history, noop, noop, () => []);
     return { editor, history, store, world };
   };
 

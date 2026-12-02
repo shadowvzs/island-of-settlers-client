@@ -6,6 +6,7 @@ import { validateMapScenario } from "../../shared/settlement/settlement-map-scen
 import type { ResourceTarget } from "../../shared/settlement/settlement-types";
 import { createEditGround, type EditGround, refreshRoughCells } from "../../shared/world/editing/build-refresh";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
+import type { PlacedBuilding } from "../../shared/world/editing/formation-building-clearance";
 import type { FeatureTransformRuntime } from "../../shared/world/editing/terrain/generated-feature-runtime";
 import type { TerrainEditState } from "../../shared/world/editing/terrain/terrain-edit-state";
 import type { CellRegion } from "../../shared/world/grid-geometry";
@@ -104,6 +105,8 @@ export interface MapEditorOptions {
   onEdit?: () => void;
   /** Refuses live edits while shared stock or committed transport could change pool membership. */
   canEditStorageTerrain?: () => boolean;
+  /** The live settlement's buildings (rock formations keep clear of them and their entrances). */
+  getSettlementBuildings?: () => readonly PlacedBuilding[];
   /** Rebinds empty idle storage membership after an actual terrain mutation. */
   rebaseStorageTerrain?: () => void;
   world: WorldData;

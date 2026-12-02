@@ -11185,6 +11185,11 @@ msgid "mapEditor.rocks.hints.moved"
 msgstr "Formation moved."
 
 #. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2268
+msgid "mapEditor.rocks.hints.nearBuilding"
+msgstr "Too close to a building: keep 2 units from buildings and 4 from their flag and entrance."
+
+#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2270
 msgid "mapEditor.rocks.hints.placed"
 msgstr "Formation placed. Select it in the list to change its shape, material or position."

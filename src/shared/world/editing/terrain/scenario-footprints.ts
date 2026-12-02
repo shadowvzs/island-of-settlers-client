@@ -21,6 +21,38 @@ const plotRect = (entry: { rotation: number; x: number; z: number }, cells: read
   };
 };
 
+/** An authored building: its catalog type, placement and plot (`bandit`: a bandit camp, no own flag). */
+export interface ScenarioBuildingPlot {
+  bandit: boolean;
+  plot: FootprintRect;
+  rotation: number;
+  type: number;
+  x: number;
+  z: number;
+}
+
+const HEADQUARTERS_TYPE = 0;
+const HARBOUR_TYPE = 39;
+
+/** Visits a scenario's authored buildings: headquarters, harbour plot, buildings and bandit camps. */
+export const forEachScenarioBuilding = (scenario: MapScenario | undefined,
+  visit: (building: ScenarioBuildingPlot) => void) => {
+  if (!scenario) return;
+  const visitTyped = (entry: { rotation: number; x: number; z: number }, type: number) => visit({
+    bandit: false, plot: plotRect(entry, getBuildingDefinition(type).gridFootprint), rotation: entry.rotation, type,
+    x: entry.x, z: entry.z
+  });
+  if (scenario.headquarters) visitTyped(scenario.headquarters, HEADQUARTERS_TYPE);
+  if (scenario.harbourPlot) visitTyped(scenario.harbourPlot, HARBOUR_TYPE);
+  for (const building of scenario.buildings) {
+    if (building.bandit === undefined) { visitTyped(building, building.type); continue; }
+    visit({
+      bandit: true, plot: plotRect(building, banditCampPlan(building.bandit).cells), rotation: building.rotation,
+      type: building.type, x: building.x, z: building.z
+    });
+  }
+};
+
 /**
  * Visits the rectangles of a scenario's authored buildings (headquarters, harbour plot, buildings and bandit
  * camps) and roads (with their end flags), the objects terrain edits must not reshape.
@@ -28,13 +60,7 @@ const plotRect = (entry: { rotation: number; x: number; z: number }, cells: read
 export const forEachScenarioFootprint = (scenario: MapScenario | undefined,
   visit: (rect: FootprintRect, kind: FootprintKind) => void) => {
   if (!scenario) return;
-  if (scenario.headquarters) visit(plotRect(scenario.headquarters, getBuildingDefinition(0).gridFootprint), "plot");
-  if (scenario.harbourPlot) visit(plotRect(scenario.harbourPlot, getBuildingDefinition(39).gridFootprint), "plot");
-  for (const building of scenario.buildings) {
-    const cells = building.bandit === undefined
-      ? getBuildingDefinition(building.type).gridFootprint : banditCampPlan(building.bandit).cells;
-    visit(plotRect(building, cells), "plot");
-  }
+  forEachScenarioBuilding(scenario, ({ plot }) => visit(plot, "plot"));
   for (const road of scenario.roads ?? []) {
     visit({
       bottom: Math.max(road.start.z, road.end.z), left: Math.min(road.start.x, road.end.x),

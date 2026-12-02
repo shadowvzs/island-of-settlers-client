@@ -1,3 +1,4 @@
+import { type BuildingSite, isFormationNearBuilding } from "../../shared/world/editing/formation-building-clearance";
 import {
   createFormationParams, type CrownTile, type FormationCut, type FormationKind, type FormationParams, isRockType,
   MAX_FORMATION_TERRACES, MAX_ROCK_FORMATIONS, rockFormations, validRockFormations
@@ -22,6 +23,8 @@ import { createSectionStore, type FieldOption, keepOption } from "./section-stor
 
 /** Rebuilds the meshes of the listed formations' chunks (both sides of an edit). */
 export type RefreshFormations = (formations: readonly FormationParams[]) => void;
+/** The buildings formations keep clear of (authored and live). */
+export type ListBuildingSites = () => readonly BuildingSite[];
 
 const SHAPE_FIELDS: readonly Exclude<keyof FormationFields, "terraces">[] = [
   "angular", "archThickness", "archWidth", "baseRadius", "capRadius", "crownPlants", "crownRadius", "crownTrees",
@@ -48,9 +51,11 @@ const createFormationSection = () => createSectionStore({
  * the kind's defaults, the map's default material and the chosen crown tile, plants and trees; the placed list
  * selects one to change its shape, material, crown, terraces and seed, move or delete it. The carve brush adds cuts
  * to the nearest formation. Every write (a whole carve stroke) is one undo step and rebuilds the touched chunks.
+ * Placing, changing or moving a formation keeps its rock clear of buildings and their entrances (carving only
+ * removes rock).
  */
 export const createRockFormationEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
-  onEdit: () => boolean | void, refreshFormations: RefreshFormations) => {
+  onEdit: () => boolean | void, refreshFormations: RefreshFormations, listBuildings: ListBuildingSites) => {
   const section = createFormationSection();
   const selectedIndex = () => {
     const index = Number(section.get().selected);
@@ -99,14 +104,27 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
   const replaceAt = (index: number, changed: FormationParams) =>
     rockFormations(world).map((other, row) => (row === index ? changed : other));
   const isValid = (formation: FormationParams) => validRockFormations([formation], world.cellsX, world.cellsZ);
-  /** Replaces the selected formation when the change stays valid; false when refused. */
-  const changeSelected = (change: (formation: FormationParams) => FormationParams, done: EditorText) => {
+  /** Why the formation may not stand there (invalid, or its rock too close to a building), or null. */
+  const getRefusal = (formation: FormationParams, checkBuildings: boolean): EditorText | null => {
+    if (!isValid(formation)) return M.rocks.hints.invalid;
+    if (checkBuildings && isFormationNearBuilding(world, formation, listBuildings())) {
+      return M.rocks.hints.nearBuilding;
+    }
+    return null;
+  };
+  /**
+   * Replaces the selected formation when the change stays valid (and, unless it only takes carve cuts back, clear of
+   * buildings); false when refused.
+   */
+  const changeSelected = (change: (formation: FormationParams) => FormationParams, done: EditorText,
+    checkBuildings = true) => {
     const formation = selected();
     if (!formation) return refuse(M.rocks.hints.chooseFormation);
     const changed = change(formation);
     const siteRefusal = getFormationSiteRefusal(world, changed);
     if (siteRefusal) return refuse(siteRefusal);
-    if (!isValid(changed)) return refuse(M.rocks.hints.invalid);
+    const refusal = getRefusal(changed, checkBuildings);
+    if (refusal) return refuse(refusal);
     if (!write(replaceAt(selectedIndex(), changed))) return false;
     store.setHint(done);
     return true;
@@ -123,7 +141,8 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     }
     const placed = applyCrownFields(formation, section.get());
     if (world.rockMaterialDefault) placed.rockType = world.rockMaterialDefault;
-    if (!isValid(placed)) return refuse(M.rocks.hints.invalid);
+    const refusal = getRefusal(placed, true);
+    if (refusal) return refuse(refusal);
     if (!write([...formations, placed])) return false;
     section.update({ selected: String(formations.length) });
     showSelected();
@@ -250,7 +269,7 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
   };
   const changeCuts = (change: (cuts: readonly FormationCut[]) => FormationCut[], done: EditorText) => {
     if (selected()?.cuts.length === 0) { refuse(M.rocks.hints.noCuts); return; }
-    changeSelected(formation => ({ ...formation, cuts: change(formation.cuts) }), done);
+    changeSelected(formation => ({ ...formation, cuts: change(formation.cuts) }), done, false);
   };
   const undoLastCut = () => changeCuts(cuts => cuts.slice(0, -1), M.rocks.hints.cutUndone);
   const clearCuts = () => changeCuts(() => [], M.rocks.hints.cutsCleared);

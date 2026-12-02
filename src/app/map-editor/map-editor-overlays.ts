@@ -1,4 +1,5 @@
 import type { TerrainRenderer } from "../../render-common/renderer-contract";
+import { listBuildingSites } from "../../shared/world/editing/formation-building-clearance";
 import { GROUND_VARIANT_COUNT } from "../../shared/world/ground-variants";
 import type { WorldData } from "../../shared/world/world-data";
 import { createCliffBrushEditor } from "./cliff-brush-editor";
@@ -114,7 +115,8 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   const refreshFormations: RefreshFormations = formations =>
     refreshFormationChunks(world, renderer.mapEdit, formations);
   const cliffBrush = createCliffBrushEditor(world, store, terrain, refreshFormations);
-  const rockFormations = createRockFormationEditor(world, store, history, onEdit, refreshFormations);
+  const rockFormations = createRockFormationEditor(world, store, history, onEdit, refreshFormations,
+    () => listBuildingSites(world, options.editor.getSettlementBuildings?.() ?? []));
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
   const scriptWindow = createScriptWindow(viewport, { i18n, mapExits: library.campaignExits, onEdit,
     onTestPlay: library.testPlay, store, world });

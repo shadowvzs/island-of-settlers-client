@@ -220,7 +220,7 @@ const createControllers = (): EditorPanelControllers => {
     patrol: createPatrolEditor(world, viewport, renderer, history, store, noop),
     river: createRiverEditor(world, store, history, terrain, noop, noop, noop),
     roads: createScenarioRoadEditor(world, store, history, noop),
-    rockFormations: createRockFormationEditor(world, store, history, noop, noop),
+    rockFormations: createRockFormationEditor(world, store, history, noop, noop, () => []),
     scenario: createScenarioEditor(world, store, history, noop, noop),
     scenarioSpace: createScenarioSpaceEditor(world, viewport, renderer, () => true),
     scopedRestore: createScopedTerrainRestoreEditor(world, terrain, history, store, () => null, noop),
@@ -386,7 +386,8 @@ describe("map editor panel markup", () => {
   it("Cliffs & Rocks: formation palette, default material and the advanced shape fields", () => {
     const markup = tabs.rocks!;
     expect(markup).toContain("<span>Pillar</span></button>");
-    expect(markup).toMatch(/aria-label="Place an arch: a rock bridge over a passage" aria-pressed="false"/);
+    expect(markup)
+      .toMatch(/aria-label="Place an arch: a rock mass with a walkable gate through it" aria-pressed="false"/);
     expect(markup).toContain('<select aria-label="Default rock material">');
     expect(markup).toContain(">Red sandstone</option>");
     expect(markup).toContain("<summary>Advanced</summary>");

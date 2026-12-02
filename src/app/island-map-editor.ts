@@ -73,6 +73,7 @@ export const createIslandMapEditor = (options: IslandMapEditorOptions) => {
         regenerateSeedWorld,
         onEdit: () => getSettlement()?.bugReplay.unsupported("Map editor mutation: recording stopped before this edit"),
         canEditStorageTerrain: () => getSettlement()?.simulation.canEditStorageTerrain() ?? true,
+        getSettlementBuildings: () => getSettlement()?.simulation.buildings() ?? [],
         rebaseStorageTerrain: () => { getSettlement()?.simulation.rebaseStorageTerrain(); },
         animals: {
           setNav: (next) => {
