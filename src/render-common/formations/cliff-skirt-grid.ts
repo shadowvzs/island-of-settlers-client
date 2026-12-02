@@ -163,17 +163,49 @@ const markTop = (grid: SkirtGrid, ground: Float32Array, levels: { high: Float32A
     return grid.wallDistance[index]! < SKIRT_WALL_SEARCH && height >= levels.high[index]! - rise * BREAK_SHARE ? 1 : 0;
   });
 
+/** Neighbour of a grid point one step along x or z, or -1 past the grid's border. */
+const stepIndex = (grid: SkirtGrid, index: number, dx: number, dz: number) => {
+  const column = (index % grid.columns) + dx, row = Math.floor(index / grid.columns) + dz;
+  if (column < 0 || row < 0 || column >= grid.columns || row >= grid.rows) return -1;
+  return row * grid.columns + column;
+};
+
+const NEIGHBOURS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+
+/**
+ * Points farther than the wall search take the side (top or not) of the nearest point within it, so the inside of a
+ * wide top never reads as a break line (a phantom edge that would move top vertices).
+ */
+const spreadSides = (grid: SkirtGrid, top: Uint8Array) => {
+  const known = Uint8Array.from(grid.wallDistance, distance => Number(distance < SKIRT_WALL_SEARCH));
+  for (let pass = 0; pass < BREAK_SEARCH; pass += 1) {
+    const reached = Uint8Array.from(known);
+    for (let index = 0; index < top.length; index += 1) {
+      if (known[index]) continue;
+      for (const [dx, dz] of NEIGHBOURS) {
+        const neighbour = stepIndex(grid, index, dx, dz);
+        if (neighbour < 0 || !known[neighbour]) continue;
+        top[index] = top[neighbour]!;
+        reached[index] = 1;
+        break;
+      }
+    }
+    known.set(reached);
+  }
+  return top;
+};
+
 /** Signed distance to the boundary between top and wall points (brute force in a small window; grid units). */
 const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
   levels: { high: Float32Array; low: Float32Array }) => {
-  const top = markTop(grid, ground, levels);
+  const top = spreadSides(grid, markTop(grid, ground, levels));
   const { columns, rows } = grid;
   const result = new Float32Array(ground.length);
   for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
     const index = row * columns + column, inside = top[index] === 1;
     let best = BREAK_SEARCH * BREAK_SEARCH;
     if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) {
-      result[index] = BREAK_SEARCH * SKIRT_GRID_STEP;
+      result[index] = (inside ? -BREAK_SEARCH : BREAK_SEARCH) * SKIRT_GRID_STEP;
       continue;
     }
     for (let dz = -BREAK_SEARCH; dz <= BREAK_SEARCH; dz += 1) {
