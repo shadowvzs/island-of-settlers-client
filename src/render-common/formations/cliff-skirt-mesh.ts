@@ -265,16 +265,19 @@ const isFolded = (mesh: SdfMesh, a: number, b: number, c: number) => {
 };
 
 /**
- * The index set without triangles turned inside out: a simplifier collapse can fold a sliver over, which would show
- * as a pinhole; the folded area is covered twice by its neighbours, so leaving it out opens nothing.
+ * The index set with triangles turned inside out faced outward again: a simplifier collapse or a feature fit in a
+ * tight joint can fold a triangle over, which back-face culling would show as a hole through the face (dropping it
+ * opened the same hole: its edges are shared with no other triangle).
  */
-const dropFolds = (mesh: SdfMesh, index: Uint32Array) => {
-  const kept: number[] = [];
+const turnFolds = (mesh: SdfMesh, index: Uint32Array) => {
+  let turned: Uint32Array | null = null;
   for (let triangle = 0; triangle < index.length; triangle += 3) {
-    const a = index[triangle]!, b = index[triangle + 1]!, c = index[triangle + 2]!;
-    if (!isFolded(mesh, a, b, c)) kept.push(a, b, c);
+    if (!isFolded(mesh, index[triangle]!, index[triangle + 1]!, index[triangle + 2]!)) continue;
+    turned ??= index.slice();
+    turned[triangle + 1] = index[triangle + 2]!;
+    turned[triangle + 2] = index[triangle + 1]!;
   }
-  return kept.length === index.length ? index : Uint32Array.from(kept);
+  return turned ?? index;
 };
 
 /** The lite part's vertices appended after the detailed ones (one buffer; its indices shifted). */
@@ -312,10 +315,10 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const { lock, mesh } = detailed;
   // even triangles: a sliver folded over on the level top would show as a pinhole
   const simplified = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock, true);
-  const full = dropFolds(mesh, simplified);
-  const far = dropFolds(mesh, simplifyTo({ ...mesh, index: simplified }, Math.round(budget * trianglesPerCell.far),
+  const full = turnFolds(mesh, simplified);
+  const far = turnFolds(mesh, simplifyTo({ ...mesh, index: simplified }, Math.round(budget * trianglesPerCell.far),
     mesh.normal, errors.far, lock, true));
-  const lite = dropFolds(coarse.mesh, simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite),
+  const lite = turnFolds(coarse.mesh, simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite),
     coarse.mesh.normal, errors.lite, coarse.lock, true));
   const joined = joinParts(detailed, coarse, lite);
   const data: RockMeshData = {

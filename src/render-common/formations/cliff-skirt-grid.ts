@@ -145,21 +145,50 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
 
 /** Grid steps the drawn lip and foot levels are averaged over (one cell). */
 const LEVEL_SMOOTHING = 4;
+/**
+ * Largest level difference (height units) to a neighbour that is averaged in: the small steps of uneven tops ramp,
+ * a real tier step (a tall wall beside a low one) stays sharp.
+ */
+const LEVEL_STEP_LIMIT = 0.75;
+
+/** One pass of the level smoothing along rows or columns: the mean of the window's values near the centre's. */
+const smoothLevelPass = (values: Float32Array, columns: number, rows: number, along: "row" | "column") => {
+  const result = new Float32Array(values.length);
+  const size = along === "row" ? columns : rows, step = along === "row" ? 1 : columns;
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const position = along === "row" ? column : row, base = row * columns + column - position * step;
+    const centre = values[row * columns + column]!;
+    let sum = 0, count = 0;
+    const last = Math.min(size - 1, position + LEVEL_SMOOTHING);
+    for (let offset = Math.max(0, position - LEVEL_SMOOTHING); offset <= last; offset += 1) {
+      const value = values[base + offset * step]!;
+      if (Math.abs(value - centre) > LEVEL_STEP_LIMIT) continue;
+      sum += value;
+      count += 1;
+    }
+    result[row * columns + column] = sum / count;
+  }
+  return result;
+};
+
+const smoothLevel = (values: Float32Array, grid: SkirtGrid) =>
+  smoothLevelPass(smoothLevelPass(values, grid.columns, grid.rows, "row"), grid.columns, grid.rows, "column");
 
 /**
- * The lip and foot levels as drawn: averaged over a cell, so where face cells of different lips meet (uneven tops, a
- * Remove stroke's new edge at the old wall) the level ramps instead of stepping. A step between two render vertices
- * of the top lifted the slab through the turf there (a rock lump at the junction).
+ * The lip and foot levels as drawn: averaged over a cell, so where face cells of slightly different lips meet (uneven
+ * tops, a Remove stroke's new edge at the old wall) the level ramps instead of stepping. A step between two render
+ * vertices of the top lifted the slab through the turf there (a rock lump at the junction).
  */
 const smoothLevels = (grid: SkirtGrid, levels: { high: Float32Array; low: Float32Array }) => ({
-  high: filterWindow(levels.high, grid.columns, grid.rows, LEVEL_SMOOTHING, MEAN),
-  low: filterWindow(levels.low, grid.columns, grid.rows, LEVEL_SMOOTHING, MEAN)
+  high: smoothLevel(levels.high, grid), low: smoothLevel(levels.low, grid)
 });
 
 /** Grid steps the break distance is averaged over: the cell-edge stair of the top becomes a smooth curve. */
 const BREAK_SMOOTHING = 5;
 /** Seeded wobble of the break line (cells) and its frequency (per cell): an organic plan shape, never a cut cake. */
 const BREAK_WOBBLE = Object.freeze({ amplitude: 0.16, frequency: 0.45 } as const);
+/** A finer octave of the wobble: an irregular edge with small bays and noses (under the upright's vertex spacing). */
+const BREAK_RIPPLE = Object.freeze({ amplitude: 0.07, frequency: 0.6 } as const);
 
 /**
  * The render break line: the stair of top cells smoothed into a curve and wobbled by seeded noise (gameplay walls
@@ -172,7 +201,8 @@ const shapeBreakLine = (grid: SkirtGrid, distance: Float32Array, seed: number) =
     const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
     const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
     const wobble = valueNoise2(x * BREAK_WOBBLE.frequency, z * BREAK_WOBBLE.frequency, noiseSeed) - 0.5;
-    return value + wobble * 2 * BREAK_WOBBLE.amplitude;
+    const ripple = valueNoise2(x * BREAK_RIPPLE.frequency, z * BREAK_RIPPLE.frequency, noiseSeed + 1) - 0.5;
+    return value + wobble * 2 * BREAK_WOBBLE.amplitude + ripple * 2 * BREAK_RIPPLE.amplitude;
   });
 };
 

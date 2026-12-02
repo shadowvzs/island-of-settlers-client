@@ -110,6 +110,21 @@ describe("cliff wall skirt", () => {
     }
   });
 
+  it("stands the face up to the lip of a tall wall (the top cap lets go over the hidden terrain wall)", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    for (let stroke = 0; stroke < 4; stroke += 1) {
+      brushStroke(world, state, { ...SHEER, levels: 8, radius: 3 }, [{ x: 32, z: 32 }]);
+    }
+    const top = Math.max(...world.heights);
+    const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
+    for (let x = 24; x <= 40; x += 0.2) for (let z = 24; z <= 40; z += 0.2) {
+      const breakDistance = field.breakDistance(x, z);
+      if (breakDistance < 0.05 || breakDistance > 0.3) continue;
+      expect(field.distance(x, top - 0.3, z), `face at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThan(0);
+    }
+  });
+
   it("is deterministic and agrees across a chunk join", () => {
     const world = plateauWorld(2);
     const first = buildCliffSkirtMesh(world, terrainOf(world), WHOLE)!.data;

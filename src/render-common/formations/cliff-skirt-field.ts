@@ -6,6 +6,7 @@ import { type GroundPaletteContext, type IslandRockWorld, resolveIslandRockType 
 import {
   createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
 } from "./cliff-skirt-grid";
+import { createWallCharacter, type WallCharacter } from "./cliff-wall-character";
 import { createBlockField, createJointField, dullJointTone, getJointCavity, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SdfBounds, SignedDistance } from "./sdf-field";
@@ -34,6 +35,11 @@ const TUCK_SLOPE = 2;
  */
 const TOP_CAP_REACH = 0.4;
 const TOP_CAP_SLOPE = 6;
+/**
+ * Drop of the heightfield under the lip level (height units) over which the cap lets go: a top a little lower than
+ * its lip is capped, ground far under it is the hidden terrain wall of a tall face (the slab must stand there).
+ */
+const TOP_CAP_DROP: readonly [number, number] = [0.8, 1.2];
 /** Width (cells) over which the tuck's fall eases in (no crease the mesher's fitted vertices could fold at). */
 const TUCK_EASE = 0.1;
 /**
@@ -136,7 +142,10 @@ const JOINT_SLOT = 4.4;
 /** Slots of a wall cell, at most (the cache key's room per cell). */
 const MAX_JOINT_SLOTS = 64;
 
-const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, seed: number): JointField => {
+/** Share of face cells with a joint on a tight-jointed wall .. a widely jointed one (the wall's style spacing). */
+const JOINT_CHANCE: readonly [number, number] = [0.7, 0.3];
+
+const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, character: WallCharacter, seed: number): JointField => {
   const byKey = new Map<number, JointField>();
   const levelsAt = (x: number, z: number) => {
     const low = sampleSkirtGrid(grid, grid.low, x, z), rise = sampleSkirtGrid(grid, grid.high, x, z) - low;
@@ -145,7 +154,8 @@ const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, seed: number): Jo
   /** The joint of a face cell's slot of the wall (hashes per cell and slot; slot 0 of a low wall: the whole rise). */
   const jointOf = (cellX: number, cellZ: number, slot: number): Joint | null => {
     const salt = slot * 16;
-    if (hash3(cellX, cellZ, 1 + salt, seed) > 0.5) return null;
+    const chance = JOINT_CHANCE[0] + (JOINT_CHANCE[1] - JOINT_CHANCE[0]) * character.styleAt(cellX, cellZ).spacing;
+    if (hash3(cellX, cellZ, 1 + salt, seed) > chance) return null;
     const x = cellX + 0.2 + 0.6 * hash3(cellX, cellZ, 2 + salt, seed);
     const z = cellZ + 0.2 + 0.6 * hash3(cellX, cellZ, 3 + salt, seed);
     const { low, rise, slots } = levelsAt(x, z);
@@ -238,7 +248,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   const broad = createFacets(seed + 1, 1.4, 1.8);
   const fine = createFacets(seed + 2, 0.5, 1.3);
   const blocks = createSkirtBlocks(rockType, seed + 3);
-  const joints = createSkirtJoints(world, grid, seed + 4);
+  const character = createWallCharacter(seed + 6);
+  const joints = createSkirtJoints(world, grid, character, seed + 4);
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
   const heightOnWall = (x: number, y: number, z: number) => {
     const low = at(grid.low, x, z);
@@ -257,11 +268,13 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth) *
       smoothstep(0.02, 0.18, foot);
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm;
-    // Minimal: the broad planar facets only (crisp planes around the same lip: one silhouette)
-    if (lite) return LIP_OFFSET + flare + scale * LITE_FACETS * broad(x, y, z);
+    // the wall's own macro form (buttresses, ledges, fracture planes), shared by both sets: one silhouette
+    const form = scale * character.formAt(x, y, z, foot, lite);
+    // Minimal: the broad planar facets only (crisp planes around the same lip)
+    if (lite) return Math.max(SKIRT_MARGIN, LIP_OFFSET + flare + form + scale * LITE_FACETS * broad(x, y, z));
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
-    return LIP_OFFSET + flare + scale * (Math.max(0, surface) - RELIEF_MEAN);
+    return Math.max(SKIRT_MARGIN, LIP_OFFSET + flare + form + scale * (Math.max(0, surface) - RELIEF_MEAN));
   };
   /**
    * The ground as drawn (cliff-upright.ts), at its lowest: the foot level outside the line (the wall stands upright
@@ -288,7 +301,9 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE);
     // never over the top's own ground inward (a top lower than its lip, where uneven tops or a Remove stroke's new
     // edge meet the old wall, would show the slab as a lump through the turf)
-    const groundCap = at(grid.ground, x, z) - SKIRT_SINK + Math.max(0, breakDistance + TOP_CAP_REACH) * TOP_CAP_SLOPE;
+    const ground = at(grid.ground, x, z);
+    const capRelease = smoothstep(TOP_CAP_DROP[0], TOP_CAP_DROP[1], high - ground) * (rise + SKIRT_SINK);
+    const groundCap = ground - SKIRT_SINK + Math.max(0, breakDistance + TOP_CAP_REACH) * TOP_CAP_SLOPE + capRelease;
     const top = Math.min(high - SKIRT_SINK - tuckFall, groundCap) - (1 - band) * (rise + SKIRT_SINK);
     // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
     const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
