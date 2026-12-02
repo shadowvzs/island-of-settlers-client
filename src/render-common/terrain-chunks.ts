@@ -7,6 +7,7 @@ import {
   type SurfaceMode,
   type VertexAttributes
 } from "./chunk-sampling";
+import { createCliffSlabCull } from "./rocks/cliff-upright";
 import {
   appendStepVertices,
   createWaterStepSplitter,
@@ -48,6 +49,16 @@ const getQuadTriangles = (positions: Float32Array, a: number, b: number, c: numb
 };
 
 type StepSplitter = ReturnType<typeof createWaterStepSplitter>;
+/** Whether a triangle (vertex indices) is hidden and left out (cliff skirts cover it). */
+type TriangleCull = (a: number, b: number, c: number) => boolean;
+
+/** Adds a quad's triangles, leaving out the ones a cull hides. */
+const pushVisible = (indices: number[], triangles: number[], hides?: TriangleCull | null) => {
+  for (let offset = 0; offset < triangles.length; offset += 3) {
+    const a = triangles[offset]!, b = triangles[offset + 1]!, c = triangles[offset + 2]!;
+    if (!hides?.(a, b, c)) indices.push(a, b, c);
+  }
+};
 
 /**
  * Quads ordered far to near (by column + row): with the iso camera this is a valid back to front
@@ -58,7 +69,8 @@ const buildIndices = (
   attributes: VertexAttributes,
   columns: number,
   rows: number,
-  steps: StepSplitter | null
+  steps: StepSplitter | null,
+  hides?: TriangleCull | null
 ) => {
   const indices: number[] = [];
   const stride = columns + 1;
@@ -70,7 +82,7 @@ const buildIndices = (
       if (steps && !hasWater(attributes, corners)) continue;
       const triangles = getQuadTriangles(attributes.positions, a, a + 1, a + stride, a + stride + 1);
       if (steps?.pushStepQuad(indices, corners, triangles)) continue;
-      indices.push(...triangles);
+      pushVisible(indices, triangles, hides);
     }
   }
   return Uint16Array.from(indices);
@@ -151,7 +163,9 @@ export const buildChunk = (
   const steps = mode === "water"
     ? createWaterStepSplitter(attributes, snapWaterSteps(world, attributes, vertexCount))
     : null;
-  const indices = buildIndices(attributes, columns, rows, steps);
+  // the cliff wall skirt hides the terrain wall under it: those triangles are left out (rocks/cliff-upright.ts)
+  const hides = mode === "terrain" && !preview ? createCliffSlabCull(world, region, attributes.positions) : null;
+  const indices = buildIndices(attributes, columns, rows, steps, hides);
   if (indices.length === 0) return null;
   const extra = steps?.extra ?? [];
   const surface = appendStepVertices(attributes, vertexCount, extra);

@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
-import { BREAK_SHARE } from "../src/render-common/formations/cliff-skirt-grid";
 import { buildCliffSkirtMesh, CLIFF_SKIRT_DETAIL } from "../src/render-common/formations/cliff-skirt-mesh";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
-import { createCliffUpright } from "../src/render-common/rocks/cliff-upright";
 import { createClearFog } from "../src/render-common/rocks/island-rock-instances";
 import { buildCliffSkirtMeshes } from "../src/render-common/rocks/island-rocks";
 import type { RockMeshData } from "../src/render-common/rocks/rock-mesh";
 import { createWorldRockTerrain } from "../src/render-common/rocks/rock-terrain";
+import { buildChunk } from "../src/render-common/terrain-chunks";
+import { isCliffFaceCell, isNearCliffWall } from "../src/shared/world/cliff-relief";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import type { WorldData } from "../src/shared/world/world-data";
@@ -29,27 +29,28 @@ const groundAt = (world: WorldData, x: number, z: number) => sampleSmooth(world,
 beforeAll(() => formationMeshReady);
 
 describe("cliff wall skirt", () => {
-  it.each([1, 2, 3])("hides every moved terrain vertex of the +%i wall inside the slab (High and Minimal)", levels => {
+  it.each([1, 2, 3])("leaves no steep terrain triangle along a +%i face wall in the built chunks", levels => {
     const world = plateauWorld(levels);
-    const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
-    const upright = createCliffUpright(world, WHOLE)!;
-    const offset = new Float32Array(3);
-    let moved = 0;
-    // the terrain's render vertices (half-cell spacing) around the walls
-    for (let z = 20; z <= 44; z += 0.5) for (let x = 20; x <= 44; x += 0.5) {
-      const groundY = groundAt(world, x, z);
-      upright(x, z, groundY, offset);
-      if (offset[0] === 0 && offset[1] === 0 && offset[2] === 0) continue;
-      const drawnX = x + offset[0]!, drawnY = groundY - offset[2]! + 0.02, drawnZ = z + offset[1]!;
-      // the upright sheet: moved wall vertices above the foot (the stretched foot ground in front and the top ground
-      // moved onto the curved edge are meant to show)
-      const isTop = field.heightOnWall(x, groundY, z) >= 1 - BREAK_SHARE;
-      if (isTop || field.heightOnWall(drawnX, drawnY, drawnZ) < 0.05) continue;
-      moved += 1;
-      expect(field.distance(drawnX, drawnY, drawnZ), `detailed at ${x}, ${z}`).toBeLessThan(0);
-      expect(field.liteSdf(drawnX, drawnY, drawnZ), `lite at ${x}, ${z}`).toBeLessThan(0);
+    const fog = createClearFog(world);
+    let checked = 0;
+    for (const [chunkX, chunkZ] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      const chunk = buildChunk(world, fog, chunkX, chunkZ, "terrain")!;
+      const { indices, positions } = chunk;
+      for (let offset = 0; offset < indices.length; offset += 3) {
+        const [a, b, c] = [indices[offset]!, indices[offset + 1]!, indices[offset + 2]!].map(vertex =>
+          [positions[vertex * 3]!, positions[vertex * 3 + 1]!, positions[vertex * 3 + 2]!]);
+        const ux = b![0]! - a![0]!, uy = b![1]! - a![1]!, uz = b![2]! - a![2]!;
+        const vx = c![0]! - a![0]!, vy = c![1]! - a![1]!, vz = c![2]! - a![2]!;
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const upward = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+        const cx = (a![0]! + b![0]! + c![0]!) / 3, cz = (a![2]! + b![2]! + c![2]!) / 3;
+        if (!isNearCliffWall(world, cx, cz, 0.5, isCliffFaceCell)) continue;
+        checked += 1;
+        // the drawn terrain there is the level top or the level foot: any steep triangle would show as a fringe
+        expect(upward, `steep terrain at ${cx.toFixed(2)}, ${cz.toFixed(2)}`).toBeGreaterThan(0.7);
+      }
     }
-    expect(moved).toBeGreaterThan(20);
+    expect(checked).toBeGreaterThan(20);
   });
 
   it("never reaches more than 0.15 inward past the break line over the top", () => {

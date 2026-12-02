@@ -3,7 +3,7 @@ import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
 import type { RockType } from "../../shared/world/rock-formations";
 import {
-  BREAK_SHARE, createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
+  createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
 } from "./cliff-skirt-grid";
 import { createBlockField, createJointField, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
@@ -21,10 +21,8 @@ import { bevelMax, clamp, hash3, smoothstep, valueNoise2 } from "./sdf-math";
 
 /** Horizontal margin (world units) of the face outside the break line: above every LOD's error. */
 export const SKIRT_MARGIN = 0.24;
-/** How far under the lip level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
-export const SKIRT_SINK = 0.1;
-/** How far under the top level the slab's top lies past the break line (no ground over it there). */
-const SKIRT_FLUSH_GAP = 0.02;
+/** How far under the top level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
+export const SKIRT_SINK = 0.045;
 /** How far (world units) the slab reaches inward under the top, past the break line. */
 export const SKIRT_TUCK = 0.12;
 /** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
@@ -34,11 +32,11 @@ const TOP_TILE_REACH = 0.7;
 /** Depth of the slab under the foot level (it is never seen; it bounds the meshed volume). */
 const SHELL_DEPTH = 0.4;
 /** Distance (cells) to a face cell over which the slab fades out (style changes, wall ends). */
-export const SKIRT_BAND_FADE: readonly [number, number] = [0.6, 1.4];
+export const SKIRT_BAND_FADE: readonly [number, number] = [1.2, 2];
 /** Grid padding (cells) around a rect: every window the grid reads stays whole inside it (seamless chunks). */
 export const SKIRT_GRID_PAD = 5;
 /** Distance (cells) where the solid stops. */
-const BAND_LIMIT = 1.8;
+const BAND_LIMIT = 2.4;
 /** Field value beyond the band. */
 const OUTSIDE_BAND = 8;
 /** Mean outward relief of Minimal's calmer slab (its silhouette matches the detailed one). */
@@ -213,10 +211,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
     // under the break level (the lowest top ground) where it tucks under the top; the top sinks with the band, so a
     // fading slab goes under the ground instead of ending in a cut
-    const sunk = high - rise * BREAK_SHARE - SKIRT_SINK;
-    // past the break line the terrain stands upright (no top ground there): the slab's top is flush with the top
-    const flush = high - SKIRT_FLUSH_GAP;
-    const top = sunk + (flush - sunk) * smoothstep(-0.01, 0.03, breakDistance) - (1 - band) * (rise + SKIRT_SINK);
+    // one level just under the top (the terrain's edge sits on the top level); it sinks with the band
+    const top = high - SKIRT_SINK - (1 - band) * (rise + SKIRT_SINK);
     // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
     const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
       clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
