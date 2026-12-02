@@ -1,4 +1,5 @@
 import {
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -266,6 +267,17 @@ export const createThreeRocks = (
     uniforms: rockUniforms,
     vertexShader: VERTEX_GLSL
   });
+  /**
+   * Cliff skirts cast with their faces turned from the sun: a wall's sunlit face drawn into the map made the soft
+   * shadow's blocker search darken a detached line on the lit ground in front of its foot (owner 2026-12-02).
+   */
+  const skirtDepth = new RawShaderMaterial({
+    fragmentShader: DEPTH_FRAGMENT_GLSL,
+    glslVersion: GLSL3,
+    side: BackSide,
+    uniforms: rockUniforms,
+    vertexShader: VERTEX_GLSL
+  });
   const group = new Group();
   const casters = new Group();
   /** Rubble and pebbles in their own groups: hidden when zoomed out (distance LOD). */
@@ -340,7 +352,8 @@ export const createThreeRocks = (
     const photo = rockMaterial ?? (isIslandStoneMesh(mesh) ? islandRock : undefined);
     if (photo && photos) applyPhotoMaterial(main, photo, photos.library);
     // Cliff skirts cast from their lite set (shadow casters use the lower LOD, plan 3.5).
-    const caster = new Mesh(data.liteIndices ? toCasterGeometry(geometry, data.liteIndices) : geometry, depth);
+    const caster = data.liteIndices ? new Mesh(toCasterGeometry(geometry, data.liteIndices), skirtDepth)
+      : new Mesh(geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
     // cascade texel, so only the detailed cascades and the single map draw them (R08).
     caster.matrixAutoUpdate = false;

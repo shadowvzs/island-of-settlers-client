@@ -21,6 +21,9 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * CLIFF_RENDERER=webgpu needs a real adapter: HEADED=1 WEBGPU=1 WEBGPU_DAWN=vulkan (headless Chrome falls back to
  * SwiftShader or no adapter, and WEBGPU_ANGLE=vulkan breaks the WebGL2 canvas).
  *
+ * CLIFF_QUERY adds URL parameters (`&ao=off`), CLIFF_OVERRIDES graphics overrides as the settings store them
+ * (`{"sunShadows":false}`): one look apart (which pass draws a line).
+ *
  * CLIFF_DUMP=1 also writes the painted world (`<quality>-world.json`: every typed array as a plain list) and the spot
  * centres, so the real outlines can be meshed and probed outside the browser.
  */
@@ -29,6 +32,8 @@ const QUALITIES = (process.env.CLIFF_QUALITIES ?? "high,minimal").split(",");
 const RENDERER = process.env.CLIFF_RENDERER ?? "webgl";
 /** Pinned light: day, dawn, dusk, night or an hour (low sun: the long shadows of tall walls). */
 const SCENE = process.env.CLIFF_SCENE ?? "day";
+const EXTRA_QUERY = process.env.CLIFF_QUERY ?? "";
+const OVERRIDES = process.env.CLIFF_OVERRIDES;
 
 interface Wall {
   /** Offset (cells) from the spot of the dab. */
@@ -175,7 +180,8 @@ const findSpots = (page: Page, coast: readonly boolean[]) => page.evaluate((want
 }, coast);
 
 const openIsland = async (page: Page, url: string, quality: string, view = "") => {
-  const query = `quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=${RENDERER}${view}`;
+  const query = `quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=${RENDERER}${view}` +
+    EXTRA_QUERY;
   await page.goto(`${url}?${query}`);
   await page.waitForFunction(() => (globalThis as any).__islandReady === true, null, { timeout: 300_000 });
   await page.locator("#loading-screen").waitFor({ state: "detached", timeout: 300_000 });
@@ -422,6 +428,9 @@ const capture = async (browser: Browser, url: string, quality: string) => {
   page.on("console", logProblem("console"));
   page.on("worker", worker => worker.on("console", logProblem("worker")));
   await patchReviewRoutes(page);
+  if (OVERRIDES) await page.addInitScript((overrides) => {
+    localStorage.setItem("island-of-settlers.graphics.overrides", overrides);
+  }, OVERRIDES);
   try {
     await openIsland(page, url, quality);
     const spots = await findSpots(page, SPOTS.map(spot => spot.coast === true));
