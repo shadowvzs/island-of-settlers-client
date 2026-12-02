@@ -48,6 +48,8 @@ const BOULDER_WALL_PROTRUDE = 0.35;
 /** Most a slab of a boulder-style Cliff brush wall rises over the wall's lip (world units). */
 const BOULDER_LIP_PROUD = 0.2;
 const HASH_CELL = 3;
+/** Least gap (cells) between a rock's footprint and a cliff-face wall cell (its break line on the top, its face). */
+const CLIFF_FACE_CLEARANCE = 0.3;
 
 /**
  * Rocks already placed, bucketed for neighbourhood queries; a `base` hash (clearings shared by
@@ -260,6 +262,17 @@ const getHalfHeight = (axes: RockInstance["axes"]) => getHalfAxisExtent(axes, 1)
 /** World axis aligned half extents of a rock. */
 const getExtent = (rock: RockInstance): Vec3 =>
   [0, 1, 2].map((axis) => getHalfAxisExtent(rock.axes, axis)) as unknown as Vec3;
+
+/**
+ * Whether a rock's footprint keeps the clearance from every cliff-face wall (owner 2026-12-02): no rock hangs over a
+ * Cliff brush wall's break line on the top or stands in its face at the foot.
+ */
+const isClearOfCliffFaces = (terrain: RockTerrain, rock: RockInstance) => {
+  if (!terrain.cliffFaceDistance) return true;
+  const extent = getExtent(rock);
+  const reach = Math.max(extent[0], extent[2]) + CLIFF_FACE_CLEARANCE;
+  return terrain.cliffFaceDistance(rock.centre[0], rock.centre[2], reach) >= reach;
+};
 
 /** Places a slab unless the spot is crowded; returns it when placed. */
 const tryPlace = (context: PlacementContext, request: SlabRequest, spacing: number) => {
@@ -513,7 +526,7 @@ const placeTileRocks = (ground: PlacementGround, tile: RockTile) => {
     context.rocks.push(...placeTileApron(context, ground, tile));
   }
   placeFallLips({ ...context, random: createTileRandom(seed, "fall-lips", tile) }, tile);
-  return claimForTile(context.rocks, tile);
+  return claimForTile(context.rocks.filter((rock) => isClearOfCliffFaces(terrain, rock)), tile);
 };
 
 /**

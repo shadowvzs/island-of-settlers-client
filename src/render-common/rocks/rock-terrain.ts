@@ -1,5 +1,5 @@
 import {
-  createReliefHeights, isCliffBoulderCell, isCliffFaceCell, isNearCliffWall
+  createReliefHeights, isCliffBoulderCell, isCliffFaceCell, isNearCliffWall, measureCliffDistance
 } from "../../shared/world/cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../shared/world/grid-geometry";
 import { createMountainField } from "../../shared/world/rock-cover";
@@ -32,6 +32,11 @@ export interface RockTerrain {
   isBlockedCliff?: (x: number, z: number) => boolean;
   /** Whether a cliff wall skirt draws the rock face here (plan v2, 3.5): no boulder band on it. */
   isCliffFace?: (x: number, z: number) => boolean;
+  /**
+   * Distance (cells) to the nearest cliff-face wall cell, `reach` when none lies closer: rocks keep their footprint
+   * clear of a skirt-drawn wall's break line and face (owner 2026-12-02).
+   */
+  cliffFaceDistance?: (x: number, z: number, reach: number) => number;
   /** Whether a boulder-style Cliff brush wall is here: its slabs sit deeper in the bank. */
   isCliffBoulders?: (x: number, z: number) => boolean;
   isBuildLand?: (x: number, z: number) => boolean;
@@ -102,6 +107,7 @@ export const createWorldRockTerrain = (
     },
     isBlockedCliff: (x, z) => world.blocking[Math.floor(z) * world.cellsX + Math.floor(x)] === BLOCKING.cliff,
     isCliffFace: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffFaceCell),
+    cliffFaceDistance: (x, z, reach) => measureCliffDistance(world, x, z, reach, isCliffFaceCell),
     isCliffBoulders: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffBoulderCell),
     waterfalls: world.waterfalls,
     wetness: (x, z) => sampleBilinear(world, world.wetRock, x, z) / 255
