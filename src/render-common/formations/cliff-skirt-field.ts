@@ -34,13 +34,23 @@ const TUCK_EASE = 0.1;
  * How far under the top level the drawn top's edge row lies (cliff-upright.ts): inside the slab, so the terrain's open
  * edge is never in view (no slit between the top and the rock at any camera angle).
  */
-export const EDGE_DIP = 0.16;
+export const EDGE_DIP = 0.1;
 /** Width (cells) inside the break line the drawn top dips over (cliff-upright.ts EDGE_REACH plus a render quad). */
 const DRAWN_DIP_REACH = 1.5;
-/** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
-const LIP_ROUNDING: readonly [number, number] = [0.25, 0.4];
-/** Width (cells) outside the break line where the slab's top stays level before the shoulder rounds down. */
-const EDGE_CLEARANCE = 0.12;
+/**
+ * Mean outward relief of the face (world units over the margin, at full relief): the lip stands there, so the face
+ * varies around its top edge instead of bulging out under it (no sloping band below the lip, owner 2026-12-02).
+ */
+const RELIEF_MEAN = 0.4;
+/**
+ * Where the lip stands outside the break line (cells): the slab's top edge, the face's mean. The drawn top runs out to
+ * just inside it (cliff-upright.ts), so the top tile reaches the rock with the terrain's own shading.
+ */
+export const LIP_OFFSET = SKIRT_MARGIN + RELIEF_MEAN;
+/** Rounding radius range of the lip (a thin rounded rock edge under the top's dipped edge row, seeded). */
+const LIP_ROUNDING: readonly [number, number] = [0.05, 0.075];
+/** Depth (world units) under the top within which the face keeps to the lip (the drawn top's edge row lies there). */
+const LIP_HOLD: readonly [number, number] = [0.2, 0.45];
 /** How far inside the break line (cells) the shoulder reads the top's tile. */
 const TOP_TILE_REACH = 0.7;
 /** Depth of the slab under the foot level (it is never seen; it bounds the meshed volume). */
@@ -53,12 +63,10 @@ const SKIRT_GRID_PAD = 5;
 const BAND_LIMIT = 2.4;
 /** Field value beyond the band. */
 const OUTSIDE_BAND = 8;
-/** Mean outward relief of Minimal's calmer slab (its silhouette matches the detailed one). */
-const LITE_RELIEF = 0.25;
-/** Amplitude of Minimal's planar facets around its mean relief. */
+/** Amplitude of Minimal's planar facets around the mean relief (its silhouette matches the detailed one). */
 const LITE_FACETS = 0.28;
 /** Shoulder radius of Minimal's slab: a crisp lip under the top's turf. */
-const LITE_ROUNDING = 0.06;
+const LITE_ROUNDING = 0.05;
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
@@ -246,16 +254,19 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
    * calms toward the lip (a thin rim under the top tile) and a small flare at the foot. `foot` and `lip` are the
    * heights over the foot and under the lip in shape rises (a tall wall keeps a low wall's ends, relief between).
    */
-  const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, lite: boolean) => {
-    const flare = 0.18 * (1 - smoothstep(0, 0.3, foot));
-    const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    // calm at the lip (a thin rim under the top tile) and right above the foot (no ledge just over the ground)
-    const calm = smoothstep(0.05, 0.4, lip) * smoothstep(0.02, 0.18, foot);
-    // Minimal: the broad planar facets only (crisp planes, same mean offset as the jointed face: one silhouette)
-    if (lite) return SKIRT_MARGIN + scale * (flare + (LITE_RELIEF + LITE_FACETS * broad(x, y, z)) * calm);
+  const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, depth: number,
+    lite: boolean) => {
+    const flare = 0.18 * (1 - smoothstep(0, 0.3, foot)) * clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
+    // the relief varies around the lip's line: calm at the lip (the drawn top's edge row lies in it) and right above
+    // the foot (no ledge just over the ground)
+    const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth) *
+      smoothstep(0.02, 0.18, foot);
+    const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm;
+    // Minimal: the broad planar facets only (crisp planes around the same lip: one silhouette)
+    if (lite) return LIP_OFFSET + flare + scale * LITE_FACETS * broad(x, y, z);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
-    return SKIRT_MARGIN + scale * (Math.max(0, surface) * calm + flare);
+    return LIP_OFFSET + flare + scale * (Math.max(0, surface) - RELIEF_MEAN);
   };
   /**
    * The ground as drawn (cliff-upright.ts), at its lowest: the foot level outside the line (the wall stands upright
@@ -275,18 +286,15 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const breakDistance = at(grid.signedTop, x, z);
     const shapeRise = getShapeRise(rise);
     const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((high - y) / shapeRise, 0, 1),
-      lite);
+      high - y, lite);
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut
     const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE);
     const top = high - SKIRT_SINK - tuckFall - (1 - band) * (rise + SKIRT_SINK);
-    // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
-    const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
-      clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    // the rounding starts outside the top's level edge, where its dipped edge row runs into the shoulder
-    const shoulder = Math.min(lite ? LITE_ROUNDING : rounding, Math.max(0.04, face - EDGE_CLEARANCE));
-    const body = roundMax(horizontal, y - top, shoulder);
+    // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
+    const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
+    const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);

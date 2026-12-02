@@ -2,7 +2,7 @@ import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief"
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import {
-  type CliffSkirtField, createCliffSkirtField, EDGE_DIP, SKIRT_BAND_FADE
+  type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
 } from "../formations/cliff-skirt-field";
 import { isTopGround, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
 import { smoothstep } from "../formations/sdf-math";
@@ -26,13 +26,13 @@ const FOOT_BAND = 0.08;
 const FOOT_SHARE = 0.35;
 /** Where foot ground under the face stands outside the curve (cells): inside the slab's thinnest foot. */
 const FOOT_OFFSET = 0.18;
-/** Where the top's ground near the edge stands outside the curve (cells), at the top's own height. */
-const TOP_OFFSET = 0.02;
+/** Where the top's ground near the edge stands outside the curve (cells), at the top's own height: near the lip. */
+const TOP_OFFSET = LIP_OFFSET - 0.2;
 /**
- * Where the top's outermost row stands (cells), EDGE_DIP under the top: inside the shoulder, so the top tile runs to
- * the rounded edge and the terrain's open edge always lies in the rock.
+ * Where the top's outermost row stands (cells), EDGE_DIP under the top: just inside the slab's lip, so the top tile
+ * runs to the thin rounded rock edge and the terrain's open edge always lies in the rock.
  */
-const RIM_OFFSET = 0.17;
+const RIM_OFFSET = LIP_OFFSET - 0.08;
 /**
  * Top ground this close inside the curve (cells, a render quad) moves to it too, so the top stays flat to the edge: a
  * top vertex left inside would slope its last quad down into the rock (a tray look).

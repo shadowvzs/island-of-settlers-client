@@ -5,7 +5,7 @@ import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
 import { getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
-import { type CliffSkirtField, createCliffSkirtField } from "./cliff-skirt-field";
+import { type CliffSkirtField, createCliffSkirtField, LIP_OFFSET } from "./cliff-skirt-field";
 import type { SkirtRect } from "./cliff-skirt-grid";
 import { sdfOcclusion, simplifyTo } from "./formation-mesh";
 import type { SdfBounds } from "./sdf-field";
@@ -140,8 +140,18 @@ const SHOULDER_SHADE = 0.6;
  * bare bend reads as a crisp dark lip.
  */
 const LITE_SHOULDER_SHADE = 0.85;
+/**
+ * The lip's roll-over under the top tile: shaded earth where the turf turns down into the rock (a bare pale roll read
+ * as a light line around the top from behind). Soil share (mask.b), cavity, and the depth (world units) it fades over.
+ */
+const LIP_ROLL = Object.freeze({ depth: [0.1, 0.3] as const, shade: 0.5, soil: 0.75 });
+
+/** 1 on the lip's rounded roll (near the top, turned off the vertical-up) .. 0 on the level top and down the face. */
+const getLipRoll = (depthUnderTop: number, normalY: number) =>
+  (1 - smoothstep(LIP_ROLL.depth[0], LIP_ROLL.depth[1], depthUnderTop)) * (1 - smoothstep(0.55, 0.85, normalY));
+
 /** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
-const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
+const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.04, 0.16];
 
 /**
  * Per-vertex masks in the rock mesh layout: tint (block tone); cover (mask.g) only on the rounded shoulder under the
@@ -160,11 +170,13 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const gap = y - field.ground(x, z);
     const foot = 1 - smoothstep(0.3, 0.5, field.heightOnWall(x, y, z));
     const shoulder = 1 - smoothstep(SHOULDER_TILE_DEPTH[0], SHOULDER_TILE_DEPTH[1], field.depthUnderTop(x, y, z));
-    const loose = foot * smoothstep(0.25, 0, gap) * 0.35;
+    const roll = getLipRoll(field.depthUnderTop(x, y, z), n[1]);
+    const loose = Math.max(foot * smoothstep(0.25, 0, gap) * 0.35, roll * LIP_ROLL.soil);
     const occlusion = sdfOcclusion(field.distance, x, y, z, n, SKIRT_OCCLUSION.probe, SKIRT_OCCLUSION.gain);
     // the shoulder is weathered (matte, a little shaded), never a glossy white rim
     const shoulderShade = shoulder * (lite ? LITE_SHOULDER_SHADE : SHOULDER_SHADE);
-    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulderShade);
+    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulderShade,
+      roll * LIP_ROLL.shade);
     const moisture = terrain.moisture(x, z);
     // the top tile runs over the shoulder to the lip (bare, it reads as a rock ring around the top from above)
     mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
@@ -201,11 +213,17 @@ export interface CliffSkirtMesh {
 /** Depth under the top (world units) within which the lite slab's vertices are locked (and fitted). */
 const RIM_LOCK_DEPTH = 0.2;
 
+/** Width (cells) inside the lip over which the lite slab's rim is locked (the level top farther in is a plane). */
+const RIM_LOCK_REACH = 0.35;
+
+/** Whether a point lies on the slab's rim: near the top level, at the lip (where the drawn top's edge row meets it). */
+const isOnRim = (field: CliffSkirtField, x: number, y: number, z: number) =>
+  field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH && field.breakDistance(x, z) > LIP_OFFSET - RIM_LOCK_REACH;
+
 /** Locks the vertices of the slab's rim (simplification keeps the edge at the top level). */
 const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtField) => {
   for (let vertex = 0; vertex < lock.length; vertex += 1) {
-    const [x, y, z] = vertexOf(position, vertex);
-    if (field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH) lock[vertex] = 1;
+    if (isOnRim(field, ...vertexOf(position, vertex))) lock[vertex] = 1;
   }
 };
 
@@ -215,7 +233,7 @@ const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: Skirt
   const { cell } = CLIFF_SKIRT_DETAIL;
   // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02); the calm lite slab
   // fits only its rim, so its top meets the dipped top's edge as exactly as the detailed one
-  const sharpenAt = lite ? (x: number, y: number, z: number) => field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH
+  const sharpenAt = lite ? (x: number, y: number, z: number) => isOnRim(field, x, y, z)
     : (x: number, y: number, z: number) => y > field.ground(x, z) + SHARP_CLEARANCE;
   const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
     sharpen: true, sharpenAt
