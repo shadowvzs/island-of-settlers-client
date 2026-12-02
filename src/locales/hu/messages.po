@@ -1113,6 +1113,11 @@ msgid "mapEditor.coordinate.depositOption"
 msgstr "{material} {number}: {remaining}"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1214
+msgid "settlement.details.workArea.materialHeading"
+msgstr "{material}gyűjtés"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1766
 msgid "settlement.market.pendingBuyAcceptText"
 msgstr "{message} Az újrapróbálkozás csak ezt az ajánlatot fogadja el; ugyanaz az ajánlat nem cserélhető ki kétszer."
@@ -24232,11 +24237,6 @@ msgid "mapEditor.sections.stone"
 msgstr "Kőlelőhelyek"
 
 #. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1214
-msgid "settlement.details.workArea.stoneHeading"
-msgstr "Kőgyűjtés"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:177
 msgid "settlement.details.catapultAmmo.title"
 msgstr "Új szállítások kőfajtája"
@@ -24342,6 +24342,11 @@ msgid "settlement.details.soldiers.phaseReserve"
 msgstr "Tárolva"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1223
+msgid "settlement.details.workArea.storedMaterial"
+msgstr "Tárolt {material}"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1209
 msgid "settlement.details.workArea.storedFlax"
 msgstr "Tárolt len"
@@ -24350,11 +24355,6 @@ msgstr "Tárolt len"
 #: src/app/settlement-ui/messages.ts:715
 msgid "settlement.details.production.shipyardStored"
 msgstr "Itt tárolva: {storedPlanks} deszka, {storedCloth} vászon · Érkezik: {incomingPlanks} deszka, {incomingCloth} vászon."
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1223
-msgid "settlement.details.workArea.storedStone"
-msgstr "Tárolt kő"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1208

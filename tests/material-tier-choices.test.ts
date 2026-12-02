@@ -4,7 +4,10 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
+import { getQuarryNote } from "../src/app/settlement-ui/building-details/helpers";
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
+import { getProductionWares } from "../src/app/settlement-ui/building-details/production-helpers";
+import { getStoneArea } from "../src/app/settlement-ui/building-details/work-area-helpers";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
 import { getSettlementUiSnapshot } from "../src/app/settlement/settlement-ui-state";
@@ -197,6 +200,21 @@ describe("the tier selector", () => {
     expect(getMaterialTierChoices(summary({ hiddenChoices: ["stone", "limestone", "basalt", "granite"],
       selectedOutput: "marble" }))).toEqual([]);
     expect(getMaterialTierChoices(summary({ type: BuildingType.Sawmill }))).toEqual([]);
+  });
+
+  it("names the panel's output, gathering heading and stored stock after the chosen tier", () => {
+    const outputNames = (fields: Partial<SettlementBuildingSummary>) =>
+      getProductionWares(summary({ completed: true, ...fields }))?.output?.cells.map(cell => cell.ware);
+    expect(outputNames({ selectedOutput: "granite" })).toEqual(["granite"]);
+    expect(outputNames({})).toEqual(["stone"]);
+    expect(outputNames({ selectedOutput: "cedarLogs", type: WOODCUTTER })).toEqual(["cedarLogs"]);
+    const granite = getStoneArea(summary({ selectedOutput: "granite", stoneOutput: 2 }));
+    expect(granite).toMatchObject({ counts: [{ label: "Stored granite", value: "2 / 6" }],
+      heading: "Granite gathering" });
+    expect(getStoneArea(summary({}))).toMatchObject({ counts: [{ label: "Stored stone" }],
+      heading: "Stone gathering" });
+    expect(getQuarryNote(summary({ marbleRemaining: 50, selectedOutput: "granite" })))
+      .toMatch(/^Finite granite outcrops: 50 blocks/);
   });
 
   it("changes a home quarry's tier only where its deposit lies and once the level allows it", () => {

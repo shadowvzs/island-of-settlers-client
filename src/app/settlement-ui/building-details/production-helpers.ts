@@ -2,8 +2,9 @@ import type { I18n } from "@lingui/core";
 
 import { isWorkerNation } from "../../../render-common/workers/worker-appearance";
 import { translateMessage } from "../../../shared/i18n/translate";
+import { materialProductionRule } from "../../../shared/settlement/advanced-material-production";
 import { METALWORKS_TYPE, RANDOM_TOOLS } from "../../../shared/settlement/mixed-output";
-import { getProductionRule,PRODUCTION_RULES } from "../../../shared/settlement/production-rules";
+import { getProductionRule, PRODUCTION_RULES } from "../../../shared/settlement/production-rules";
 import { sawmillProductionRule } from "../../../shared/settlement/sawmill-recipes";
 import { handcartCycleRule } from "../../../shared/settlement/settlement-sawmill-handcarts";
 import { shipyardRecipeInputs } from "../../../shared/settlement/shipyard-recipes";
@@ -29,8 +30,10 @@ const getRecipe = (building: SettlementBuildingSummary, nation?: string) => {
   const resolvedNation = isWorkerNation(nation) ? nation : "roman";
   const base = getProductionRule(building.type, resolvedNation);
   if (!base) return undefined;
-  const recipe = sawmillProductionRule({ typeId: building.type, selectedOutput: building.selectedOutput,
-    workshopUpgrade: building.workshopUpgrade }, base);
+  const site = { selectedOutput: building.selectedOutput, typeId: building.type };
+  // A Woodcutter's or Quarry's material tier names its own logs or stone as the output.
+  const recipe = materialProductionRule(site,
+    sawmillProductionRule({ ...site, workshopUpgrade: building.workshopUpgrade }, base));
   if (building.type === 33 && building.sawmillMode === "handcart")
     return { ...handcartCycleRule(recipe), outputs: [] };
   if (building.type === 36)

@@ -1211,7 +1211,7 @@ export const SETTLEMENT_MESSAGES = {
         id: "settlement.details.workArea.stoneAria",
         message: "Stonemason gathering area"
       }),
-      stoneHeading: msg({ id: "settlement.details.workArea.stoneHeading", message: "Stone gathering" }),
+      materialHeading: msg({ id: "settlement.details.workArea.materialHeading", message: "{material} gathering" }),
       stoneLocation: msg({
         id: "settlement.details.workArea.stoneLocation",
         message: "Rocks around the stonemason house"
@@ -1220,7 +1220,7 @@ export const SETTLEMENT_MESSAGES = {
         id: "settlement.details.workArea.stoneDescription",
         message: "Within {radius} tiles of the entrance. The stonemason searches for rocks and brings cut stone home."
       }),
-      storedStone: msg({ id: "settlement.details.workArea.storedStone", message: "Stored stone" })
+      storedMaterial: msg({ id: "settlement.details.workArea.storedMaterial", message: "Stored {material}" })
     },
     workforce: {
       aria: msg({

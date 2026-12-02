@@ -33,7 +33,8 @@ const TUTORIAL = DOMAIN_MESSAGES.tutorial;
  */
 export const translateDomainMessage = translateMessage;
 
-const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+/** Sentence-start capital for a lower-case name placed at the start of a label. */
+export const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 const formatNumber = (value: number, i18n?: I18n) =>
   new Intl.NumberFormat(i18n?.locale ?? "en-US").format(Math.round(value));
 

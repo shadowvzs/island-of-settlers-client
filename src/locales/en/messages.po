@@ -1113,6 +1113,11 @@ msgid "mapEditor.coordinate.depositOption"
 msgstr "{material} {number}: {remaining}"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1214
+msgid "settlement.details.workArea.materialHeading"
+msgstr "{material} gathering"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1766
 msgid "settlement.market.pendingBuyAcceptText"
 msgstr "{message} Retrying only accepts this offer; the same offer cannot be exchanged twice."
@@ -24232,11 +24237,6 @@ msgid "mapEditor.sections.stone"
 msgstr "Stone deposits"
 
 #. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1214
-msgid "settlement.details.workArea.stoneHeading"
-msgstr "Stone gathering"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:177
 msgid "settlement.details.catapultAmmo.title"
 msgstr "Stone kind for new deliveries"
@@ -24342,6 +24342,11 @@ msgid "settlement.details.soldiers.phaseReserve"
 msgstr "Stored"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1223
+msgid "settlement.details.workArea.storedMaterial"
+msgstr "Stored {material}"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1209
 msgid "settlement.details.workArea.storedFlax"
 msgstr "Stored flax"
@@ -24350,11 +24355,6 @@ msgstr "Stored flax"
 #: src/app/settlement-ui/messages.ts:715
 msgid "settlement.details.production.shipyardStored"
 msgstr "Stored here: {storedPlanks} planks, {storedCloth} cloth · Incoming: {incomingPlanks} planks, {incomingCloth} cloth."
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1223
-msgid "settlement.details.workArea.storedStone"
-msgstr "Stored stone"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1208

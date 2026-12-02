@@ -1113,6 +1113,11 @@ msgid "mapEditor.coordinate.depositOption"
 msgstr "{material} {number}: {remaining}"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1214
+msgid "settlement.details.workArea.materialHeading"
+msgstr "{material}sammeln"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1766
 msgid "settlement.market.pendingBuyAcceptText"
 msgstr "{message} Ein erneuter Versuch nimmt nur dieses Angebot an; dasselbe Angebot kann nicht zweimal getauscht werden."
@@ -24232,11 +24237,6 @@ msgid "mapEditor.sections.stone"
 msgstr "Steinvorkommen"
 
 #. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1214
-msgid "settlement.details.workArea.stoneHeading"
-msgstr "Steinsammeln"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:177
 msgid "settlement.details.catapultAmmo.title"
 msgstr "Steinart für neue Lieferungen"
@@ -24342,6 +24342,11 @@ msgid "settlement.details.soldiers.phaseReserve"
 msgstr "In Reserve"
 
 #. js-lingui-explicit-id
+#: src/app/settlement-ui/messages.ts:1223
+msgid "settlement.details.workArea.storedMaterial"
+msgstr "Gelagerter {material}"
+
+#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1209
 msgid "settlement.details.workArea.storedFlax"
 msgstr "Gelagerter Flachs"
@@ -24350,11 +24355,6 @@ msgstr "Gelagerter Flachs"
 #: src/app/settlement-ui/messages.ts:715
 msgid "settlement.details.production.shipyardStored"
 msgstr "Hier gelagert: {storedPlanks} Bretter, {storedCloth} Tuch · Unterwegs: {incomingPlanks} Bretter, {incomingCloth} Tuch."
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:1223
-msgid "settlement.details.workArea.storedStone"
-msgstr "Gelagerter Stein"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1208

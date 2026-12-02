@@ -95,7 +95,7 @@ const MilitarySections = ({ building, data, drafts, options, sections }: Section
   );
 };
 
-/** Work areas, quarry stock, product toggles, orders, output choice and the level upgrade. */
+/** Work areas, quarry stock, product toggles, orders and the output choice. */
 const ProductionControls = ({ building, options, sections }: Omit<SectionProps, "data" | "drafts">) => {
   const { i18n } = useLingui();
   const uid = Number(building.id), quarryNote = getQuarryNote(building, i18n);
@@ -104,9 +104,6 @@ const ProductionControls = ({ building, options, sections }: Omit<SectionProps, 
     <>
       {sections.farm && <WorkAreaSection area={getFarmArea(building, i18n)} />}
       {sections.stone && <WorkAreaSection area={getStoneArea(building, i18n)} />}
-      {sections.productionMode && (
-        <MaterialTierSection building={building} onSelect={ware => options.onProductionMode?.(uid, ware)} />
-      )}
       {quarryNote && <p className="settlement-ui__hint">{quarryNote}</p>}
       {monumentNote && <p className="settlement-ui__hint">{monumentNote}</p>}
       {sections.armory && (
@@ -145,6 +142,10 @@ export const CompletedBuilding = ({ building, data, drafts, options }: Omit<Sect
       {sections.production && <ProductionSection building={building} nation={data.nation}
         showOutput={sections.producedWares}
         onShipyardMode={onShipyardMode} />}
+      {sections.productionMode && (
+        <MaterialTierSection building={building}
+          onSelect={ware => options.onProductionMode?.(Number(building.id), ware)} />
+      )}
       {sections.residence && <ResidenceSection residence={building.residence!} />}
       <MilitarySections {...props} />
       <ProductionControls building={building} options={options} sections={sections} />

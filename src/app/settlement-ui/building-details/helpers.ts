@@ -1,6 +1,7 @@
 import type { I18n } from "@lingui/core";
 
 import { getNationBuildingDefinition } from "../../../render-common/buildings/nation-building-text";
+import { displayMaterialName } from "../../../shared/i18n/domain";
 import { translateMessage } from "../../../shared/i18n/translate";
 import { buildingMaterialGroup, isMaterialQuarry } from "../../../shared/settlement/advanced-material-production";
 import {
@@ -103,12 +104,18 @@ export const getWorkProgress = (building: SettlementBuildingSummary, i18n?: I18n
   return { label, text, value: building.workProgress };
 };
 
+const materialSite = (building: SettlementBuildingSummary) =>
+  ({ selectedOutput: building.selectedOutput, typeId: building.type });
+
+/** The localized lower-case stone a quarry works: its chosen tier's stone, or plain stone for the base tier. */
+export const getQuarryMaterialName = (building: SettlementBuildingSummary, i18n?: I18n) =>
+  displayMaterialName(buildingMaterialGroup(materialSite(building))?.stone ?? "stone", i18n);
+
 /** Finite outcrop note of a marble/granite quarry; null for any other building. */
 export const getQuarryNote = (building: SettlementBuildingSummary, i18n?: I18n) => {
-  const site = { selectedOutput: building.selectedOutput, typeId: building.type };
-  if (!isMaterialQuarry(site)) return null;
+  if (!isMaterialQuarry(materialSite(building))) return null;
   return translateMessage(i18n, M.details.quarryNote, {
-    count: building.marbleRemaining ?? 0, stone: buildingMaterialGroup(site)!.stone
+    count: building.marbleRemaining ?? 0, stone: getQuarryMaterialName(building, i18n)
   });
 };
 
