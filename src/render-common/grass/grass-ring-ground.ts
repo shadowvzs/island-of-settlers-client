@@ -96,7 +96,7 @@ export const createGrassRingGroundSampler = (world: WorldData): GrassRingGroundS
     const [red, green, blue] = tint(clampedX, clampedZ);
     const drawn = drawnGround(clampedX, clampedZ);
     // a hidden sample keeps the top's level: the blades fading toward it stay on the top, never down the face
-    target[offset] = drawn ? drawn.topLevel : sampleSmooth(world, world.heights, x, z);
+    target[offset] = drawn ? drawn.level : sampleSmooth(world, world.heights, x, z);
     target[offset + 1] = packGrassRingTint(red, green, blue);
     target[offset + 2] = roadsideCoverWeight(world, clampedX, clampedZ) ?? GRASS_RING_ROAD_CORRIDOR;
     target[offset + 3] = drawn?.grows === false ? CLIFF_HIDDEN_KEEP : getZoneCoverKeepAt(world, clampedX, clampedZ);

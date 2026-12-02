@@ -519,7 +519,7 @@ const createCoverRoot = (world: WorldData) => {
   return (x: number, z: number) => {
     const drawn = drawnGround(x, z);
     if (!drawn) return sampleSmooth(world, world.heights, x, z);
-    return drawn.grows ? drawn.topLevel : null;
+    return drawn.grows ? drawn.level : null;
   };
 };
 

@@ -138,7 +138,7 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
 };
 
 /** Height (world units) under a step's foot or over its lip from which ground of nested tiers is another step's. */
-const NESTED_SPAN = 0.3;
+export const NESTED_SPAN = 0.3;
 /** Least narrow-ledge weight from which ledge ground goes to the upper step's foot. */
 const LEDGE_FOOT_WEIGHT = 0.5;
 

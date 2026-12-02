@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
+import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
+import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
@@ -40,6 +42,58 @@ const countSteepTerrain = (world: WorldData, set: "full" | "lite") => {
   return steep;
 };
 
+/** A tall stacked wall with a very rough outline (review spot rough-30): inner steps where the outlines differ. */
+const roughStackWorld = () => {
+  const world = flatWorld(), state = createTerrainEditState();
+  for (const levels of [8, 8, 8, 3]) {
+    brushStroke(world, state, { ...SHEER, levels, radius: 8, roughness: 0.9 }, [{ x: 32, z: 32 }]);
+  }
+  return world;
+};
+
+/**
+ * Grass blade roots (the ring's samples blended bilinearly, as the blade shader does) that do not stand on the drawn
+ * level ground under them: hanging down a face, floating over a notch or rooted in the rock.
+ */
+const findStrayGrassRoots = (world: WorldData) => {
+  const scene = mergeScenes(sceneOf(collectTerrain(world)), sceneOf(collectSkirts(world).full));
+  const sample = createGrassRingGroundSampler(world), spacing = GRASS_RING_SAMPLE_SPACING;
+  const samples = new Map<string, Float32Array>();
+  const sampleAt = (column: number, row: number) => {
+    const key = `${column},${row}`;
+    let values = samples.get(key);
+    if (!values) {
+      values = new Float32Array(4);
+      sample(column * spacing, row * spacing, values, 0);
+      samples.set(key, values);
+    }
+    return values;
+  };
+  const stray: string[] = [];
+  let roots = 0;
+  for (let z = 20; z <= 44; z += 0.21) for (let x = 20; x <= 44; x += 0.21) {
+    const column = Math.floor(x / spacing), row = Math.floor(z / spacing);
+    const fx = x / spacing - column, fz = z / spacing - row;
+    const corners = [sampleAt(column, row), sampleAt(column + 1, row), sampleAt(column, row + 1),
+      sampleAt(column + 1, row + 1)];
+    const weights = [(1 - fx) * (1 - fz), fx * (1 - fz), (1 - fx) * fz, fx * fz];
+    const blend = (slot: number) => corners.reduce((sum, values, corner) => sum + values[slot]! * weights[corner]!, 0);
+    if (blend(3) <= 0) continue;
+    roots += 1;
+    const { drawn } = castRay(scene, [x, blend(0) + 3, z], [0, -1, 0]);
+    const groundY = drawn ? blend(0) + 3 - drawn.distance : -Infinity;
+    const level = drawn !== null && upwardOf(scene, drawn.triangle) >= 0.7;
+    if (!level || Math.abs(groundY - blend(0)) > 0.15) stray.push(`${x.toFixed(2)},${z.toFixed(2)}`);
+  }
+  return { roots, stray };
+};
+
+/**
+ * Share of blade roots that may miss the drawn level ground: the ragged corners where a tier's edge zigzags between
+ * merged and stepped walls within a vertex or two (a few blades sit a little off the ground there).
+ */
+const STRAY_ROOT_SHARE = 0.004;
+
 beforeAll(() => formationMeshReady);
 
 /** Raised vertices standing over a lower top without a 2x2-cell window of their own level around them. */
@@ -76,6 +130,13 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     const field = createCliffSkirtField(terraceWorld(), { overlap: 1.2, rect: WHOLE })!;
     expect(field.grids.length).toBeGreaterThanOrEqual(2);
   });
+
+  it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(
+    "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
+    (_, createWorld) => {
+      const { roots, stray } = findStrayGrassRoots(createWorld());
+      expect(stray.length, stray.slice(0, 12).join("  ")).toBeLessThanOrEqual(roots * STRAY_ROOT_SHARE);
+    }, 120_000);
 
   it.each(["full", "lite"] as const)("draws almost no steep terrain wall on the %s set", set => {
     const steep = countSteepTerrain(terraceWorld(), set);

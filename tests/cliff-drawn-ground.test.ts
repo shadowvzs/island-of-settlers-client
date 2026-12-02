@@ -25,15 +25,17 @@ describe("cliff drawn ground", () => {
     const world = plateauWorld();
     const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
     const sample = createGrassRingGroundSampler(world);
-    const top = Math.max(...world.heights);
+    const top = Math.max(...world.heights), foot = Math.min(...world.heights);
     const target = new Float32Array(4);
     let edgeSamples = 0;
     for (let x = 20; x <= 44; x += 0.5) for (let z = 20; z <= 44; z += 0.5) {
       const breakDistance = field.breakDistance(x, z);
       if (breakDistance < -0.9 || breakDistance > 1.5) continue;
       sample(x, z, target, 0);
-      // the top's level everywhere along the edge: blades fading out toward the lip stay on the top
-      expect(target[0], `height at ${x}, ${z}`).toBeGreaterThan(top - 0.2);
+      // the top's level along the edge, the foot's over the hidden skirt nearer the foot: blades fading toward a
+      // hidden sample stay on their own ground (never rising up the face from the foot)
+      const level = breakDistance > (TOP_EDGE + 1.5) / 2 ? foot : top;
+      expect(Math.abs(target[0]! - level), `height at ${x}, ${z}`).toBeLessThan(0.2);
       if (breakDistance <= TOP_EDGE) {
         expect(target[3], `keep at ${x}, ${z}`).toBeGreaterThan(0);
         edgeSamples += Number(breakDistance > 0);

@@ -1,8 +1,9 @@
 import { hasCliffCells, isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
+import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import { sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
-import { createSkirtGrids, pickNearestStep } from "../formations/cliff-skirt-steps";
-import { EDGE_REACH, TOP_OFFSET, UPRIGHT_REACH } from "./cliff-upright";
+import { createSkirtGrids } from "../formations/cliff-skirt-steps";
+import { EDGE_REACH, NESTED_SPAN, TOP_OFFSET, UPRIGHT_REACH } from "./cliff-upright";
 
 /**
  * The ground as the cliff upright draws it near Cliff brush face walls (cliff-upright.ts), for what grows on it
@@ -24,8 +25,12 @@ export interface CliffDrawnPoint {
    * grows there.
    */
   grows: boolean;
-  /** The drawn top's level (also over the hidden skirt: what fades toward it stays on the top). */
-  topLevel: number;
+  /**
+   * The drawn ground's level: the top's out to its moved edge row; over the hidden skirt the level of the side it
+   * lies nearer (the top's near the lip, the foot's near the foot), so what fades toward it stays on its own ground
+   * instead of rising up the face from the foot.
+   */
+  level: number;
 }
 
 /** The drawn ground at a point (one reused record), or undefined far from face walls (the heightfield). */
@@ -54,15 +59,29 @@ const createBlockGrids = (world: WorldData) => {
 export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
   if (!hasCliffCells(world, isCliffFaceCell)) return () => undefined;
   const gridsAt = createBlockGrids(world);
-  const point: CliffDrawnPoint = { grows: true, topLevel: 0 };
+  const point: CliffDrawnPoint = { grows: true, level: 0 };
   return (x, z) => {
     if (measureCliffDistance(world, x, z, WALL_REACH, isCliffFaceCell) >= WALL_REACH) return undefined;
-    // nested tiers: the step whose break line lies nearest (the upright's choice)
-    const grids = gridsAt(x, z), grid = grids[pickNearestStep(grids, x, z)]!;
-    const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
-    if (breakDistance <= -EDGE_REACH || breakDistance > UPRIGHT_REACH[1]) return undefined;
-    point.grows = breakDistance <= TOP_OFFSET;
-    point.topLevel = sampleSkirtGrid(grid, grid.lip, x, z);
-    return point;
+    const grids = gridsAt(x, z), height = grids.length > 1 ? sampleSmooth(world, world.heights, x, z) : 0;
+    // nested tiers: a step's hidden skirt hides the point whatever the others draw there (a narrow ledge's ground
+    // at the upper foot), else the top of the step whose break line lies nearest; ground well under a step's foot
+    // or over its lip is another step's (the upright's rule)
+    let nearest = Infinity, found = false;
+    for (const grid of grids) {
+      const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
+      if (breakDistance <= -EDGE_REACH || breakDistance > UPRIGHT_REACH[1]) continue;
+      const low = sampleSkirtGrid(grid, grid.low, x, z), high = sampleSkirtGrid(grid, grid.high, x, z);
+      if (grids.length > 1 && (height < low - NESTED_SPAN || height > high + NESTED_SPAN)) continue;
+      const grows = breakDistance <= TOP_OFFSET, hidden = found && !point.grows;
+      if (grows && (hidden || Math.abs(breakDistance) >= nearest)) continue;
+      nearest = Math.abs(breakDistance);
+      found = true;
+      point.grows = grows;
+      // over the hidden skirt: the level of the side it lies nearer (the top's near the lip, the foot's near the
+      // foot), so blades fading toward it stay on their own ground
+      const nearFoot = !grows && breakDistance > (TOP_OFFSET + UPRIGHT_REACH[1]) / 2;
+      point.level = nearFoot ? low : sampleSkirtGrid(grid, grid.lip, x, z);
+    }
+    return found ? point : undefined;
   };
 };
