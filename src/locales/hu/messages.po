@@ -7964,7 +7964,7 @@ msgstr "Varjúkárogás"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2018
 msgid "mapEditor.rocks.fields.crownPlants"
-msgstr "Korona növényzet (0–1)"
+msgstr "Csúcsnövények"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2019
@@ -7979,7 +7979,7 @@ msgstr "Csúcs csempéje"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2022
 msgid "mapEditor.rocks.fields.crownTrees"
-msgstr "Korona fák"
+msgstr "Csúcsfák"
 
 #. js-lingui-explicit-id
 #. js-lingui-explicit-id

@@ -2015,7 +2015,7 @@ export const MAP_EDITOR_MESSAGES = {
       angular: msg({ id: "mapEditor.rocks.fields.angular", message: "Angular (0–1)" }),
       baseRadius: msg({ id: "mapEditor.rocks.fields.baseRadius", message: "Base radius" }),
       capRadius: msg({ id: "mapEditor.rocks.fields.capRadius", message: "Cap radius" }),
-      crownPlants: msg({ id: "mapEditor.rocks.fields.crownPlants", message: "Crown plants (0–1)" }),
+      crownPlants: msg({ id: "mapEditor.rocks.fields.crownPlants", message: "Crown plants" }),
       crownRadius: msg({ id: "mapEditor.rocks.fields.crownRadius", message: "Crown radius" }),
       crownTile: msg({ id: "mapEditor.rocks.fields.crownTile", message: "Crown tile" }),
       crownTileNone: msg({ id: "mapEditor.rocks.fields.crownTileNone", message: "None – bare rock" }),

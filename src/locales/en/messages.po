@@ -7964,7 +7964,7 @@ msgstr "Crow call"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2018
 msgid "mapEditor.rocks.fields.crownPlants"
-msgstr "Crown plants (0–1)"
+msgstr "Crown plants"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2019
