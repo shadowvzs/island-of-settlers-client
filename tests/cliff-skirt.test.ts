@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
+import { BREAK_SHARE } from "../src/render-common/formations/cliff-skirt-grid";
 import { buildCliffSkirtMesh, CLIFF_SKIRT_DETAIL } from "../src/render-common/formations/cliff-skirt-mesh";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
 import { createCliffUpright } from "../src/render-common/rocks/cliff-upright";
@@ -40,8 +41,10 @@ describe("cliff wall skirt", () => {
       upright(x, z, groundY, offset);
       if (offset[0] === 0 && offset[1] === 0 && offset[2] === 0) continue;
       const drawnX = x + offset[0]!, drawnY = groundY - offset[2]! + 0.02, drawnZ = z + offset[1]!;
-      // the upright sheet: moved vertices above the foot (the stretched foot ground in front is meant to show)
-      if (field.heightOnWall(drawnX, drawnY, drawnZ) < 0.05) continue;
+      // the upright sheet: moved wall vertices above the foot (the stretched foot ground in front and the top ground
+      // moved onto the curved edge are meant to show)
+      const isTop = field.heightOnWall(x, groundY, z) >= 1 - BREAK_SHARE;
+      if (isTop || field.heightOnWall(drawnX, drawnY, drawnZ) < 0.05) continue;
       moved += 1;
       expect(field.distance(drawnX, drawnY, drawnZ), `detailed at ${x}, ${z}`).toBeLessThan(0);
       expect(field.liteSdf(drawnX, drawnY, drawnZ), `lite at ${x}, ${z}`).toBeLessThan(0);
@@ -79,6 +82,15 @@ describe("cliff wall skirt", () => {
       expect(gap <= -0.04 || gap >= 0.15, `gap ${gap.toFixed(3)} at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);
     }
     expect(checked).toBeGreaterThan(0);
+  });
+
+  it.each([1, 2, 3])("never rises above the +%i top (the edge rolls down, no tray rim)", levels => {
+    const world = plateauWorld(levels);
+    const top = Math.max(...world.heights);
+    const { positions } = buildCliffSkirtMesh(world, terrainOf(world), WHOLE)!.data;
+    for (let vertex = 1; vertex < positions.length; vertex += 3) {
+      expect(positions[vertex]).toBeLessThanOrEqual(top + 0.02);
+    }
   });
 
   it("is deterministic and agrees across a chunk join", () => {

@@ -52,6 +52,7 @@ export const createCliffUpright = (world: WorldData, region: VertexRegion): Clif
     }
     out[0] = (px - x) * band;
     out[1] = (pz - z) * band;
-    out[2] = band * Math.max(0, groundY - (breakLevel - SKIRT_SINK - SHEET_DROP));
+    // the wall sheet drops under the slab's top; top ground keeps its height (a flat top right to the edge)
+    if (groundY < breakLevel) out[2] = band * Math.max(0, groundY - (breakLevel - SKIRT_SINK - SHEET_DROP));
   };
 };

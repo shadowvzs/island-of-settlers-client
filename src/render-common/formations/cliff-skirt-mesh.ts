@@ -127,6 +127,8 @@ const createGroundLayerSampler = (world: Pick<WorldData, "cellsX" | "cellsZ" | "
 
 type GroundLayerAt = ReturnType<typeof createGroundLayerSampler>;
 
+/** Cavity (shade, weathering) of the rounded shoulder. */
+const SHOULDER_SHADE = 0.35;
 /** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
 const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
 
@@ -148,7 +150,8 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const shoulder = 1 - smoothstep(SHOULDER_TILE_DEPTH[0], SHOULDER_TILE_DEPTH[1], field.depthUnderTop(x, y, z));
     const loose = foot * smoothstep(0.25, 0, gap) * 0.35;
     const occlusion = sdfOcclusion(field.distance, x, y, z, n);
-    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6);
+    // the shoulder is weathered (matte, a little shaded), never a glossy white rim
+    const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulder * SHOULDER_SHADE);
     const moisture = terrain.moisture(x, z);
     mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
       toByte(cavity)], v * 4);
@@ -189,7 +192,21 @@ const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: Skirt
     sharpen: !lite, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
-  return { ...bakeSkirtMasks(field, mesh, terrain, layerAt), lock: lockJoins(mesh.position, rect), meshed, mesh };
+  const lock = lockJoins(mesh.position, rect);
+  // the lite slab keeps its rim exact (its coarse simplification may not lower the edge under the top)
+  if (lite) lockRim(lock, mesh.position, field);
+  return { ...bakeSkirtMasks(field, mesh, terrain, layerAt), lock, meshed, mesh };
+};
+
+/** Depth under the top (world units) within which the lite slab's vertices are locked. */
+const RIM_LOCK_DEPTH = 0.35;
+
+/** Locks the vertices of the slab's rim (simplification keeps the edge at the top level). */
+const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtField) => {
+  for (let vertex = 0; vertex < lock.length; vertex += 1) {
+    const [x, y, z] = vertexOf(position, vertex);
+    if (field.depthUnderTop(x, y, z) < RIM_LOCK_DEPTH) lock[vertex] = 1;
+  }
 };
 
 /** The lite part's vertices appended after the detailed ones (one buffer; its indices shifted). */
