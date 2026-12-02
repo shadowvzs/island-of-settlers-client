@@ -27,6 +27,8 @@ export interface PlayerWorldState {
   shoreShellMoves?: number[];
   /** Runtime-only survey flags before Development's reveal-ore override; never serialized in a map. */
   surveyedBeforeReveal?: [number, boolean][];
+  /** Rock formation footprint (cell layer, 1 = rock at walking height), derived from `rockFormations`. */
+  formationFootprint?: Uint8Array;
   /** Permanently cleared stone footprints, including invisible quarry seams. */
   clearedStoneGround?: Uint8Array;
   /** Derived road/building clearance for procedural rock generation and editor rebuilds. */

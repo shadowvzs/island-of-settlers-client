@@ -1,5 +1,6 @@
 import type { RendererMapEdit, TerrainRenderer } from "../../render-common/renderer-contract";
 import { listPointChunks } from "../../render-common/terrain-chunks";
+import { refreshFormationGameplay } from "../../shared/world/editing/formation-gameplay";
 import { MAP_FILE_EXTENSION } from "../../shared/world/save/map-format";
 import type { WorldData } from "../../shared/world/world-data";
 import { downloadBlob } from "../helpers";
@@ -103,8 +104,12 @@ export const bumpBuildRevision = (world: WorldData) => {
   world.buildRevision = (world.buildRevision ?? 0) + 1;
 };
 
-/** Rebuilds the formation meshes of every chunk owning one of the listed formations (before and after an edit). */
+/**
+ * After a formation edit or its undo/redo: the gameplay footprint (blocking, walk cost, build class) around the
+ * listed formations (before and after the edit) and the meshes of the chunks owning them.
+ */
 export const refreshFormationChunks = (world: WorldData, mapEdit: Pick<RendererMapEdit, "refreshFormations">,
   formations: readonly { x: number; z: number }[]) => {
+  refreshFormationGameplay(world, formations);
   if (formations.length) mapEdit.refreshFormations(listPointChunks(world, formations));
 };

@@ -6,6 +6,7 @@ import type { TerrainEditState } from "../editing/terrain/terrain-edit-state";
 import type { MapContent } from "../map-content";
 import type { MapScenario } from "../map-scenario";
 import { decodePropPositionTicks, decodePropRotationTicks, decodePropScaleTicks, propPhase } from "../prop-quantum";
+import { createFormationFootprint } from "../rock-formation-footprint";
 import { assignTilePolicies } from "../tile-buildable";
 import type { PropSet, WorldData } from "../world-data";
 import type { WorldRuntime } from "../world-runtime";
@@ -226,6 +227,8 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
   assignAuthoredObjectIds(world);
   // Derived from the saved splat; deliberately not a map layer.
   assignTilePolicies(world);
+  // Derived from the authored formations; blocking (a saved layer) already contains it.
+  world.formationFootprint = createFormationFootprint(world);
   return world;
 };
 

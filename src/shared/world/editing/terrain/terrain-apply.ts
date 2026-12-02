@@ -148,7 +148,7 @@ const applyRing = (world: WorldData, state: TerrainEditState, cells: CellRegion)
 };
 
 /** Slope classes and blocking of the region's cells from the new heights and standing props. */
-const applyCellTerrain = (world: WorldData, cells: CellRegion) => {
+export const applyCellTerrain = (world: WorldData, cells: CellRegion) => {
   forEachRegionCell(world, cells, (cell, x, z) => {
     const terrain = getCellTerrain(world, world, x, z);
     world.slopeClass[cell] = terrain.slopeClass;
