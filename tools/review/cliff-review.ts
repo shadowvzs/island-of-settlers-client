@@ -41,6 +41,11 @@ interface Wall {
 interface Spot {
   /** Keep the natural slope (the one deliberate hillside spot); every other spot is flattened first. */
   hillside?: boolean;
+  /**
+   * Cells (offset from the spot, size) marked as a building's ground before the walls: the stroke is refused there and
+   * leaves a partial wall, as next to a real building.
+   */
+  refuse?: { dx: number; dz: number; size: number };
   repaint?: number;
   tile?: number;
   walls: readonly Wall[];
@@ -72,6 +77,7 @@ const ALL_SPOTS: readonly Spot[] = [
   },
   { tile: TILE.dirt, walls: [sheer("dirt-2", 2)] },
   { tile: TILE.gravel, walls: [sheer("gravel-2", 2)] },
+  { refuse: { dx: 2, dz: -2, size: 4 }, walls: [sheer("refused-2", 2, 5)] },
   { tile: TILE.sand, walls: [sheer("sand-2", 2)] },
   { tile: DRY_TOP, walls: [sheer("dry-2", 2)] },
   { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] },
@@ -86,9 +92,15 @@ const VIEWS = [
   ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["overview", 0.3, 0, 0]
 ] as const;
 
-/** Open, level meadow spots near the island centre, far enough apart for their walls. */
+/**
+ * Open, level meadow spots near the island centre, far enough apart for their walls and away from the settlement's
+ * buildings (a tall wall next to the HQ hides it and its walls touch the buildings' ground).
+ */
 const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
   const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const buildings: { x: number; z: number }[] = (globalThis as any).__settlement?.simulation.buildings() ?? [];
+  const clearOfBuildings = (x: number, z: number) =>
+    buildings.every(building => Math.hypot(building.x - x, building.z - z) > 12);
   const height = (x: number, z: number) => world.heights[z * (world.cellsX + 1) + x];
   const open = (x: number, z: number) => {
     for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 8; dx++) {
@@ -103,7 +115,7 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
   const centre = [world.cellsX / 2, world.cellsZ / 2];
   const candidates: [number, number][] = [];
   for (let z = 12; z < world.cellsZ - 12; z += 2) for (let x = 12; x < world.cellsX - 12; x += 2) {
-    if (open(x, z)) candidates.push([x, z]);
+    if (open(x, z) && clearOfBuildings(x, z)) candidates.push([x, z]);
   }
   candidates.sort((a, b) => Math.hypot(a[0] - centre[0]!, a[1] - centre[1]!) -
     Math.hypot(b[0] - centre[0]!, b[1] - centre[1]!));
@@ -237,6 +249,15 @@ const paintTile = (page: Page, spot: readonly [number, number], tile: number, to
     debug.api.mapEdit.refreshChunks([...chunks.values()], false);
   }, { centre: spot, material: tile, onlyTop: top });
 
+/** Marks a square of cells as live building ground (the Cliff brush refuses to move its vertices). */
+const markBuildingGround = (page: Page, x: number, z: number, size: number) => page.evaluate(({ left, top, cells }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  world.settlementGroundClearance ??= new Uint8Array(world.cellsX * world.cellsZ);
+  for (let cellZ = top; cellZ < top + cells; cellZ++) {
+    world.settlementGroundClearance.fill(1, cellZ * world.cellsX + left, cellZ * world.cellsX + left + cells);
+  }
+}, { cells: size, left: Math.round(x), top: Math.round(z) });
+
 /** Paints every spot's tile and walls (the camera moves to each), repaints tops, then leaves the editor. */
 const paintSpots = async (page: Page, url: string, quality: string, spots: readonly [number, number][]) => {
   await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
@@ -248,6 +269,7 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
     await openCliffBrush(page);
     // a meadow unless the spot names its tile (some open spots lie on mine gravel)
     await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
+    if (spot.refuse) await markBuildingGround(page, x + spot.refuse.dx, z + spot.refuse.dz, spot.refuse.size);
     for (const wall of spot.walls) await paintWall(page, wall, x, z);
   }
   for (const [index, spot] of SPOTS.entries()) {
