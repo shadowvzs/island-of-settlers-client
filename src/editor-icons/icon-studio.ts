@@ -96,7 +96,7 @@ export const createIconStudio = (foliage: PaintedTexture, view = VIEW, pixels = 
     return renderer.domElement;
   };
 
-  return { shoot, uniforms };
+  return { renderer, shoot, uniforms };
 };
 
 export type IconStudio = ReturnType<typeof createIconStudio>;

@@ -21,8 +21,10 @@ import { createFoliageAtlas } from "../render-common/trees/foliage-atlas";
 import { loadHardwoodMeshPayload } from "../render-common/trees/hardwood-mesh-loader";
 import { loadAnimalModels } from "../render-common/wildlife/model/animal-asset-loader";
 import { listDecorationEntries } from "../shared/world/editing/decoration-registry";
+import { FORMATION_KINDS } from "../shared/world/rock-formations";
 import { MATERIAL_COUNT } from "../shared/world/world-data";
 import { createAnimalIcons } from "./animal-icons";
+import { createFormationIcons } from "./formation-icons";
 import { renderTileIcon } from "./ground-icons";
 import { renderHistoryIcon } from "./history-icons";
 import { toIconFiles } from "./icon-fit";
@@ -51,7 +53,8 @@ declare global {
 const PLANT_BAND = "rgb(92 160 72)";
 const TREE_BAND = "rgb(138 96 60)";
 
-type Renderer = () => HTMLCanvasElement;
+/** Draws one icon's item; formations wait for their photo rock textures. */
+type Renderer = () => HTMLCanvasElement | Promise<HTMLCanvasElement>;
 
 /** One icon per choice of a list, named by the catalog. */
 const forChoices = (choices: readonly ToolChoice[], render: (value: number) => HTMLCanvasElement) =>
@@ -72,6 +75,7 @@ const forGroundDecorations = (studio: IconStudio) => {
 const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
   const studio = createIconStudio(createFoliageAtlas(FOLIAGE_SEED));
   const stones = createStoneIcons(studio);
+  const formations = createFormationIcons(studio);
   const [animalModels] = await Promise.all([
     loadAnimalModels(),
     loadHardwoodMeshPayload(),
@@ -90,6 +94,8 @@ const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
     [LOWER_TOGGLE.icon, renderLowerIcon],
     ...forChoices(ORE_CHOICES, stones.renderOre),
     ...forChoices(STONE_DOODAD_CHOICES, stones.renderStone),
+    ...FORMATION_KINDS.map((kind): [string, Renderer] =>
+      [`formation-${kind}`, () => formations.renderFormation(kind)]),
     ...forChoices(COVER_PLANT_MODELS, (kind) => renderPropIcon(studio, kind)),
     ...forGroundDecorations(studio),
     [PLANT_REMOVER.icon, () => renderEraserIcon(PLANT_BAND)],
@@ -130,7 +136,7 @@ const preview = (name: string, files: string[]) => {
 const start = async () => {
   const icons: Record<string, string[]> = {};
   for (const [name, render, trim] of await listIcons()) {
-    icons[name] = toIconFiles(render(), trim);
+    icons[name] = toIconFiles(await render(), trim);
     preview(name, icons[name]);
   }
   window.__editorIcons = icons;
