@@ -12,6 +12,10 @@ import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 export const SKIRT_GRID_STEP = 0.25;
 /** Cells searched around a point for face cells: farther points read this distance (outside every skirt). */
 export const SKIRT_WALL_SEARCH = 3;
+/** Share of a wall's rise under its lip level that still counts as the top (the break of the edge). */
+export const BREAK_SHARE = 0.06;
+/** Grid steps searched for the break line around a point. */
+const BREAK_SEARCH = 10;
 /** How far (cells) down and up the wall the foot and lip levels are read. */
 const LEVEL_REACH = 1.5;
 /** Radius (cells) the wall direction is averaged over. */
@@ -42,6 +46,11 @@ export interface SkirtGrid {
   high: Float32Array;
   low: Float32Array;
   rows: number;
+  /**
+   * Signed horizontal distance (cells) to the break line of a face wall: negative on the top (ground at the lip
+   * level), positive over the wall and its foot; ±BREAK_SEARCH far from any break line.
+   */
+  signedTop: Float32Array;
   /** Distance (cells) to the nearest face cell, capped at SKIRT_WALL_SEARCH. */
   wallDistance: Float32Array;
   x0: number;
@@ -112,12 +121,49 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    columns, gradientX, gradientZ, high: ground, low: ground, rows,
+    columns, gradientX, gradientZ, high: ground, low: ground, rows, signedTop: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
-  return { ...grid, ...readWallLevels(grid, ground) };
+  const levels = readWallLevels(grid, ground);
+  return { ...grid, ...levels, signedTop: measureBreakDistance(grid, ground, levels) };
+};
+
+/** Top points: near a face wall, ground within BREAK_SHARE of the rise under the lip level. */
+const markTop = (grid: SkirtGrid, ground: Float32Array, levels: { high: Float32Array; low: Float32Array }) =>
+  Uint8Array.from(ground, (height, index) => {
+    const rise = levels.high[index]! - levels.low[index]!;
+    return grid.wallDistance[index]! < SKIRT_WALL_SEARCH && height >= levels.high[index]! - rise * BREAK_SHARE ? 1 : 0;
+  });
+
+/** Signed distance to the boundary between top and wall points (brute force in a small window; grid units). */
+const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
+  levels: { high: Float32Array; low: Float32Array }) => {
+  const top = markTop(grid, ground, levels);
+  const { columns, rows } = grid;
+  const result = new Float32Array(ground.length);
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const index = row * columns + column, inside = top[index] === 1;
+    let best = BREAK_SEARCH * BREAK_SEARCH;
+    if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) {
+      result[index] = BREAK_SEARCH * SKIRT_GRID_STEP;
+      continue;
+    }
+    for (let dz = -BREAK_SEARCH; dz <= BREAK_SEARCH; dz += 1) {
+      const otherRow = row + dz;
+      if (otherRow < 0 || otherRow >= rows || dz * dz >= best) continue;
+      for (let dx = -BREAK_SEARCH; dx <= BREAK_SEARCH; dx += 1) {
+        const otherColumn = column + dx;
+        if (otherColumn < 0 || otherColumn >= columns) continue;
+        if ((top[otherRow * columns + otherColumn] === 1) === inside) continue;
+        best = Math.min(best, dx * dx + dz * dz);
+      }
+    }
+    const distance = (Math.sqrt(best) - 0.5) * SKIRT_GRID_STEP;
+    result[index] = inside ? -distance : distance;
+  }
+  return result;
 };
 
 /** The lip and foot levels of every grid point (see SkirtGrid.high). */

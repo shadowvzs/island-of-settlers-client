@@ -23,8 +23,10 @@ import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 /** Lattice cell and triangles per cliff-face cell (2.2 units of rise) of each index set. */
 export const CLIFF_SKIRT_DETAIL = Object.freeze({
   cell: 0.25,
-  errors: { far: 0.2, full: 0.03, lite: 0.3 },
-  trianglesPerCell: { far: 44, full: 150, lite: 20 }
+  /** Lattice cell of Minimal's calmer slab. */
+  liteCell: 0.5,
+  errors: { far: 0.18, full: 0.05, lite: 0.18 },
+  trianglesPerCell: { far: 75, full: 150, lite: 20 }
 } as const);
 /** Space (cells) the field is meshed in beyond the chunk, so the cut never meets the lattice's sealed shell. */
 const CHUNK_OVERLAP = 1.2;
@@ -149,29 +151,57 @@ export interface CliffSkirtMesh {
 }
 
 /** The skirt of the cells in `rect` (a terrain chunk), or null where no visible face wall lies. */
+/** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
+const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean) => {
+  const cell = lite ? CLIFF_SKIRT_DETAIL.liteCell : CLIFF_SKIRT_DETAIL.cell;
+  const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
+    // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02)
+    sharpen: !lite, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
+  });
+  const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
+  return { ...bakeSkirtMasks(field, mesh, terrain), lock: lockJoins(mesh.position, rect), meshed, mesh };
+};
+
+/** The lite part's vertices appended after the detailed ones (one buffer; its indices shifted). */
+const joinParts = (detailed: ReturnType<typeof meshSkirtPart>, lite: ReturnType<typeof meshSkirtPart>,
+  liteIndex: Uint32Array) => {
+  const join = <T extends Float32Array | Uint8Array>(first: T, second: T): T => {
+    const joined = new (first.constructor as new (length: number) => T)(first.length + second.length);
+    joined.set(first);
+    joined.set(second, first.length);
+    return joined;
+  };
+  const offset = detailed.mesh.position.length / 3;
+  return {
+    extra: join(detailed.extra, lite.extra), liteIndices: liteIndex.map(vertex => vertex + offset),
+    mask: join(detailed.mask, lite.mask), normals: join(detailed.mesh.normal, lite.mesh.normal),
+    positions: join(detailed.mesh.position, lite.mesh.position)
+  };
+};
+
+/**
+ * The skirt of the cells in `rect` (a terrain chunk), or null where no visible face wall lies: the detailed slab with
+ * its High near and far sets, and a calmer slab meshed coarser for Minimal (the same silhouette; plan Q4).
+ */
 export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect: SkirtRect)
   : CliffSkirtMesh | null => {
   const budget = measureFaceBudget(world, rect);
   if (budget === 0) return null;
   const field = createCliffSkirtField(world, { overlap: CHUNK_OVERLAP, rect });
   if (!field) return null;
-  const { cell, errors, trianglesPerCell } = CLIFF_SKIRT_DETAIL;
-  const meshed = meshSignedDistance(field.sdf, alignBounds(field.bounds, cell), cell, {
-    // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02)
-    sharpen: true, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
-  });
-  const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
-  if (mesh.index.length === 0) return null;
-  const { extra, mask } = bakeSkirtMasks(field, mesh, terrain);
-  const lock = lockJoins(mesh.position, rect);
+  const { errors, trianglesPerCell } = CLIFF_SKIRT_DETAIL;
+  const detailed = meshSkirtPart(field, terrain, rect, false);
+  const coarse = meshSkirtPart(field, terrain, rect, true);
+  if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
+  const { lock, mesh } = detailed;
   const full = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock);
   const far = simplifyTo({ ...mesh, index: full }, Math.round(budget * trianglesPerCell.far), mesh.normal, errors.far,
     lock);
-  const lite = simplifyTo({ ...mesh, index: far }, Math.round(budget * trianglesPerCell.lite), mesh.normal,
-    errors.lite, lock);
+  const lite = simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite), coarse.mesh.normal, errors.lite,
+    coarse.lock);
+  const joined = joinParts(detailed, coarse, lite);
   const data: RockMeshData = {
-    extra, indices: full, liteIndices: lite, lodIndices: far, mask, normals: mesh.normal, positions: mesh.position,
-    triangles: full.length / 3, vertexCount: mesh.position.length / 3
+    ...joined, indices: full, lodIndices: far, triangles: full.length / 3, vertexCount: joined.positions.length / 3
   };
-  return { data, meshedTriangles: meshed.index.length / 3, rockType: field.rockType };
+  return { data, meshedTriangles: detailed.meshed.index.length / 3, rockType: field.rockType };
 };

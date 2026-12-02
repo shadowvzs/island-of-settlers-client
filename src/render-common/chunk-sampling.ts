@@ -12,6 +12,7 @@ import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/w
 import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field";
 import { getGroundZoneField, GROUND_ZONE_CHANNELS } from "./ground-zone-field";
 import { getMineVertexField, type MineVertexField } from "./mine-field";
+import { createCliffUpright, type CliffUpright } from "./rocks/cliff-upright";
 import { createFaceUpright, type FaceUpright, type VertexRegion } from "./rocks/face-upright";
 import { getRockContact, shiftToCliffFoot, shiftToRockBuffer } from "./rocks/rock-contact";
 import { getSurfaceMask, SURFACE_CHANNELS } from "./surface-mask";
@@ -184,6 +185,14 @@ const createCliffLeveller = (world: WorldData, mode: SurfaceMode) => {
   };
 };
 
+/** Moves a terrain vertex onto its cliff-face wall's break line (rocks/cliff-upright.ts). */
+const applyCliffUpright = (upright: CliffUpright, attributes: VertexAttributes, local: number, x: number, z: number,
+  shift: Float32Array) => {
+  upright(x, z, shift);
+  attributes.positions[local * 3] = attributes.positions[local * 3]! + shift[0]!;
+  attributes.positions[local * 3 + 2] = attributes.positions[local * 3 + 2]! + shift[1]!;
+};
+
 /** Splat weights of the vertex being sampled (reused, no allocation per vertex). */
 const splatScratch = new Float32Array(MATERIAL_COUNT);
 
@@ -321,6 +330,7 @@ export const createVertexSampler = (
   const theme = createThemeSampler(world, world.themeWeights);
   const mine = getMineVertexField(world);
   const upright = getFaceUpright(world, mode, preview, region);
+  const cliffUpright = mode === "terrain" && !preview && region ? createCliffUpright(world, region) : undefined;
   const levelCliffGround = createCliffLeveller(world, mode);
   const surface = mode === "terrain" ? getSurfaceMask(world, preview) : undefined;
   const shift = new Float32Array(2);
@@ -342,6 +352,7 @@ export const createVertexSampler = (
     const occlusion = removePlanarOcclusion(mixValue(world.ambientOcclusion, bilinear),
       attributes.normals[local * 3]!, attributes.normals[local * 3 + 1]!, attributes.normals[local * 3 + 2]!);
     if (upright?.active) applyFaceUpright(upright, world, attributes, local, shift);
+    if (cliffUpright) applyCliffUpright(cliffUpright, attributes, local, x, z, shift);
     mixSplat(world, bilinear);
     const contact = rockContact.contact(x, z);
     const boulderWall = rockContact.boulderWall(x, z);
