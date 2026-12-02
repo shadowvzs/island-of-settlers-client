@@ -6,7 +6,8 @@ import type { Summit } from "./column-recipe";
  */
 
 export type FormationKind = "arch" | "butte" | "crag" | "hoodoo" | "pillar";
-export type RockType = "granite" | "limestone" | "sandstone" | "slate";
+/** Rock material ids of `assets/textures/rocks/rock-materials.json` (owner Q19: selectable, map default). */
+export type RockType = "beddedRock" | "granite" | "limestone" | "mossyStone" | "redSandstone" | "sandstone";
 
 export interface TerraceParams {
   /** Facing direction around the formation (radians). */

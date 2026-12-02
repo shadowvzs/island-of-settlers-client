@@ -307,6 +307,27 @@ const GROUND_TEXTURES: readonly CreditEntry[] = [
     usedFor: "Rounded pebbles of river beds, banks and stony shores" }
 ];
 
+const ROCK_TEXTURE_CHANGES = "graded in linear light, height and normal/occlusion/roughness repacked, compressed to KTX2";
+
+/** CC0 photo textures of the selectable rock materials (assets/textures/rocks/SOURCES.md). */
+const ROCK_TEXTURES: readonly CreditEntry[] = [
+  { author: "Dario Barresi, Rico Cilliers", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/rock_face_03`, title: "Rock Face 03", usedFor: "Granite rock formations and cliffs" },
+  { author: "Amal Kumar", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/marble_cliff_03`, title: "Marble Cliff 03",
+    usedFor: "Limestone rock formations and cliffs" },
+  { author: "Dimitrios Savva, Rico Cilliers", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/rock_pitted_mossy`, title: "Rock Pitted Mossy",
+    usedFor: "Sandstone rock formations and cliffs" },
+  { author: "Greg Zaal, Dario Barresi", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/rock_face`, title: "Rock Face", usedFor: "Red sandstone rock formations and cliffs" },
+  { author: "Rob Tuytel", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/mossy_rock`, title: "Mossy Rock", usedFor: "Mossy grey stone formations and cliffs" },
+  { author: "Amal Kumar", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
+    sourceUrl: `${POLY_HAVEN}/dry_riverbed_rock`, title: "Dry Riverbed Rock",
+    usedFor: "Layered bare rock formations and cliffs" }
+];
+
 const TERRAIN: readonly CreditEntry[] = [
   {
     author: "Gesy",
@@ -318,7 +339,8 @@ const TERRAIN: readonly CreditEntry[] = [
     title: "Great Mountain",
     usedFor: "Alpine mountain tool of the map editor"
   },
-  ...GROUND_TEXTURES
+  ...GROUND_TEXTURES,
+  ...ROCK_TEXTURES
 ];
 
 const SKY: readonly CreditEntry[] = [
@@ -429,7 +451,7 @@ const LIBRARIES: readonly CreditEntry[] = [
     licence: "mit",
     sourceUrl: "https://github.com/zeux/meshoptimizer",
     title: "meshoptimizer",
-    usedFor: "Mesh decoder at runtime, mesh simplification in the asset tools"
+    usedFor: "Mesh decoder at runtime, rock formation and asset-tool mesh simplification"
   },
   {
     author: "Binomial LLC",

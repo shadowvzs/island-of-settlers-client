@@ -1,6 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import {
+  channelStats, clampByte, type PhotoMap, readMap, regradeAlbedo, sharp, writePng
+} from "./photo-tiles";
+
 /**
  * Bakes the render-only ground variant tiles (GROUND-PALETTE step 2, owner 2026-11-17) from CC0 photo sets into
  * the game's 512² layer format: `<id>-albedo.png` (RGB), `<id>-relief.png` (R height, G normal x, B normal z,
@@ -20,8 +24,6 @@ const SIZE = 512;
 /** Height deviation of the painted tiles (bytes): every variant's height is normalised to it. */
 const HEIGHT_DEVIATION = 40;
 const OUTPUT = resolve(import.meta.dirname, "../../assets/ground-variants");
-const SHARP = process.env.SHARP ?? resolve(import.meta.dirname,
-  "../../../island-of-settlers-asset-tools/node_modules/sharp/dist/index.mjs");
 
 interface VariantSource {
   /** Albedo contrast against the regraded mean (game tiles are calmer than photos). */
@@ -70,58 +72,13 @@ const VARIANTS: readonly VariantSource[] = [
     set: "dark_rock", target: [62, 60, 60] }
 ];
 
-type Sharp = (input: string) => {
-  raw: () => { toBuffer: (options: { resolveWithObject: true }) =>
-    Promise<{ data: Buffer; info: { channels: number } }> };
-  removeAlpha: () => ReturnType<Sharp>;
-  resize: (width: number, height: number, options: { kernel: string }) => ReturnType<Sharp>;
-};
-type SharpWriter = (input: Buffer, options: { raw: { channels: 3; height: number; width: number } }) => {
-  png: (options: { compressionLevel: number }) => { toFile: (path: string) => Promise<unknown> };
-  resize: (width: number, height: number) => {
-    composite: (layers: { blend: string; input: Buffer }[]) => {
-      webp: (options: { lossless: boolean }) => { toFile: (path: string) => Promise<unknown> };
-    };
-  };
-};
+const readTile = (path: string) => readMap(path, SIZE);
 
-const sharp = (await import(SHARP)).default as Sharp & SharpWriter;
-
-/** One map at SIZE², as `channels` bytes per pixel (RGB maps lose their alpha). */
-const readMap = async (path: string) => {
-  const { data, info } = await sharp(path).resize(SIZE, SIZE, { kernel: "lanczos3" }).removeAlpha().raw()
-    .toBuffer({ resolveWithObject: true });
-  return { channels: info.channels, data };
-};
-
-const channelStats = (data: Buffer, channels: number, channel: number) => {
-  let sum = 0, square = 0;
-  const count = data.length / channels;
-  for (let index = channel; index < data.length; index += channels) {
-    sum += data[index]!;
-    square += data[index]! ** 2;
-  }
-  const mean = sum / count;
-  return { mean, std: Math.sqrt(Math.max(0, square / count - mean * mean)) };
-};
-
-const clampByte = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
-
-/** Mean transfer per channel to the target, contrast scaled on the source's own deviation. */
-const regradeAlbedo = (map: { channels: number; data: Buffer }, source: VariantSource) => {
-  const out = Buffer.alloc(SIZE * SIZE * 3);
-  for (let channel = 0; channel < 3; channel += 1) {
-    const { mean } = channelStats(map.data, map.channels, channel);
-    for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
-      const value = map.data[pixel * map.channels + channel]!;
-      out[pixel * 3 + channel] = clampByte(source.target[channel]! + (value - mean) * source.contrast);
-    }
-  }
-  return out;
-};
+const regradeTile = (map: PhotoMap, source: Pick<VariantSource, "contrast" | "target">) =>
+  regradeAlbedo(map, SIZE, source.target, source.contrast);
 
 /** Height (contrast around its mean), normal x / z in the painted tiles' convention. */
-const packRelief = (height: { channels: number; data: Buffer }, normal: { channels: number; data: Buffer },
+const packRelief = (height: PhotoMap, normal: PhotoMap,
   source: VariantSource) => {
   const out = Buffer.alloc(SIZE * SIZE * 3);
   const { mean, std } = channelStats(height.data, height.channels, 0);
@@ -138,15 +95,15 @@ const packRelief = (height: { channels: number; data: Buffer }, normal: { channe
 const packSurface = async (folder: string, source: VariantSource) => {
   const out = Buffer.alloc(SIZE * SIZE * 3);
   if (source.files.arm) {
-    const arm = await readMap(join(folder, source.files.arm));
+    const arm = await readTile(join(folder, source.files.arm));
     for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
       out[pixel * 3] = arm.data[pixel * arm.channels]!;
       out[pixel * 3 + 1] = arm.data[pixel * arm.channels + 1]!;
     }
     return out;
   }
-  const ao = await readMap(join(folder, source.files.ao!));
-  const roughness = await readMap(join(folder, source.files.roughness!));
+  const ao = await readTile(join(folder, source.files.ao!));
+  const roughness = await readTile(join(folder, source.files.roughness!));
   for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
     out[pixel * 3] = ao.data[pixel * ao.channels]!;
     out[pixel * 3 + 1] = roughness.data[pixel * roughness.channels]!;
@@ -154,8 +111,7 @@ const packSurface = async (folder: string, source: VariantSource) => {
   return out;
 };
 
-const writePng = (data: Buffer, path: string) =>
-  sharp(data, { raw: { channels: 3, height: SIZE, width: SIZE } }).png({ compressionLevel: 9 }).toFile(path);
+const writeTile = (data: Buffer, path: string) => writePng(data, SIZE, 3, path);
 
 const ICONS = resolve(import.meta.dirname, "../../assets/editor-icons");
 
@@ -171,13 +127,13 @@ const writeIcon = async (albedo: Buffer, id: string, size: number, suffix: strin
 
 const bake = async (sources: string, source: VariantSource) => {
   const folder = join(sources, source.set);
-  const albedo = regradeAlbedo(await readMap(join(folder, source.files.albedo)), source);
-  const relief = packRelief(await readMap(join(folder, source.files.height)),
-    await readMap(join(folder, source.files.normal)), source);
+  const albedo = regradeTile(await readTile(join(folder, source.files.albedo)), source);
+  const relief = packRelief(await readTile(join(folder, source.files.height)),
+    await readTile(join(folder, source.files.normal)), source);
   const surface = await packSurface(folder, source);
-  await writePng(albedo, join(OUTPUT, `${source.id}-albedo.png`));
-  await writePng(relief, join(OUTPUT, `${source.id}-relief.png`));
-  await writePng(surface, join(OUTPUT, `${source.id}-surface.png`));
+  await writeTile(albedo, join(OUTPUT, `${source.id}-albedo.png`));
+  await writeTile(relief, join(OUTPUT, `${source.id}-relief.png`));
+  await writeTile(surface, join(OUTPUT, `${source.id}-surface.png`));
   if (source.icon) {
     await writeIcon(albedo, source.id, 40, "");
     await writeIcon(albedo, source.id, 80, "@2x");
@@ -194,7 +150,7 @@ const TILLED_ICON = { furrows: 7, mean: [83, 64, 45] as const, shade: [0.7, 1.08
 
 const bakeTilledIcon = async (sources: string) => {
   const mud = VARIANTS.find(source => source.id === "swamp-mud")!;
-  const albedo = regradeAlbedo(await readMap(join(sources, mud.set, mud.files.albedo)),
+  const albedo = regradeTile(await readTile(join(sources, mud.set, mud.files.albedo)),
     { ...mud, contrast: 0.7, target: TILLED_ICON.mean });
   for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
     const x = pixel % SIZE, y = Math.floor(pixel / SIZE);

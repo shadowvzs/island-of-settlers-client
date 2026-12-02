@@ -1,5 +1,7 @@
 import { MeshoptSimplifier } from "meshoptimizer";
 
+import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
+
 import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
@@ -35,8 +37,9 @@ export const FORMATION_DETAIL = {
 const FULL_ERROR = 0.05;
 const FAR_ERROR = 0.3;
 
-/** Sharp facets for jointed rock, rounded weathering for sandstone (plan 2.2). */
-const isSharpRock = (params: FormationParams) => params.rockType !== "sandstone";
+/** Sharp facets for jointed rock, rounded weathering for sandstone (plan 2.2), per material manifest. */
+const isSharpRock = (params: FormationParams) =>
+  rockMaterials.materials.find((material) => material.id === params.rockType)?.sharp ?? true;
 
 /** SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). */
 const sdfOcclusion = (solid: FormationSolid, x: number, y: number, z: number, n: readonly number[]) => {

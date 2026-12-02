@@ -65,6 +65,12 @@ Only processed geometry derived from these ships.
 | Leaves Forest Ground | Dario Barresi, Dimitrios Savva | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/leaves_forest_ground | Leaf litter under broadleaf trees |
 | Dark Rock | Amal Kumar | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/dark_rock | Basalt rock on volcanic islands |
 | Ganges River Pebbles | Amal Kumar | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/ganges_river_pebbles | Rounded pebbles of river beds, banks and stony shores |
+| Rock Face 03 | Dario Barresi, Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/rock_face_03 | Granite rock formations and cliffs |
+| Marble Cliff 03 | Amal Kumar | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/marble_cliff_03 | Limestone rock formations and cliffs |
+| Rock Pitted Mossy | Dimitrios Savva, Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/rock_pitted_mossy | Sandstone rock formations and cliffs |
+| Rock Face | Greg Zaal, Dario Barresi | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/rock_face | Red sandstone rock formations and cliffs |
+| Mossy Rock | Rob Tuytel | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/mossy_rock | Mossy grey stone formations and cliffs |
+| Dry Riverbed Rock | Amal Kumar | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/dry_riverbed_rock | Layered bare rock formations and cliffs |
 
 Required attributions:
 
@@ -107,7 +113,7 @@ Required attributions:
 | Title | Author | Licence | Source | Used for |
 | --- | --- | --- | --- | --- |
 | three.js | [three.js authors](https://github.com/mrdoob/three.js/graphs/contributors) | [MIT](https://opensource.org/license/mit) | https://threejs.org/ | 3D renderer, glTF and KTX2 loaders |
-| meshoptimizer | Arseny Kapoulkine | [MIT](https://opensource.org/license/mit) | https://github.com/zeux/meshoptimizer | Mesh decoder at runtime, mesh simplification in the asset tools |
+| meshoptimizer | Arseny Kapoulkine | [MIT](https://opensource.org/license/mit) | https://github.com/zeux/meshoptimizer | Mesh decoder at runtime, rock formation and asset-tool mesh simplification |
 | Basis Universal transcoder | Binomial LLC | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/BinomialLLC/basis_universal | Compressed character textures (bundled with three.js) |
 
 ## Tools

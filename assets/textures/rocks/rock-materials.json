@@ -1,0 +1,11 @@
+{
+  "comment": "Rock materials of formations and cliff walls (terrain tiers plan v2, Q19). Renderer-neutral: every renderer reads this manifest. Textures are baked by tools/assets/rock-material-tiles.ts from Poly Haven CC0 1.0 sets and compressed to KTX2 per quality tier. gain: linear exposure, saturation: lift around luminance, scale: world units per texture repeat.",
+  "materials": [
+    { "id": "granite", "set": "rock_face_03", "gain": 1.121, "saturation": 1.12, "scale": 3.5, "sharp": true },
+    { "id": "limestone", "set": "marble_cliff_03", "gain": 0.921, "saturation": 1.12, "scale": 3.5, "sharp": true },
+    { "id": "sandstone", "set": "rock_pitted_mossy", "gain": 0.85, "saturation": 1.12, "scale": 7, "sharp": false },
+    { "id": "redSandstone", "set": "rock_face", "gain": 1.665, "saturation": 1.12, "scale": 3.5, "sharp": false },
+    { "id": "mossyStone", "set": "mossy_rock", "gain": 1.145, "saturation": 1.12, "scale": 3.5, "sharp": true },
+    { "id": "beddedRock", "set": "dry_riverbed_rock", "gain": 1.385, "saturation": 1.12, "scale": 3.5, "sharp": true }
+  ]
+}
