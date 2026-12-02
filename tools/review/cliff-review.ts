@@ -67,9 +67,14 @@ interface Spot {
    */
   refuse?: { dx: number; dz: number; size: number };
   repaint?: number;
+  /** Cells kept clear around the spot's centre for its walls (default SPOT_ROOM; a wide plateau needs more). */
+  room?: number;
   tile?: number;
   walls: readonly Wall[];
 }
+
+/** Cells around a spot's centre its walls take (spots stand at least two rooms apart). */
+const SPOT_ROOM = 7;
 
 /** Splat material indices (MATERIAL in world-data.ts) of the reviewed top tiles. */
 const TILE = { dirt: 3, gravel: 7, grass: 0, sand: 4 } as const;
@@ -107,14 +112,22 @@ const ALL_SPOTS: readonly Spot[] = [
   { history: "undo", walls: [sheer("undo-2", 2, 5)] },
   { history: "redo", walls: [sheer("redo-2", 2, 5)] },
   // a +2 plateau half removed: the new edge meets the old wall at sharp outline turns
-  { walls: [sheer("removed-2", 2, 6), { ...sheer("removed-2", 0, 5), dx: 5, mode: "remove" }] }
+  { walls: [sheer("removed-2", 2, 6), { ...sheer("removed-2", 0, 5), dx: 5, mode: "remove" }] },
+  // owner 2026-12-02: wide 30-unit Sheer plateaus (27 levels), cliff-2's outline and a rougher, irregular one
+  { room: 13, walls: [8, 8, 8, 3].map(levels => sheer("tall-30", levels, 8)) },
+  { room: 13, walls: [8, 8, 8, 3].map(levels => ({ ...sheer("rough-30", levels, 8), roughness: 90 })) }
 ];
 /** `CLIFF_SPOTS=cliff-2,gravel-2` captures only those spots (an island has room for a few prop-free plateaus). */
 const SPOT_NAMES = process.env.CLIFF_SPOTS?.split(",");
 const SPOTS = ALL_SPOTS.filter(spot => !SPOT_NAMES || SPOT_NAMES.includes(spot.walls[0]!.name));
-/** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
+/**
+ * Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera (every spot: the
+ * lip from the side), the macro view (the first spot) comes as close as the player's camera does in game (the grass
+ * ring's nearest layers).
+ */
 const VIEWS = [
-  ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["overview", 0.3, 0, 0]
+  ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["macro", 2.4, 0.5, 0.2],
+  ["overview", 0.3, 0, 0]
 ] as const;
 
 /**
@@ -122,7 +135,8 @@ const VIEWS = [
  * buildings (a tall wall next to the HQ hides it and its walls touch the buildings' ground); the coast spot is land
  * whose sea begins 3.5 to 5 cells away (inside the +2 plateau's reach).
  */
-const findSpots = (page: Page, coast: readonly boolean[]) => page.evaluate((wantsCoast) => {
+const findSpots = (page: Page, coast: readonly boolean[], rooms: readonly number[]) =>
+  page.evaluate(({ rooms, wantsCoast }) => {
   const world = (globalThis as any).__atmosphereLiveDebug.world;
   const buildings: { x: number; z: number }[] = (globalThis as any).__settlement?.simulation.buildings() ?? [];
   const clearOfBuildings = (x: number, z: number) =>
@@ -164,20 +178,21 @@ const findSpots = (page: Page, coast: readonly boolean[]) => page.evaluate((want
   };
   // fully clear meadows first; the seed island has only a few, then ones with props beyond 4 cells
   const meadows = [...collect(open(6)), ...collect(open(4))], shores = collect(onShore);
-  const chosen: [number, number][] = [];
-  const isApart = (candidate: [number, number]) =>
-    chosen.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 14);
+  const chosen: [number, number, number][] = [];
+  const isApart = (room: number) => (candidate: [number, number]) =>
+    chosen.every(([x, z, other]) => Math.hypot(x - candidate[0], z - candidate[1]) > room + other);
   // meadows first: the few open meadows cluster, a shore spot taken first could leave too few
-  const pick = (shore: boolean) => {
-    const spot = (shore ? shores : meadows).find(isApart);
+  const pick = (shore: boolean, room: number) => {
+    const spot = (shore ? shores : meadows).find(isApart(room));
     if (!spot) throw new Error(`only ${chosen.length} open spots for cliffs (shore: ${shore})`);
-    chosen.push(spot);
+    chosen.push([spot[0], spot[1], room]);
     return spot;
   };
-  const meadowSpots = wantsCoast.filter(shore => !shore).map(() => pick(false));
-  const shoreSpots = wantsCoast.filter(shore => shore).map(() => pick(true));
+  const indices = wantsCoast.map((_, index) => index);
+  const meadowSpots = indices.filter(index => !wantsCoast[index]).map(index => pick(false, rooms[index]!));
+  const shoreSpots = indices.filter(index => wantsCoast[index]).map(index => pick(true, rooms[index]!));
   return wantsCoast.map(shore => (shore ? shoreSpots : meadowSpots).shift()!);
-}, coast);
+}, { rooms, wantsCoast: coast });
 
 const openIsland = async (page: Page, url: string, quality: string, view = "") => {
   const query = `quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=${RENDERER}${view}` +
@@ -372,10 +387,17 @@ const markBuildingGround = (page: Page, x: number, z: number, size: number) => p
 const paintSpots = async (page: Page, url: string, quality: string, spots: readonly [number, number][]) => {
   await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
   await openEditor(page);
+  // every meadow is levelled before any wall: a later spot's Flatten drag would otherwise reach into an earlier
+  // spot's plateau (the Flatten brush lowers a tier top without its lift: a pit through the summit)
+  for (const [index, spot] of SPOTS.entries()) {
+    if (spot.hillside) continue;
+    const [x, z] = spots[index]!;
+    await centreOn(page, x, z);
+    await flattenSpot(page, x, z);
+  }
   for (const [index, spot] of SPOTS.entries()) {
     const [x, z] = spots[index]!;
     await centreOn(page, x, z);
-    if (!spot.hillside) await flattenSpot(page, x, z);
     await openCliffBrush(page);
     // a meadow unless the spot names its tile (some open spots lie on mine gravel); the shore keeps its beach
     if (!spot.coast) await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
@@ -433,7 +455,8 @@ const capture = async (browser: Browser, url: string, quality: string) => {
   }, OVERRIDES);
   try {
     await openIsland(page, url, quality);
-    const spots = await findSpots(page, SPOTS.map(spot => spot.coast === true));
+    const spots = await findSpots(page, SPOTS.map(spot => spot.coast === true),
+      SPOTS.map(spot => spot.room ?? SPOT_ROOM));
     await paintSpots(page, url, quality, spots);
     if (process.env.CLIFF_DUMP) writeFileSync(join(OUT, `${quality}-world.json`), await dumpWorld(page, spots));
     await page.addStyleTag({ content: HIDE_UI });
@@ -442,7 +465,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
     for (const [index, [x, z]] of spots.entries()) {
       const name = SPOTS[index]!.walls[0]!.name;
       for (const [view, zoom, yaw, tilt] of VIEWS) {
-        if (view === "oblique" && index !== 0) continue;
+        if (view === "macro" && index !== 0) continue;
         if (view === "overview" && name !== "tall-70") continue;
         await captureView(page, `${prefix}-${name}-${view}.png`, { centerX: x, centerZ: z, tilt, yaw, zoom });
       }
