@@ -32,7 +32,10 @@ import { createGameClock } from "./game-clock";
 import { applyGameRuleEffects } from "./game-rule-effects";
 import { mixedProductionChoice } from "./mixed-output";
 import { withHarvestProgress } from "./plantation-harvest";
-import { fallBackAllChoices, hiddenBuildingChoices, isChoiceRefusedByMap } from "./production-choice-fallback";
+import {
+  fallBackAllChoices, hiddenBuildingChoices, isChoiceRefusedByMap, lockedBuildingChoices, setMaterialTier
+} from "./production-choice-fallback";
+import { isMaterialProducer } from "./production-choices";
 import { addGood, getProductionRule } from "./production-rules";
 import { type RoadUpgradeTier } from "./road-types";
 import { createRoadVergeCommands } from "./road-verge-planting";
@@ -478,6 +481,7 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     setProductionMode: (uid: number, ware: string) => {
       const building = context.buildings.find((entry) => entry.uid === uid);
       if (isChoiceRefusedByMap(context, building, ware)) return false;
+      if (building && isMaterialProducer(building.typeId)) return setMaterialTier(context, building, ware);
       const outputs = building && (building.typeId === 33
         ? unlockedSawmillRecipes(building).map(recipe => recipe.output)
         : getProductionRule(building.typeId, buildingNation(context, building))?.outputs);
@@ -529,6 +533,8 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     },
     /** The choice values the map hides on this building's panel (MAP-AWARE PRODUCTION CHOICES). */
     hiddenProductionChoices: (uid: number) => hiddenBuildingChoices(context, findBuilding(context, uid)),
+    /** The material tiers the player's level still locks on this building's panel. */
+    lockedProductionChoices: (uid: number) => lockedBuildingChoices(context, findBuilding(context, uid)),
     /** The building rules this island plays with now (map, campaign blacklist or the home override). */
     buildingAvailability: () => contextBuildingAvailability(context),
     homeBuildingRules: () => context.homeBuildingRules,

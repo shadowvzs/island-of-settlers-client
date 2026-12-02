@@ -172,6 +172,11 @@ export const SETTLEMENT_MESSAGES = {
   },
   details: {
     title: msg({ id: "settlement.details.title", message: "Building details" }),
+    materialTier: {
+      title: msg({ id: "settlement.details.materialTier.title", message: "Material tier" }),
+      choose: msg({ id: "settlement.details.materialTier.choose", message: "Work {name}" }),
+      locked: msg({ id: "settlement.details.materialTier.locked", message: "{name}: unlocks at level {level}" })
+    },
     catapultAmmo: {
       aria: msg({ id: "settlement.details.catapultAmmo.aria", message: "Catapult ammunition" }),
       title: msg({ id: "settlement.details.catapultAmmo.title", message: "Stone kind for new deliveries" }),

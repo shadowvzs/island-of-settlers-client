@@ -41,6 +41,8 @@ export interface SettlementBuildingSummary {
   hostile?: boolean;
   /** Choice values (ammo, recipes, modes, products) the map rules hide on this panel; absent = none. */
   hiddenChoices?: readonly string[];
+  /** Material tiers shown but locked by the player's level; absent = none. */
+  lockedChoices?: readonly string[];
   /** Catapult Tower ammunition kind for new deliveries (CAT-4); absent means plain stone. */
   catapultAmmo?: import("../../shared/settlement/catapult-ammo-kinds").CatapultAmmoKind;
   status?: string;

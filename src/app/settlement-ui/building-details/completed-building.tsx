@@ -11,6 +11,7 @@ import { HarbourSection } from "./harbour-section";
 import {
   type BuildingDetailsData, type CompletedSections, getCompletedSections, getMonumentNote, getQuarryNote
 } from "./helpers";
+import { MaterialTierSection } from "./material-tier-section";
 import { ProductionModeSection } from "./production-mode-section";
 import { ProductionSection } from "./production-section";
 import { ResidenceSection } from "./residence-section";
@@ -103,6 +104,9 @@ const ProductionControls = ({ building, options, sections }: Omit<SectionProps, 
     <>
       {sections.farm && <WorkAreaSection area={getFarmArea(building, i18n)} />}
       {sections.stone && <WorkAreaSection area={getStoneArea(building, i18n)} />}
+      {sections.productionMode && (
+        <MaterialTierSection building={building} onSelect={ware => options.onProductionMode?.(uid, ware)} />
+      )}
       {quarryNote && <p className="settlement-ui__hint">{quarryNote}</p>}
       {monumentNote && <p className="settlement-ui__hint">{monumentNote}</p>}
       {sections.armory && (

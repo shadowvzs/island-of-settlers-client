@@ -5,6 +5,8 @@ import { STARTER_STOCK } from "@shared/catalog/balance";
 import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
+import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
+import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { createTreeGrowth } from "../src/render-common/growth/tree-growth";
 import { TREE_GROWTH_SECONDS } from "../src/shared/balance/economy";
 import { treeGrowthTime } from "../src/shared/balance/tree-growth-time";
@@ -154,5 +156,44 @@ describe("material producers on the island", () => {
     expect(placed.ok, placed.reason).toBe(true);
     expect(placed.building!.selectedOutput).toBeUndefined();
     expect(home.hiddenProductionChoices(placed.building!.uid)).toHaveLength(4);
+  });
+});
+
+describe("the tier selector", () => {
+  const summary = (fields: Partial<SettlementBuildingSummary>) =>
+    ({ id: "3", type: QUARRY, ...fields }) as SettlementBuildingSummary;
+
+  it("shows the offered tiers as icons; a locked tier stays visible with its level", () => {
+    const choices = getMaterialTierChoices(summary({ hiddenChoices: ["limestone", "basalt", "granite"],
+      lockedChoices: ["marble"] }));
+    expect(choices.map(choice => choice.ware)).toEqual(["stone", "marble"]);
+    expect(choices[0]).toMatchObject({ disabled: false, selected: true });
+    expect(choices[1]).toMatchObject({ disabled: true, selected: false });
+    expect(choices[1]!.title).toContain(String(RESOURCE_TIER_MINIMUM_LEVEL[1]));
+  });
+
+  it("shows nothing with a single offered tier, or for other buildings", () => {
+    expect(getMaterialTierChoices(summary({ hiddenChoices: ["stone", "limestone", "basalt", "granite"],
+      selectedOutput: "marble" }))).toEqual([]);
+    expect(getMaterialTierChoices(summary({ type: BuildingType.Sawmill }))).toEqual([]);
+  });
+
+  it("changes a home quarry's tier only where its deposit lies and once the level allows it", () => {
+    const unlock = RESOURCE_TIER_MINIMUM_LEVEL[1];
+    for (const [level, allowed] of [[unlock - 1, false], [unlock, true]] as const) {
+      const world = huntingWorld();
+      world.colonyStoneDeposits = [{ id: 0, material: "marble", remaining: 50, x: 40, z: 40 }];
+      const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 4,
+        initialStock: STARTER_STOCK, playerLevel: () => level, canWorkerEnterPlot: () => true });
+      const placed = simulation.placeBuilding(QUARRY, 22, 17);
+      expect(placed.ok, placed.reason).toBe(true);
+      const uid = placed.building!.uid;
+      expect(simulation.setProductionMode(uid, "granite")).toBe(false);
+      expect(simulation.setProductionMode(uid, "marble")).toBe(allowed);
+      expect(placed.building!.selectedOutput).toBe(allowed ? "marble" : undefined);
+      expect(simulation.lockedProductionChoices(uid)?.includes("marble") ?? false).toBe(!allowed);
+      expect(simulation.setProductionMode(uid, "stone")).toBe(true);
+      expect(placed.building!.selectedOutput).toBeUndefined();
+    }
   });
 });
