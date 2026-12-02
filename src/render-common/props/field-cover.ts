@@ -17,6 +17,7 @@ import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/wo
 import { getAlpineZoneAt } from "../ground-zone-field";
 import { QUALITY_PRESETS } from "../quality";
 import { createCliffDrawnGround } from "../rocks/cliff-drawn-ground";
+import { getRockBaseTuftSpots } from "../rocks/rock-base-tufts";
 import { getRockContact } from "../rocks/rock-contact";
 import { GROUND_VARIANT_TUNING } from "../shaders/ground-variant-layers-glsl";
 import {
@@ -490,10 +491,12 @@ export const createBiomeGrassRingSampler = (world: WorldData) => {
 export const getZoneCoverKeepAt = (world: WorldData, x: number, z: number) =>
   getZoneCoverKeep(...getAlpineZoneAt(world, getGroundVertex(world, x, z)));
 
+const isInRegion = (region: CellRegion, x: number, z: number) =>
+  x >= region.minX && x < region.maxX + 1 && z >= region.minZ && z < region.maxZ + 1;
+
 /** Shore details (shells) inside the region, off roads, bridges, buildings and fields. */
 const collectRegionShoreDetails = (world: WorldData, region: CellRegion, bare: (cell: number) => boolean) =>
-  collectShoreDetails(world).filter(({ x, z }) =>
-    x >= region.minX && x < region.maxX + 1 && z >= region.minZ && z < region.maxZ + 1 &&
+  collectShoreDetails(world).filter(({ x, z }) => isInRegion(region, x, z) &&
     !bare(Math.floor(z) * world.cellsX + Math.floor(x)) && roadsideCoverWeight(world, x, z) !== null);
 
 /** Shared deterministic inputs of the cover acceptance and the field-cover instance builder. */
@@ -567,6 +570,43 @@ export const getCoverAcceptance = (context: FieldCoverContext, x: number, z: num
  * Every cell has its own random stream, so a region (map editor: the cover of edited ground) is
  * rebuilt the same way the whole island is.
  */
+/** Rock base tufts grow with the full High grass only (lower levels keep the vertex-colour contact). */
+const ROCK_BASE_TUFT_SAMPLES = QUALITY_PRESETS.high.grassSamples;
+/** How far out from a stone's base the grass ground is read (past its contact band). */
+const ROCK_BASE_GROUND_REACH = 1.2;
+
+/**
+ * Short grass up against the downhill and side bases of placed stones on grass ground (owner 2026-12-02: they
+ * sit in the meadow, not on top of it). Tinted by the meadow beyond the stone's contact band.
+ */
+const appendRockBaseTufts = (context: FieldCoverContext, region: CellRegion, raw: RawInstance[]) => {
+  const { world } = context;
+  for (const spot of getRockBaseTuftSpots(world)) {
+    const { x, z } = spot;
+    const cell = Math.floor(z) * world.cellsX + Math.floor(x);
+    if (!isInRegion(region, x, z) || context.bare(cell) || isCoverSuppressed(world, cell)) continue;
+    const outerX = x + spot.outX * ROCK_BASE_GROUND_REACH;
+    const outerZ = z + spot.outZ * ROCK_BASE_GROUND_REACH;
+    if (coverGroundWeight(world, outerX, outerZ) < 0.5 || !isCoverSpot(world, x, z)) continue;
+    const y = context.rootY(x, z);
+    if (y === null) continue;
+    const ground = readGround(world, context.theme.at(outerX, outerZ).cover, outerX, outerZ, context.macro(x, z));
+    const random = createCellRandom(deriveSeed(world.seed, "rock-base-tuft"), Math.round(x * 97 + z * 7919));
+    raw.push({
+      meshId: getMeshId(COVER.shortGrass, Math.floor(random() * getVariantCount(COVER.shortGrass))),
+      phase: random() * Math.PI * 2,
+      rotation: random() * Math.PI * 2,
+      scale: getCoverFieldScale(COVER.shortGrass) * (0.75 + random() * 0.45),
+      sourceIndex: -1,
+      stretch: 0.9 + random() * 0.35,
+      tint: getCoverTint(COVER.shortGrass, ground, 0.88 + random() * 0.2),
+      x,
+      y,
+      z
+    });
+  }
+};
+
 export const buildFieldCoverInstances = (
   world: WorldData,
   fog: Float32Array,
@@ -614,6 +654,7 @@ export const buildFieldCoverInstances = (
     }
     appendPaintedCover(context, cell, cellX, cellZ, macro, raw, samplesPerCell);
   });
+  if (samplesPerCell >= ROCK_BASE_TUFT_SAMPLES) appendRockBaseTufts(context, region, raw);
   // Construction and roads apply last, so an edit never reshuffles the cell streams of other tufts.
   const grown: RawInstance[] = [];
   for (const item of raw) {
