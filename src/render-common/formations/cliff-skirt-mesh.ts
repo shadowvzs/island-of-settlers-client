@@ -130,9 +130,15 @@ type GroundLayerAt = ReturnType<typeof createGroundLayerSampler>;
  * the face).
  */
 const SKIRT_OCCLUSION = Object.freeze({ gain: 1.4, probe: 0.1 });
-/** Cavity (shade, weathering) of the rounded shoulder. */
-const SHOULDER_SHADE = 0.35;
-/** Minimal's bare lip: a shaded, weathered edge under the turf (never a bright rock ring). */
+/**
+ * Cavity (shade, weathering) of the rounded shoulder: its top tile (one plain tile lookup, no turf shading) settles to
+ * the terrain's turf instead of a lighter band along the lip.
+ */
+const SHOULDER_SHADE = 0.6;
+/**
+ * Minimal's shoulder: shaded deeper, so its one-lookup top tile settles to the terrain's turf (no lighter rim) and the
+ * bare bend reads as a crisp dark lip.
+ */
 const LITE_SHOULDER_SHADE = 0.85;
 /** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
 const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
@@ -160,9 +166,8 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const shoulderShade = shoulder * (lite ? LITE_SHOULDER_SHADE : SHOULDER_SHADE);
     const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulderShade);
     const moisture = terrain.moisture(x, z);
-    // Minimal's lip is bare rock under the terrain's own turf (its one-lookup tile would read as a lighter rim)
-    const cover = lite ? 0 : shoulder * upward;
-    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(cover), toByte(loose),
+    // the top tile runs over the shoulder to the lip (bare, it reads as a rock ring around the top from above)
+    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
       toByte(cavity)], v * 4);
     const weathering = getWeathering({ cavity, exposure: 0.6, moisture, upward });
     extra.set([layerAt(...field.topPoint(x, z)) + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
