@@ -1,8 +1,10 @@
 import { deriveSeed } from "../../shared/world/rng";
 import {
-  type FormationKind, type FormationParams, ROCK_TYPES, type RockType, type Summit, SUMMITS
+  CROWN_TILES, type CrownTile, type FormationKind, type FormationParams, ROCK_TYPES, type RockType, type Summit,
+  SUMMITS
 } from "../../shared/world/rock-formations";
 import { BLOCKING, type WorldData } from "../../shared/world/world-data";
+import type { MapAction } from "./editor-catalog";
 import { type EditorState, isSameTool } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import { type FieldOption, toValueAsNumber } from "./section-store";
@@ -44,6 +46,36 @@ export const DEFAULT_MATERIAL_OPTIONS: readonly FieldOption[] =
 export const SUMMIT_OPTIONS: readonly FieldOption[] =
   SUMMITS.map(summit => ({ label: M.rocks.summits[summit], value: summit }));
 
+/** The editor tile catalog's name key of a crown tile (`coarse-stones` → `coarseStones`). */
+const toTileKey = (tile: Exclude<CrownTile, "none">) =>
+  tile.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()) as keyof typeof M.catalog.tile;
+
+/** The ground tool's icon of a crown tile (`lushGrass` → `tile-lush-grass`). */
+const toTileIcon = (tile: Exclude<CrownTile, "none">) =>
+  `tile-${tile.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`;
+
+/** A crown tile as an icon button: the ground tool's tile icon and name; "none" shows the rock tile. */
+const toCrownTileAction = (tile: CrownTile): MapAction => {
+  if (tile === "none") return { icon: "tile-rock", label: "None – bare rock", message: M.rocks.fields.crownTileNone };
+  const message = M.catalog.tile[toTileKey(tile)];
+  return { icon: toTileIcon(tile), label: message.message ?? tile, message };
+};
+
+/** The crown tile picker buttons: "none" first, then the ground tiles in their layer order. */
+export const CROWN_TILE_BUTTONS = CROWN_TILES.map(tile => ({ action: toCrownTileAction(tile), tile }));
+
+export const isCrownTile = (value: string): value is CrownTile => (CROWN_TILES as readonly string[]).includes(value);
+
+/** The current crown tile's button (an unknown value shows the first, like a select). */
+export const getCrownTileButton = (value: string) =>
+  CROWN_TILE_BUTTONS.find(button => button.tile === value) ?? CROWN_TILE_BUTTONS[0]!;
+
+/** The picker buttons, the current one pressed. */
+export const toCrownTileRows = (value: string) => CROWN_TILE_BUTTONS.map(button => ({
+  ...button,
+  pressed: button.tile === value
+}));
+
 /** Cells kept free along the map edge (formations stand inside the playable grid). */
 const EDGE_CELLS = 1;
 
@@ -57,6 +89,7 @@ export interface FormationFields {
   baseRadius: string;
   capRadius: string;
   crownRadius: string;
+  crownTile: string;
   faceCount: string;
   facetAmplitude: string;
   height: string;
@@ -82,6 +115,7 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
   baseRadius: String(formation.baseRadius),
   capRadius: String(formation.capRadius),
   crownRadius: String(formation.crownRadius),
+  crownTile: formation.crownTile,
   faceCount: String(formation.faceCount),
   facetAmplitude: String(formation.facetAmplitude),
   height: String(formation.height),
@@ -111,6 +145,7 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   baseRadius: toValueAsNumber(fields.baseRadius),
   capRadius: toValueAsNumber(fields.capRadius),
   crownRadius: toValueAsNumber(fields.crownRadius),
+  crownTile: fields.crownTile as CrownTile,
   faceCount: toValueAsNumber(fields.faceCount),
   facetAmplitude: toValueAsNumber(fields.facetAmplitude),
   height: toValueAsNumber(fields.height),

@@ -1107,6 +1107,16 @@
 .map-editor__authoring-controls > div,
 .map-editor__authoring-controls > .map-editor__wide-field { grid-column: 1 / -1; }
 .map-editor__authoring-controls > p { margin: 0; font-size: 12px; }
+/* Rock formation crown tile: the current tile swatch, its name and Change; the picker grid below. */
+.map-editor__crown-tile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.map-editor__crown-tile > .map-editor__tools { grid-column: 1 / -1; }
+.map-editor__crown-tile > .map-editor__tools[hidden] { display: none; }
 .map-editor__authoring-controls label:has(> input[type="checkbox"]) {
   flex-direction: row;
   align-items: center;

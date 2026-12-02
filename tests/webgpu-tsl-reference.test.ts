@@ -1,4 +1,4 @@
-import { Color, DataTexture, RGBAFormat, UnsignedByteType } from "three";
+import { Color, DataArrayTexture, DataTexture, RGBAFormat, UnsignedByteType } from "three";
 import { float, vec2, vec3 } from "three/tsl";
 import { describe, expect, it } from "vitest";
 
@@ -198,7 +198,9 @@ describe("WG-1a TSL CPU references", () => {
       uColorGradeRain: { value: 0 }, uColorToneMapper: { value: 0 },
       uColorVividBoost: { value: 0 }, uExplorationFog: { value: 0 },
       uFogColor: { value: [0.1, 0.15, 0.2] }, uFogMap: { value: texture() },
-      uFogOfWarLit: { value: 0 }, uHighlight: { value: 0.8 }, uLiveFog: { value: 0 },
+      uFogOfWarLit: { value: 0 },
+      uGroundAlbedo: { value: new DataArrayTexture(new Uint8Array(64 * 3), 4, 4, 3) },
+      uHighlight: { value: 0.8 }, uLiveFog: { value: 0 },
       uMacroNormals: { value: texture() }, uNoiseTexture: { value: texture() },
       uPhotoAlbedo: { value: texture() }, uPhotoScale: { value: 6 },
       uPhotoSurface: { value: texture() }, uRain: { value: 0.2 },

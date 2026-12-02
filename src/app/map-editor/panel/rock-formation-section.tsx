@@ -4,6 +4,7 @@ import type { RockFormationEditor } from "../rock-formation-editor";
 import {
   DEFAULT_MATERIAL_OPTIONS, FORMATION_KIND_OPTIONS, ROCK_MATERIAL_OPTIONS, SUMMIT_OPTIONS
 } from "../rock-formation-helpers";
+import { CrownTileField } from "./crown-tile-field";
 import {
   ActionButton, ActionRow, AuthoringControls, type BoundFieldProps, ChoiceField, EditorSection, ListSelect,
   NumberField, TextValue
@@ -103,7 +104,7 @@ interface RockFormationSectionProps {
 }
 /** Rock formations: the kind palette, the map default material and the selected formation's values. */
 export const RockFormationSection = ({ editor, store }: RockFormationSectionProps) => {
-  const { field, kindRows, view, visibility } = useRockFormationSection(editor, store);
+  const { crown, field, kindRows, view, visibility } = useRockFormationSection(editor, store);
   return (
     <EditorSection info={M.rocks.help} title={M.rocks.section}>
       <KindPalette rows={kindRows} onPick={editor.pick} />
@@ -113,6 +114,7 @@ export const RockFormationSection = ({ editor, store }: RockFormationSectionProp
         <ListSelect label={M.rocks.fields.placed} options={view.options} value={view.selected}
           onChange={editor.select} />
         <BasicFields field={field} />
+        <CrownTileField crown={crown} editor={editor} />
         <AdvancedFields field={field} visibility={visibility} />
         <NumberField {...field("x")} label={M.rocks.fields.x} max={editor.limits.x} min={1} required step=".01" />
         <NumberField {...field("z")} label={M.rocks.fields.z} max={editor.limits.z} min={1} required step=".01" />

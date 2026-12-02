@@ -1,7 +1,7 @@
 import { MeshoptSimplifier } from "meshoptimizer";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
-import type { FormationParams } from "../../shared/world/rock-formations";
+import { crownTileLayer, type FormationParams } from "../../shared/world/rock-formations";
 import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
@@ -62,7 +62,11 @@ const sdfOcclusion = (solid: FormationSolid, x: number, y: number, z: number, n:
   return clamp(occlusion * 0.9, 0, 1);
 };
 
-const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain) => {
+/**
+ * extra.r of formation vertices: the crown tile's ground texture layer + 1 (0 = rocky crown); the photo shader
+ * lays that tile where the cover mask (mask.g) is set.
+ */
+const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain, crownLayer: number) => {
   const count = mesh.position.length / 3;
   const mask = new Uint8Array(count * 4);
   const extra = new Uint8Array(count * 4);
@@ -73,7 +77,7 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain) =
     const occlusion = sdfOcclusion(solid, x, y, z, n);
     const contact = smoothstep(0.35, -0.05, y - terrain.height(x, z));
     const edge = solid.edgeAt(x, y, z);
-    const cover = solid.coverAt(x, y, z, n[1]);
+    const cover = crownLayer < 0 ? 0 : solid.coverAt(x, y, z, n[1]);
     const cavity = Math.max(occlusion, edge * 0.8, contact * 0.55, getOverhang(n[1]) * 0.6);
     const moisture = terrain.moisture(x, z);
     const moss = clamp(cover + occlusion * upward * 0.35 + moisture * upward * 0.15, 0, 1);
@@ -81,7 +85,8 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain) =
     mask.set([packTintByte(tint, false), toByte(moss), toByte(getLooseCover(contact, upward * 0.35)),
       toByte(cavity)], v * 4);
     const weathering = getWeathering({ cavity, exposure: 0.55, moisture, upward });
-    extra.set([0, toByte(terrain.visibility(x, z)), toByte(weathering), toByte(getWetness(terrain, x, z))], v * 4);
+    extra.set([crownLayer + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
+      toByte(getWetness(terrain, x, z))], v * 4);
   }
   return { extra, mask };
 };
@@ -105,7 +110,7 @@ export const buildFormationMesh = (params: FormationParams, terrain: RockTerrain
   detail: FormationDetail): FormationMesh => {
   const solid = createFormationSolid(params, terrain.height);
   const mesh = meshSignedDistance(solid.sdf, solid.bounds, detail.cell, { sharpen: isSharpRock(params) });
-  const { extra, mask } = bakeMasks(solid, mesh, terrain);
+  const { extra, mask } = bakeMasks(solid, mesh, terrain, crownTileLayer(params.crownTile));
   const full = simplifyTo(mesh, detail.fullTriangles, mesh.normal, FULL_ERROR);
   const coarse = simplifyTo({ ...mesh, index: full }, detail.coarseTriangles, mesh.normal, FAR_ERROR);
   const data: RockMeshData = {

@@ -1,3 +1,6 @@
+import { GROUND_VARIANT_TILE_IDS } from "./ground-variants";
+import { MATERIAL, MATERIAL_COUNT } from "./world-data";
+
 /**
  * Rock formations of a map (terrain tiers plan v2, Goal B): authored parameters only; meshes are always
  * derived. Saved in the map file and game save content header (`rockFormations`).
@@ -28,6 +31,11 @@ export interface FormationParams {
   /** Arch: passage direction (radians), half width and spring height; hoodoo: cap radius. */
   capRadius: number;
   crownRadius: number;
+  /**
+   * Ground tile laid on the summit and terraces (owner 2026-12-02: the map's own tiles, chosen before placing);
+   * "none" keeps a bare rocky top in the formation's material.
+   */
+  crownTile: CrownTile;
   faceCount: number;
   facetAmplitude: number;
   height: number;
@@ -52,8 +60,8 @@ export interface FormationParams {
 type KindDefaults = Omit<FormationParams, "seed" | "x" | "z">;
 
 const COMMON = {
-  capRadius: 0, leanX: 0, leanZ: 0, passageAngle: 0, passageHalfWidth: 1.75, passageSpring: 1.6, satellites: 0,
-  terraces: []
+  capRadius: 0, crownTile: "grass", leanX: 0, leanZ: 0, passageAngle: 0, passageHalfWidth: 1.75, passageSpring: 1.6,
+  satellites: 0, terraces: []
 } as const;
 
 export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> = {
@@ -86,6 +94,19 @@ export const createFormationParams = (kind: FormationKind, x: number, z: number,
 /** Upper bound of formations per map (meshing cost and the on-screen rock budget). */
 export const MAX_ROCK_FORMATIONS = 256;
 
+/** Ground tiles a crown can carry: the splat materials (not bare rock or mine gravel) and the photo variants. */
+const CROWN_MATERIALS = ["grass", "lushGrass", "forestFloor", "dirt", "sand", "snow", "gravel"] as const;
+export type CrownTile = "none" | (typeof CROWN_MATERIALS)[number] | (typeof GROUND_VARIANT_TILE_IDS)[number];
+export const CROWN_TILES: readonly CrownTile[] = ["none", ...CROWN_MATERIALS, ...GROUND_VARIANT_TILE_IDS];
+
+/** Ground texture array layer of a crown tile (the ground's own layer order), or -1 for a rocky crown. */
+export const crownTileLayer = (tile: CrownTile): number => {
+  if (tile === "none") return -1;
+  const material = (MATERIAL as Record<string, number>)[tile];
+  if (material !== undefined) return material;
+  return MATERIAL_COUNT + GROUND_VARIANT_TILE_IDS.indexOf(tile as (typeof GROUND_VARIANT_TILE_IDS)[number]);
+};
+
 export const FORMATION_KINDS: readonly FormationKind[] = ["arch", "butte", "crag", "hoodoo", "pillar"];
 export const ROCK_TYPES: readonly RockType[] = ["beddedRock", "granite", "limestone", "mossyStone", "redSandstone",
   "sandstone"];
@@ -102,6 +123,7 @@ const validTerrace = (terrace: TerraceParams) => finiteIn(terrace.angle, -10, 10
 
 const validFormation = (formation: FormationParams, width: number, height: number) =>
   FORMATION_KINDS.includes(formation.kind) && isRockType(formation.rockType) && SUMMITS.includes(formation.summit) &&
+  CROWN_TILES.includes(formation.crownTile) &&
   finiteIn(formation.x, 0, width) && finiteIn(formation.z, 0, height) && Number.isInteger(formation.seed) &&
   finiteIn(formation.height, 1, 40) && [formation.baseRadius, formation.middleRadius, formation.crownRadius,
     formation.capRadius].every((radius) => finiteIn(radius, 0, 12)) &&

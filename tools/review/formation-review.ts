@@ -17,9 +17,10 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "formations"));
 const QUALITIES = (process.env.FORMATION_QUALITIES ?? "high,minimal").split(",");
 const RENDERER = process.env.FORMATION_RENDERER ?? "webgl";
+/** Kind, rock material and crown tile of each reviewed formation (every crown style once). */
 const KIND_MATERIALS = [
-  ["pillar", "granite"], ["hoodoo", "sandstone"], ["butte", "redSandstone"], ["crag", "limestone"],
-  ["arch", "mossyStone"]
+  ["pillar", "granite", "grass"], ["hoodoo", "sandstone", "none"], ["butte", "redSandstone", "lushGrass"],
+  ["crag", "limestone", "moss"], ["arch", "mossyStone", "forestFloor"]
 ] as const;
 /** Camera zooms of the two views (iso camera; larger is closer). */
 const VIEWS = [["gameplay", 0.8], ["close", 1.7]] as const;
@@ -52,8 +53,10 @@ const placeFormations = (page: Page) => page.evaluate(async (kinds) => {
     if (spots.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 11)) spots.push(candidate);
   }
   if (spots.length < kinds.length) throw new Error(`only ${spots.length} open spots for formations`);
-  world.rockFormations = kinds.map(([kind, rockType]: readonly [string, string], index: number) => ({
-    ...createFormationParams(kind, spots[index]![0] + 0.5, spots[index]![1] + 0.5, 4101 + index * 97), rockType
+  world.rockFormations = kinds.map(([kind, rockType, crownTile]: readonly [string, string, string],
+    index: number) => ({
+    ...createFormationParams(kind, spots[index]![0] + 0.5, spots[index]![1] + 0.5, 4101 + index * 97), crownTile,
+    rockType
   }));
   return spots;
 }, KIND_MATERIALS);

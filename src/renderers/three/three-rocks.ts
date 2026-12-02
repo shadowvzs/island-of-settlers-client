@@ -9,6 +9,7 @@ import {
   Mesh,
   RawShaderMaterial,
   RepeatWrapping,
+  type Texture,
   Vector3} from "three";
 
 import {
@@ -216,7 +217,7 @@ export const createThreeRocks = (
   uniforms: Record<string, IUniform>,
   texture: PaintedTexture,
   detail: boolean,
-  photos?: RockPhotoLibrary
+  photos?: { groundAlbedo: Texture; library: RockPhotoLibrary }
 ) => {
   const rockUniforms = {
     uMacroNormals: { value: noMacroNormals },
@@ -269,7 +270,8 @@ export const createThreeRocks = (
       fragmentShader: FRAGMENT_GLSL,
       glslVersion: GLSL3,
       uniforms: {
-        ...rockUniforms, uPhotoAlbedo: { value: textures.albedo }, uPhotoScale: { value: textures.scale },
+        ...rockUniforms, uGroundAlbedo: { value: photos?.groundAlbedo }, uPhotoAlbedo: { value: textures.albedo },
+        uPhotoScale: { value: textures.scale },
         uPhotoSurface: { value: textures.surface }
       },
       vertexShader: VERTEX_GLSL
@@ -287,7 +289,7 @@ export const createThreeRocks = (
   const addMesh = ({ chunk, data, group: stones, rockMaterial, small }: IslandRockMesh) => {
     const geometry = toRockGeometry(data);
     const main = new Mesh(geometry, material);
-    if (rockMaterial && photos) applyPhotoMaterial(main, rockMaterial, photos);
+    if (rockMaterial && photos) applyPhotoMaterial(main, rockMaterial, photos.library);
     const caster = new Mesh(geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
     // cascade texel, so only the detailed cascades and the single map draw them (R08).

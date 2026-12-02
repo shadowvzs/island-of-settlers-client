@@ -1,11 +1,14 @@
 import {
   abs,
+  array,
   cos,
   dFdx,
   dFdy,
   dot,
   float,
   floor,
+  fract,
+  int,
   max,
   mix,
   normalize,
@@ -18,6 +21,7 @@ import {
   vec4
 } from "three/tsl";
 
+import { CROWN_TILE_UNITS } from "../../../render-common/shaders/rock-photo-glsl";
 import { getRockNoise } from "./rock-detail";
 import { getRockSnowLine, getSnowColor, getSnowCover, getSnowNormal } from "./rock-form";
 import { applyWetRock, type RockSurface } from "./rock-surface";
@@ -44,6 +48,8 @@ export interface RockPhotoInputs {
   /** ROCK_LITE off: the anti-tiling second lookup and the detail normal. */
   detailed: boolean;
   fbm3: NoiseNode;
+  /** `uGroundAlbedo` array texture node: the ground tiles a crown carries. */
+  groundAlbedo: TslNode;
   /** `uPhotoScale`: world units per texture repeat. */
   scale: TslNode;
   /** `getSnowMap`: the theme snow 0..1 at a world xz. */
@@ -74,7 +80,7 @@ const liftTangent = (tangent: TslNode, swizzled: TslNode, axis: TslNode): TslNod
 };
 
 export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
-  const { albedoMap, detailed, scale, surfaceMap, valueNoise } = inputs;
+  const { albedoMap, detailed, groundAlbedo, scale, surfaceMap, valueNoise } = inputs;
   // The GLSL repeats identical lookups (heights, normal planes); one node each keeps them shared.
   const plainLookups: LookupCache = new Map();
   const planeSamples: LookupCache = new Map();
@@ -133,19 +139,43 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
     return normalize(nx.zyx.mul(weights.x).add(ny.xzy.mul(weights.y)).add(nz.mul(weights.z)));
   };
 
+  /** GLSL `sampleCrownTile`: a ground tile layer at its world scale, anti-tiled like the rock (Minimal: one lookup). */
+  const sampleCrownTile = (layer: TslNode, xz: TslNode): TslNode => {
+    const uv = xz.div(array(CROWN_TILE_UNITS.map((units) => float(units))).element(layer));
+    const dx = dFdx(uv);
+    const dy = dFdy(uv);
+    const first = texture(groundAlbedo, fract(uv)).depth(layer).grad(dx, dy).rgb;
+    if (!detailed) return first;
+    const cell = valueNoise(uv.mul(0.5));
+    const turn = floor(cell.mul(4)).mul(1.570796);
+    const cosine = cos(turn);
+    const sine = sin(turn);
+    const shifted = rotate(cosine, sine, uv).add(vec2(cell.mul(13), cell.mul(7)));
+    const second = texture(groundAlbedo, fract(shifted)).depth(layer)
+      .grad(rotate(cosine, sine, dx), rotate(cosine, sine, dy)).rgb;
+    return mix(first, second, smoothstep(0.35, 0.65, valueNoise(uv.mul(0.9).add(5))));
+  };
+
+  /**
+   * GLSL `applyCrownTile`: the formation's crown tile (extra.x = ground array layer + 1, 0 = rocky crown) where
+   * the cover mask (mask.y) is set on top-facing faces; cover share in w. The rocky case is a select (no branch),
+   * so the gradients stay in uniform control flow; its fetch reads layer 0 and is discarded.
+   */
+  const applyCrownTile = (world: TslNode, albedo: TslNode, normal: TslNode, mask: TslNode, crown: TslNode,
+    breakup: TslNode): TslNode => {
+    const layer: TslNode = int(crown.mul(255).add(0.5)).sub(1);
+    const rocky: TslNode = layer.lessThan(0);
+    const facing: TslNode = smoothstep(0.45, 0.8, normal.y);
+    const tileCover: TslNode = smoothstep(0.3, 0.7, mask.y.add(breakup.mul(0.35))).mul(facing);
+    const cover: TslNode = rocky.select(float(0), tileCover);
+    const tile = sampleCrownTile(max(layer, int(0) as TslNode), world.xz);
+    return vec4(mix(albedo, tile, cover), cover);
+  };
+
   /**
    * The photo rock surface in the RockSurface contract: photo colour and relief, then the same
    * vertex zones as the sculpted rock. `footprint` is `length(fwidth(world))`.
    */
-  /** GLSL `applyPhotoCover`: the grass cap on summits and terraces; cover share in w. */
-  const applyPhotoCover = (albedo: TslNode, normal: TslNode, mask: TslNode, patches: TslNode,
-    breakup: TslNode): TslNode => {
-    const facing = smoothstep(0.45, 0.8, normal.y);
-    const cover = smoothstep(0.3, 0.7, mask.y.add(breakup.mul(0.35))).mul(facing);
-    const turf = mix(vec3(0.24, 0.36, 0.09), vec3(0.36, 0.45, 0.14), patches).mul(float(0.85).add(breakup.mul(0.4)));
-    return vec4(mix(albedo, turf, cover), cover);
-  };
-
   const getRockPhotoSurface = (world: TslNode, normal: TslNode, mask: TslNode, extra: TslNode,
     footprint: TslNode): RockSurface => {
     const uv = getPhotoUv(world, normal);
@@ -158,7 +188,7 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
       mask.z.add(albedoHeight.a.sub(0.5).mul(0.4)).add(breakup.mul(0.3)));
     const soil = vec3(0.33, 0.28, 0.21).mul(float(0.85).add(albedoHeight.a.mul(0.3)));
     let albedo: TslNode = mix(albedoHeight.rgb, soil, loose.mul(0.85));
-    const covered = applyPhotoCover(albedo, normal, mask, noise.meso.w, breakup);
+    const covered = applyCrownTile(world, albedo, normal, mask, extra.x, breakup);
     albedo = covered.rgb;
     const wetness = extra.w;
     albedo = applyWetRock(albedo, normal, wetness, breakup);
@@ -191,9 +221,11 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
   };
 
   return {
+    applyCrownTile,
     getPhotoNormal,
     getPhotoUv,
     getRockPhotoSurface,
+    sampleCrownTile,
     samplePhotoHeights,
     samplePhotoPlane,
     samplePhotoTriplanar

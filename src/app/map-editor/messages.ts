@@ -1975,6 +1975,10 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     actions: {
       apply: msg({ id: "mapEditor.rocks.actions.apply", message: "Apply the fields to the selected formation" }),
+      changeCrown: msg({
+        id: "mapEditor.rocks.actions.changeCrown",
+        message: "Choose the ground tile on the formation's summit and terraces"
+      }),
       move: msg({ id: "mapEditor.rocks.actions.move", message: "Move the selected formation" }),
       newSeed: msg({
         id: "mapEditor.rocks.actions.newSeed",
@@ -2001,6 +2005,7 @@ export const MAP_EDITOR_MESSAGES = {
     },
     captions: {
       apply: msg({ id: "mapEditor.rocks.captions.apply", message: "Apply" }),
+      changeCrown: msg({ id: "mapEditor.rocks.captions.changeCrown", message: "Change" }),
       move: msg({ id: "mapEditor.rocks.captions.move", message: "Move" }),
       newSeed: msg({ id: "mapEditor.rocks.captions.newSeed", message: "New seed" }),
       remove: msg({ id: "mapEditor.rocks.captions.remove", message: "Delete" })
@@ -2011,6 +2016,8 @@ export const MAP_EDITOR_MESSAGES = {
       baseRadius: msg({ id: "mapEditor.rocks.fields.baseRadius", message: "Base radius" }),
       capRadius: msg({ id: "mapEditor.rocks.fields.capRadius", message: "Cap radius" }),
       crownRadius: msg({ id: "mapEditor.rocks.fields.crownRadius", message: "Crown radius" }),
+      crownTile: msg({ id: "mapEditor.rocks.fields.crownTile", message: "Crown tile" }),
+      crownTileNone: msg({ id: "mapEditor.rocks.fields.crownTileNone", message: "None – bare rock" }),
       defaultMaterial: msg({ id: "mapEditor.rocks.fields.defaultMaterial", message: "Default rock material" }),
       faces: msg({ id: "mapEditor.rocks.fields.faces", message: "Faces" }),
       facetAmount: msg({ id: "mapEditor.rocks.fields.facetAmount", message: "Facet amount (0–1)" }),

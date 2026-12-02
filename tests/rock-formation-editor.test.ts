@@ -70,6 +70,20 @@ describe("rock formation editor", () => {
     expect(editor.section.get().defaultMaterial).toBe("mossyStone");
   });
 
+  it("places the picked crown tile and applies a new one to the selected formation", () => {
+    const { editor, store, world } = setup();
+    editor.toggleCrownPicker();
+    expect(editor.section.get().crownPickerOpen).toBe(true);
+    editor.pickCrownTile("none");
+    expect(editor.section.get()).toMatchObject({ crownPickerOpen: false, crownTile: "none" });
+    store.selectTool("rockFormation", 2);
+    editor.stamp({ x: 14, z: 14 });
+    expect(world.rockFormations![0]!.crownTile).toBe("none");
+    editor.pickCrownTile("moss");
+    editor.apply();
+    expect(world.rockFormations![0]!.crownTile).toBe("moss");
+  });
+
   it("applies the shape fields, rerolls the seed and refuses out-of-range values", () => {
     const { editor, refreshed, store, world } = setup();
     store.selectTool("rockFormation", 4);

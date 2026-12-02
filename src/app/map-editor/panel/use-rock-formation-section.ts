@@ -2,16 +2,35 @@ import { useMemo } from "react";
 
 import type { EditorState, EditorStore } from "../editor-store";
 import type { RockFormationEditor } from "../rock-formation-editor";
-import { getKindFieldVisibility, toFormationKindRows } from "../rock-formation-helpers";
+import {
+  getCrownTileButton, getKindFieldVisibility, toCrownTileRows, toFormationKindRows
+} from "../rock-formation-helpers";
+import { getActionIcon } from "./action-icons";
 import { useEditorState } from "./use-editor-store";
 import { useSection } from "./use-section";
 
 const selectTool = (state: EditorState) => state.tool;
 
-/** The formation section's fields, its kind palette rows and which kind-specific fields show. */
+/** The crown tile field: the current tile's swatch and name, and the picker's rows and visibility. */
+const toCrownTileView = (crownTile: string, pickerOpen: boolean) => {
+  const { action } = getCrownTileButton(crownTile);
+  return {
+    icon: getActionIcon(action.icon),
+    name: action.message ?? action.label,
+    pickerHidden: !pickerOpen,
+    pickerOpen,
+    rows: toCrownTileRows(crownTile)
+  };
+};
+
+export type CrownTileView = ReturnType<typeof toCrownTileView>;
+
+/** The formation section's fields, its kind palette rows, the crown tile field and which kind fields show. */
 export const useRockFormationSection = (editor: RockFormationEditor, store: EditorStore) => {
   const { field, view } = useSection(editor.section);
   const tool = useEditorState(store, selectTool);
   const kindRows = useMemo(() => toFormationKindRows(tool), [tool]);
-  return { field, kindRows, view, visibility: getKindFieldVisibility(view.kind) };
+  const crown = useMemo(() => toCrownTileView(view.crownTile, view.crownPickerOpen),
+    [view.crownPickerOpen, view.crownTile]);
+  return { crown, field, kindRows, view, visibility: getKindFieldVisibility(view.kind) };
 };

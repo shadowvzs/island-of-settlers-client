@@ -455,7 +455,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
   const rockPhotos = createRockPhotoLibrary(workerTextures, quality.liteGround ? "minimal" : "high",
     renderer.capabilities.getMaxAnisotropy());
   const rocks = profileStep("three rock meshes", () =>
-    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail, rockPhotos)
+    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail, { groundAlbedo: albedo, library: rockPhotos })
   );
   // Stone material deposits: quarry boulder clusters in the rock material, recoloured per stone.
   const marbleDeposits = createThreeStoneDeposits(world, quality.liteGround, rocks.createTintedMaterial);

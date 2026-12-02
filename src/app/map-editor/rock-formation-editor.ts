@@ -1,6 +1,6 @@
 import {
-  createFormationParams, type FormationKind, type FormationParams, isRockType, MAX_ROCK_FORMATIONS, rockFormations,
-  validRockFormations
+  createFormationParams, type CrownTile, type FormationKind, type FormationParams, isRockType, MAX_ROCK_FORMATIONS,
+  rockFormations, validRockFormations
 } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import type { EditorHistory } from "./editor-history";
@@ -8,7 +8,7 @@ import type { EditorStore } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import {
   applyShapeFields, createFormationSeed, FORMATION_PALETTE, type FormationFields, getFormationSiteRefusal,
-  rerollFormationSeed, toFormationFields, toFormationOption, toFormationPoint
+  isCrownTile, rerollFormationSeed, toFormationFields, toFormationOption, toFormationPoint
 } from "./rock-formation-helpers";
 import { createSectionStore, type FieldOption, keepOption } from "./section-store";
 
@@ -22,6 +22,7 @@ const SHAPE_FIELDS: readonly (keyof FormationFields)[] = [
 
 const createFormationSection = () => createSectionStore({
   ...toFormationFields(createFormationParams(FORMATION_PALETTE[0]!, 0, 0, 0)),
+  crownPickerOpen: false,
   defaultMaterial: "",
   options: [] as readonly FieldOption[],
   selected: ""
@@ -29,8 +30,9 @@ const createFormationSection = () => createSectionStore({
 
 /**
  * Rock formations of the Cliffs & Rocks tab (plan v2, Goal B): pick a kind, click the map to place it with
- * the kind's defaults and the map's default material; the placed list selects one to change its shape,
- * material and seed, move or delete it. Every write is one undo step and rebuilds the touched chunks.
+ * the kind's defaults, the map's default material and the chosen crown tile; the placed list selects one to
+ * change its shape, material, crown tile and seed, move or delete it. Every write is one undo step and
+ * rebuilds the touched chunks.
  */
 export const createRockFormationEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
   onEdit: () => boolean | void, refreshFormations: RefreshFormations) => {
@@ -104,6 +106,8 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     const formation = createFormationParams(kind, point.x, point.z,
       createFormationSeed(world, point, formations.length));
     if (world.rockMaterialDefault) formation.rockType = world.rockMaterialDefault;
+    const { crownTile } = section.get();
+    if (isCrownTile(crownTile)) formation.crownTile = crownTile;
     if (!write([...formations, formation])) return;
     section.update({ selected: String(formations.length) });
     showSelected();
@@ -140,6 +144,9 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     render();
     store.setHint(M.rocks.hints.defaultMaterialSet);
   };
+  /** The crown tile picker: picking a tile sets the field (next placement, Apply) and closes it. */
+  const toggleCrownPicker = () => section.update({ crownPickerOpen: !section.get().crownPickerOpen });
+  const pickCrownTile = (crownTile: CrownTile) => section.update({ crownPickerOpen: false, crownTile });
   history.subscribe(render);
   render();
   return {
@@ -148,6 +155,7 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     move,
     newSeed,
     pick,
+    pickCrownTile,
     remove,
     section,
     select: (value: string) => {
@@ -155,7 +163,8 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
       showSelected();
     },
     setDefaultMaterial,
-    stamp
+    stamp,
+    toggleCrownPicker
   };
 };
 
