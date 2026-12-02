@@ -52,6 +52,8 @@ interface GroundPoint {
 export interface CliffStroke {
   changed: Set<number>;
   noise: Noise2;
+  /** Each changed vertex's height at the stroke's start (a refused wall cell goes back to it on release). */
+  origin: Map<number, number>;
   protectedVertices: ReadonlySet<number>;
   refusal: EditRefusal | null;
   region: CellRegion;
@@ -64,11 +66,18 @@ const createNoChange = (): CliffDabResult =>
 export const createCliffStroke = (world: WorldData, settings: CliffBrushSettings): CliffStroke => ({
   changed: new Set(),
   noise: createSimplexNoise(settings.seed),
+  origin: new Map(),
   protectedVertices: createCliffProtectedVertices(world),
   refusal: null,
   region: EMPTY_REGION,
   settings
 });
+
+/** Notes a vertex the stroke changes, with its height at the stroke's start (the first time only). */
+const noteChanged = (stroke: CliffStroke, vertex: number, startHeight: number) => {
+  if (!stroke.origin.has(vertex)) stroke.origin.set(vertex, startHeight);
+  stroke.changed.add(vertex);
+};
 
 /** A seeded, roughened dab outline: the Sheer dab's and the raised terrain remover's. */
 export interface CliffOutline {
@@ -172,7 +181,7 @@ const applySheerDab = (world: WorldData, state: TerrainEditState, stroke: CliffS
     const raised = step > 0 ? Math.max(height, capCliffHeight(stroke, height + step)) : height + step;
     lift[vertex] = lift[vertex]! + raised - height;
     waterChanged = writeVertexHeight(world, state, vertex, raised) || waterChanged;
-    stroke.changed.add(vertex);
+    noteChanged(stroke, vertex, height);
   }
   return { cells, mineChanged: false, removed: [], waterChanged };
 };
@@ -206,7 +215,7 @@ const addAutoLift = (world: WorldData, state: TerrainEditState, stroke: CliffStr
       const delta = world.heights[vertex]! - previous;
       if (delta === 0) continue;
       lift[vertex] = lift[vertex]! + delta;
-      stroke.changed.add(vertex);
+      noteChanged(stroke, vertex, previous);
     }
   }
 };

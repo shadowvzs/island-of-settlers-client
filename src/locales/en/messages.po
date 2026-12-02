@@ -312,7 +312,7 @@ msgid "buildingAvailability.capIneffective"
 msgstr "{buildings}: level cap has no effect (banned, no building levels or not below the highest tier)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2386
+#: src/app/map-editor/messages.ts:2390
 msgid "mapEditor.variable.oreStatus"
 msgstr "{cells} cells · {total} ore remaining · {minimum}–{maximum} per cell · capacity {capacity}."
 
@@ -567,7 +567,7 @@ msgid "settlement.debug.placement.berthsMany"
 msgstr "{count} berths (level 3)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2044
+#: src/app/map-editor/messages.ts:2048
 msgid "mapEditor.cliffs.hints.unreachable"
 msgstr "{count} buildable cells cannot be reached from the start ({added} changed by this stroke)."
 
@@ -752,12 +752,12 @@ msgid "settlement.details.garrison.drinkStored"
 msgstr "{drink} stored here"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1883
+#: src/app/map-editor/messages.ts:1887
 msgid "mapEditor.road.status"
 msgstr "{edges} initial road edges."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1891
+#: src/app/map-editor/messages.ts:1895
 msgid "mapEditor.road.statusHarbour"
 msgstr "{edges} initial road edges. Harbour reservation at {x}, {z}."
 
@@ -772,7 +772,7 @@ msgid "mapEditor.script.draft"
 msgstr "{errors, plural, one {# error} other {# errors}} · {warnings, plural, one {# warning} other {# warnings}}: the map stays a draft until the errors are fixed"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1914
+#: src/app/map-editor/messages.ts:1918
 msgid "mapEditor.scenario.errors"
 msgstr "{errors}"
 
@@ -992,7 +992,7 @@ msgid "settlement.colony.expeditionTitle"
 msgstr "{kind} · {island} · {difficulty}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2377
+#: src/app/map-editor/messages.ts:2381
 msgid "mapEditor.variable.coastline"
 msgstr "{kind} {id}"
 
@@ -1068,7 +1068,7 @@ msgid "settlement.shipRegister.previewTitle"
 msgstr "{label}: render-only deck preview; never cargo or saved passengers"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2382
+#: src/app/map-editor/messages.ts:2386
 msgid "mapEditor.variable.coastCount"
 msgstr "{layer}: {before} → {after}/{samples} clear"
 
@@ -1393,7 +1393,7 @@ msgid "settlement.details.tavern.amount"
 msgstr "{need}× · {have}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2236
+#: src/app/map-editor/messages.ts:2240
 msgid "mapEditor.rocks.orderOption"
 msgstr "{number}. {kind} — {material}"
 
@@ -1464,7 +1464,7 @@ msgid "mapEditor.inspection.phase"
 msgstr "{phase}. Cancel is available."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2398
+#: src/app/map-editor/messages.ts:2402
 msgid "mapEditor.variable.phase"
 msgstr "{phase}. Cancel is available."
 
@@ -1499,7 +1499,7 @@ msgid "settlement.shipRegister.status"
 msgstr "{position}/{count} · {status}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2378
+#: src/app/map-editor/messages.ts:2382
 msgid "mapEditor.variable.coastPreview"
 msgstr "{prefix} {vertices} terrain vertices; {removed} props removed. {counts}. Protected ground and material paint remain unchanged."
 
@@ -1808,12 +1808,12 @@ msgstr "{type} ({nation})"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:498
-#: src/app/map-editor/messages.ts:1973
+#: src/app/map-editor/messages.ts:1977
 msgid "mapEditor.scenario.unitEntry"
 msgstr "{type} {id}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1910
+#: src/app/map-editor/messages.ts:1914
 msgid "mapEditor.scenario.garrisonRow"
 msgstr "{type} rank {rank} count"
 
@@ -2319,7 +2319,7 @@ msgid "content.music.neutral-a-feast-for-the-smallest-knight-08.name"
 msgstr "A Feast for the Smallest Knight"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2187
+#: src/app/map-editor/messages.ts:2191
 msgid "mapEditor.rocks.hints.invalid"
 msgstr "A field is out of range; check the formation values."
 
@@ -2339,12 +2339,12 @@ msgid "settlement.debug.expedition.grantHarbour"
 msgstr "a finished harbour with a road"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2168
+#: src/app/map-editor/messages.ts:2172
 msgid "mapEditor.rocks.hints.carveLimit"
 msgstr "A formation holds at most {count} carve cuts."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2204
+#: src/app/map-editor/messages.ts:2208
 msgid "mapEditor.rocks.hints.terraceLimit"
 msgstr "A formation holds at most {count} terraces."
 
@@ -2429,7 +2429,7 @@ msgid "mapEditor.hints.depositLimit"
 msgstr "A map holds {count} stone deposits: remove one before placing another."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2191
+#: src/app/map-editor/messages.ts:2195
 msgid "mapEditor.rocks.hints.limit"
 msgstr "A map holds at most {count} rock formations."
 
@@ -2497,6 +2497,11 @@ msgstr "A permanent addition to your settlement's economy."
 #: src/shared/i18n/quest-catalog-messages.ts:667
 msgid "domain.tutorial.talent.apply.benefit"
 msgstr "A permanent bonus that follows you to every island."
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:1792
+msgid "mapEditor.refusal.quarryRock"
+msgstr "A quarry rock has no free ground beside the wall to move to: its spot stays at its old height."
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/script/messages.ts:563
@@ -2864,7 +2869,7 @@ msgid "development.tool.addUnit"
 msgstr "Add a random military unit to the HQ"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2056
+#: src/app/map-editor/messages.ts:2060
 msgid "mapEditor.rocks.actions.addTerrace"
 msgstr "Add a terrace shelf (Apply writes the terraces to the selected formation)"
 
@@ -2909,7 +2914,7 @@ msgid "campaignEditor.actions.addSpeaker"
 msgstr "Add speaker (choose its portrait)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2103
+#: src/app/map-editor/messages.ts:2107
 msgid "mapEditor.rocks.captions.addTerrace"
 msgstr "Add terrace"
 
@@ -2999,7 +3004,7 @@ msgid "mapEditor.actions.traceBakedRiver"
 msgstr "Adopt baked river by tracing its channel"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1865
+#: src/app/map-editor/messages.ts:1869
 msgid "mapEditor.river.adopted"
 msgstr "Adopted"
 
@@ -3014,7 +3019,7 @@ msgid "settlement.details.commander.levelUpTitle"
 msgstr "Advance this commander to the next level. Maximum level: 3. Administrator tool."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2115
+#: src/app/map-editor/messages.ts:2119
 msgid "mapEditor.rocks.fields.advanced"
 msgstr "Advanced"
 
@@ -3468,7 +3473,7 @@ msgid "campaignEditor.expressions.angry"
 msgstr "Angry"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2116
+#: src/app/map-editor/messages.ts:2120
 msgid "mapEditor.rocks.fields.angular"
 msgstr "Angular (0–1)"
 
@@ -3494,8 +3499,8 @@ msgstr "Animal population per placement"
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:294
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:294
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:294
-#: src/app/map-editor/messages.ts:2240
-#: src/app/map-editor/messages.ts:2311
+#: src/app/map-editor/messages.ts:2244
+#: src/app/map-editor/messages.ts:2315
 msgid "mapEditor.sections.animals"
 msgstr "Animals"
 
@@ -3505,7 +3510,7 @@ msgid "mapEditor.script.picker.catalog.animals"
 msgstr "Animals"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2312
+#: src/app/map-editor/messages.ts:2316
 msgid "mapEditor.tabs.animals.name"
 msgstr "Animals and habitats"
 
@@ -3611,7 +3616,7 @@ msgid "domain.refusal.appliedTalentsResetOnly"
 msgstr "Applied talents can only be reset"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2359
+#: src/app/map-editor/messages.ts:2363
 msgid "mapEditor.coast.appliedStatus"
 msgstr "Applied; current local navigation: {vertices} terrain vertices; {removed} props removed. Walking {walkingBefore} → {walkingAfter}/{walkingSamples} clear; ocean draft {seaBefore} → {seaAfter}/{seaSamples} clear; turning {turningBefore} → {turningAfter}/{turningSamples} clear. Protected ground and material paint remain unchanged."
 
@@ -3641,7 +3646,7 @@ msgid "mapEditor.captions.apply"
 msgstr "Apply"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2104
+#: src/app/map-editor/messages.ts:2108
 msgid "mapEditor.rocks.captions.apply"
 msgstr "Apply"
 
@@ -3736,7 +3741,7 @@ msgid "mapEditor.captions.applySize"
 msgstr "Apply size"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2060
+#: src/app/map-editor/messages.ts:2064
 msgid "mapEditor.rocks.actions.apply"
 msgstr "Apply the fields to the selected formation"
 
@@ -3766,7 +3771,7 @@ msgid "development.month.april"
 msgstr "April"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2214
+#: src/app/map-editor/messages.ts:2218
 msgid "mapEditor.rocks.kinds.arch"
 msgstr "Arch"
 
@@ -4048,22 +4053,22 @@ msgid "mapEditor.help.environment"
 msgstr "Authored defaults apply on new Play; saved games keep their current clock and weather. Without them new Play uses the game's normal starting time and weather."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1916
+#: src/app/map-editor/messages.ts:1920
 msgid "mapEditor.scenario.selection.mapLabel"
 msgstr "Authored HQ or landing"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2297
+#: src/app/map-editor/messages.ts:2301
 msgid "mapEditor.sections.terrainFeatures"
 msgstr "Authored mountain and lake features"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1940
+#: src/app/map-editor/messages.ts:1944
 msgid "mapEditor.scenario.selection.unitsLabel"
 msgstr "Authored object"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1808
+#: src/app/map-editor/messages.ts:1812
 msgid "mapEditor.phase.authoredRoads"
 msgstr "Authored public road graph"
 
@@ -4078,7 +4083,7 @@ msgid "mapEditor.inspection.stageAuthored"
 msgstr "Authored scenario"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2241
+#: src/app/map-editor/messages.ts:2245
 msgid "mapEditor.sections.authoredScenario"
 msgstr "Authored scenario"
 
@@ -4148,17 +4153,17 @@ msgid "settings.graphics.tone.auto"
 msgstr "Auto (vivid by day, filmic at night)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2005
+#: src/app/map-editor/messages.ts:2009
 msgid "mapEditor.cliffs.captions.auto"
 msgstr "Auto cliff"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1990
+#: src/app/map-editor/messages.ts:1994
 msgid "mapEditor.cliffs.actions.auto"
 msgstr "Auto cliff: soft raise or lower; steep drops become walls on release"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2015
+#: src/app/map-editor/messages.ts:2019
 msgid "mapEditor.cliffs.fields.strength"
 msgstr "Auto strength"
 
@@ -4397,15 +4402,15 @@ msgid "domain.material.basalt"
 msgstr "basalt"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2221
-msgid "mapEditor.rocks.materials.basalt"
-msgstr "Basalt"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:231
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:307
 msgid "domain.ware.basalt"
+msgstr "Basalt"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2225
+msgid "mapEditor.rocks.materials.basalt"
 msgstr "Basalt"
 
 #. js-lingui-explicit-id
@@ -4414,7 +4419,7 @@ msgid "domain.building.basaltQuarry"
 msgstr "Basalt quarry"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1876
+#: src/app/map-editor/messages.ts:1880
 msgid "mapEditor.road.basaltRoad"
 msgstr "Basalt road"
 
@@ -4429,7 +4434,7 @@ msgid "settlement.details.upgrade.noBonus"
 msgstr "base building, no upgrade bonus"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2117
+#: src/app/map-editor/messages.ts:2121
 msgid "mapEditor.rocks.fields.baseRadius"
 msgstr "Base radius"
 
@@ -4460,7 +4465,7 @@ msgid "settlement.status.progressBoatBeach"
 msgstr "Beaching the boat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2222
+#: src/app/map-editor/messages.ts:2226
 msgid "mapEditor.rocks.materials.beddedRock"
 msgstr "Bedded rock"
 
@@ -4547,7 +4552,7 @@ msgid "domain.building.bigResidence"
 msgstr "Big residence"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2242
+#: src/app/map-editor/messages.ts:2246
 msgid "mapEditor.sections.biome"
 msgstr "Biome painting"
 
@@ -4829,7 +4834,7 @@ msgid "settlement.trade.boughtSuccess"
 msgstr "Bought {wares}: a trade ship brings them."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2019
+#: src/app/map-editor/messages.ts:2023
 msgid "mapEditor.cliffs.styles.boulders"
 msgstr "Boulders"
 
@@ -5154,7 +5159,7 @@ msgid "buildingAvailability.title"
 msgstr "Building availability"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1809
+#: src/app/map-editor/messages.ts:1813
 msgid "mapEditor.phase.biome"
 msgstr "Building biomes and vegetation"
 
@@ -5215,7 +5220,7 @@ msgid "settlement.trade.categoryBuilding"
 msgstr "Building materials"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1819
+#: src/app/map-editor/messages.ts:1823
 msgid "mapEditor.phase.navigation"
 msgstr "Building navigation and terrain lighting"
 
@@ -5237,7 +5242,7 @@ msgid "settlement.unitReason.buildingPaused"
 msgstr "Building paused"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1966
+#: src/app/map-editor/messages.ts:1970
 msgid "mapEditor.scenario.mode.building"
 msgstr "Building placement"
 
@@ -5392,7 +5397,7 @@ msgid "domain.job.butcher"
 msgstr "Butcher"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2215
+#: src/app/map-editor/messages.ts:2219
 msgid "mapEditor.rocks.kinds.butte"
 msgstr "Butte"
 
@@ -5508,7 +5513,7 @@ msgid "settings.camera.view"
 msgstr "Camera view"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1898
+#: src/app/map-editor/messages.ts:1902
 msgid "mapEditor.scenario.camp"
 msgstr "Camp {id} · {defenders}"
 
@@ -5834,7 +5839,7 @@ msgid "content.music.indigenous-fictional-canoes-beyond-the-river-bend-04.name"
 msgstr "Canoes beyond the River Bend"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2118
+#: src/app/map-editor/messages.ts:2122
 msgid "mapEditor.rocks.fields.capRadius"
 msgstr "Cap radius"
 
@@ -5991,27 +5996,27 @@ msgid "settlement.details.upgrade.sawmillNote"
 msgstr "Cart capacity is unchanged. Changing the plank recipe keeps completed work committed and returns unused logs to storage."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2105
+#: src/app/map-editor/messages.ts:2109
 msgid "mapEditor.rocks.captions.carve"
 msgstr "Carve"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2119
+#: src/app/map-editor/messages.ts:2123
 msgid "mapEditor.rocks.fields.carve"
 msgstr "Carve"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2061
+#: src/app/map-editor/messages.ts:2065
 msgid "mapEditor.rocks.actions.carve"
 msgstr "Carve brush: click or drag near a formation to cut niches, overhangs and caves"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2127
+#: src/app/map-editor/messages.ts:2131
 msgid "mapEditor.rocks.fields.cutCount"
 msgstr "Carve cuts of the selected formation: {count} / {max}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2120
+#: src/app/map-editor/messages.ts:2124
 msgid "mapEditor.rocks.fields.carveHeight"
 msgstr "Carve height above ground"
 
@@ -6021,7 +6026,7 @@ msgid "mapEditor.option.coastOperation.sea"
 msgstr "Carve ocean inlet"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2121
+#: src/app/map-editor/messages.ts:2125
 msgid "mapEditor.rocks.fields.carveRadius"
 msgstr "Carve radius"
 
@@ -6201,7 +6206,7 @@ msgid "content.critter.chamoisKid.name"
 msgstr "Chamois kid"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2106
+#: src/app/map-editor/messages.ts:2110
 msgid "mapEditor.rocks.captions.changeCrown"
 msgstr "Change"
 
@@ -6278,7 +6283,7 @@ msgid "settlement.fleet.expeditionRefused"
 msgstr "Check supplies, settlers and shore access."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2028
+#: src/app/map-editor/messages.ts:2032
 msgid "mapEditor.cliffs.hints.invalid"
 msgstr "Check the Cliff brush fields: size 1–16, a whole level step other than 0, strength 0.05–0.5, roughness 0–100 and a whole seed."
 
@@ -6323,7 +6328,7 @@ msgid "loading.step.checkingGraphics"
 msgstr "Checking graphics..."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1818
+#: src/app/map-editor/messages.ts:1822
 msgid "mapEditor.phase.mineral"
 msgstr "Checking usable mineral work areas"
 
@@ -6471,7 +6476,7 @@ msgid "mapEditor.hints.chooseWaypointRemove"
 msgstr "Choose a patrol waypoint to remove."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2176
+#: src/app/map-editor/messages.ts:2180
 msgid "mapEditor.rocks.hints.chooseFormation"
 msgstr "Choose a placed formation first."
 
@@ -6687,7 +6692,7 @@ msgid "settlement.debug.placement.vergeStart"
 msgstr "Choose the flower stretch's start"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2069
+#: src/app/map-editor/messages.ts:2073
 msgid "mapEditor.rocks.actions.changeCrown"
 msgstr "Choose the ground tile on the formation's summit and terraces"
 
@@ -6870,7 +6875,7 @@ msgid "mapEditor.script.picker.clear"
 msgstr "Clear (any)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2107
+#: src/app/map-editor/messages.ts:2111
 msgid "mapEditor.rocks.captions.clearCuts"
 msgstr "Clear cuts"
 
@@ -6947,7 +6952,7 @@ msgid "development.title.createShip"
 msgstr "Click clear, deep sea to create one owned ship. Escape or the button turns it off."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2159
+#: src/app/map-editor/messages.ts:2163
 msgid "mapEditor.rocks.hints.carveClick"
 msgstr "Click or drag near a formation to carve it at the chosen height."
 
@@ -6967,7 +6972,7 @@ msgid "mapEditor.hints.harbourClick"
 msgstr "Click the centre of a harbour reservation."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2180
+#: src/app/map-editor/messages.ts:2184
 msgid "mapEditor.rocks.hints.click"
 msgstr "Click the map to place the formation."
 
@@ -7012,27 +7017,27 @@ msgid "settlement.debug.placement.clickUpgrade"
 msgstr "Click to upgrade to {tier}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2020
+#: src/app/map-editor/messages.ts:2024
 msgid "mapEditor.cliffs.styles.cliff"
 msgstr "Cliff"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2023
+#: src/app/map-editor/messages.ts:2027
 msgid "mapEditor.cliffs.hints.applied"
 msgstr "Cliff applied."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1988
+#: src/app/map-editor/messages.ts:1992
 msgid "mapEditor.cliffs.section"
 msgstr "Cliff brush"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2350
+#: src/app/map-editor/messages.ts:2354
 msgid "mapEditor.tabs.rocks.label"
 msgstr "Cliffs & Rocks"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2351
+#: src/app/map-editor/messages.ts:2355
 msgid "mapEditor.tabs.rocks.name"
 msgstr "Cliffs, rock formations and rock materials"
 
@@ -7134,7 +7139,7 @@ msgid "mapEditor.catalog.tile.coarseStones"
 msgstr "Coarse stones"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2245
+#: src/app/map-editor/messages.ts:2249
 msgid "mapEditor.sections.coast"
 msgstr "Coast and island reshape preview"
 
@@ -7174,7 +7179,7 @@ msgid "mapEditor.fields.coastOperation"
 msgstr "Coast reshape operation"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2367
+#: src/app/map-editor/messages.ts:2371
 msgid "mapEditor.coast.previewDiscarded"
 msgstr "Coast reshape preview discarded; the shore is unchanged."
 
@@ -7812,7 +7817,7 @@ msgid "mapEditor.option.contourKind.relief"
 msgstr "Connected relief above contour"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2244
+#: src/app/map-editor/messages.ts:2248
 msgid "mapEditor.sections.connectedRivers"
 msgstr "Connected rivers"
 
@@ -8063,7 +8068,7 @@ msgid "content.building.leatherworks.role"
 msgstr "Crafts armor from leather"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2216
+#: src/app/map-editor/messages.ts:2220
 msgid "mapEditor.rocks.kinds.crag"
 msgstr "Crag"
 
@@ -8122,22 +8127,22 @@ msgid "content.sound.crowCall.name"
 msgstr "Crow call"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2122
+#: src/app/map-editor/messages.ts:2126
 msgid "mapEditor.rocks.fields.crownPlants"
 msgstr "Crown plants"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2123
+#: src/app/map-editor/messages.ts:2127
 msgid "mapEditor.rocks.fields.crownRadius"
 msgstr "Crown radius"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2124
+#: src/app/map-editor/messages.ts:2128
 msgid "mapEditor.rocks.fields.crownTile"
 msgstr "Crown tile"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2126
+#: src/app/map-editor/messages.ts:2130
 msgid "mapEditor.rocks.fields.crownTrees"
 msgstr "Crown trees"
 
@@ -8209,7 +8214,7 @@ msgid "mapEditor.script.menu.cut"
 msgstr "Cut"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2163
+#: src/app/map-editor/messages.ts:2167
 msgid "mapEditor.rocks.hints.carved"
 msgstr "Cut carved into the formation."
 
@@ -8399,7 +8404,7 @@ msgid "mapEditor.palette.categories"
 msgstr "Decoration categories"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2257
+#: src/app/map-editor/messages.ts:2261
 msgid "mapEditor.sections.decoration"
 msgstr "Decoration editing"
 
@@ -8534,12 +8539,12 @@ msgid "mapEditor.option.garrisonMode.shieldDefenders"
 msgstr "Shield defenders"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2131
+#: src/app/map-editor/messages.ts:2135
 msgid "mapEditor.rocks.fields.defaultMaterial"
 msgstr "Default rock material"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2183
+#: src/app/map-editor/messages.ts:2187
 msgid "mapEditor.rocks.hints.defaultMaterialSet"
 msgstr "Default rock material set: new formations use it."
 
@@ -8589,7 +8594,7 @@ msgid "saveSlots.confirm.delete"
 msgstr "Delete"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2110
+#: src/app/map-editor/messages.ts:2114
 msgid "mapEditor.rocks.captions.remove"
 msgstr "Delete"
 
@@ -8679,7 +8684,7 @@ msgid "saveSlots.confirm.deleteQuestion"
 msgstr "Delete the save in slot {number}?"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2078
+#: src/app/map-editor/messages.ts:2082
 msgid "mapEditor.rocks.actions.remove"
 msgstr "Delete the selected formation"
 
@@ -8896,7 +8901,7 @@ msgstr "Deposited: {count}"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:283
-#: src/app/map-editor/messages.ts:2315
+#: src/app/map-editor/messages.ts:2319
 msgid "mapEditor.tabs.deposits.label"
 msgstr "Deposits"
 
@@ -9044,7 +9049,7 @@ msgid "mapEditor.option.biome.dirt"
 msgstr "Dirt / steppe"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1877
+#: src/app/map-editor/messages.ts:1881
 msgid "mapEditor.road.dirtRoad"
 msgstr "Dirt road"
 
@@ -9369,7 +9374,7 @@ msgid "settlement.status.progressDrawingWater"
 msgstr "Drawing water"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1866
+#: src/app/map-editor/messages.ts:1870
 msgid "mapEditor.river.drawn"
 msgstr "Drawn"
 
@@ -9454,7 +9459,7 @@ msgid "mapGenerator.form.requirements"
 msgstr "Each island has at least four connected 5×5 building plots, plus HQ, harbour and roads."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2225
+#: src/app/map-editor/messages.ts:2229
 msgid "mapEditor.rocks.materials.kindDefault"
 msgstr "Each kind's own material"
 
@@ -9494,7 +9499,7 @@ msgid "Economy:"
 msgstr "Economy:"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2013
+#: src/app/map-editor/messages.ts:2017
 msgid "mapEditor.cliffs.fields.roughness"
 msgstr "Edge roughness (%)"
 
@@ -9609,7 +9614,7 @@ msgid "settlement.messages.defeated"
 msgstr "Enemies defeated"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1974
+#: src/app/map-editor/messages.ts:1978
 msgid "mapEditor.scenario.peacefulHomeNote"
 msgstr "Enemies need an adventure or colony scenario: a home island stays peaceful."
 
@@ -9741,7 +9746,7 @@ msgid "domain.refusal.enemyOutpost"
 msgstr "Enemy outpost {number}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2277
+#: src/app/map-editor/messages.ts:2281
 msgid "mapEditor.sections.patrol"
 msgstr "Enemy patrol links"
 
@@ -9881,7 +9886,7 @@ msgid "mapGenerator.relief.eroded"
 msgstr "Eroded (carved valleys, default)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1811
+#: src/app/map-editor/messages.ts:1815
 msgid "mapEditor.phase.erosion"
 msgstr "Eroding and smoothing terrain"
 
@@ -9946,7 +9951,7 @@ msgid "admin.maintenance.tools.M12Info"
 msgstr "Every browser slot goes; the game settings stay."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2181
+#: src/app/map-editor/messages.ts:2185
 msgid "mapEditor.rocks.hints.cutsCleared"
 msgstr "Every carve cut removed."
 
@@ -10336,17 +10341,17 @@ msgid "settings.graphics.autoExposure"
 msgstr "Eye adaptation"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2132
+#: src/app/map-editor/messages.ts:2136
 msgid "mapEditor.rocks.fields.faces"
 msgstr "Faces"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2133
+#: src/app/map-editor/messages.ts:2137
 msgid "mapEditor.rocks.fields.facetAmount"
 msgstr "Facet amount (0–1)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2148
+#: src/app/map-editor/messages.ts:2152
 msgid "mapEditor.rocks.fields.terraceAngle"
 msgstr "Facing (°)"
 
@@ -10553,7 +10558,7 @@ msgid "settings.graphics.tone.filmic"
 msgstr "Filmic"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1838
+#: src/app/map-editor/messages.ts:1842
 msgid "mapEditor.phase.sourceMetadata"
 msgstr "Finalizing editable source metadata"
 
@@ -10680,7 +10685,7 @@ msgid "mapEditor.script.family.fish"
 msgstr "Fish"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2264
+#: src/app/map-editor/messages.ts:2268
 msgid "mapEditor.sections.fish"
 msgstr "Fish and fishable water"
 
@@ -11115,37 +11120,37 @@ msgid "mapEditor.script.actors.clearOnGone"
 msgstr "Forget it when it is gone"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2199
+#: src/app/map-editor/messages.ts:2203
 msgid "mapEditor.rocks.hints.removed"
 msgstr "Formation deleted."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2136
+#: src/app/map-editor/messages.ts:2140
 msgid "mapEditor.rocks.fields.kind"
 msgstr "Formation kind"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2192
+#: src/app/map-editor/messages.ts:2196
 msgid "mapEditor.rocks.hints.moved"
 msgstr "Formation moved."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2195
+#: src/app/map-editor/messages.ts:2199
 msgid "mapEditor.rocks.hints.placed"
 msgstr "Formation placed. Select it in the list to change its shape, material or position."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2158
+#: src/app/map-editor/messages.ts:2162
 msgid "mapEditor.rocks.hints.applied"
 msgstr "Formation updated."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2154
+#: src/app/map-editor/messages.ts:2158
 msgid "mapEditor.rocks.fields.x"
 msgstr "Formation X"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2155
+#: src/app/map-editor/messages.ts:2159
 msgid "mapEditor.rocks.fields.z"
 msgstr "Formation Z"
 
@@ -11346,12 +11351,12 @@ msgid "domain.tutorial.army.garrison.title"
 msgstr "Garrison soldiers"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1906
+#: src/app/map-editor/messages.ts:1910
 msgid "mapEditor.scenario.garrisonTitle"
 msgstr "Garrison troop composition"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1902
+#: src/app/map-editor/messages.ts:1906
 msgid "mapEditor.scenario.garrisonSummary"
 msgstr "Garrison troop composition (capacity {capacity})"
 
@@ -11408,7 +11413,7 @@ msgid "settings.hotkeys.game"
 msgstr "General"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2283
+#: src/app/map-editor/messages.ts:2287
 msgid "mapEditor.sections.replacement"
 msgstr "Generate a replacement map"
 
@@ -11418,22 +11423,22 @@ msgid "mapGenerator.form.recreateTitle"
 msgstr "Generate an island with these options and seed, or a random seed when empty (reloads the page)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1850
+#: src/app/map-editor/messages.ts:1854
 msgid "mapEditor.replacement.generateCaption"
 msgstr "Generate map"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1851
+#: src/app/map-editor/messages.ts:1855
 msgid "mapEditor.replacement.generateLabel"
 msgstr "Generate replacement map with resource preset"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1869
+#: src/app/map-editor/messages.ts:1873
 msgid "mapEditor.river.generated"
 msgstr "Generated"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2253
+#: src/app/map-editor/messages.ts:2257
 msgid "mapEditor.sections.contours"
 msgstr "Generated and baked terrain contours"
 
@@ -11681,7 +11686,7 @@ msgid "roadDecoration.finish.granite"
 msgstr "Granite"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2223
+#: src/app/map-editor/messages.ts:2227
 msgid "mapEditor.rocks.materials.granite"
 msgstr "Granite"
 
@@ -11701,7 +11706,7 @@ msgid "domain.building.graniteQuarry"
 msgstr "Granite quarry"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1878
+#: src/app/map-editor/messages.ts:1882
 msgid "mapEditor.road.graniteRoad"
 msgstr "Granite road"
 
@@ -11739,12 +11744,12 @@ msgid "settings.graphics.toggle.grass"
 msgstr "Grass"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2263
+#: src/app/map-editor/messages.ts:2267
 msgid "mapEditor.sections.grass"
 msgstr "Grass"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2335
+#: src/app/map-editor/messages.ts:2339
 msgid "mapEditor.tabs.grass.name"
 msgstr "Grass and natural vegetation"
 
@@ -11784,7 +11789,7 @@ msgid "mapEditor.option.rockPalette.grey"
 msgstr "Grey"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2224
+#: src/app/map-editor/messages.ts:2228
 msgid "mapEditor.rocks.materials.greyBoulder"
 msgstr "Grey boulder"
 
@@ -11824,7 +11829,7 @@ msgid "mapEditor.refusal.belowSea"
 msgstr "Ground cannot be lowered below sea level here."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1797
+#: src/app/map-editor/messages.ts:1801
 msgid "mapEditor.refusal.tooHigh"
 msgstr "Ground cannot be raised higher here: it stops at the highest cliff top."
 
@@ -12041,7 +12046,7 @@ msgid "settlement.fleet.harbour"
 msgstr "Harbour {id}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1812
+#: src/app/map-editor/messages.ts:1816
 msgid "mapEditor.phase.harbour"
 msgstr "Harbour {id}: berth, turn and swept ocean route"
 
@@ -12066,7 +12071,7 @@ msgid "domain.refusal.harbourShore"
 msgstr "Harbour needs a reachable ocean shore within 8 tiles of its entrance and room for a ship to approach"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1816
+#: src/app/map-editor/messages.ts:1820
 msgid "mapEditor.phase.harbourPair"
 msgstr "Harbour pair {first}/{second}"
 
@@ -12076,7 +12081,7 @@ msgid "mapEditor.hints.harbourPasses"
 msgstr "Harbour plot passes the real shore, ocean and ship turning placement rules."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1887
+#: src/app/map-editor/messages.ts:1891
 msgid "mapEditor.road.harbourReservation"
 msgstr "Harbour reservation"
 
@@ -12206,7 +12211,7 @@ msgid "domain.status.headquarters"
 msgstr "Headquarters"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1900
+#: src/app/map-editor/messages.ts:1904
 msgid "mapEditor.scenario.headquarters"
 msgstr "Headquarters"
 
@@ -12264,12 +12269,12 @@ msgid "mapGenerator.form.height"
 msgstr "Height"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2134
+#: src/app/map-editor/messages.ts:2138
 msgid "mapEditor.rocks.fields.height"
 msgstr "Height"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2149
+#: src/app/map-editor/messages.ts:2153
 msgid "mapEditor.rocks.fields.terraceHeightShare"
 msgstr "Height (0–1)"
 
@@ -12574,7 +12579,7 @@ msgid "domain.ware.honey"
 msgstr "Honey"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2217
+#: src/app/map-editor/messages.ts:2221
 msgid "mapEditor.rocks.kinds.hoodoo"
 msgstr "Hoodoo"
 
@@ -12634,12 +12639,12 @@ msgid "settlement.details.commander.hp"
 msgstr "HP: {current} / {maximum}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1899
+#: src/app/map-editor/messages.ts:1903
 msgid "mapEditor.scenario.hq"
 msgstr "HQ"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1967
+#: src/app/map-editor/messages.ts:1971
 msgid "mapEditor.scenario.mode.hq"
 msgstr "HQ placement"
 
@@ -13129,7 +13134,7 @@ msgid "domain.tutorial.mine.smelter.why"
 msgstr "Iron turns mined ore into usable metal."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2232
+#: src/app/map-editor/messages.ts:2236
 msgid "mapEditor.rocks.summits.irregular"
 msgstr "Irregular"
 
@@ -13144,7 +13149,7 @@ msgid "admin.maintenance.tools.M11Info"
 msgstr "Island cache, packed worker results and downloaded starter maps; rebuilt on the next load."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2249
+#: src/app/map-editor/messages.ts:2253
 msgid "mapEditor.sections.connectivity"
 msgstr "Island connectivity, economy space and harbour clearance"
 
@@ -13310,7 +13315,7 @@ msgid "roadDecoration.japaneseWoodenLantern"
 msgstr "Japanese wooden lantern"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2135
+#: src/app/map-editor/messages.ts:2139
 msgid "mapEditor.rocks.fields.joints"
 msgstr "Joints"
 
@@ -13532,12 +13537,12 @@ msgid "mapGenerator.form.landform"
 msgstr "Landform"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1901
+#: src/app/map-editor/messages.ts:1905
 msgid "mapEditor.scenario.landing"
 msgstr "Landing"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1968
+#: src/app/map-editor/messages.ts:1972
 msgid "mapEditor.scenario.mode.landing"
 msgstr "Landing placement"
 
@@ -13596,7 +13601,7 @@ msgid "mapEditor.script.boards.descending"
 msgstr "largest first"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2182
+#: src/app/map-editor/messages.ts:2186
 msgid "mapEditor.rocks.hints.cutUndone"
 msgstr "Last carve cut removed."
 
@@ -13676,12 +13681,12 @@ msgid "campaignEditor.paths.leadsTo"
 msgstr "Leads to"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2137
+#: src/app/map-editor/messages.ts:2141
 msgid "mapEditor.rocks.fields.leanX"
 msgstr "Lean X"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2138
+#: src/app/map-editor/messages.ts:2142
 msgid "mapEditor.rocks.fields.leanZ"
 msgstr "Lean Z"
 
@@ -13945,7 +13950,7 @@ msgid "domain.ware.limestone"
 msgstr "Limestone"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2226
+#: src/app/map-editor/messages.ts:2230
 msgid "mapEditor.rocks.materials.limestone"
 msgstr "Limestone"
 
@@ -13955,7 +13960,7 @@ msgid "domain.building.limestoneQuarry"
 msgstr "Limestone quarry"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1879
+#: src/app/map-editor/messages.ts:1883
 msgid "mapEditor.road.limestoneRoad"
 msgstr "Limestone road"
 
@@ -14126,7 +14131,7 @@ msgstr "Loading music player…"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1469
-#: src/app/map-editor/messages.ts:1978
+#: src/app/map-editor/messages.ts:1982
 msgid "mapEditor.library.loadNeedsStorage"
 msgstr "Loading needs browser storage, which is blocked here."
 
@@ -14151,7 +14156,7 @@ msgid "mapEditor.captions.localBiomeTree"
 msgstr "Local biome tree"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2266
+#: src/app/map-editor/messages.ts:2270
 msgid "mapEditor.sections.localNavigation"
 msgstr "Local navigation clearance"
 
@@ -14438,8 +14443,8 @@ msgid "mapGenerator.amount.many"
 msgstr "Many"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2265
-#: src/app/map-editor/messages.ts:2322
+#: src/app/map-editor/messages.ts:2269
+#: src/app/map-editor/messages.ts:2326
 #: src/app/settlement-ui/hud/messages.ts:11
 msgid "hud.launcher.map"
 msgstr "Map"
@@ -14581,7 +14586,7 @@ msgid "factionAi.bonusHint"
 msgstr "Map-maker handicap in percent, {min}–{max}: 100 or empty is no bonus."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2323
+#: src/app/map-editor/messages.ts:2327
 msgid "mapEditor.tabs.map.name"
 msgstr "Map, headquarters and scenario"
 
@@ -14663,7 +14668,7 @@ msgid "domain.building.marbleQuarry"
 msgstr "Marble quarry"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1880
+#: src/app/map-editor/messages.ts:1884
 msgid "mapEditor.road.marbleRoad"
 msgstr "Marble road"
 
@@ -14976,7 +14981,7 @@ msgid "settings.mouseRotation.middle"
 msgstr "Middle drag"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2140
+#: src/app/map-editor/messages.ts:2144
 msgid "mapEditor.rocks.fields.middleRadius"
 msgstr "Middle radius"
 
@@ -15097,7 +15102,7 @@ msgid "mapEditor.option.tileRule.mineGround"
 msgstr "Mine buildings only"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2270
+#: src/app/map-editor/messages.ts:2274
 msgid "mapEditor.sections.mine"
 msgstr "Mine deposits"
 
@@ -15321,7 +15326,7 @@ msgid "mapEditor.catalog.tile.moss"
 msgstr "Moss"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2227
+#: src/app/map-editor/messages.ts:2231
 msgid "mapEditor.rocks.materials.mossyStone"
 msgstr "Mossy stone"
 
@@ -15377,12 +15382,12 @@ msgid "mapEditor.captions.move"
 msgstr "Move"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1969
+#: src/app/map-editor/messages.ts:1973
 msgid "mapEditor.scenario.mode.move"
 msgstr "Move"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2108
+#: src/app/map-editor/messages.ts:2112
 msgid "mapEditor.rocks.captions.move"
 msgstr "Move"
 
@@ -15513,7 +15518,7 @@ msgid "mapEditor.actions.moveSelected"
 msgstr "Move selected"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1944
+#: src/app/map-editor/messages.ts:1948
 msgid "mapEditor.scenario.selection.unitsMove"
 msgstr "Move selected"
 
@@ -15533,7 +15538,7 @@ msgid "mapEditor.actions.moveSelectedHq"
 msgstr "Move selected HQ or landing"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1920
+#: src/app/map-editor/messages.ts:1924
 msgid "mapEditor.scenario.selection.mapMove"
 msgstr "Move selected HQ or landing"
 
@@ -15568,7 +15573,7 @@ msgid "domain.refusal.lastStorageEquipment"
 msgstr "Move the local boats and hand carts before removing this last storage access"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2073
+#: src/app/map-editor/messages.ts:2077
 msgid "mapEditor.rocks.actions.move"
 msgstr "Move the selected formation"
 
@@ -15801,7 +15806,7 @@ msgid "content.category.nation.name"
 msgstr "Nations"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1833
+#: src/app/map-editor/messages.ts:1837
 msgid "mapEditor.phase.seaMasks"
 msgstr "Native sea, hull and turning masks"
 
@@ -16021,27 +16026,27 @@ msgid "account.scroll.newPlayer"
 msgstr "New player?"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2006
+#: src/app/map-editor/messages.ts:2010
 msgid "mapEditor.cliffs.captions.newSeed"
 msgstr "New seed"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2109
+#: src/app/map-editor/messages.ts:2113
 msgid "mapEditor.rocks.captions.newSeed"
 msgstr "New seed"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2193
+#: src/app/map-editor/messages.ts:2197
 msgid "mapEditor.rocks.hints.newSeed"
 msgstr "New seed applied: the formation was reshaped."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1994
+#: src/app/map-editor/messages.ts:1998
 msgid "mapEditor.cliffs.actions.newSeed"
 msgstr "New seed: another edge outline"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2074
+#: src/app/map-editor/messages.ts:2078
 msgid "mapEditor.rocks.actions.newSeed"
 msgstr "New seed: reroll the selected formation's shape"
 
@@ -16096,7 +16101,7 @@ msgid "settlement.quests.renewClosed"
 msgstr "Next daily quest in {time}."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1859
+#: src/app/map-editor/messages.ts:1863
 msgid "mapEditor.replacement.resources"
 msgstr "Next generated map resources"
 
@@ -16246,7 +16251,7 @@ msgid "domain.refusal.noRoadRouteBetween"
 msgstr "No clear road route between these points."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2040
+#: src/app/map-editor/messages.ts:2044
 msgid "mapEditor.cliffs.hints.removeNothing"
 msgstr "No Cliff brush terrain, formation or loose rock here to remove."
 
@@ -16256,7 +16261,7 @@ msgid "admin.maintenance.accounts.none"
 msgstr "No cloud slots."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2363
+#: src/app/map-editor/messages.ts:2367
 msgid "mapEditor.coast.noPreview"
 msgstr "No coast reshape preview to cancel."
 
@@ -16316,7 +16321,7 @@ msgid "factionAi.picker.empty"
 msgstr "No depot start: pick wares, settlers or soldiers."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2399
+#: src/app/map-editor/messages.ts:2403
 msgid "mapEditor.variable.riversNone"
 msgstr "No editable rivers — draw a connected river first"
 
@@ -16351,7 +16356,7 @@ msgid "mapEditor.option.tileRule.blockFields"
 msgstr "No farm fields"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2172
+#: src/app/map-editor/messages.ts:2176
 msgid "mapEditor.rocks.hints.carveNoFormation"
 msgstr "No formation near here: click within a formation's reach to carve it."
 
@@ -16925,7 +16930,7 @@ msgid "mapGenerator.amount.none"
 msgstr "None"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2125
+#: src/app/map-editor/messages.ts:2129
 msgid "mapEditor.rocks.fields.crownTileNone"
 msgstr "None – bare rock"
 
@@ -17035,7 +17040,7 @@ msgid "mapEditor.script.list.unsorted"
 msgstr "Not in a folder"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1792
+#: src/app/map-editor/messages.ts:1796
 msgid "mapEditor.refusal.river"
 msgstr "Not in a river or other fresh water."
 
@@ -17055,7 +17060,7 @@ msgid "account.scroll.notNow"
 msgstr "Not now"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1801
+#: src/app/map-editor/messages.ts:1805
 msgid "mapEditor.refusal.water"
 msgstr "Not on water."
 
@@ -17293,12 +17298,12 @@ msgid "content.music.viking-oars-horns-and-a-crooked-dance-16.name"
 msgstr "Oars Horns and a Crooked Dance"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2271
+#: src/app/map-editor/messages.ts:2275
 msgid "mapEditor.sections.objectEraser"
 msgstr "Object eraser"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2330
+#: src/app/map-editor/messages.ts:2334
 msgid "mapEditor.tabs.objects.label"
 msgstr "Objects"
 
@@ -17856,7 +17861,7 @@ msgid "mapEditor.hints.orePlaced"
 msgstr "Ore deposit placed (hidden until surveyed; Settings > World > Reveal ore deposits shows it)."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2272
+#: src/app/map-editor/messages.ts:2276
 msgid "mapEditor.sections.ore"
 msgstr "Ore deposit quantities"
 
@@ -17891,7 +17896,7 @@ msgid "mapEditor.fields.originalFeature"
 msgstr "Original generated feature"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2273
+#: src/app/map-editor/messages.ts:2277
 msgid "mapEditor.sections.originalSources"
 msgstr "Original generated sources"
 
@@ -18056,12 +18061,12 @@ msgid "mapEditor.help.biome"
 msgstr "Paint local biome blends with the brush size and strength. Manual ground tiles, heights, water, ore and existing trees stay in place. Local-biome planting uses the new blend. Scenario enemy appearance and weather are separate settings."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2024
+#: src/app/map-editor/messages.ts:2028
 msgid "mapEditor.cliffs.hints.click"
 msgstr "Paint on the map; release to finish the cliff. Ctrl flips the direction."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2032
+#: src/app/map-editor/messages.ts:2036
 msgid "mapEditor.cliffs.hints.removeClick"
 msgstr "Paint over raised or lowered Cliff brush ground to return it to its original height; release to finish."
 
@@ -18132,17 +18137,17 @@ msgid "content.fish.parrotfish.name"
 msgstr "Parrotfish"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2141
+#: src/app/map-editor/messages.ts:2145
 msgid "mapEditor.rocks.fields.passageAngle"
 msgstr "Passage angle (°)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2142
+#: src/app/map-editor/messages.ts:2146
 msgid "mapEditor.rocks.fields.passageHalfWidth"
 msgstr "Passage half width"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2143
+#: src/app/map-editor/messages.ts:2147
 msgid "mapEditor.rocks.fields.passageSpring"
 msgstr "Passage spring height"
 
@@ -18328,7 +18333,7 @@ msgid "mapEditor.help.placeDeposit"
 msgstr "Pick a deposit, then click the map to place it; pick it again to stop. Quarry stone boulders feed the stonemason; marble, limestone, basalt and granite allow their matching quarry on any island. Every worked-out stone source disappears and grows back at the same spot {minutes} minutes later, waiting while the spot is built or paved over."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2051
+#: src/app/map-editor/messages.ts:2055
 msgid "mapEditor.rocks.help"
 msgstr "Pick a formation kind, then click the map: it is placed with that kind's shape and the map's default rock material. Select a placed formation to change its material, size, terraces and seed (Advanced holds the detailed shape), move or delete it. Carve cuts niches, overhangs and caves into the nearest formation. Formations are scenery only: never mined or quarried."
 
@@ -18385,7 +18390,7 @@ msgid "settlement.status.progressPigs"
 msgstr "Pigs feeding and growing"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2218
+#: src/app/map-editor/messages.ts:2222
 msgid "mapEditor.rocks.kinds.pillar"
 msgstr "Pillar"
 
@@ -18470,22 +18475,22 @@ msgid "mapEditor.actions.placeStoneDeposit"
 msgstr "Place {stone} deposit"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2088
+#: src/app/map-editor/messages.ts:2092
 msgid "mapEditor.rocks.actions.placeButte"
 msgstr "Place a butte: a wide flat-topped mesa"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2092
+#: src/app/map-editor/messages.ts:2096
 msgid "mapEditor.rocks.actions.placeCrag"
 msgstr "Place a crag: a jagged rock peak"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2093
+#: src/app/map-editor/messages.ts:2097
 msgid "mapEditor.rocks.actions.placeHoodoo"
 msgstr "Place a hoodoo: a slim column under a cap stone"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2097
+#: src/app/map-editor/messages.ts:2101
 msgid "mapEditor.rocks.actions.placePillar"
 msgstr "Place a pillar: a rock stack with satellite pillars"
 
@@ -18500,7 +18505,7 @@ msgid "mapEditor.library.publishNoHeadquarters"
 msgstr "Place a valid headquarters on buildable ground before publishing the starter map."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2084
+#: src/app/map-editor/messages.ts:2088
 msgid "mapEditor.rocks.actions.placeArch"
 msgstr "Place an arch: a rock bridge over a passage"
 
@@ -18615,7 +18620,7 @@ msgid "mapEditor.hints.depositPlaced"
 msgstr "Placed {material} ({remaining}); worked out, it vanishes and grows back here after {minutes} min. Click again for another."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2144
+#: src/app/map-editor/messages.ts:2148
 msgid "mapEditor.rocks.fields.placed"
 msgstr "Placed formations"
 
@@ -18635,7 +18640,7 @@ msgid "development.title.buildAll"
 msgstr "Places one finished building of every type on the nearest valid plots near the headquarters, each joined to the road network. Types without a plot (mines need a surveyed deposit) are listed."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1810
+#: src/app/map-editor/messages.ts:1814
 msgid "mapEditor.phase.deposits"
 msgstr "Placing mineral deposits"
 
@@ -18711,7 +18716,7 @@ msgid "gemShop.decorationPlants"
 msgstr "Plants"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2331
+#: src/app/map-editor/messages.ts:2335
 msgid "mapEditor.tabs.objects.name"
 msgstr "Plants and decorations"
 
@@ -18761,7 +18766,7 @@ msgid "content.building.forester.role"
 msgstr "Plants trees to replenish forests"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2233
+#: src/app/map-editor/messages.ts:2237
 msgid "mapEditor.rocks.summits.plateau"
 msgstr "Plateau"
 
@@ -18947,7 +18952,7 @@ msgid "campaignEditor.notes.uploadLimits"
 msgstr "PNG, JPEG or WebP; stored as WebP of at most 1024 px and 300 KB."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2234
+#: src/app/map-editor/messages.ts:2238
 msgid "mapEditor.rocks.summits.pointed"
 msgstr "Pointed"
 
@@ -19113,7 +19118,7 @@ msgid "domain.tutorial.chapter.29"
 msgstr "Preparing a landmark"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1804
+#: src/app/map-editor/messages.ts:1808
 msgid "mapEditor.phase.authoredNavigation"
 msgstr "Preparing authored navigation"
 
@@ -19233,7 +19238,7 @@ msgid "mapEditor.hints.coastPreviewFailed"
 msgstr "Preview failed."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2371
+#: src/app/map-editor/messages.ts:2375
 msgid "mapEditor.coast.previewStatus"
 msgstr "Preview only: {vertices} terrain vertices; {removed} props removed. Walking {walkingBefore} → {walkingAfter}/{walkingSamples} clear; ocean draft {seaBefore} → {seaAfter}/{seaSamples} clear; turning {turningBefore} → {turningAfter}/{turningSamples} clear. Protected ground and material paint remain unchanged."
 
@@ -19449,7 +19454,7 @@ msgid "domain.tutorial.rank.archers.benefit"
 msgstr "Protected ranged defence."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1823
+#: src/app/map-editor/messages.ts:1827
 msgid "mapEditor.phase.publicRoad"
 msgstr "Public road access: building {uid}"
 
@@ -19738,7 +19743,7 @@ msgid "domain.tutorial.food.pigsRaised.why"
 msgstr "Raised pigs keep the Slaughterhouse supplied."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2036
+#: src/app/map-editor/messages.ts:2040
 msgid "mapEditor.cliffs.hints.removed"
 msgstr "Raised terrain removed ({formations} formations, {rocks} rocks)."
 
@@ -19814,7 +19819,7 @@ msgid "admin.maintenance.tools.M6"
 msgstr "Re-verify the chain of slot {slot}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2150
+#: src/app/map-editor/messages.ts:2154
 msgid "mapEditor.rocks.fields.terraceReach"
 msgstr "Reach"
 
@@ -20151,7 +20156,7 @@ msgid "mapEditor.option.rockPalette.redSandstone"
 msgstr "Red sandstone"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2228
+#: src/app/map-editor/messages.ts:2232
 msgid "mapEditor.rocks.materials.redSandstone"
 msgstr "Red sandstone"
 
@@ -20262,12 +20267,12 @@ msgid "mapEditor.fields.species"
 msgstr "Regrowth tree species"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2282
+#: src/app/map-editor/messages.ts:2286
 msgid "mapEditor.sections.relief"
 msgstr "Relief"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2339
+#: src/app/map-editor/messages.ts:2343
 msgid "mapEditor.tabs.terrain.name"
 msgstr "Relief and water"
 
@@ -20327,12 +20332,12 @@ msgid "mapEditor.captions.remove"
 msgstr "Remove"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2007
+#: src/app/map-editor/messages.ts:2011
 msgid "mapEditor.cliffs.captions.remove"
 msgstr "Remove"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2111
+#: src/app/map-editor/messages.ts:2115
 msgid "mapEditor.rocks.captions.removeTerrace"
 msgstr "Remove"
 
@@ -20387,7 +20392,7 @@ msgid "mapEditor.hints.scenarioHomeBlocked"
 msgstr "Remove enemy units and camps before changing to a peaceful home."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2065
+#: src/app/map-editor/messages.ts:2069
 msgid "mapEditor.rocks.actions.clearCuts"
 msgstr "Remove every carve cut of the selected formation"
 
@@ -20442,7 +20447,7 @@ msgid "mapEditor.captions.removePoint"
 msgstr "Remove point"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1995
+#: src/app/map-editor/messages.ts:1999
 msgid "mapEditor.cliffs.actions.remove"
 msgstr "Remove raised terrain: paint to return Cliff brush tiers to their ground and clear rock formations, small stones and pebbles there"
 
@@ -20452,7 +20457,7 @@ msgid "settlement.build.removeRoad"
 msgstr "Remove road"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1881
+#: src/app/map-editor/messages.ts:1885
 msgid "mapEditor.road.removeRoad"
 msgstr "Remove road"
 
@@ -20473,7 +20478,7 @@ msgstr "Remove row {number}"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:219
-#: src/app/map-editor/messages.ts:1952
+#: src/app/map-editor/messages.ts:1956
 msgid "mapEditor.actions.removeSelected"
 msgstr "Remove selected"
 
@@ -20494,7 +20499,7 @@ msgstr "Remove selected feature"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:220
-#: src/app/map-editor/messages.ts:1928
+#: src/app/map-editor/messages.ts:1932
 msgid "mapEditor.actions.removeSelectedHq"
 msgstr "Remove selected HQ or landing"
 
@@ -20519,7 +20524,7 @@ msgid "mapEditor.palette.removeAtClick"
 msgstr "Remove the decoration at a click"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2080
+#: src/app/map-editor/messages.ts:2084
 msgid "mapEditor.rocks.actions.undoLastCut"
 msgstr "Remove the selected formation's last carve cut"
 
@@ -20539,7 +20544,7 @@ msgid "settlement.bridge.removeQuestion"
 msgstr "Remove this bridge?"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2079
+#: src/app/map-editor/messages.ts:2083
 msgid "mapEditor.rocks.actions.removeTerrace"
 msgstr "Remove this terrace"
 
@@ -20750,7 +20755,7 @@ msgid "settlement.details.commander.recruitRequirement"
 msgstr "Requires one idle settler and a road-connected storehouse holding the full cost."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1882
+#: src/app/map-editor/messages.ts:1886
 msgid "mapEditor.road.reserveHarbour"
 msgstr "Reserve harbour"
 
@@ -20850,7 +20855,7 @@ msgid "settings.graphics.resolutionHint"
 msgstr "Resolution changes that keep antialiasing apply immediately; antialiasing changes reload the game."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1855
+#: src/app/map-editor/messages.ts:1859
 msgid "mapEditor.replacement.help"
 msgstr "Resource preset applies only when generating a replacement map. The current map stays unchanged until then; save it before replacing it. Colony presets create an authored colony draft: finish its landing and enemies before Play."
 
@@ -21248,7 +21253,7 @@ msgid "settlement.armySelection.firstUseTip"
 msgstr "Right-click to order: enemies attack, your buildings garrison or store, ground moves. Shift+drag selects. On touch: long-press."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1871
+#: src/app/map-editor/messages.ts:1875
 msgid "mapEditor.river.removed"
 msgstr "River and its waterfalls removed."
 
@@ -21263,7 +21268,7 @@ msgid "mapEditor.fields.riverDepthMultiplier"
 msgstr "River depth multiplier"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1867
+#: src/app/map-editor/messages.ts:1871
 msgid "mapEditor.river.drawnDone"
 msgstr "River drawn. Undo removes it."
 
@@ -21278,7 +21283,7 @@ msgid "content.music.nubian-river-lyre-at-the-lantern-fair-13.name"
 msgstr "River Lyre at the Lantern Fair"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1870
+#: src/app/map-editor/messages.ts:1874
 msgid "mapEditor.river.mouth"
 msgstr "River mouth moved."
 
@@ -21293,7 +21298,7 @@ msgid "mapEditor.option.decoration.riverShrub"
 msgstr "River shrub"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1873
+#: src/app/map-editor/messages.ts:1877
 msgid "mapEditor.river.source"
 msgstr "River source moved."
 
@@ -21303,7 +21308,7 @@ msgid "content.critter.trout.name"
 msgstr "River trout"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1868
+#: src/app/map-editor/messages.ts:1872
 msgid "mapEditor.river.erased"
 msgstr "River water erased; its bed is kept."
 
@@ -21313,7 +21318,7 @@ msgid "mapEditor.fields.riverWidth"
 msgstr "River width"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1872
+#: src/app/map-editor/messages.ts:1876
 msgid "mapEditor.river.size"
 msgstr "River width and depth applied."
 
@@ -21364,7 +21369,7 @@ msgid "settlement.build.roads"
 msgstr "Roads"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2287
+#: src/app/map-editor/messages.ts:2291
 msgid "mapEditor.sections.roads"
 msgstr "Roads and harbour reservation"
 
@@ -21395,12 +21400,12 @@ msgid "mapEditor.fields.rockPalette"
 msgstr "Rock"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2237
+#: src/app/map-editor/messages.ts:2241
 msgid "mapEditor.rocks.section"
 msgstr "Rock formations"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2139
+#: src/app/map-editor/messages.ts:2143
 msgid "mapEditor.rocks.fields.material"
 msgstr "Rock material"
 
@@ -21564,7 +21569,7 @@ msgid "mapEditor.actions.rotateSelected"
 msgstr "Rotate selected"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1956
+#: src/app/map-editor/messages.ts:1960
 msgid "mapEditor.scenario.selection.unitsRotate"
 msgstr "Rotate selected"
 
@@ -21579,7 +21584,7 @@ msgid "mapEditor.actions.rotateSelectedHq"
 msgstr "Rotate selected HQ"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1932
+#: src/app/map-editor/messages.ts:1936
 msgid "mapEditor.scenario.selection.mapRotate"
 msgstr "Rotate selected HQ"
 
@@ -21756,7 +21761,7 @@ msgid "mapEditor.fields.sandPalette"
 msgstr "Sand"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2258
+#: src/app/map-editor/messages.ts:2262
 msgid "mapEditor.sections.groundPalette"
 msgstr "Sand and soil colour"
 
@@ -21766,7 +21771,7 @@ msgid "mapEditor.hints.groundPaletteApplied"
 msgstr "Sand and soil colour saved with the map."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2229
+#: src/app/map-editor/messages.ts:2233
 msgid "mapEditor.rocks.materials.sandstone"
 msgstr "Sandstone"
 
@@ -21792,7 +21797,7 @@ msgid "mapEditor.option.treeAge.sapling"
 msgstr "Sapling ({seconds}s)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2145
+#: src/app/map-editor/messages.ts:2149
 msgid "mapEditor.rocks.fields.satellites"
 msgstr "Satellite pillars"
 
@@ -22075,12 +22080,12 @@ msgid "settlement.details.tavern.scheduleTitle"
 msgstr "Scheduled recruits"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2291
+#: src/app/map-editor/messages.ts:2295
 msgid "mapEditor.sections.scopedRestore"
 msgstr "Scoped terrain baseline restore"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2304
+#: src/app/map-editor/messages.ts:2308
 msgid "mapEditor.sections.vegetation"
 msgstr "Scoped vegetation regeneration"
 
@@ -22100,7 +22105,7 @@ msgid "settings.hotkeys.screenshot"
 msgstr "Screenshot"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2326
+#: src/app/map-editor/messages.ts:2330
 msgid "mapEditor.tabs.script.label"
 msgstr "Script"
 
@@ -22152,7 +22157,7 @@ msgid "settlement.actions.cargoQueued"
 msgstr "Sea cargo order queued."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1829
+#: src/app/map-editor/messages.ts:1833
 msgid "mapEditor.phase.seaClearance"
 msgstr "Sea clearance: {cells} cells"
 
@@ -22262,7 +22267,7 @@ msgid "mapEditor.script.quests.seconds"
 msgstr "Seconds"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1817
+#: src/app/map-editor/messages.ts:1821
 msgid "mapEditor.phase.homeStone"
 msgstr "Securing home stone, coal and iron"
 
@@ -22277,12 +22282,12 @@ msgid "mapGenerator.current.seed"
 msgstr "Seed"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2014
+#: src/app/map-editor/messages.ts:2018
 msgid "mapEditor.cliffs.fields.seed"
 msgstr "Seed"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2146
+#: src/app/map-editor/messages.ts:2150
 msgid "mapEditor.rocks.fields.seed"
 msgstr "Seed"
 
@@ -22327,7 +22332,7 @@ msgid "mapEditor.captions.select"
 msgstr "Select"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1970
+#: src/app/map-editor/messages.ts:1974
 msgid "mapEditor.scenario.mode.select"
 msgstr "Select"
 
@@ -22352,7 +22357,7 @@ msgid "mapEditor.hints.decorationFirst"
 msgstr "Select a decoration first."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2394
+#: src/app/map-editor/messages.ts:2398
 msgid "mapEditor.variable.selectedTerrainNoSelection"
 msgstr "Select a decoration on the map to move, rotate, resize or remove it."
 
@@ -22413,14 +22418,14 @@ msgstr "Select generated contour at view centre"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:251
-#: src/app/map-editor/messages.ts:1924
-#: src/app/map-editor/messages.ts:1936
+#: src/app/map-editor/messages.ts:1928
+#: src/app/map-editor/messages.ts:1940
 msgid "mapEditor.actions.selectHq"
 msgstr "Select HQ or landing"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:252
-#: src/app/map-editor/messages.ts:1960
+#: src/app/map-editor/messages.ts:1964
 msgid "mapEditor.actions.selectOnMap"
 msgstr "Select on map"
 
@@ -22450,7 +22455,7 @@ msgid "mapEditor.hints.roadExistsFirst"
 msgstr "Select two points on an existing authored road."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1948
+#: src/app/map-editor/messages.ts:1952
 msgid "mapEditor.scenario.selection.unitsPlaceholder"
 msgstr "Select unit or camp"
 
@@ -22460,7 +22465,7 @@ msgid "mapEditor.help.riverFeatures"
 msgstr "Select, move, resize or remove editor-authored mountains and lakes. Generated base mountains/lakes and terrain baked by a later brush have no independent feature to select."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2390
+#: src/app/map-editor/messages.ts:2394
 msgid "mapEditor.variable.selectedDecoration"
 msgstr "Selected {model} · {index}. Model identity is retained when transforming."
 
@@ -22825,7 +22830,7 @@ msgid "mapEditor.actions.shapeFishingSea"
 msgstr "Shape fishing sea habitat"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1837
+#: src/app/map-editor/messages.ts:1841
 msgid "mapEditor.phase.shaping"
 msgstr "Shaping island and mountain sources"
 
@@ -22855,22 +22860,22 @@ msgid "settings.graphics.resolution.sharp"
 msgstr "Sharp (native)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2008
+#: src/app/map-editor/messages.ts:2012
 msgid "mapEditor.cliffs.captions.sheer"
 msgstr "Sheer"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2011
+#: src/app/map-editor/messages.ts:2015
 msgid "mapEditor.cliffs.fields.levels"
 msgstr "Sheer level step (−8 … +8)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1984
+#: src/app/map-editor/messages.ts:1988
 msgid "mapEditor.cliffs.help"
 msgstr "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Buildings, roads and flags are never moved, and ground is never lowered below the sea. Remove returns Cliff brush ground in the painted area to its original height and clears the rock formations, small stones and pebbles there; trees, plants, quarry rocks and deposits stay."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1999
+#: src/app/map-editor/messages.ts:2003
 msgid "mapEditor.cliffs.actions.sheer"
 msgstr "Sheer: raise or lower by whole levels with a cliff wall at the edge"
 
@@ -23394,7 +23399,7 @@ msgid "mapGenerator.current.size"
 msgstr "Size"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2012
+#: src/app/map-editor/messages.ts:2016
 msgid "mapEditor.cliffs.fields.radius"
 msgstr "Size"
 
@@ -23557,7 +23562,7 @@ msgid "mapEditor.option.decoration.smallStone"
 msgstr "Small stone"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2278
+#: src/app/map-editor/messages.ts:2282
 msgid "mapEditor.sections.pebbles"
 msgstr "Small stones and pebbles"
 
@@ -24143,7 +24148,7 @@ msgid "settlement.talents.labelColonyStartSettlers"
 msgstr "starting settlers on a new colony"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2259
+#: src/app/map-editor/messages.ts:2263
 msgid "mapEditor.sections.environment"
 msgstr "Starting time and weather"
 
@@ -24267,7 +24272,7 @@ msgid "buildingAvailability.stoneDeposit"
 msgstr "Stone deposit: {stone}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2295
+#: src/app/map-editor/messages.ts:2299
 msgid "mapEditor.sections.stone"
 msgstr "Stone deposits"
 
@@ -24277,7 +24282,7 @@ msgid "settlement.details.catapultAmmo.title"
 msgstr "Stone kind for new deliveries"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1895
+#: src/app/map-editor/messages.ts:1899
 msgid "mapEditor.road.stoneRoad"
 msgstr "Stone road"
 
@@ -24287,7 +24292,7 @@ msgid "mapEditor.hints.depositMoved"
 msgstr "Stone source moved; its stable identity and played depletion are preserved."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2316
+#: src/app/map-editor/messages.ts:2320
 msgid "mapEditor.tabs.deposits.name"
 msgstr "Stone, marble and mine deposits"
 
@@ -24478,7 +24483,7 @@ msgid "settings.season.summer"
 msgstr "Summer"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2147
+#: src/app/map-editor/messages.ts:2151
 msgid "mapEditor.rocks.fields.summit"
 msgstr "Summit"
 
@@ -24846,7 +24851,7 @@ msgid "mapGenerator.form.cliffBands"
 msgstr "Tall cliff bands"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1849
+#: src/app/map-editor/messages.ts:1853
 msgid "mapEditor.replacement.cliffBands"
 msgstr "Tall cliff bands (walls with ramps)"
 
@@ -24966,17 +24971,17 @@ msgid "mapEditor.option.soilPalette.terraRossa"
 msgstr "Terra rossa"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2152
+#: src/app/map-editor/messages.ts:2156
 msgid "mapEditor.rocks.fields.terraceTitle"
 msgstr "Terrace {number}"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2200
+#: src/app/map-editor/messages.ts:2204
 msgid "mapEditor.rocks.hints.terraceAdded"
 msgstr "Terrace added: Apply writes the terraces to the selected formation."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2208
+#: src/app/map-editor/messages.ts:2212
 msgid "mapEditor.rocks.hints.terraceRemoved"
 msgstr "Terrace removed: Apply writes the terraces to the selected formation."
 
@@ -24986,13 +24991,13 @@ msgid "mapGenerator.form.cliffBandsTitle"
 msgstr "Terraced land steps by three levels at once: walls that block movement, with ramps between them"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2151
+#: src/app/map-editor/messages.ts:2155
 msgid "mapEditor.rocks.fields.terraces"
 msgstr "Terraces"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2296
-#: src/app/map-editor/messages.ts:2338
+#: src/app/map-editor/messages.ts:2300
+#: src/app/map-editor/messages.ts:2342
 msgid "mapEditor.sections.terrain"
 msgstr "Terrain"
 
@@ -25286,7 +25291,7 @@ msgid "content.music.neutral-the-cart-with-the-square-wheel-01.name"
 msgstr "The Cart with the Square Wheel"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2164
+#: src/app/map-editor/messages.ts:2168
 msgid "mapEditor.rocks.hints.carveInvalid"
 msgstr "The carve radius must be 0.2–6 and the height 0–40."
 
@@ -26182,7 +26187,7 @@ msgid "settings.season.failed"
 msgstr "The season could not be saved. Try again."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2194
+#: src/app/map-editor/messages.ts:2198
 msgid "mapEditor.rocks.hints.noCuts"
 msgstr "The selected formation has no carve cuts."
 
@@ -26893,7 +26898,7 @@ msgid "mapEditor.hints.tileRulePainted"
 msgstr "Tile rule painted. Marked cells override their tile's catalog rules; Reset returns them."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2243
+#: src/app/map-editor/messages.ts:2247
 msgid "mapEditor.sections.tileRules"
 msgstr "Tile rules"
 
@@ -26903,17 +26908,17 @@ msgid "content.category.tile.name"
 msgstr "Tiles"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2301
+#: src/app/map-editor/messages.ts:2305
 msgid "mapEditor.sections.tiles"
 msgstr "Tiles"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2342
+#: src/app/map-editor/messages.ts:2346
 msgid "mapEditor.tabs.tiles.label"
 msgstr "Tiles"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2343
+#: src/app/map-editor/messages.ts:2347
 msgid "mapEditor.tabs.tiles.name"
 msgstr "Tiles and biomes"
 
@@ -27091,7 +27096,7 @@ msgid "account.validation.tooManyAttempts"
 msgstr "Too many attempts. Wait a few minutes, then try again."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1796
+#: src/app/map-editor/messages.ts:1800
 msgid "mapEditor.refusal.steep"
 msgstr "Too steep there."
 
@@ -27163,7 +27168,7 @@ msgid "mapEditor.captions.traceBakedRiver"
 msgstr "Trace baked river"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1828
+#: src/app/map-editor/messages.ts:1832
 msgid "mapEditor.phase.rivers"
 msgstr "Tracing and carving connected rivers"
 
@@ -27335,7 +27340,7 @@ msgstr "Trees"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/categories.json:239
-#: src/app/map-editor/messages.ts:2302
+#: src/app/map-editor/messages.ts:2306
 msgid "mapEditor.sections.trees"
 msgstr "Trees"
 
@@ -27350,12 +27355,12 @@ msgid "settlement.talents.groupTrees"
 msgstr "Trees"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2346
+#: src/app/map-editor/messages.ts:2350
 msgid "mapEditor.tabs.trees.label"
 msgstr "Trees"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2347
+#: src/app/map-editor/messages.ts:2351
 msgid "mapEditor.tabs.trees.name"
 msgstr "Trees and forestry"
 
@@ -27390,7 +27395,7 @@ msgid "mapEditor.script.sectionInfo"
 msgstr "Triggers (when, if, do), actors and templates of this map. Saved in the map file with the map."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2327
+#: src/app/map-editor/messages.ts:2331
 msgid "mapEditor.tabs.script.name"
 msgstr "Triggers, actors and templates"
 
@@ -27607,7 +27612,7 @@ msgid "mapEditor.actions.undo"
 msgstr "Undo (Ctrl+Z)"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2112
+#: src/app/map-editor/messages.ts:2116
 msgid "mapEditor.rocks.captions.undoLastCut"
 msgstr "Undo last cut"
 
@@ -27667,7 +27672,7 @@ msgid "mapEditor.fields.groupId"
 msgstr "Unit group"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1971
+#: src/app/map-editor/messages.ts:1975
 msgid "mapEditor.scenario.mode.unit"
 msgstr "Unit placement"
 
@@ -27677,17 +27682,17 @@ msgid "mapEditor.fields.unitRank"
 msgstr "Unit rank"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2354
+#: src/app/map-editor/messages.ts:2358
 msgid "mapEditor.tabs.units.label"
 msgstr "Units"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2303
+#: src/app/map-editor/messages.ts:2307
 msgid "mapEditor.sections.units"
 msgstr "Units & camps"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2355
+#: src/app/map-editor/messages.ts:2359
 msgid "mapEditor.tabs.units.name"
 msgstr "Units and camps"
 
@@ -28043,7 +28048,7 @@ msgid "mapEditor.actions.validatePatrol"
 msgstr "Validate patrol links"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1824
+#: src/app/map-editor/messages.ts:1828
 msgid "mapEditor.phase.reservedSpace"
 msgstr "Validating reserved building space and harbour approaches"
 
@@ -28108,7 +28113,7 @@ msgid "mapEditor.option.timber.variant4"
 msgstr "Variant 4"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2334
+#: src/app/map-editor/messages.ts:2338
 msgid "mapEditor.tabs.grass.label"
 msgstr "Vegetation"
 
@@ -28638,7 +28643,7 @@ msgid "mapEditor.navLayer.walking"
 msgstr "Walking point clearance"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2016
+#: src/app/map-editor/messages.ts:2020
 msgid "mapEditor.cliffs.fields.style"
 msgstr "Wall style"
 
@@ -28993,7 +28998,7 @@ msgid "mapGenerator.form.seedTitle"
 msgstr "Whole number from 0 to 4294967295. Leave empty for a new random island."
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1842
+#: src/app/map-editor/messages.ts:1846
 msgid "mapEditor.phase.walkingGraph"
 msgstr "Whole-map walking graph: {batches} node/edge batches"
 
@@ -29013,7 +29018,7 @@ msgid "mapGenerator.form.width"
 msgstr "Width"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:2153
+#: src/app/map-editor/messages.ts:2157
 msgid "mapEditor.rocks.fields.terraceWidth"
 msgstr "Width"
 
@@ -29202,7 +29207,7 @@ msgid "settlement.unitReason.working"
 msgstr "Working"
 
 #. js-lingui-explicit-id
-#: src/app/map-editor/messages.ts:1846
+#: src/app/map-editor/messages.ts:1850
 msgid "mapEditor.phase.working"
 msgstr "Working…"
 

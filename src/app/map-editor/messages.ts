@@ -1789,6 +1789,10 @@ export const MAP_EDITOR_MESSAGES = {
       message: "The animal needs open, walkable ground there."
     }),
     outside: msg({ id: "mapEditor.refusal.outside", message: "That is outside the map." }),
+    quarryRock: msg({
+      id: "mapEditor.refusal.quarryRock",
+      message: "A quarry rock has no free ground beside the wall to move to: its spot stays at its old height."
+    }),
     river: msg({
       id: "mapEditor.refusal.river",
       message: "Not in a river or other fresh water."

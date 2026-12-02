@@ -4,6 +4,7 @@ import type { TerrainSculpt } from "../terrain/terrain-apply";
 import {
   applyCliffRemovalDab, type CliffRemovalStroke, getCliffRemovalDabRegion, isLiftedVertex
 } from "./cliff-removal";
+import { clearCliffWallProps } from "./cliff-wall-props";
 import { readCorners } from "./cliff-walls";
 import { CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
 
@@ -62,14 +63,22 @@ export const createCliffRemovalDabSculpt = (world: WorldData, stroke: CliffRemov
   cells: getCliffRemovalDabRegion(world, stroke.settings, point)
 });
 
-/** The stroke's release as the batch's last job: the walls of the dabs' cells plus the margin are derived again. */
+/**
+ * The stroke's release as the batch's last job: the walls of the dabs' cells plus the margin are derived again and
+ * the props the remaining tier's new walls would swallow move or go (cliff-wall-props.ts; a quarry rock without free
+ * ground stays and the stroke reports it).
+ */
 export const createCliffRemovalWallSculpt = (world: WorldData, stroke: CliffRemovalStroke,
   dabCells: CellRegion): TerrainSculpt => {
   const cells = expandRegion(world, dabCells, CLIFF_WALL_MARGIN);
   return {
     apply: target => {
-      updateCliffRemovalWalls(target, stroke);
-      return { cells, mineChanged: false, removed: [], waterChanged: false };
+      const derived = updateCliffRemovalWalls(target, stroke);
+      const { removed, stuck } = isRegionEmpty(derived) || !target.cliffWall
+        ? { removed: [], stuck: [] }
+        : clearCliffWallProps(target, stroke.protectedVertices, derived);
+      if (stuck.length > 0) stroke.refusal ??= "quarryRock";
+      return { cells, mineChanged: false, removed, waterChanged: false };
     },
     cells
   };

@@ -45,6 +45,21 @@ export const CLIFF_SHORE_HEIGHT = Object.freeze({ beach: 0.6, coast: 1 } as cons
 export const CLIFF_WALL_MARGIN = 3;
 
 /**
+ * A prop closer than this (cells) to a wall cell stands in the wall: the rock face would swallow it, so a stroke's
+ * release moves it off (quarry rocks) or removes it (everything else).
+ */
+export const WALL_PROP_CLEARANCE = 0.35;
+
+/** How far (cells, square reach) a quarry rock standing in a new wall may move to free ground. */
+export const ROCK_MOVE_REACH = CLIFF_WALL_MARGIN;
+
+/**
+ * Release passes that give a stuck quarry rock's cell back to its ground: each pass may turn neighbouring cells
+ * into walls with rocks of their own, so it repeats until every rock is free or this cap.
+ */
+export const ROCK_REFUSAL_PASSES = 4;
+
+/**
  * Highest ground (world height) a Cliff brush stroke may raise to, Sheer and Auto alike (owner 2026-12-02: the same
  * cap as a formation's height). Ground picking searches above it with a margin (PICK_HEIGHT_RANGE, ground-pick.ts).
  */
