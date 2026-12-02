@@ -1,0 +1,210 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { Browser, Page } from "playwright-core";
+
+import { launchBrowser, startDevServer } from "../bench/browser";
+import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
+import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers";
+
+/**
+ * TOOL-3 review of the Cliff brush's wall looks (terrain tiers plan v2, 3.5; owner 2026-12-02): on a generated seed
+ * island, Sheer walls painted through the editor's Cliff brush on open meadow (a +2 plateau, +1 and +3 walls, a
+ * boulder-style +2 plateau and a cliff / boulder pair meeting at one wall), captured on High and Minimal at gameplay
+ * distance, close up and once oblique. One browser at a time (no parallel heavy jobs). Run from
+ * island-of-settlers-client:
+ *
+ *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] npx tsx tools/review/cliff-review.ts
+ */
+const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "cliffs"));
+const QUALITIES = (process.env.CLIFF_QUALITIES ?? "high,minimal").split(",");
+const RENDERER = process.env.CLIFF_RENDERER ?? "webgl";
+
+interface Wall {
+  /** Offset (cells) from the spot of the dab. */
+  dx: number;
+  levels: number;
+  name: string;
+  radius: number;
+  roughness: number;
+  style: "boulders" | "cliff";
+}
+
+/** The painted walls, spot by spot (the last spot holds a cliff and a boulder plateau touching each other). */
+const SPOTS: readonly (readonly Wall[])[] = [
+  [{ dx: 0, levels: 2, name: "cliff-2", radius: 5, roughness: 40, style: "cliff" }],
+  [{ dx: 0, levels: 1, name: "cliff-1", radius: 4, roughness: 40, style: "cliff" }],
+  [{ dx: 0, levels: 3, name: "cliff-3", radius: 4, roughness: 40, style: "cliff" }],
+  [{ dx: 0, levels: 2, name: "boulders-2", radius: 5, roughness: 40, style: "boulders" }],
+  [
+    { dx: -4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "cliff" },
+    { dx: 4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "boulders" }
+  ]
+];
+/** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
+const VIEWS = [["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35]] as const;
+
+/** Open, level meadow spots near the island centre, far enough apart for their walls. */
+const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const height = (x: number, z: number) => world.heights[z * (world.cellsX + 1) + x];
+  const open = (x: number, z: number) => {
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 8; dx++) {
+      const cell = (z + dz) * world.cellsX + x + dx;
+      // walkable land (trees allowed), no water or rock, gently sloped
+      if (world.blocking[cell] === 1 || world.blocking[cell] === 2 ||
+        Math.abs(height(x + dx, z + dz) - height(x, z)) > 0.7) return false;
+    }
+    return true;
+  };
+  const centre = [world.cellsX / 2, world.cellsZ / 2];
+  const candidates: [number, number][] = [];
+  for (let z = 12; z < world.cellsZ - 12; z += 2) for (let x = 12; x < world.cellsX - 12; x += 2) {
+    if (open(x, z)) candidates.push([x, z]);
+  }
+  candidates.sort((a, b) => Math.hypot(a[0] - centre[0]!, a[1] - centre[1]!) -
+    Math.hypot(b[0] - centre[0]!, b[1] - centre[1]!));
+  const spots: [number, number][] = [];
+  for (const candidate of candidates) {
+    if (spots.length === wanted) break;
+    if (spots.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 16)) spots.push(candidate);
+  }
+  if (spots.length < wanted) throw new Error(`only ${spots.length} open spots for cliffs`);
+  return spots;
+}, count);
+
+const openIsland = async (page: Page, url: string, quality: string, view = "") => {
+  const query = `quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=${RENDERER}${view}`;
+  await page.goto(`${url}?${query}`);
+  await page.waitForFunction(() => (globalThis as any).__islandReady === true, null, { timeout: 300_000 });
+  await page.locator("#loading-screen").waitFor({ state: "detached", timeout: 300_000 });
+};
+
+/** Opens the map editor's Cliffs & Rocks tab (review only: the live start's stock would refuse terrain edits). */
+const openCliffBrush = async (page: Page) => {
+  await page.evaluate(() => {
+    (window as any).__settlement.simulation.canEditStorageTerrain = () => true;
+    (window as any).__settlement.mapEditor.setEnabled(true);
+  });
+  await page.waitForTimeout(3000);
+  await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
+  await page.locator(".map-editor").getByRole("button", { name: /^Sheer:/ }).click();
+};
+
+/** One Sheer dab through the Cliff brush panel and the map (a press and release on the ground point). */
+const paintWall = async (page: Page, wall: Wall, x: number, z: number) => {
+  const panel = page.locator(".map-editor");
+  await panel.getByRole("combobox", { name: "Wall style" }).selectOption(wall.style);
+  await panel.getByRole("spinbutton", { name: "Sheer level step (−8 … +8)" }).fill(String(wall.levels));
+  await panel.getByRole("spinbutton", { name: "Size", exact: true }).fill(String(wall.radius));
+  await panel.getByRole("spinbutton", { name: "Edge roughness (%)" }).fill(String(wall.roughness));
+  const point = await projectGround(page, x + wall.dx, z);
+  const box = (await panel.boundingBox())!;
+  if (point.x >= box.x && point.x <= box.x + box.width) throw new Error(`${wall.name} lies under the editor panel`);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + 1, point.y, { steps: 2 });
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
+};
+
+/** Screen point of a ground point with the last frame's camera. */
+const projectGround = (page: Page, x: number, z: number): Promise<{ x: number; y: number }> =>
+  page.evaluate(([px, pz]) => (window as any).__worker.projectGround(px, pz), [x, z]);
+
+/** The arrow key that pans the camera toward a screen offset (its larger axis). */
+const toPanKey = (dx: number, dy: number) => {
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "ArrowRight" : "ArrowLeft";
+  return dy > 0 ? "ArrowDown" : "ArrowUp";
+};
+
+/**
+ * Pans the live camera with the arrow keys until the ground point sits right of the editor panel (keys pan at
+ * about 900 screen pixels per second).
+ */
+const centreOn = async (page: Page, x: number, z: number) => {
+  const target = { x: PARITY_VIEWPORT.width * 0.62, y: PARITY_VIEWPORT.height * 0.5 };
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const point = await projectGround(page, x, z);
+    const dx = point.x - target.x, dy = point.y - target.y;
+    if (Math.abs(dx) < 60 && Math.abs(dy) < 60) return;
+    const key = toPanKey(dx, dy);
+    await page.keyboard.down(key);
+    await page.waitForTimeout(Math.min(900, (Math.max(Math.abs(dx), Math.abs(dy)) / 900) * 1000));
+    await page.keyboard.up(key);
+    await page.waitForTimeout(300);
+  }
+  throw new Error(`could not centre the camera on ${x}, ${z}`);
+};
+
+/** Paints every spot's walls (the camera moves to each), then leaves the editor. */
+const paintSpots = async (page: Page, url: string, quality: string, spots: readonly [number, number][]) => {
+  await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
+  await openCliffBrush(page);
+  for (const [index, walls] of SPOTS.entries()) {
+    const [x, z] = spots[index]!;
+    await centreOn(page, x, z);
+    for (const wall of walls) await paintWall(page, wall, x, z);
+  }
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
+  // photo textures load asynchronously after the meshes are in
+  await page.waitForTimeout(4000);
+};
+
+const captureView = async (page: Page, file: string, camera: Record<string, number>) => {
+  await page.evaluate((frameCamera) => {
+    const debug = (globalThis as any).__atmosphereLiveDebug;
+    debug.freeze();
+    const frame = debug.frozenFrame;
+    Object.assign(frame.camera, frameCamera);
+    debug.stripDynamic(frame);
+    debug.frozenFrame = frame;
+    debug.draw();
+  }, camera);
+  await settleFrame(page);
+  await page.screenshot({ path: join(OUT, file) });
+};
+
+const capture = async (browser: Browser, url: string, quality: string) => {
+  const page = await browser.newPage({ deviceScaleFactor: 1, viewport: PARITY_VIEWPORT });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(`pageerror ${error.message}`));
+  await patchReviewRoutes(page);
+  try {
+    await openIsland(page, url, quality);
+    const spots = await findSpots(page, SPOTS.length);
+    await paintSpots(page, url, quality, spots);
+    await page.addStyleTag({ content: HIDE_UI });
+    await pinScene(page, "day", true);
+    const prefix = RENDERER === "webgl" ? quality : `${RENDERER}-${quality}`;
+    for (const [index, [x, z]] of spots.entries()) {
+      const name = SPOTS[index]![0]!.name;
+      for (const [view, zoom, yaw, tilt] of VIEWS) {
+        if (view === "oblique" && index !== 0) continue;
+        await captureView(page, `${prefix}-${name}-${view}.png`, { centerX: x, centerZ: z, tilt, yaw, zoom });
+      }
+    }
+    return errors;
+  } finally {
+    await page.close();
+  }
+};
+
+const main = async () => {
+  mkdirSync(OUT, { recursive: true });
+  const { server, url } = await startDevServer();
+  const browser = await launchBrowser();
+  try {
+    for (const quality of QUALITIES) {
+      const errors = await capture(browser, url, quality);
+      console.log(`${quality}: ${errors.length ? errors.join(" | ") : "no page errors"}`);
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+};
+
+await main();
