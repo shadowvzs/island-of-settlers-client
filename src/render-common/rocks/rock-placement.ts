@@ -43,6 +43,8 @@ import {
 import { getFaceExposure } from "./rock-zones";
 
 const CANDIDATE_SPACING = 0.42;
+/** Share of a slab's usual protrusion on a boulder-style Cliff brush wall. */
+const BOULDER_WALL_PROTRUDE = 0.55;
 const HASH_CELL = 3;
 
 /**
@@ -219,8 +221,10 @@ const createSlab = (context: PlacementContext, request: SlabRequest): RockInstan
   const size = pickSlabSize(style, point.height, random).map(
     (value) => value * request.scale
   ) as unknown as Vec3;
+  // boulder-style Cliff brush walls bed their slabs deeper into the bank (owner 2026-12-02: no stones perched on it)
+  const bedding = terrain.isCliffBoulders?.(x, z) ? BOULDER_WALL_PROTRUDE : 1;
   const protrude =
-    (style.protrude[0] + random() * (style.protrude[1] - style.protrude[0])) * request.scale;
+    (style.protrude[0] + random() * (style.protrude[1] - style.protrude[0])) * request.scale * bedding;
   const push = size[2] * 0.5 - protrude * (0.6 + Math.min(1.2, point.height / 4));
   const centre: Vec3 = [
     x - frame.z[0] * push,

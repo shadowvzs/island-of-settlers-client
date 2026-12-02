@@ -21,8 +21,9 @@ export interface MineStoneOptions {
   terrain: RockTerrain;
 }
 
+/** Chips keep off a cliff face's wall and lip: its rock face draws that edge (plan 3.5). */
 const keepsCell = (options: MineStoneOptions, cellX: number, cellZ: number) =>
-  options.keepCell?.(cellX, cellZ) ?? true;
+  (options.keepCell?.(cellX, cellZ) ?? true) && !options.terrain.isCliffFace?.(cellX + 0.5, cellZ + 0.5);
 
 /** Loose grey chips scattered over every mine cell (every zone, barren or not). */
 const scatterChips = (world: WorldData, options: MineStoneOptions) => {

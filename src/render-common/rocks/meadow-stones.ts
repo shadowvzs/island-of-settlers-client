@@ -150,12 +150,13 @@ interface MeadowStoneGround {
   tint: (x: number, z: number) => number;
 }
 
-/** The stones one rock prop draws (none for other kinds or on steep mountain ground). */
+/** The stones one rock prop draws (none for other kinds, on steep mountain ground or on a cliff face's lip). */
 const createPropStonesOf = (world: WorldData, { seed, terrain, tint }: MeadowStoneGround, index: number) => {
   const { props } = world;
   const kind = props.types[index]!;
   const [x, z] = [props.x[index]!, props.z[index]!];
-  if (!STONE_KINDS[kind] || isOnSteepMountain(terrain, x, z)) return [];
+  // a cliff face's wall and lip are drawn by its rock face: the prop's stones would sit on the rim (plan 3.5)
+  if (!STONE_KINDS[kind] || isOnSteepMountain(terrain, x, z) || terrain.isCliffFace?.(x, z)) return [];
   const random = createCellRandom(seed, index);
   const place = { scale: props.scale[index]!, x, yaw: props.rotation[index]!, z };
   return createPropStones(kind, place, { random, terrain, tint });
