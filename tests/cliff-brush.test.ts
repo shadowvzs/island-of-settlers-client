@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+
+import { createReliefHeights } from "../src/shared/world/cliff-relief";
+import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
+import { countUnreachableBuildable } from "../src/shared/world/editing/cliffs/cliff-reachability";
+import { createCliffDabSculpt, createCliffWallSculpt } from "../src/shared/world/editing/cliffs/cliff-sculpts";
+import {
+  type CliffBrushSettings, createCliffStroke, getCliffDabRegion
+} from "../src/shared/world/editing/cliffs/cliff-stroke";
+import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
+import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
+import { TERRAIN_BRUSH_MODES } from "../src/shared/world/editing/terrain/terrain-brush";
+import { createTerrainEditState, type TerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import { getCellTerrain } from "../src/shared/world/generation/gameplay";
+import { EMPTY_REGION, unionRegions } from "../src/shared/world/grid-geometry";
+import { createMountainField } from "../src/shared/world/rock-cover";
+import { readMapFile } from "../src/shared/world/save/map-reader";
+import { writeMapFile } from "../src/shared/world/save/map-writer";
+import { BLOCKING, BUILD, type WorldData } from "../src/shared/world/world-data";
+import { huntingWorld } from "./helpers/hunting-world";
+
+const CENTRE = { x: 32, z: 32 };
+
+const SHEER: CliffBrushSettings = { levels: 1, mode: "sheer", radius: 6, roughness: 0.4, seed: 7, strength: 0.2 };
+
+/** A private copy of the flat 64-cell hunting world: dry ground at height 2, sea level -1, no scenario. */
+const flatWorld = () => {
+  const world = structuredClone(huntingWorld());
+  world.waterDepth.fill(0);
+  world.waterSurface.fill(world.seaLevel);
+  world.riverDistance.fill(64);
+  world.coastDistance.fill(32);
+  world.lakeWater = undefined;
+  world.scenario = undefined;
+  world.cliffLift = undefined;
+  world.cliffWall = undefined;
+  world.settlementGroundClearance = undefined;
+  return world;
+};
+
+/** One stroke's terrain batch jobs, as the editor queues them: the dabs, then the wall mask on release. */
+const planStroke = (world: WorldData, settings: CliffBrushSettings, points: readonly { x: number; z: number }[]) => {
+  const stroke = createCliffStroke(world, settings);
+  const dabs = points.map(point => createCliffDabSculpt(world, stroke, point));
+  const dabCells = points.reduce((cells, point) =>
+    unionRegions(cells, getCliffDabRegion(world, settings, point)), EMPTY_REGION);
+  return { sculpts: [...dabs, createCliffWallSculpt(world, stroke, dabCells)], stroke };
+};
+
+const brushStroke = (world: WorldData, state: TerrainEditState, settings: CliffBrushSettings,
+  points: readonly { x: number; z: number }[]) => {
+  const { sculpts, stroke } = planStroke(world, settings, points);
+  applyStampChanges(world, state, [], null, [], sculpts);
+  return stroke;
+};
+
+const blockingAt = (world: WorldData, x: number, z: number) => getCellTerrain(world, world, x, z).blocking;
+const wallCount = (world: WorldData) => world.cliffWall?.reduce((sum, value) => sum + value, 0) ?? 0;
+
+/** Cells along the +x ray from the centre: the first wall cell and the cells inside/outside it. */
+const scanRay = (world: WorldData) => {
+  const z = CENTRE.z;
+  let wall = -1;
+  for (let x = CENTRE.x; x < world.cellsX; x += 1) {
+    if (world.cliffWall?.[z * world.cellsX + x]) { wall = x; break; }
+  }
+  return { inside: wall - 2, outside: wall + 2, wall, z };
+};
+
+describe("cliff brush: Sheer", () => {
+  it.each([1, 2, 3])("raises a +%i plateau whose edge walls block like a cliff", levels => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels }, [CENTRE]);
+    const centre = CENTRE.z * (world.cellsX + 1) + CENTRE.x;
+    expect(world.heights[centre]).toBeCloseTo(2 + levels * CLIFF_LEVEL_HEIGHT, 5);
+    expect(world.cliffLift![centre]).toBeCloseTo(levels * CLIFF_LEVEL_HEIGHT, 5);
+    const { inside, outside, wall, z } = scanRay(world);
+    expect(wall).toBeGreaterThan(CENTRE.x);
+    expect(blockingAt(world, wall, z)).toBe(BLOCKING.cliff);
+    expect(world.blocking[z * world.cellsX + wall]).toBe(BLOCKING.cliff);
+    expect(blockingAt(world, inside, z)).toBe(BLOCKING.free);
+    expect(blockingAt(world, outside, z)).toBe(BLOCKING.free);
+  });
+
+  it("keeps the raised top ordinary buildable land, not mountain rock", () => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: 3, radius: 10 }, [CENTRE]);
+    const top = CENTRE.z * world.cellsX + CENTRE.x;
+    expect(world.heights[CENTRE.z * (world.cellsX + 1) + CENTRE.x]).toBeGreaterThan(5.2);
+    expect(world.buildClass[top]).toBe(BUILD.large);
+    const mountain = createMountainField(world, createReliefHeights(world));
+    expect(mountain[CENTRE.z * (world.cellsX + 1) + CENTRE.x]).toBe(0);
+  });
+
+  it("lowers a -1 pit with a blocked rim and a usable floor", () => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: -1 }, [CENTRE]);
+    expect(world.heights[CENTRE.z * (world.cellsX + 1) + CENTRE.x]).toBeCloseTo(2 - CLIFF_LEVEL_HEIGHT, 5);
+    const { inside, wall, z } = scanRay(world);
+    expect(blockingAt(world, wall, z)).toBe(BLOCKING.cliff);
+    expect(blockingAt(world, inside, z)).toBe(BLOCKING.free);
+    expect(world.buildClass[z * world.cellsX + CENTRE.x]).toBe(BUILD.large);
+  });
+
+  it("never stacks dabs of one stroke", () => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), SHEER, [CENTRE, { x: 33, z: 32 }, { x: 34, z: 33 }, CENTRE]);
+    const highest = world.heights.reduce((top, height) => Math.max(top, height), -Infinity);
+    expect(highest).toBeCloseTo(2 + CLIFF_LEVEL_HEIGHT, 5);
+  });
+
+  it("refuses to lower ground below sea level", () => {
+    const world = flatWorld();
+    const stroke = brushStroke(world, createTerrainEditState(), { ...SHEER, levels: -4 }, [CENTRE]);
+    expect(stroke.refusal).toBe("belowSea");
+    expect(wallCount(world)).toBe(0);
+  });
+
+  it("gives identical masks for the same seed and strokes, other outlines for another seed", () => {
+    const points = [CENTRE, { x: 36, z: 30 }];
+    const first = flatWorld(), second = flatWorld(), other = flatWorld();
+    brushStroke(first, createTerrainEditState(), SHEER, points);
+    brushStroke(second, createTerrainEditState(), SHEER, points);
+    brushStroke(other, createTerrainEditState(), { ...SHEER, seed: 8 }, points);
+    expect(second.cliffWall).toEqual(first.cliffWall);
+    expect(second.cliffLift).toEqual(first.cliffLift);
+    expect(other.cliffWall).not.toEqual(first.cliffWall);
+  });
+
+  it("leaves authored buildings and roads unchanged and reports the refusal", () => {
+    const world = flatWorld();
+    world.scenario = { buildings: [], roads: [{ end: { x: 40, z: 32 }, start: { x: 28, z: 32 } }] } as never;
+    const stroke = brushStroke(world, createTerrainEditState(), SHEER, [CENTRE]);
+    expect(stroke.refusal).toBe("blocked");
+    expect(world.heights[32 * (world.cellsX + 1) + 32]).toBe(2);
+  });
+});
+
+describe("cliff brush: Auto cliff", () => {
+  it("turns a tall soft rise into walls only on release", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    const settings: CliffBrushSettings = { ...SHEER, mode: "auto", radius: 3, strength: 0.5 };
+    const { sculpts } = planStroke(world, settings, Array.from({ length: 24 }, () => CENTRE));
+    applyStampChanges(world, state, [], null, [], sculpts.slice(0, -1));
+    expect(wallCount(world)).toBe(0);
+    applyStampChanges(world, state, [], null, [], sculpts.slice(-1));
+    expect(wallCount(world)).toBeGreaterThan(0);
+    expect(world.cliffLift![CENTRE.z * (world.cellsX + 1) + CENTRE.x]).toBeGreaterThan(2.2);
+  });
+});
+
+describe("cliff layers", () => {
+  it.each([...TERRAIN_BRUSH_MODES, "reset"] as const)("are masked out of the Terrain-tab %s brush", mode => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    brushStroke(world, state, SHEER, [CENTRE]);
+    const { wall, z } = scanRay(world);
+    const before = world.heights.slice();
+    applyStampChanges(world, state, [], null, [{ mode, radius: 6, strength: 2, targetHeight: 5, x: wall, z }]);
+    const stride = world.cellsX + 1;
+    for (const vertex of [z * stride + wall, z * stride + wall + 1, (z + 1) * stride + wall + 1]) {
+      expect(world.heights[vertex]).toBe(before[vertex]);
+    }
+    expect(world.cliffWall![z * world.cellsX + wall]).toBe(1);
+    expect(blockingAt(world, wall, z)).toBe(BLOCKING.cliff);
+  });
+
+  it.each(["map", "game"] as const)("survive a %s save and load", async profile => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: 2 }, [CENTRE]);
+    const input = { animals: [], name: "cliffs", savedAt: 0, source: "test" };
+    const loaded = (await readMapFile(await writeMapFile(world, input, { profile }))).world;
+    expect(loaded.cliffWall).toEqual(world.cliffWall);
+    expect(loaded.cliffLift).toEqual(world.cliffLift);
+    const { wall, z } = scanRay(loaded);
+    expect(blockingAt(loaded, wall, z)).toBe(BLOCKING.cliff);
+  });
+
+  it("are restored with the heights by one undo step", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    const heights = world.heights.slice();
+    const snapshot = createWorldSnapshot(world, state);
+    const { sculpts } = planStroke(world, { ...SHEER, levels: 2 }, [CENTRE]);
+    snapshot.capture({ cells: getTerrainApplyRegion(world, state, [], [], sculpts) });
+    applyStampChanges(world, state, [], null, [], sculpts);
+    const diff = snapshot.diff()!;
+    const wall = scanRay(world);
+    applyWorldDiff(world, state, diff, "before");
+    expect(world.heights).toEqual(heights);
+    expect(wallCount(world)).toBe(0);
+    expect(world.cliffLift!.every(value => value === 0)).toBe(true);
+    expect(world.blocking[wall.z * world.cellsX + wall.wall]).not.toBe(BLOCKING.cliff);
+    applyWorldDiff(world, state, diff, "after");
+    expect(wallCount(world)).toBeGreaterThan(0);
+    expect(world.blocking[wall.z * world.cellsX + wall.wall]).toBe(BLOCKING.cliff);
+  });
+
+  it("report buildable land a ring of walls cuts off from the start", () => {
+    const world = flatWorld();
+    expect(countUnreachableBuildable(world)).toBe(0);
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: 2, roughness: 0 }, [CENTRE]);
+    expect(countUnreachableBuildable(world)).toBeGreaterThan(20);
+  });
+});
