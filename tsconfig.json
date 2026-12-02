@@ -23,10 +23,11 @@
       "@shared/catalog/building-data/*": ["../island-of-settlers-shared/src/catalog/building-data/*"],
       "@shared/catalog/tuning/*": ["../island-of-settlers-shared/src/catalog/tuning/*"],
       "@workers/*": ["../island-of-settlers-worker-generation/src/*"],
-      // One copy of the engine (vite.config.ts dedupe): the worker sources check against the game's three.
-      "three": ["./node_modules/@types/three/index.d.ts"],
-      "three/addons/*": ["./node_modules/@types/three/examples/jsm/*"],
-      "three/*": ["./node_modules/@types/three/*"]
+      // One copy of the engine (vite.config.ts dedupe): the worker sources use the game's three.
+      // Ordered fallbacks: tsc takes the first entry (@types declarations); tsx cannot load those
+      // and takes the second (the runtime modules), so tools run the real three.
+      "three": ["./node_modules/@types/three", "./node_modules/three/build/three.module.js"],
+      "three/addons/*": ["./node_modules/@types/three/examples/jsm/*", "./node_modules/three/examples/jsm/*"]
     }
   },
   "include": ["src", "tests", "tests-ui", "tools", "playwright.config.ts", "vite.config.ts"]
