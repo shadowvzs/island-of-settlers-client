@@ -157,6 +157,20 @@ const capCliffHeight = (stroke: CliffStroke, height: number) => {
 const ensureLift = (world: WorldData) => (world.cliffLift ??= new Float32Array(world.heights.length));
 
 /**
+ * Moves a vertex by the stroke's level step (a raise stops at the cliff top cap) and records the step in its lift.
+ * Returns whether water changed.
+ */
+export const stepStrokeVertex = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, vertex: number) => {
+  const step = stroke.settings.levels * CLIFF_LEVEL_HEIGHT;
+  const height = world.heights[vertex]!;
+  const raised = step > 0 ? Math.max(height, capCliffHeight(stroke, height + step)) : height + step;
+  const lift = ensureLift(world);
+  lift[vertex] = lift[vertex]! + raised - height;
+  noteChanged(stroke, vertex, height);
+  return writeVertexHeight(world, state, vertex, raised);
+};
+
+/**
  * A Sheer dab: every vertex inside the roughened outline not yet lifted in this stroke moves by the level step
  * from its height at the stroke's start, and its lift records the step. Lowering below sea level is refused.
  */
@@ -174,15 +188,8 @@ const applySheerDab = (world: WorldData, state: TerrainEditState, stroke: CliffS
   const freshSet = new Set(fresh);
   bakeTouchedStamps(world, state, { radius: getSheerReach(stroke.settings), x: point.x, z: point.z },
     (x, z) => freshSet.has(z * stride + x));
-  const lift = ensureLift(world);
   let waterChanged = false;
-  for (const vertex of fresh) {
-    const height = world.heights[vertex]!;
-    const raised = step > 0 ? Math.max(height, capCliffHeight(stroke, height + step)) : height + step;
-    lift[vertex] = lift[vertex]! + raised - height;
-    waterChanged = writeVertexHeight(world, state, vertex, raised) || waterChanged;
-    noteChanged(stroke, vertex, height);
-  }
+  for (const vertex of fresh) waterChanged = stepStrokeVertex(world, state, stroke, vertex) || waterChanged;
   return { cells, mineChanged: false, removed: [], waterChanged };
 };
 

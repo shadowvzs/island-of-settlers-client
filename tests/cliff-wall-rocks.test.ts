@@ -31,7 +31,8 @@ const measureFaceGap = (world: WorldData, rock: RockInstance) => {
   return measureCliffDistance(world, rock.centre[0], rock.centre[2], reach, isCliffFaceCell) - Math.max(...half);
 };
 
-const place = (terrain: RockTerrain) => placeRocks(terrain, { decorative: true, seed: 4242 });
+// a seed whose unguarded placement crowds the face (the guard test needs rocks to keep back)
+const place = (terrain: RockTerrain) => placeRocks(terrain, { decorative: true, seed: 4253 });
 
 describe("rock placement next to Cliff brush walls", () => {
   it("keeps every rock's footprint clear of a cliff-face wall's break line and face", () => {

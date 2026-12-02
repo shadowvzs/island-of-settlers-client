@@ -58,10 +58,32 @@ const isInWideStep = (world: WorldData, heightOf: (vertex: number) => number, x:
   return false;
 };
 
+/** Passes of the dent fill (a pocket a few vertices long fills from its ends). */
+const DENT_PASSES = 4;
+
+/** Least of a vertex's eight neighbours that must stand at the lower top's level for it to go back there. */
+const LOWER_TOP_NEIGHBOURS = 3;
+
+/**
+ * Whether a vertex dropped to `level` joins a lower top there (enough neighbours at that level), rather than cutting
+ * a one-vertex notch into the lip of a stack of strokes on one spot.
+ */
+const joinsLowerTop = (world: WorldData, heightOf: (vertex: number) => number, x: number, z: number,
+  level: number) => {
+  const stride = world.cellsX + 1;
+  let atLevel = 0;
+  for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
+    const nx = x + dx, nz = z + dz;
+    if ((dx === 0 && dz === 0) || nx < 0 || nz < 0 || nx > world.cellsX || nz > world.cellsZ) continue;
+    if (Math.abs(heightOf(nz * stride + nx) - level) <= NARROW_STEP_TOLERANCE) atLevel += 1;
+  }
+  return atLevel >= LOWER_TOP_NEIGHBOURS;
+};
+
 /**
  * Adds to `dropping` the vertices a raising stroke lifted further on already lifted ground (a step on a lower tier's
- * top) that would stand in a tier narrower than two cells once `dropping` loses its lift, where the lower top is
- * wide enough to take it back: a pillar, a sliver or a tooth over the lower top (owner 2026-12-02, nested tiers).
+ * top) that would stand in a tier narrower than two cells once `dropping` loses its lift, where it joins the lower
+ * top: a pillar, a sliver or a tooth over the lower top (owner 2026-12-02, nested tiers).
  * `origin` holds their heights before the stroke; `keeps` vetoes a vertex. Ground the stroke raised from unlifted
  * land keeps the teeth rule (addSpikeVertices) only.
  */
@@ -79,11 +101,41 @@ export const addNarrowStepVertices = (world: WorldData, origin: ReadonlyMap<numb
       if (dropping.has(vertex) || !world.cliffLift || !isRaisedStep(vertex, start)) continue;
       const x = vertex % stride, z = Math.floor(vertex / stride);
       if (isInWideStep(world, heightOf, x, z) || keeps(x, z)) continue;
-      // only onto a lower top wide enough to take it (the rim of a stack of strokes on one spot keeps its height)
-      const dropped = (other: number) => other === vertex ? start : heightOf(other);
-      if (!isInWideStep(world, dropped, x, z)) continue;
+      if (!joinsLowerTop(world, heightOf, x, z, start)) continue;
       dropping.add(vertex);
       found = true;
     }
   }
+};
+
+/**
+ * The vertices a raising stroke left as a dent inside its new top: not raised itself, with three axis neighbours
+ * raised past it or both of an opposite pair (a rough outline's pocket or pit, owner 2026-12-02: no pits in a tall
+ * top). They go up with the stroke; several passes fill a pocket a few vertices long. `keeps` vetoes a vertex.
+ */
+export const findSheerDents = (world: WorldData, origin: ReadonlyMap<number, number>,
+  keeps: (x: number, z: number) => boolean) => {
+  const stride = world.cellsX + 1, dents = new Set<number>();
+  /** A neighbour the stroke raised past `height` (or a dent found already, going up with it). */
+  const isRaisedOver = (neighbour: number, height: number) => {
+    if (dents.has(neighbour)) return true;
+    const start = origin.get(neighbour);
+    return start !== undefined && world.heights[neighbour]! > Math.max(start, height) + NARROW_STEP_TOLERANCE;
+  };
+  for (let pass = 0; pass < DENT_PASSES; pass += 1) {
+    for (const raised of origin.keys()) {
+      const rx = raised % stride, rz = Math.floor(raised / stride);
+      for (const [x, z] of [[rx - 1, rz], [rx + 1, rz], [rx, rz - 1], [rx, rz + 1]] as const) {
+        if (x < 1 || z < 1 || x >= world.cellsX || z >= world.cellsZ) continue;
+        const vertex = z * stride + x;
+        if (origin.has(vertex) || dents.has(vertex) || keeps(x, z)) continue;
+        const height = world.heights[vertex]!;
+        const [west, east, north, south] = [vertex - 1, vertex + 1, vertex - stride, vertex + stride]
+          .map(neighbour => isRaisedOver(neighbour, height));
+        const raisedCount = [west, east, north, south].filter(Boolean).length;
+        if (raisedCount >= SPIKE_FLAT_NEIGHBOURS || (west && east) || (north && south)) dents.add(vertex);
+      }
+    }
+  }
+  return dents;
 };
