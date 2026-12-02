@@ -16,8 +16,6 @@ export const SKIRT_WALL_SEARCH = 3;
 export const BREAK_SHARE = 0.06;
 /** Grid steps searched for the break line around a point. */
 const BREAK_SEARCH = 10;
-/** How far (cells) down and up the wall the foot and lip levels are read. */
-const LEVEL_REACH = 1.5;
 /** Radius (cells) the wall direction is averaged over. */
 const WALL_RADIUS = 1;
 
@@ -40,8 +38,8 @@ export interface SkirtGrid {
   gradientX: Float32Array;
   gradientZ: Float32Array;
   /**
-   * The lip and foot levels of a wall there: the ground LEVEL_REACH up and down the wall's averaged direction (never
-   * below / above the point's own ground). Local, so a top sloping up inland keeps its lip at the edge.
+   * The lip and foot levels of a wall there: the highest and lowest corner of the nearest face cell (the heights keep
+   * within their vertices next to Cliff brush walls, so these are the true top and foot); the ground elsewhere.
    */
   high: Float32Array;
   low: Float32Array;
@@ -126,7 +124,7 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
-  const levels = readWallLevels(grid, ground);
+  const levels = readWallLevels(world, grid, ground);
   return { ...grid, ...levels, signedTop: measureBreakDistance(grid, ground, levels) };
 };
 
@@ -166,17 +164,37 @@ const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
   return result;
 };
 
-/** The lip and foot levels of every grid point (see SkirtGrid.high). */
-const readWallLevels = (grid: SkirtGrid, ground: Float32Array) => {
-  const high = new Float32Array(ground.length), low = new Float32Array(ground.length);
+/** Corner heights of a cell: [lowest, highest]. */
+const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
+  const stride = world.cellsX + 1, corner = cellZ * stride + cellX;
+  const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
+  return [Math.min(...heights), Math.max(...heights)] as const;
+};
+
+/** The nearest face cell within the search radius (its square), or null. */
+const findNearestFaceCell = (world: CliffWorld, x: number, z: number) => {
+  let best = SKIRT_WALL_SEARCH, found: [number, number] | null = null;
+  const lastX = Math.min(world.cellsX - 1, Math.floor(x + best)), lastZ = Math.min(world.cellsZ - 1, Math.floor(z + best));
+  for (let cellZ = Math.max(0, Math.floor(z - best)); cellZ <= lastZ; cellZ++) {
+    const dz = Math.max(cellZ - z, 0, z - cellZ - 1);
+    for (let cellX = Math.max(0, Math.floor(x - best)); cellX <= lastX; cellX++) {
+      if (!isCliffFaceCell(world, cellZ * world.cellsX + cellX)) continue;
+      const distance = Math.hypot(Math.max(cellX - x, 0, x - cellX - 1), dz);
+      if (distance < best) [best, found] = [distance, [cellX, cellZ]];
+    }
+  }
+  return found;
+};
+
+/** The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high). */
+const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array) => {
+  const high = Float32Array.from(ground), low = Float32Array.from(ground);
   for (let index = 0; index < ground.length; index += 1) {
-    const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
-    const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
-    const length = Math.hypot(grid.wallX[index]!, grid.wallZ[index]!);
-    const reach = length > 1e-4 ? LEVEL_REACH / length : 0;
-    const ux = grid.wallX[index]! * reach, uz = grid.wallZ[index]! * reach;
-    high[index] = Math.max(ground[index]!, sampleSkirtGrid(grid, ground, x + ux, z + uz));
-    low[index] = Math.min(ground[index]!, sampleSkirtGrid(grid, ground, x - ux, z - uz));
+    if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
+    const cell = findNearestFaceCell(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
+      grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP);
+    if (!cell) continue;
+    [low[index], high[index]] = cellLevels(world, cell[0], cell[1]);
   }
   return { high, low };
 };

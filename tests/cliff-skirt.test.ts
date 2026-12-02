@@ -97,10 +97,8 @@ describe("cliff wall skirt", () => {
     let checked = 0;
     for (let vertex = 0; vertex < positions.length / 3; vertex += 1) {
       const x = positions[vertex * 3]!, y = positions[vertex * 3 + 1]!, z = positions[vertex * 3 + 2]!;
-      const slope = Math.hypot(field.ground(x + 0.1, z) - field.ground(x - 0.1, z),
-        field.ground(x, z + 0.1) - field.ground(x, z - 0.1)) / 0.2;
-      // near-coplanar only: where the skirt crosses the ground at an angle the line is clean
-      if (slope > 0.05 || normals[vertex * 3 + 1]! < 0.995) continue;
+      // upward-facing surfaces (the drawn ground is level everywhere but the break line, where it stands upright)
+      if (normals[vertex * 3 + 1]! < 0.97) continue;
       const gap = y - field.ground(x, z);
       checked += 1;
       expect(gap <= -0.04 || gap >= 0.15, `gap ${gap.toFixed(3)} at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);

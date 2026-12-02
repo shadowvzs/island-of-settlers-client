@@ -22,7 +22,7 @@ import { bevelMax, clamp, hash3, smoothstep } from "./sdf-math";
 /** Horizontal margin (world units) of the face outside the break line: above every LOD's error. */
 export const SKIRT_MARGIN = 0.24;
 /** How far under the lip level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
-export const SKIRT_SINK = 0.05;
+export const SKIRT_SINK = 0.1;
 /** How far (world units) the slab reaches inward under the top, past the break line. */
 export const SKIRT_TUCK = 0.12;
 /** Rounding radius of the slab's top edge (the rounded break of the lip). */
