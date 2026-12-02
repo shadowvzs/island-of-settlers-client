@@ -9,6 +9,7 @@ import {
   ActionButton, ActionRow, AuthoringControls, type BoundFieldProps, ChoiceField, EditorSection, ListSelect,
   NumberField, TextValue
 } from "./fields";
+import { CarveFields, TerraceFields } from "./rock-formation-shaping-fields";
 import { useRockFormationSection } from "./use-rock-formation-section";
 
 type FieldName = Parameters<ReturnType<typeof useRockFormationSection>["field"]>[0];
@@ -111,9 +112,14 @@ interface RockFormationSectionProps {
   editor: RockFormationEditor;
   store: EditorStore;
 }
-/** Rock formations: the kind palette, the map default material and the selected formation's values. */
+/**
+ * Rock formations: the kind palette, the map default material, the selected formation's values and terraces,
+ * and the carve brush.
+ */
 export const RockFormationSection = ({ editor, store }: RockFormationSectionProps) => {
-  const { crown, field, kindRows, view, visibility } = useRockFormationSection(editor, store);
+  const {
+    carve, crown, field, kindRows, terraceField, terraceRows, view, visibility
+  } = useRockFormationSection(editor, store);
   return (
     <EditorSection info={M.rocks.help} title={M.rocks.section}>
       <KindPalette rows={kindRows} onPick={editor.pick} />
@@ -126,9 +132,11 @@ export const RockFormationSection = ({ editor, store }: RockFormationSectionProp
         <CrownTileField crown={crown} editor={editor} />
         {crown.decorationVisible && <CrownDecorationFields field={field} />}
         <AdvancedFields field={field} visibility={visibility} />
+        <TerraceFields editor={editor} field={terraceField} rows={terraceRows} />
         <NumberField {...field("x")} label={M.rocks.fields.x} max={editor.limits.x} min={1} required step=".01" />
         <NumberField {...field("z")} label={M.rocks.fields.z} max={editor.limits.z} min={1} required step=".01" />
         <FormationActions editor={editor} />
+        <CarveFields carve={carve} editor={editor} field={field} />
       </AuthoringControls>
     </EditorSection>
   );

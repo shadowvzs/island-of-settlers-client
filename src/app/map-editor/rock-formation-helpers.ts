@@ -1,7 +1,7 @@
 import { deriveSeed } from "../../shared/world/rng";
 import {
   CROWN_TILES, type CrownTile, type FormationKind, type FormationParams, ROCK_TYPES, type RockType, type Summit,
-  SUMMITS
+  SUMMITS, type TerraceParams
 } from "../../shared/world/rock-formations";
 import { BLOCKING, type WorldData } from "../../shared/world/world-data";
 import type { MapAction } from "./editor-catalog";
@@ -83,6 +83,34 @@ const roundHundredths = (value: number) => Math.round(value * 100) / 100;
 const toDegrees = (radians: number) => roundHundredths(radians * 180 / Math.PI);
 const toRadians = (degrees: number) => degrees * Math.PI / 180;
 
+/** The text fields of one terrace (angle in degrees). */
+export interface TerraceFields {
+  angle: string;
+  heightShare: string;
+  reach: string;
+  width: string;
+}
+
+export type TerraceFieldName = keyof TerraceFields;
+
+/** A new terrace: facing the camera's south (+z), half way up the formation. */
+export const DEFAULT_TERRACE_FIELDS: TerraceFields = { angle: "90", heightShare: "0.5", reach: "1.5", width: "1.7" };
+
+const toTerraceFields = (terrace: TerraceParams): TerraceFields => ({
+  angle: String(toDegrees(terrace.angle)),
+  heightShare: String(terrace.heightShare),
+  reach: String(terrace.reach),
+  width: String(terrace.width)
+});
+
+/** A terrace from its fields; invalid numbers come back as NaN (the shared validation refuses them). */
+const toTerrace = (fields: TerraceFields): TerraceParams => ({
+  angle: toRadians(toValueAsNumber(fields.angle)),
+  heightShare: toValueAsNumber(fields.heightShare),
+  reach: toValueAsNumber(fields.reach),
+  width: toValueAsNumber(fields.width)
+});
+
 /** The editable text fields of a formation (number fields hold text, like every editor section). */
 export interface FormationFields {
   angular: string;
@@ -107,11 +135,12 @@ export interface FormationFields {
   satellites: string;
   seed: string;
   summit: string;
+  terraces: readonly TerraceFields[];
   x: string;
   z: string;
 }
 
-/** A formation's values as its field texts (passage angle in degrees). */
+/** A formation's values as its field texts (passage and terrace angles in degrees). */
 export const toFormationFields = (formation: FormationParams): FormationFields => ({
   angular: String(formation.angular),
   baseRadius: String(formation.baseRadius),
@@ -135,12 +164,13 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
   satellites: String(formation.satellites),
   seed: String(formation.seed),
   summit: formation.summit,
+  terraces: formation.terraces.map(toTerraceFields),
   x: String(formation.x),
   z: String(formation.z)
 });
 
 /**
- * The shape fields applied onto a formation (position and terraces stay); invalid numbers come back
+ * The shape and terrace fields applied onto a formation (position and cuts stay); invalid numbers come back
  * as NaN, so the shared load-time validation refuses them.
  */
 export const applyShapeFields = (formation: FormationParams, fields: FormationFields): FormationParams => ({
@@ -166,8 +196,15 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   rockType: fields.rockType as RockType,
   satellites: toValueAsNumber(fields.satellites),
   seed: toValueAsNumber(fields.seed),
-  summit: fields.summit as Summit
+  summit: fields.summit as Summit,
+  terraces: fields.terraces.map(toTerrace)
 });
+
+/** The terrace rows of the panel: index and numbered title. */
+export const toTerraceRows = (terraces: readonly TerraceFields[]) => terraces.map((_, index) => ({
+  index,
+  title: editorMessage(M.rocks.fields.terraceTitle, { number: index + 1 })
+}));
 
 /** A bare rocky crown ("none") carries no decorative plants or trees, so their fields hide. */
 export const hasCrownDecoration = (crownTile: string) => isCrownTile(crownTile) && crownTile !== "none";

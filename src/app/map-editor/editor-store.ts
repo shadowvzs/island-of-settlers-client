@@ -25,6 +25,8 @@ export type EditorToolKind =
   | "ore"
   | "plantRemover"
   | "resetGround"
+  /** Cliffs & Rocks: the carve brush cutting spheres out of the nearest rock formation. */
+  | "rockCarve"
   /** Cliffs & Rocks: places a rock formation; `value` is the kind's palette index. */
   | "rockFormation"
   /** Script workspace "pick on map" (TRG11): the next click picks an object or makes a region. */

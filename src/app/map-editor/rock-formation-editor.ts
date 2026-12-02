@@ -1,21 +1,23 @@
 import {
-  createFormationParams, type CrownTile, type FormationKind, type FormationParams, isRockType, MAX_ROCK_FORMATIONS,
-  rockFormations, validRockFormations
+  createFormationParams, type CrownTile, type FormationCut, type FormationKind, type FormationParams, isRockType,
+  MAX_FORMATION_TERRACES, MAX_ROCK_FORMATIONS, rockFormations, validRockFormations
 } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import type { EditorHistory } from "./editor-history";
 import type { EditorStore } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { CARVE_HEIGHT, CARVE_RADIUS, createFormationCarver, toCarveSettings } from "./rock-formation-carve";
 import {
-  applyCrownFields, applyShapeFields, createFormationSeed, FORMATION_PALETTE, type FormationFields,
-  getFormationSiteRefusal, rerollFormationSeed, toFormationFields, toFormationOption, toFormationPoint
+  applyCrownFields, applyShapeFields, createFormationSeed, DEFAULT_TERRACE_FIELDS, FORMATION_PALETTE,
+  type FormationFields, getFormationSiteRefusal, rerollFormationSeed, type TerraceFieldName, toFormationFields,
+  toFormationOption, toFormationPoint
 } from "./rock-formation-helpers";
 import { createSectionStore, type FieldOption, keepOption } from "./section-store";
 
 /** Rebuilds the meshes of the listed formations' chunks (both sides of an edit). */
 export type RefreshFormations = (formations: readonly FormationParams[]) => void;
 
-const SHAPE_FIELDS: readonly (keyof FormationFields)[] = [
+const SHAPE_FIELDS: readonly Exclude<keyof FormationFields, "terraces">[] = [
   "angular", "baseRadius", "capRadius", "crownPlants", "crownRadius", "crownTrees", "faceCount", "facetAmplitude",
   "height", "jointCount", "leanX", "leanZ", "middleRadius", "passageAngle", "passageHalfWidth", "passageSpring",
   "satellites", "seed"
@@ -23,7 +25,10 @@ const SHAPE_FIELDS: readonly (keyof FormationFields)[] = [
 
 const createFormationSection = () => createSectionStore({
   ...toFormationFields(createFormationParams(FORMATION_PALETTE[0]!, 0, 0, 0)),
+  carveHeight: String(CARVE_HEIGHT.fallback),
+  carveRadius: String(CARVE_RADIUS.fallback),
   crownPickerOpen: false,
+  cutCount: 0,
   defaultMaterial: "",
   options: [] as readonly FieldOption[],
   selected: ""
@@ -32,8 +37,8 @@ const createFormationSection = () => createSectionStore({
 /**
  * Rock formations of the Cliffs & Rocks tab (plan v2, Goal B): pick a kind, click the map to place it with
  * the kind's defaults, the map's default material and the chosen crown tile, plants and trees; the placed list
- * selects one to change its shape, material, crown and seed, move or delete it. Every write is one undo step and
- * rebuilds the touched chunks.
+ * selects one to change its shape, material, crown, terraces and seed, move or delete it. The carve brush adds cuts
+ * to the nearest formation. Every write (a whole carve stroke) is one undo step and rebuilds the touched chunks.
  */
 export const createRockFormationEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
   onEdit: () => boolean | void, refreshFormations: RefreshFormations) => {
@@ -45,7 +50,8 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
   const selected = (): FormationParams | undefined => rockFormations(world)[selectedIndex()];
   const showSelected = () => {
     const formation = selected();
-    if (formation) section.update(toFormationFields(formation));
+    if (!formation) { section.update({ cutCount: 0 }); return; }
+    section.update({ ...toFormationFields(formation), cutCount: formation.cuts.length });
   };
   const render = () => {
     const options = rockFormations(world).map(toFormationOption);
@@ -60,17 +66,29 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     store.setHint(hint, true);
     return false;
   };
-  /** Writes the list as one undo step (an empty list is no formations at all) and rebuilds its chunks. */
-  const write = (formations: FormationParams[]) => {
-    if (onEdit() === false) return false;
-    const before = rockFormations(world);
-    history.transaction(() => {
-      world.rockFormations = formations.length ? formations : undefined;
-    });
-    refreshFormations([...before, ...formations]);
-    render();
-    return true;
-  };
+  /**
+   * Writes the list (an empty list is no formations at all) inside the recorded undo step and rebuilds its
+   * chunks (by default those of every formation before and after; `touched` narrows them): `history.transaction`
+   * is one step per write, a stroke step lasts until the stroke ends.
+   */
+  const writeWith = (record: (assign: () => void) => void) =>
+    (formations: FormationParams[], touched?: readonly FormationParams[]) => {
+      if (onEdit() === false) return false;
+      const before = rockFormations(world);
+      record(() => {
+        world.rockFormations = formations.length ? formations : undefined;
+      });
+      refreshFormations(touched ?? [...before, ...formations]);
+      render();
+      return true;
+    };
+  const write = writeWith(history.transaction);
+  const writeInStroke = writeWith(assign => {
+    history.begin();
+    assign();
+  });
+  const replaceAt = (index: number, changed: FormationParams) =>
+    rockFormations(world).map((other, row) => (row === index ? changed : other));
   const isValid = (formation: FormationParams) => validRockFormations([formation], world.cellsX, world.cellsZ);
   /** Replaces the selected formation when the change stays valid; false when refused. */
   const changeSelected = (change: (formation: FormationParams) => FormationParams, done: EditorText) => {
@@ -80,8 +98,7 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     const siteRefusal = getFormationSiteRefusal(world, changed);
     if (siteRefusal) return refuse(siteRefusal);
     if (!isValid(changed)) return refuse(M.rocks.hints.invalid);
-    const index = selectedIndex();
-    if (!write(rockFormations(world).map((other, row) => (row === index ? changed : other)))) return false;
+    if (!write(replaceAt(selectedIndex(), changed))) return false;
     store.setHint(done);
     return true;
   };
@@ -143,27 +160,76 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     render();
     store.setHint(M.rocks.hints.defaultMaterialSet);
   };
+  const updateTerraces = (change: (terraces: FormationFields["terraces"]) => FormationFields["terraces"]) =>
+    section.update({ terraces: change(section.get().terraces) });
+  /** A new terrace row in the fields (Apply writes the rows to the selected formation). */
+  const addTerrace = () => {
+    if (section.get().terraces.length >= MAX_FORMATION_TERRACES) {
+      refuse(editorMessage(M.rocks.hints.terraceLimit, { count: MAX_FORMATION_TERRACES }));
+      return;
+    }
+    updateTerraces(terraces => [...terraces, DEFAULT_TERRACE_FIELDS]);
+    store.setHint(M.rocks.hints.terraceAdded);
+  };
+  const removeTerrace = (index: number) => {
+    updateTerraces(terraces => terraces.filter((_, row) => row !== index));
+    store.setHint(M.rocks.hints.terraceRemoved);
+  };
+  const setTerraceField = (index: number, name: TerraceFieldName, value: string) =>
+    updateTerraces(terraces => terraces.map((terrace, row) =>
+      (row === index ? { ...terrace, [name]: value } : terrace)));
+  /** Picking Carve arms the carve brush; picking it again puts it away. */
+  const pickCarve = () => {
+    store.toggleTool("rockCarve");
+    if (store.getState().tool) store.setHint(M.rocks.hints.carveClick);
+  };
+  /** A carved formation becomes the selected one, so Undo last cut and Clear cuts act on it. */
+  const writeCut = (index: number, changed: FormationParams) => {
+    if (!isValid(changed)) return refuse(M.rocks.hints.invalid);
+    section.update({ selected: String(index) });
+    // A cut keeps the formation in place: only its own chunks rebuild (drag strokes write many cuts).
+    if (!writeInStroke(replaceAt(index, changed), [changed])) return false;
+    store.setHint(M.rocks.hints.carved);
+    return true;
+  };
+  const carve = createFormationCarver({ readFields: section.get, refuse, world, writeCut });
+  /** The ring of the carve brush: the carve radius field (its default while invalid). */
+  const getCarveRadius = () => toCarveSettings(section.get())?.radius ?? CARVE_RADIUS.fallback;
+  const changeCuts = (change: (cuts: readonly FormationCut[]) => FormationCut[], done: EditorText) => {
+    if (selected()?.cuts.length === 0) { refuse(M.rocks.hints.noCuts); return; }
+    changeSelected(formation => ({ ...formation, cuts: change(formation.cuts) }), done);
+  };
+  const undoLastCut = () => changeCuts(cuts => cuts.slice(0, -1), M.rocks.hints.cutUndone);
+  const clearCuts = () => changeCuts(() => [], M.rocks.hints.cutsCleared);
   /** The crown tile picker: picking a tile sets the field (next placement, Apply) and closes it. */
   const toggleCrownPicker = () => section.update({ crownPickerOpen: !section.get().crownPickerOpen });
   const pickCrownTile = (crownTile: CrownTile) => section.update({ crownPickerOpen: false, crownTile });
   history.subscribe(render);
   render();
   return {
+    addTerrace,
     apply,
+    carve,
+    clearCuts,
+    getCarveRadius,
     limits: { x: world.cellsX - 1.01, z: world.cellsZ - 1.01 },
     move,
     newSeed,
     pick,
+    pickCarve,
     pickCrownTile,
     remove,
+    removeTerrace,
     section,
     select: (value: string) => {
       section.update({ selected: value });
       showSelected();
     },
     setDefaultMaterial,
+    setTerraceField,
     stamp,
-    toggleCrownPicker
+    toggleCrownPicker,
+    undoLastCut
   };
 };
 

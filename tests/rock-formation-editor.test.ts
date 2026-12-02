@@ -5,8 +5,9 @@ import { createEditorStore } from "../src/app/map-editor/editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../src/app/map-editor/messages";
 import { createRockFormationEditor } from "../src/app/map-editor/rock-formation-editor";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import {
-  createFormationParams, type FormationParams, MAX_ROCK_FORMATIONS
+  createFormationParams, type FormationParams, MAX_FORMATION_CUTS, MAX_ROCK_FORMATIONS
 } from "../src/shared/world/rock-formations";
 import { BLOCKING } from "../src/shared/world/world-data";
 import { huntingWorld } from "./helpers/hunting-world";
@@ -172,5 +173,94 @@ describe("rock formation editor", () => {
     editor.stamp({ x: 40, z: 40 });
     expect(store.getState().hintIsRefusal).toBe(true);
     expect(world.rockFormations).toHaveLength(MAX_ROCK_FORMATIONS);
+  });
+
+  it("adds, removes and applies terraces within the load-time limits", () => {
+    const { editor, store, world } = setup();
+    store.selectTool("rockFormation", 0);
+    editor.stamp({ x: 20, z: 20 });
+    expect(editor.section.get().terraces).toEqual([{ angle: "100.27", heightShare: "0.52", reach: "1.55",
+      width: "1.7" }]);
+    editor.addTerrace();
+    expect(editor.section.get().terraces[1]).toEqual({ angle: "90", heightShare: "0.5", reach: "1.5", width: "1.7" });
+    expect(store.getState().hint).toBe(M.rocks.hints.terraceAdded);
+    editor.setTerraceField(1, "reach", "2.25");
+    editor.apply();
+    const [first, second] = world.rockFormations![0]!.terraces;
+    expect(first!.angle).toBeCloseTo(1.75, 3);
+    expect(second).toMatchObject({ heightShare: 0.5, reach: 2.25, width: 1.7 });
+    expect(second!.angle).toBeCloseTo(Math.PI / 2);
+    editor.addTerrace();
+    editor.addTerrace();
+    editor.addTerrace();
+    expect(store.getState().hintIsRefusal).toBe(true);
+    expect(editor.section.get().terraces).toHaveLength(4);
+    editor.setTerraceField(3, "width", "9");
+    editor.apply();
+    expectRefusal(store, M.rocks.hints.invalid);
+    expect(world.rockFormations![0]!.terraces).toHaveLength(2);
+    editor.removeTerrace(3);
+    editor.removeTerrace(0);
+    editor.apply();
+    expect(world.rockFormations![0]!.terraces.map(({ reach }) => reach)).toEqual([2.25, 1.5]);
+  });
+
+  it("carves cuts into the nearest formation, one undo step per stroke", () => {
+    const { editor, history, refreshed, store, world } = setup();
+    world.rockFormations = [createFormationParams("butte", 20, 20, 1), createFormationParams("crag", 30, 20, 2)];
+    editor.pickCarve();
+    expect(store.getState()).toMatchObject({ hint: M.rocks.hints.carveClick, tool: { kind: "rockCarve", value: 0 } });
+    editor.carve({ x: 26, z: 20 }, true);
+    history.endStroke();
+    const ground = (x: number, z: number) => sampleSmooth(world, world.heights, x, z);
+    const [cut] = world.rockFormations[1]!.cuts;
+    expect(cut).toMatchObject({ dx: -4, dz: 0, radius: 1.2 });
+    expect(cut!.dy).toBeCloseTo(ground(26, 20) + 1.5 - ground(30, 20), 1);
+    expect(editor.section.get()).toMatchObject({ cutCount: 1, selected: "1" });
+    expect(refreshed).toEqual([[world.rockFormations[1]]]);
+    editor.section.update({ carveHeight: "3", carveRadius: "2" });
+    editor.carve({ x: 20, z: 22 }, true);
+    editor.carve({ x: 20, z: 22.5 }, false);
+    editor.carve({ x: 20, z: 23.5 }, false);
+    history.endStroke();
+    expect(world.rockFormations[0]!.cuts.map(({ dz }) => dz)).toEqual([2, 3.5]);
+    expect(editor.section.get().selected).toBe("0");
+    history.undo();
+    expect(world.rockFormations[0]!.cuts).toHaveLength(0);
+    expect(world.rockFormations[1]!.cuts).toHaveLength(1);
+  });
+
+  it("refuses carving without a formation in reach, beyond the cut limit or with invalid fields", () => {
+    const { editor, store, world } = setup();
+    editor.carve({ x: 40, z: 40 }, true);
+    expectRefusal(store, M.rocks.hints.carveNoFormation);
+    const cuts = Array.from({ length: MAX_FORMATION_CUTS }, () => ({ dx: 0, dy: 1, dz: 0, radius: 1 }));
+    world.rockFormations = [{ ...createFormationParams("crag", 20, 20, 1), cuts }];
+    editor.carve({ x: 20 + 3 + 1.4, z: 20 }, true);
+    expect(store.getState().hintIsRefusal).toBe(true);
+    expect(world.rockFormations[0]!.cuts).toHaveLength(MAX_FORMATION_CUTS);
+    world.rockFormations = [createFormationParams("crag", 20, 20, 1)];
+    editor.carve({ x: 20 + 3 + 1.6, z: 20 }, true);
+    expectRefusal(store, M.rocks.hints.carveNoFormation);
+    editor.section.update({ carveRadius: "7" });
+    editor.carve({ x: 21, z: 20 }, true);
+    expectRefusal(store, M.rocks.hints.carveInvalid);
+    expect(world.rockFormations[0]!.cuts).toHaveLength(0);
+  });
+
+  it("undoes the last cut and clears the cuts of the selected formation", () => {
+    const { editor, history, store, world } = setup();
+    world.rockFormations = [createFormationParams("butte", 20, 20, 1)];
+    editor.carve({ x: 22, z: 20 }, true);
+    editor.carve({ x: 18, z: 20 }, true);
+    history.endStroke();
+    editor.undoLastCut();
+    expect(world.rockFormations[0]!.cuts.map(({ dx }) => dx)).toEqual([2]);
+    expect(store.getState().hint).toBe(M.rocks.hints.cutUndone);
+    editor.clearCuts();
+    expect(world.rockFormations[0]!.cuts).toEqual([]);
+    expect(editor.section.get().cutCount).toBe(0);
+    editor.clearCuts();
+    expectRefusal(store, M.rocks.hints.noCuts);
   });
 });

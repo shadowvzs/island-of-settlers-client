@@ -40,6 +40,8 @@ const PLACE_RING = 0.6;
 /** Drag spacing of the brush (share of its radius) and of the placement tools (cells). */
 const BRUSH_SPACING = 0.35;
 const PLACE_SPACING = 2.5;
+/** Drag spacing of the carve brush (cells); the carver keeps its cuts radius × 0.6 apart itself. */
+const CARVE_SPACING = 0.1;
 
 /** What the editor's saves add besides the world: placed animals, stamps and the content catalog version. */
 const toAuthoredSaveInput = (animals: readonly PlacedAnimal[], terrain: TerrainEditState | null) =>
@@ -333,6 +335,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     pick: terrainStroke.pick,
     spacing: () => {
       const { brushSize, tool } = store.getState();
+      if (tool?.kind === "rockCarve") return CARVE_SPACING;
       return isBrushTool(tool) ? Math.max(0.5, brushSize * BRUSH_SPACING) : PLACE_SPACING;
     }
   });
@@ -342,7 +345,8 @@ export const createMapEditor = (options: MapEditorOptions) => {
     decorationHighlight,
     getEnabled: () => enabled,
     getRefused: () => refused,
-    getRingRadius,
+    getRingRadius: (tool, brushSize) =>
+      (tool?.kind === "rockCarve" ? rockFormations.getCarveRadius() : getRingRadius(tool, brushSize)),
     input,
     isActive,
     isDisposed: () => disposed,

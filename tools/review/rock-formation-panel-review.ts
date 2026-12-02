@@ -8,8 +8,9 @@ import { patchReviewRoutes } from "../bench/frozen-frame-review";
 
 /**
  * Map editor review of the Cliffs & Rocks rock formation section: a generated seed map, the Pillar kind
- * armed, screenshots of the section with the crown tile picker closed, open, and with the bare-rock crown
- * (plants and trees hidden). One browser only (no parallel heavy jobs). Run from island-of-settlers-client:
+ * armed, screenshots of the section with the crown tile picker closed, open, with the bare-rock crown
+ * (plants and trees hidden), and with the Terraces (one added) and Carve blocks open. One browser only
+ * (no parallel heavy jobs). Run from island-of-settlers-client:
  *
  *   OUTPUT_DIR=<dir> [LOCALE=en|hu] npx tsx tools/review/rock-formation-panel-review.ts
  */
@@ -38,8 +39,16 @@ const openRockSection = async (page: Page): Promise<Locator> => {
   return section;
 };
 
+/** Scrolls every scrolling ancestor to its end, so the sticky hint line sits below the last section. */
+const scrollPanelToEnd = (locator: Locator) => locator.evaluate(element => {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    parent.scrollTop = parent.scrollHeight;
+  }
+});
+
 const capture = async (page: Page, section: Locator, name: string) => {
   await page.waitForTimeout(400);
+  await section.scrollIntoViewIfNeeded();
   const path = join(OUT, `${LOCALE}-${name}.png`);
   await section.screenshot({ path });
   console.log(path);
@@ -61,6 +70,15 @@ const main = async () => {
     await capture(page, section, "rock-panel-picker-open");
     await section.locator(".map-editor__crown-tile .map-editor__tools button").first().click();
     await capture(page, section, "rock-panel-bare-crown");
+    const terraces = section.locator("details").nth(1);
+    const carve = section.locator("details").nth(2);
+    await terraces.locator("summary").click();
+    await terraces.locator(".map-editor__action").last().click();
+    await capture(page, terraces, "rock-panel-terraces");
+    await carve.locator("summary").click();
+    await carve.locator(".map-editor__action").first().click();
+    await scrollPanelToEnd(carve);
+    await capture(page, carve, "rock-panel-carve");
   } finally {
     await browser.close();
     await server.close();

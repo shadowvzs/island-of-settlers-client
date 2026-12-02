@@ -124,6 +124,10 @@ export const createEditorStampHandler = (options: EditorStampHandlerOptions) => 
       if (press.first) options.rockFormations.stamp(point);
       return;
     }
+    if (tool.kind === "rockCarve") {
+      options.rockFormations.carve(point, press.first);
+      return;
+    }
     if (tool.kind === "river") {
       options.riverEditor.stamp(point, press.first);
       return;

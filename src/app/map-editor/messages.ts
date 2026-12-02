@@ -1971,10 +1971,22 @@ export const MAP_EDITOR_MESSAGES = {
   rocks: {
     help: msg({
       id: "mapEditor.rocks.help",
-      message: "Pick a formation kind, then click the map: it is placed with that kind's shape and the map's default rock material. Select a placed formation to change its material, size and seed (Advanced holds the detailed shape), move or delete it. Formations are scenery only: never mined or quarried."
+      message: "Pick a formation kind, then click the map: it is placed with that kind's shape and the map's default rock material. Select a placed formation to change its material, size, terraces and seed (Advanced holds the detailed shape), move or delete it. Carve cuts niches, overhangs and caves into the nearest formation. Formations are scenery only: never mined or quarried."
     }),
     actions: {
+      addTerrace: msg({
+        id: "mapEditor.rocks.actions.addTerrace",
+        message: "Add a terrace shelf (Apply writes the terraces to the selected formation)"
+      }),
       apply: msg({ id: "mapEditor.rocks.actions.apply", message: "Apply the fields to the selected formation" }),
+      carve: msg({
+        id: "mapEditor.rocks.actions.carve",
+        message: "Carve brush: click or drag near a formation to cut niches, overhangs and caves"
+      }),
+      clearCuts: msg({
+        id: "mapEditor.rocks.actions.clearCuts",
+        message: "Remove every carve cut of the selected formation"
+      }),
       changeCrown: msg({
         id: "mapEditor.rocks.actions.changeCrown",
         message: "Choose the ground tile on the formation's summit and terraces"
@@ -1985,6 +1997,11 @@ export const MAP_EDITOR_MESSAGES = {
         message: "New seed: reroll the selected formation's shape"
       }),
       remove: msg({ id: "mapEditor.rocks.actions.remove", message: "Delete the selected formation" }),
+      removeTerrace: msg({ id: "mapEditor.rocks.actions.removeTerrace", message: "Remove this terrace" }),
+      undoLastCut: msg({
+        id: "mapEditor.rocks.actions.undoLastCut",
+        message: "Remove the selected formation's last carve cut"
+      }),
       placeArch: msg({
         id: "mapEditor.rocks.actions.placeArch",
         message: "Place an arch: a rock bridge over a passage"
@@ -2004,22 +2021,34 @@ export const MAP_EDITOR_MESSAGES = {
       })
     },
     captions: {
+      addTerrace: msg({ id: "mapEditor.rocks.captions.addTerrace", message: "Add terrace" }),
       apply: msg({ id: "mapEditor.rocks.captions.apply", message: "Apply" }),
+      carve: msg({ id: "mapEditor.rocks.captions.carve", message: "Carve" }),
       changeCrown: msg({ id: "mapEditor.rocks.captions.changeCrown", message: "Change" }),
+      clearCuts: msg({ id: "mapEditor.rocks.captions.clearCuts", message: "Clear cuts" }),
       move: msg({ id: "mapEditor.rocks.captions.move", message: "Move" }),
       newSeed: msg({ id: "mapEditor.rocks.captions.newSeed", message: "New seed" }),
-      remove: msg({ id: "mapEditor.rocks.captions.remove", message: "Delete" })
+      remove: msg({ id: "mapEditor.rocks.captions.remove", message: "Delete" }),
+      removeTerrace: msg({ id: "mapEditor.rocks.captions.removeTerrace", message: "Remove" }),
+      undoLastCut: msg({ id: "mapEditor.rocks.captions.undoLastCut", message: "Undo last cut" })
     },
     fields: {
       advanced: msg({ id: "mapEditor.rocks.fields.advanced", message: "Advanced" }),
       angular: msg({ id: "mapEditor.rocks.fields.angular", message: "Angular (0–1)" }),
       baseRadius: msg({ id: "mapEditor.rocks.fields.baseRadius", message: "Base radius" }),
       capRadius: msg({ id: "mapEditor.rocks.fields.capRadius", message: "Cap radius" }),
+      carve: msg({ id: "mapEditor.rocks.fields.carve", message: "Carve" }),
+      carveHeight: msg({ id: "mapEditor.rocks.fields.carveHeight", message: "Carve height above ground" }),
+      carveRadius: msg({ id: "mapEditor.rocks.fields.carveRadius", message: "Carve radius" }),
       crownPlants: msg({ id: "mapEditor.rocks.fields.crownPlants", message: "Crown plants" }),
       crownRadius: msg({ id: "mapEditor.rocks.fields.crownRadius", message: "Crown radius" }),
       crownTile: msg({ id: "mapEditor.rocks.fields.crownTile", message: "Crown tile" }),
       crownTileNone: msg({ id: "mapEditor.rocks.fields.crownTileNone", message: "None – bare rock" }),
       crownTrees: msg({ id: "mapEditor.rocks.fields.crownTrees", message: "Crown trees" }),
+      cutCount: msg({
+        id: "mapEditor.rocks.fields.cutCount",
+        message: "Carve cuts of the selected formation: {count} / {max}"
+      }),
       defaultMaterial: msg({ id: "mapEditor.rocks.fields.defaultMaterial", message: "Default rock material" }),
       faces: msg({ id: "mapEditor.rocks.fields.faces", message: "Faces" }),
       facetAmount: msg({ id: "mapEditor.rocks.fields.facetAmount", message: "Facet amount (0–1)" }),
@@ -2037,16 +2066,41 @@ export const MAP_EDITOR_MESSAGES = {
       satellites: msg({ id: "mapEditor.rocks.fields.satellites", message: "Satellite pillars" }),
       seed: msg({ id: "mapEditor.rocks.fields.seed", message: "Seed" }),
       summit: msg({ id: "mapEditor.rocks.fields.summit", message: "Summit" }),
+      terraceAngle: msg({ id: "mapEditor.rocks.fields.terraceAngle", message: "Facing (°)" }),
+      terraceHeightShare: msg({ id: "mapEditor.rocks.fields.terraceHeightShare", message: "Height (0–1)" }),
+      terraceReach: msg({ id: "mapEditor.rocks.fields.terraceReach", message: "Reach" }),
+      terraces: msg({ id: "mapEditor.rocks.fields.terraces", message: "Terraces" }),
+      terraceTitle: msg({ id: "mapEditor.rocks.fields.terraceTitle", message: "Terrace {number}" }),
+      terraceWidth: msg({ id: "mapEditor.rocks.fields.terraceWidth", message: "Width" }),
       x: msg({ id: "mapEditor.rocks.fields.x", message: "Formation X" }),
       z: msg({ id: "mapEditor.rocks.fields.z", message: "Formation Z" })
     },
     hints: {
       applied: msg({ id: "mapEditor.rocks.hints.applied", message: "Formation updated." }),
+      carveClick: msg({
+        id: "mapEditor.rocks.hints.carveClick",
+        message: "Click or drag near a formation to carve it at the chosen height."
+      }),
+      carved: msg({ id: "mapEditor.rocks.hints.carved", message: "Cut carved into the formation." }),
+      carveInvalid: msg({
+        id: "mapEditor.rocks.hints.carveInvalid",
+        message: "The carve radius must be 0.2–6 and the height 0–40."
+      }),
+      carveLimit: msg({
+        id: "mapEditor.rocks.hints.carveLimit",
+        message: "A formation holds at most {count} carve cuts."
+      }),
+      carveNoFormation: msg({
+        id: "mapEditor.rocks.hints.carveNoFormation",
+        message: "No formation near here: click within a formation's reach to carve it."
+      }),
       chooseFormation: msg({
         id: "mapEditor.rocks.hints.chooseFormation",
         message: "Choose a placed formation first."
       }),
       click: msg({ id: "mapEditor.rocks.hints.click", message: "Click the map to place the formation." }),
+      cutsCleared: msg({ id: "mapEditor.rocks.hints.cutsCleared", message: "Every carve cut removed." }),
+      cutUndone: msg({ id: "mapEditor.rocks.hints.cutUndone", message: "Last carve cut removed." }),
       defaultMaterialSet: msg({
         id: "mapEditor.rocks.hints.defaultMaterialSet",
         message: "Default rock material set: new formations use it."
@@ -2058,11 +2112,24 @@ export const MAP_EDITOR_MESSAGES = {
       limit: msg({ id: "mapEditor.rocks.hints.limit", message: "A map holds at most {count} rock formations." }),
       moved: msg({ id: "mapEditor.rocks.hints.moved", message: "Formation moved." }),
       newSeed: msg({ id: "mapEditor.rocks.hints.newSeed", message: "New seed applied: the formation was reshaped." }),
+      noCuts: msg({ id: "mapEditor.rocks.hints.noCuts", message: "The selected formation has no carve cuts." }),
       placed: msg({
         id: "mapEditor.rocks.hints.placed",
         message: "Formation placed. Select it in the list to change its shape, material or position."
       }),
-      removed: msg({ id: "mapEditor.rocks.hints.removed", message: "Formation deleted." })
+      removed: msg({ id: "mapEditor.rocks.hints.removed", message: "Formation deleted." }),
+      terraceAdded: msg({
+        id: "mapEditor.rocks.hints.terraceAdded",
+        message: "Terrace added: Apply writes the terraces to the selected formation."
+      }),
+      terraceLimit: msg({
+        id: "mapEditor.rocks.hints.terraceLimit",
+        message: "A formation holds at most {count} terraces."
+      }),
+      terraceRemoved: msg({
+        id: "mapEditor.rocks.hints.terraceRemoved",
+        message: "Terrace removed: Apply writes the terraces to the selected formation."
+      })
     },
     kinds: {
       arch: msg({ id: "mapEditor.rocks.kinds.arch", message: "Arch" }),

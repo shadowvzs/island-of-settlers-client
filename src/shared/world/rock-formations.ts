@@ -132,6 +132,9 @@ export const isRockType = (value: unknown): value is RockType => ROCK_TYPES.incl
 const finiteIn = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= low && value <= high;
 
+/** Terrace shelves per formation. */
+export const MAX_FORMATION_TERRACES = 4;
+
 /** Carve cuts per formation (each one costs an SDF term per sample). */
 export const MAX_FORMATION_CUTS = 64;
 
@@ -155,7 +158,8 @@ const validFormation = (formation: FormationParams, width: number, height: numbe
   Number.isInteger(formation.satellites) && finiteIn(formation.satellites, 0, 6) &&
   finiteIn(formation.leanX, -0.5, 0.5) && finiteIn(formation.leanZ, -0.5, 0.5) &&
   finiteIn(formation.passageAngle, -10, 10) && finiteIn(formation.passageHalfWidth, 0.5, 4) &&
-  finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) && formation.terraces.length <= 4 &&
+  finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) &&
+  formation.terraces.length <= MAX_FORMATION_TERRACES &&
   formation.terraces.every(validTerrace) && Array.isArray(formation.cuts) &&
   formation.cuts.length <= MAX_FORMATION_CUTS && formation.cuts.every(validCut);
 
