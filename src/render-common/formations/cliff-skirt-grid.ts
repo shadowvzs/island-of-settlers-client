@@ -156,11 +156,24 @@ const shapeBreakLine = (grid: SkirtGrid, distance: Float32Array, seed: number) =
   });
 };
 
-/** Top points: near a face wall, ground within BREAK_SHARE of the rise under the lip level. */
+/** Distance (cells) to a face cell under which a point counts as on the wall itself. */
+const ON_WALL = 0.01;
+
+/**
+ * Whether ground belongs to a wall's top: on the wall itself, within BREAK_SHARE of the rise under the lip (the edge
+ * lies exactly there); off it, anything over the wall's middle (a top on a slope runs on under its lip's level).
+ */
+export const isTopGround = (height: number, low: number, high: number, wallDistance: number) => {
+  const rise = high - low;
+  return height >= (wallDistance < ON_WALL ? high - rise * BREAK_SHARE : low + rise * 0.5);
+};
+
+/** Top points: near a face wall, ground of its top (isTopGround). */
 const markTop = (grid: SkirtGrid, ground: Float32Array, levels: { high: Float32Array; low: Float32Array }) =>
   Uint8Array.from(ground, (height, index) => {
-    const rise = levels.high[index]! - levels.low[index]!;
-    return grid.wallDistance[index]! < SKIRT_WALL_SEARCH && height >= levels.high[index]! - rise * BREAK_SHARE ? 1 : 0;
+    const wallDistance = grid.wallDistance[index]!;
+    const top = isTopGround(height, levels.low[index]!, levels.high[index]!, wallDistance);
+    return wallDistance < SKIRT_WALL_SEARCH && top ? 1 : 0;
   });
 
 /** Neighbour of a grid point one step along x or z, or -1 past the grid's border. */

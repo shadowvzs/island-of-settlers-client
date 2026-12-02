@@ -4,7 +4,7 @@ import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, SKIRT_BAND_FADE
 } from "../formations/cliff-skirt-field";
-import { BREAK_SHARE, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
+import { isTopGround, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
 
@@ -65,12 +65,15 @@ export const createChunkCliffField = (world: WorldData, region: VertexRegion) =>
 /** Cliff upright of render vertices `spacing` apart (their neighbours tell the top's outermost row) on a skirt grid. */
 export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: number): CliffUpright => {
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
-  /** Whether a top vertex borders ground under the break level, diagonals too (the top's outermost render row). */
-  const isRim = (x: number, z: number, breakLevel: number) => NEIGHBOURS.some(([dx, dz]) =>
-    sampleSmooth(world, world.heights, x + dx * spacing, z + dz * spacing) < breakLevel);
+  const isTopAt = (x: number, z: number, y: number, low: number, high: number) =>
+    isTopGround(y, low, high, at(grid.wallDistance, x, z));
+  /** Whether a top vertex borders ground off the top, diagonals too (the top's outermost render row). */
+  const isRim = (x: number, z: number, low: number, high: number) => NEIGHBOURS.some(([dx, dz]) => {
+    const nx = x + dx * spacing, nz = z + dz * spacing;
+    return !isTopAt(nx, nz, sampleSmooth(world, world.heights, nx, nz), low, high);
+  });
   const placeOf = (x: number, z: number, groundY: number, low: number, high: number): VertexPlace => {
-    const breakLevel = high - (high - low) * BREAK_SHARE;
-    if (groundY >= breakLevel) return isRim(x, z, breakLevel) ? "rim" : "top";
+    if (isTopAt(x, z, groundY, low, high)) return isRim(x, z, low, high) ? "rim" : "top";
     return groundY <= low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE) ? "foot" : "wall";
   };
   /** Newton steps down the distance field's gradient onto the (curved) line at `target`. */
