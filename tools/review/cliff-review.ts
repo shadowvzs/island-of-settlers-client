@@ -10,7 +10,8 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * TOOL-3 review of the Cliff brush's wall looks (terrain tiers plan v2, 3.5; owner 2026-12-02): on a generated seed
  * island, Sheer walls painted through the editor's Cliff brush on open meadow (a +2 plateau, +1 and +3 walls, a
  * boulder-style +2 plateau, a cliff / boulder pair meeting at one wall, +2 plateaus on soil, gravel and sand tops and
- * a grass top repainted to sand after the cliff), captured on High and Minimal at gameplay
+ * a grass top repainted to sand after the cliff, a +2 plateau meeting the coast's water and +2 plateaus undone and
+ * redone through the editor's history), captured on High and Minimal at gameplay
  * distance, close up and once oblique. One browser at a time (no parallel heavy jobs). Run from
  * island-of-settlers-client:
  *
@@ -30,6 +31,8 @@ interface Wall {
   /** Offset (cells) from the spot of the dab. */
   dx: number;
   levels: number;
+  /** A dab of the Cliff brush's Remove mode (raised terrain back to its ground) instead of a Sheer wall. */
+  mode?: "remove";
   name: string;
   radius: number;
   roughness: number;
@@ -41,6 +44,13 @@ interface Wall {
  * the tile its top is repainted with after the cliff (the lip must follow the final top tile).
  */
 interface Spot {
+  /** A shore spot: the plateau's wall meets the coast's water (no flattening; the shore keeps its slope). */
+  coast?: boolean;
+  /**
+   * Undo the spot's walls through the editor's Undo button (the meadow must come back exactly), and with `redo` redo
+   * them (the walls must come back exactly).
+   */
+  history?: "redo" | "undo";
   /** Keep the natural slope (the one deliberate hillside spot); every other spot is flattened first. */
   hillside?: boolean;
   /**
@@ -84,7 +94,12 @@ const ALL_SPOTS: readonly Spot[] = [
   { tile: DRY_TOP, walls: [sheer("dry-2", 2)] },
   { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] },
   // stacked +8 strokes up to the 70 cap (owner: a 70-unit sample)
-  { walls: Array.from({ length: 9 }, () => sheer("tall-70", 8, 3)) }
+  { walls: Array.from({ length: 9 }, () => sheer("tall-70", 8, 3)) },
+  { coast: true, hillside: true, walls: [sheer("coast-2", 2, 5)] },
+  { history: "undo", walls: [sheer("undo-2", 2, 5)] },
+  { history: "redo", walls: [sheer("redo-2", 2, 5)] },
+  // a +2 plateau half removed: the new edge meets the old wall at sharp outline turns
+  { walls: [sheer("removed-2", 2, 6), { ...sheer("removed-2", 0, 5), dx: 5, mode: "remove" }] }
 ];
 /** `CLIFF_SPOTS=cliff-2,gravel-2` captures only those spots (an island has room for a few prop-free plateaus). */
 const SPOT_NAMES = process.env.CLIFF_SPOTS?.split(",");
@@ -96,39 +111,65 @@ const VIEWS = [
 
 /**
  * Open, level meadow spots near the island centre, far enough apart for their walls and away from the settlement's
- * buildings (a tall wall next to the HQ hides it and its walls touch the buildings' ground).
+ * buildings (a tall wall next to the HQ hides it and its walls touch the buildings' ground); the coast spot is land
+ * whose sea begins 3.5 to 5 cells away (inside the +2 plateau's reach).
  */
-const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
+const findSpots = (page: Page, coast: readonly boolean[]) => page.evaluate((wantsCoast) => {
   const world = (globalThis as any).__atmosphereLiveDebug.world;
   const buildings: { x: number; z: number }[] = (globalThis as any).__settlement?.simulation.buildings() ?? [];
   const clearOfBuildings = (x: number, z: number) =>
     buildings.every(building => Math.hypot(building.x - x, building.z - z) > 12);
   const height = (x: number, z: number) => world.heights[z * (world.cellsX + 1) + x];
-  const open = (x: number, z: number) => {
+  const blockingAt = (x: number, z: number) => world.blocking[z * world.cellsX + x];
+  /** Land, gently sloped; no props (trees, rock props) within `clearance` cells (6: none under the plateau). */
+  const open = (clearance: number) => (x: number, z: number) => {
     for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 8; dx++) {
-      const cell = (z + dz) * world.cellsX + x + dx;
-      // land, gently sloped; no props (trees, rock props) under the plateau itself (inner 6 cells)
-      const blocking = world.blocking[cell], inner = Math.max(Math.abs(dx), Math.abs(dz)) <= 6;
+      const blocking = blockingAt(x + dx, z + dz), inner = Math.max(Math.abs(dx), Math.abs(dz)) <= clearance;
       if (blocking === 1 || blocking === 2 || (inner && blocking !== 0) ||
         Math.abs(height(x + dx, z + dz) - height(x, z)) > 1.5) return false;
     }
     return true;
   };
+  const seaDistance = (x: number, z: number) => {
+    let nearest = Infinity;
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
+      if (blockingAt(x + dx, z + dz) === 1) nearest = Math.min(nearest, Math.hypot(dx, dz));
+    }
+    return nearest;
+  };
+  const onShore = (x: number, z: number) => {
+    const sea = seaDistance(x, z);
+    if (sea < 3.5 || sea > 5) return false;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      if (blockingAt(x + dx, z + dz) !== 0) return false;
+    }
+    return true;
+  };
   const centre = [world.cellsX / 2, world.cellsZ / 2];
-  const candidates: [number, number][] = [];
-  for (let z = 12; z < world.cellsZ - 12; z += 2) for (let x = 12; x < world.cellsX - 12; x += 2) {
-    if (open(x, z) && clearOfBuildings(x, z)) candidates.push([x, z]);
-  }
-  candidates.sort((a, b) => Math.hypot(a[0] - centre[0]!, a[1] - centre[1]!) -
-    Math.hypot(b[0] - centre[0]!, b[1] - centre[1]!));
-  const spots: [number, number][] = [];
-  for (const candidate of candidates) {
-    if (spots.length === wanted) break;
-    if (spots.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 14)) spots.push(candidate);
-  }
-  if (spots.length < wanted) throw new Error(`only ${spots.length} open spots for cliffs`);
-  return spots;
-}, count);
+  const collect = (accept: (x: number, z: number) => boolean) => {
+    const found: [number, number][] = [];
+    for (let z = 12; z < world.cellsZ - 12; z += 2) for (let x = 12; x < world.cellsX - 12; x += 2) {
+      if (accept(x, z) && clearOfBuildings(x, z)) found.push([x, z]);
+    }
+    return found.sort((a, b) => Math.hypot(a[0] - centre[0]!, a[1] - centre[1]!) -
+      Math.hypot(b[0] - centre[0]!, b[1] - centre[1]!));
+  };
+  // fully clear meadows first; the seed island has only a few, then ones with props beyond 4 cells
+  const meadows = [...collect(open(6)), ...collect(open(4))], shores = collect(onShore);
+  const chosen: [number, number][] = [];
+  const isApart = (candidate: [number, number]) =>
+    chosen.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 14);
+  // meadows first: the few open meadows cluster, a shore spot taken first could leave too few
+  const pick = (shore: boolean) => {
+    const spot = (shore ? shores : meadows).find(isApart);
+    if (!spot) throw new Error(`only ${chosen.length} open spots for cliffs (shore: ${shore})`);
+    chosen.push(spot);
+    return spot;
+  };
+  const meadowSpots = wantsCoast.filter(shore => !shore).map(() => pick(false));
+  const shoreSpots = wantsCoast.filter(shore => shore).map(() => pick(true));
+  return wantsCoast.map(shore => (shore ? shoreSpots : meadowSpots).shift()!);
+}, coast);
 
 const openIsland = async (page: Page, url: string, quality: string, view = "") => {
   const query = `quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=${RENDERER}${view}`;
@@ -176,13 +217,20 @@ const flattenSpot = async (page: Page, x: number, z: number) => {
   await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
 };
 
-/** One Sheer dab through the Cliff brush panel and the map (a press and release on the ground point). */
-const paintWall = async (page: Page, wall: Wall, x: number, z: number) => {
+/** The Sheer mode's wall fields (style, level step, roughness); Sheer is armed (picking it again disarms it). */
+const setSheer = async (page: Page, wall: Wall) => {
   const panel = page.locator(".map-editor");
   await panel.getByRole("combobox", { name: "Wall style" }).selectOption(wall.style);
   await panel.getByRole("spinbutton", { name: "Sheer level step (−8 … +8)" }).fill(String(wall.levels));
-  await panel.getByRole("spinbutton", { name: "Size", exact: true }).fill(String(wall.radius));
   await panel.getByRole("spinbutton", { name: "Edge roughness (%)" }).fill(String(wall.roughness));
+};
+
+/** One Sheer or Remove dab through the Cliff brush panel and the map (a press and release on the ground point). */
+const paintWall = async (page: Page, wall: Wall, x: number, z: number) => {
+  const panel = page.locator(".map-editor");
+  if (wall.mode === "remove") await panel.getByRole("button", { name: /^Remove raised terrain/ }).click();
+  else await setSheer(page, wall);
+  await panel.getByRole("spinbutton", { name: "Size", exact: true }).fill(String(wall.radius));
   const point = await projectGround(page, x + wall.dx, z);
   const box = (await panel.boundingBox())!;
   if (point.x >= box.x && point.x <= box.x + box.width) throw new Error(`${wall.name} lies under the editor panel`);
@@ -194,6 +242,55 @@ const paintWall = async (page: Page, wall: Wall, x: number, z: number) => {
   await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
   const rebuildError = await page.evaluate(() => (window as any).__terrainStats?.error as string | undefined);
   if (rebuildError) throw new Error(`${wall.name}: map rebuild failed: ${rebuildError}`);
+};
+
+/** World layers a Cliff brush stroke writes (an undo or redo must restore every value). */
+const TERRAIN_LAYERS = ["blocking", "cliffLift", "cliffStyle", "cliffWall", "heights"] as const;
+
+/** Keeps a copy of the terrain layers under `key` on the page. */
+const keepTerrain = (page: Page, key: string) => page.evaluate(({ layers, name }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  (globalThis as any)[name] = layers.map(layer => world[layer]?.slice() ?? []);
+}, { layers: TERRAIN_LAYERS, name: key });
+
+/** Values of each terrain layer that differ from the copy kept under `key` (empty: none), with the largest change. */
+const describeTerrainChanges = (page: Page, key: string) => page.evaluate(({ layers, name }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const kept = (globalThis as any)[name] as ArrayLike<number>[];
+  return layers.map((layer, index) => {
+    const now: ArrayLike<number> = world[layer] ?? [];
+    const before = kept[index]!;
+    let changes = Math.abs(now.length - before.length), largest = 0;
+    for (let value = 0; value < Math.min(now.length, before.length); value++) {
+      if (now[value] === before[value]) continue;
+      changes++;
+      largest = Math.max(largest, Math.abs(now[value]! - before[value]!));
+    }
+    return changes ? `${layer} ${changes} (largest ${largest.toFixed(3)})` : "";
+  }).filter(Boolean).join(", ");
+}, { layers: TERRAIN_LAYERS, name: key });
+
+/**
+ * Undo or redo through the editor's shortcut (Ctrl+Z, Ctrl+Y; the terrain survey overlay covers the panel's buttons)
+ * and waits for its rebuild.
+ */
+const stepHistory = async (page: Page, action: "Redo" | "Undo") => {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press(action === "Undo" ? "Control+z" : "Control+y");
+  await page.waitForTimeout(800);
+  await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
+};
+
+/** Undoes (and redoes) the spot's walls; the terrain must return exactly to the copy before (after) them. */
+const replayHistory = async (page: Page, name: string, history: "redo" | "undo") => {
+  await keepTerrain(page, "__cliffReviewAfter");
+  await stepHistory(page, "Undo");
+  const undoChanges = await describeTerrainChanges(page, "__cliffReviewBefore");
+  if (undoChanges) throw new Error(`${name}: undo left terrain values changed: ${undoChanges}`);
+  if (history === "undo") return;
+  await stepHistory(page, "Redo");
+  const redoChanges = await describeTerrainChanges(page, "__cliffReviewAfter");
+  if (redoChanges) throw new Error(`${name}: redo left terrain values changed: ${redoChanges}`);
 };
 
 /** Screen point of a ground point with the last frame's camera. */
@@ -272,7 +369,9 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
     // a meadow unless the spot names its tile (some open spots lie on mine gravel)
     await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
     if (spot.refuse) await markBuildingGround(page, x + spot.refuse.dx, z + spot.refuse.dz, spot.refuse.size);
+    if (spot.history) await keepTerrain(page, "__cliffReviewBefore");
     for (const wall of spot.walls) await paintWall(page, wall, x, z);
+    if (spot.history) await replayHistory(page, spot.walls[0]!.name, spot.history);
   }
   for (const [index, spot] of SPOTS.entries()) {
     if (spot.repaint !== undefined) await paintTile(page, spots[index]!, spot.repaint, true);
@@ -320,7 +419,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
   await patchReviewRoutes(page);
   try {
     await openIsland(page, url, quality);
-    const spots = await findSpots(page, SPOTS.length);
+    const spots = await findSpots(page, SPOTS.map(spot => spot.coast === true));
     await paintSpots(page, url, quality, spots);
     if (process.env.CLIFF_DUMP) writeFileSync(join(OUT, `${quality}-world.json`), await dumpWorld(page, spots));
     await page.addStyleTag({ content: HIDE_UI });
