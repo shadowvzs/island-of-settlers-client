@@ -22,6 +22,19 @@ const LEDGE_HEIGHT: readonly [number, number] = [0.3, 0.68];
 const LEDGE_CREASE = 0.035;
 /** Minimal's softer ledge crease (fewer triangles along the overhang, the same ledge). */
 const LITE_LEDGE_CREASE = 0.12;
+/**
+ * Strata of a tall wall (owner 2026-12-02: a 30-unit face must not read as a short wall stretched): every few units
+ * (seeded height per stretch of wall) a bedding plane with an overhanging ledge over a recess on some stretches, and
+ * the buttress ribs set off a little per bed. Short walls (their one ledge band) keep their look.
+ */
+const STRATUM_HEIGHT: readonly [number, number] = [3.2, 5];
+/** Height over the foot (world units) over which the strata fade in: walls up to about two levels keep one ledge. */
+const STRATA_FADE: readonly [number, number] = [2.2, 3.4];
+/** Recess (world units) under a stratum's ledge at its strongest, and the share of the bed it reaches down. */
+const STRATUM_RECESS = 0.3;
+const STRATUM_RECESS_SPAN: readonly [number, number] = [0.3, 0.92];
+/** Height (world units) over which one bed's buttress pattern blends into the next one's under its ledge. */
+const STRATUM_BLEND = 0.35;
 /** Fracture plane amplitude (world units) and lattice scale (cells): a few broad slanted planes per wall. */
 const FRACTURE_DEPTH = 0.34;
 const FRACTURE_SCALE = 3.4;
@@ -38,9 +51,10 @@ export interface WallStyle {
 export interface WallCharacter {
   /**
    * Outward offset (world units, around 0) of the wall's macro form at a point; `rise` is the share of the wall's
-   * rise over its foot (0 foot .. 1 lip); `lite` softens the ledge crease for Minimal's slab.
+   * rise over its foot (0 foot .. 1 lip, the short-wall shape), `above` its height over the foot (world units: the
+   * strata of tall walls); `lite` softens the ledge creases for Minimal's slab.
    */
-  formAt: (x: number, y: number, z: number, rise: number, lite: boolean) => number;
+  formAt: (x: number, y: number, z: number, heights: { above: number; rise: number }, lite: boolean) => number;
   styleAt: (x: number, z: number) => WallStyle;
 }
 
@@ -54,12 +68,32 @@ export const createWallCharacter = (seed: number): WallCharacter => {
     fracture: smoothstep(0.45, 0.8, valueNoise2(x * STYLE_FREQUENCY + 17.3, z * STYLE_FREQUENCY, seed + 22)),
     spacing: valueNoise2(x * STYLE_FREQUENCY, z * STYLE_FREQUENCY + 9.1, seed + 23)
   });
-  /** Ribs along the wall: their width and depth follow the style; they lean a little with height. */
-  const buttressAt = (x: number, y: number, z: number, style: WallStyle) => {
+  /** Ribs along the wall: their width and depth follow the style; they lean a little with height; `bed` shifts them. */
+  const buttressAt = (x: number, y: number, z: number, style: WallStyle, bed: number) => {
     const frequency = BUTTRESS_FREQUENCY[1] - (BUTTRESS_FREQUENCY[1] - BUTTRESS_FREQUENCY[0]) * style.buttress;
     const depth = BUTTRESS_DEPTH[0] + (BUTTRESS_DEPTH[1] - BUTTRESS_DEPTH[0]) * style.buttress;
-    const lean = y * 0.06;
-    return (shapeRib(valueNoise2((x + lean) * frequency, (z - lean) * frequency, seed + 24)) - 0.5) * depth;
+    const lean = y * 0.06, shift = bed * 2.3;
+    return (shapeRib(valueNoise2((x + lean + shift) * frequency, (z - lean) * frequency, seed + 24)) - 0.5) * depth;
+  };
+  /** The bed a height lies in and how far up it (0..1), with the seeded bed height of this stretch of wall. */
+  const stratumAt = (x: number, z: number, above: number) => {
+    const height = STRATUM_HEIGHT[0] + (STRATUM_HEIGHT[1] - STRATUM_HEIGHT[0]) * valueNoise2(x * 0.08, z * 0.08,
+      seed + 27);
+    const position = Math.max(0, above) / height, bed = Math.floor(position);
+    return { bed, height, up: position - bed };
+  };
+  /**
+   * The strata's share of the form: each bed's ribs (blending into the next bed's just under its ledge) and, on some
+   * stretches, a recess under the bed's top that ends in an overhanging ledge.
+   */
+  const strataAt = (x: number, y: number, z: number, above: number, style: WallStyle, crease: number) => {
+    const { bed, height, up } = stratumAt(x, z, above);
+    const blend = smoothstep(1 - STRATUM_BLEND / height, 1, up);
+    const ribs = buttressAt(x, y, z, style, bed) * (1 - blend) + buttressAt(x, y, z, style, bed + 1) * blend;
+    const strength = smoothstep(0.45, 0.75, valueNoise2(x * 0.16 + bed * 7.3, z * 0.16, seed + 28));
+    const recess = smoothstep(STRATUM_RECESS_SPAN[0], STRATUM_RECESS_SPAN[1], up) *
+      (1 - smoothstep(1 - crease / height, 1, up));
+    return ribs - STRATUM_RECESS * strength * recess;
   };
   /** An overhanging ledge on some stretches: the rock under its seeded height line stands back. */
   const ledgeAt = (x: number, z: number, rise: number, crease: number) => {
@@ -69,10 +103,13 @@ export const createWallCharacter = (seed: number): WallCharacter => {
     return -LEDGE_RECESS * strength * (1 - smoothstep(line - crease, line + crease, rise));
   };
   return {
-    formAt: (x, y, z, rise, lite) => {
+    formAt: (x, y, z, { above, rise }, lite) => {
       const style = styleAt(x, z);
-      const ledge = ledgeAt(x, z, rise, lite ? LITE_LEDGE_CREASE : LEDGE_CREASE);
-      return buttressAt(x, y, z, style) + ledge + FRACTURE_DEPTH * style.fracture * fractures(x, y, z);
+      const crease = lite ? LITE_LEDGE_CREASE : LEDGE_CREASE;
+      const short = buttressAt(x, y, z, style, 0) + ledgeAt(x, z, rise, crease);
+      const tall = smoothstep(STRATA_FADE[0], STRATA_FADE[1], above);
+      const form = tall > 0 ? short * (1 - tall) + strataAt(x, y, z, above, style, crease) * tall : short;
+      return form + FRACTURE_DEPTH * style.fracture * fractures(x, y, z);
     },
     styleAt
   };

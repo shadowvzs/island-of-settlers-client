@@ -115,7 +115,12 @@ const ALL_SPOTS: readonly Spot[] = [
   { walls: [sheer("removed-2", 2, 6), { ...sheer("removed-2", 0, 5), dx: 5, mode: "remove" }] },
   // owner 2026-12-02: wide 30-unit Sheer plateaus (27 levels), cliff-2's outline and a rougher, irregular one
   { room: 13, walls: [8, 8, 8, 3].map(levels => sheer("tall-30", levels, 8)) },
-  { room: 13, walls: [8, 8, 8, 3].map(levels => ({ ...sheer("rough-30", levels, 8), roughness: 90 })) }
+  { room: 13, walls: [8, 8, 8, 3].map(levels => ({ ...sheer("rough-30", levels, 8), roughness: 90 })) },
+  // owner 2026-12-02: nested tiers: a wide +5, a +3 off its centre, a +4 half on each (a narrow ledge to the first lip)
+  {
+    room: 11,
+    walls: [sheer("terrace-3", 5, 7), { ...sheer("terrace-3", 3, 4), dx: -2.5 }, { ...sheer("terrace-3", 4, 3.5), dx: 3 }]
+  }
 ];
 /** `CLIFF_SPOTS=cliff-2,gravel-2` captures only those spots (an island has room for a few prop-free plateaus). */
 const SPOT_NAMES = process.env.CLIFF_SPOTS?.split(",");

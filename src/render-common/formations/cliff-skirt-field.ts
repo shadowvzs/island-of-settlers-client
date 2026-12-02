@@ -269,7 +269,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
       smoothstep(0.02, 0.18, foot);
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm;
     // the wall's own macro form (buttresses, ledges, fracture planes), shared by both sets: one silhouette
-    const form = scale * character.formAt(x, y, z, foot, lite);
+    const form = scale * character.formAt(x, y, z, { above: y - at(grid.low, x, z), rise: foot }, lite);
     // Minimal: the broad planar facets only (crisp planes around the same lip)
     if (lite) return Math.max(SKIRT_MARGIN, LIP_OFFSET + flare + form + scale * LITE_FACETS * broad(x, y, z));
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
