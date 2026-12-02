@@ -35,6 +35,8 @@ interface Wall {
  * the tile its top is repainted with after the cliff (the lip must follow the final top tile).
  */
 interface Spot {
+  /** Keep the natural slope (the one deliberate hillside spot); every other spot is flattened first. */
+  hillside?: boolean;
   repaint?: number;
   tile?: number;
   walls: readonly Wall[];
@@ -42,6 +44,11 @@ interface Spot {
 
 /** Splat material indices (MATERIAL in world-data.ts) of the reviewed top tiles. */
 const TILE = { dirt: 3, gravel: 7, grass: 0, sand: 4 } as const;
+/**
+ * The catalog has no dry-grass ground tile (TERRAIN_GROUND_MATERIALS, TERRAIN_GROUND_VARIANTS): the dry top is the
+ * cracked-earth variant painted over grass (tile values after the splat materials are variant paint).
+ */
+const DRY_TOP = 9 + 3;
 
 const sheer = (name: string, levels: number, radius = 4): Wall =>
   ({ dx: 0, levels, name, radius, roughness: 40, style: "cliff" });
@@ -50,6 +57,7 @@ const sheer = (name: string, levels: number, radius = 4): Wall =>
 const SPOTS: readonly Spot[] = [
   { walls: [sheer("cliff-2", 2, 5)] },
   { walls: [sheer("cliff-1", 1)] },
+  { hillside: true, walls: [sheer("hillside-2", 2)] },
   { walls: [sheer("cliff-3", 3)] },
   { walls: [{ ...sheer("boulders-2", 2, 5), style: "boulders" }] },
   {
@@ -61,6 +69,7 @@ const SPOTS: readonly Spot[] = [
   { tile: TILE.dirt, walls: [sheer("dirt-2", 2)] },
   { tile: TILE.gravel, walls: [sheer("gravel-2", 2)] },
   { tile: TILE.sand, walls: [sheer("sand-2", 2)] },
+  { tile: DRY_TOP, walls: [sheer("dry-2", 2)] },
   { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] }
 ];
 /** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
@@ -75,7 +84,7 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
       const cell = (z + dz) * world.cellsX + x + dx;
       // walkable land (trees allowed), no water or rock, gently sloped
       if (world.blocking[cell] === 1 || world.blocking[cell] === 2 ||
-        Math.abs(height(x + dx, z + dz) - height(x, z)) > 0.9) return false;
+        Math.abs(height(x + dx, z + dz) - height(x, z)) > 1.5) return false;
     }
     return true;
   };
@@ -104,13 +113,41 @@ const openIsland = async (page: Page, url: string, quality: string, view = "") =
 
 /** Opens the map editor's Cliffs & Rocks tab (review only: the live start's stock would refuse terrain edits). */
 const openCliffBrush = async (page: Page) => {
+  await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
+  await page.locator(".map-editor").getByRole("button", { name: /^Sheer:/ }).click();
+};
+
+/** Opens the map editor (review only: the live start's stock would refuse terrain edits). */
+const openEditor = async (page: Page) => {
   await page.evaluate(() => {
     (window as any).__settlement.simulation.canEditStorageTerrain = () => true;
     (window as any).__settlement.mapEditor.setEnabled(true);
   });
   await page.waitForTimeout(3000);
-  await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
-  await page.locator(".map-editor").getByRole("button", { name: /^Sheer:/ }).click();
+};
+
+/**
+ * Levels the meadow under a spot with the editor's own Flatten brush (Relief and water tab) at the spot's height, so
+ * the plateau stands on level ground like the owner's tests; drags rows across about 8 cells around it.
+ */
+const flattenSpot = async (page: Page, x: number, z: number) => {
+  const height = await page.evaluate(({ px, pz }) => {
+    const world = (globalThis as any).__atmosphereLiveDebug.world;
+    return world.heights[pz * (world.cellsX + 1) + px] - world.seaLevel;
+  }, { px: x, pz: z });
+  const panel = page.locator(".map-editor");
+  await page.getByRole("tab", { name: "Relief and water", exact: true }).click();
+  await panel.getByRole("button", { name: /^Flatten to target height/ }).click();
+  await panel.getByRole("spinbutton", { name: "Target height above sea" }).fill(height.toFixed(2));
+  for (let dz = -8; dz <= 8; dz += 2) {
+    const start = await projectGround(page, x - 9, z + dz), end = await projectGround(page, x + 9, z + dz);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 12 });
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(800);
+  await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
 };
 
 /** One Sheer dab through the Cliff brush panel and the map (a press and release on the ground point). */
@@ -174,8 +211,13 @@ const paintTile = (page: Page, spot: readonly [number, number], tile: number, to
     for (let z = centre[1] - 10; z <= centre[1] + 10; z++) for (let x = centre[0] - 10; x <= centre[0] + 10; x++) {
       const vertex = z * stride + x;
       if (onlyTop ? (world.cliffLift?.[vertex] ?? 0) <= 0.5 : Math.hypot(x - centre[0], z - centre[1]) > 9) continue;
-      for (let channel = 0; channel < materials; channel++) world.splat[vertex * materials + channel] = 0;
-      world.splat[vertex * materials + material] = 255;
+      if (material < materials) {
+        for (let channel = 0; channel < materials; channel++) world.splat[vertex * materials + channel] = 0;
+        world.splat[vertex * materials + material] = 255;
+      } else {
+        const count = 5, variants = (world.groundVariants ??= new Uint8Array((world.cellsZ + 1) * stride * count));
+        variants[vertex * count + material - materials] = 255;
+      }
       chunks.set(`${x >> 5},${z >> 5}`, { chunkX: x >> 5, chunkZ: z >> 5 });
     }
     debug.api.mapEdit.refreshChunks([...chunks.values()], false);
@@ -184,11 +226,13 @@ const paintTile = (page: Page, spot: readonly [number, number], tile: number, to
 /** Paints every spot's tile and walls (the camera moves to each), repaints tops, then leaves the editor. */
 const paintSpots = async (page: Page, url: string, quality: string, spots: readonly [number, number][]) => {
   await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
-  await openCliffBrush(page);
+  await openEditor(page);
   for (const [index, spot] of SPOTS.entries()) {
     const [x, z] = spots[index]!;
-    if (spot.tile !== undefined) await paintTile(page, [x, z], spot.tile, false);
     await centreOn(page, x, z);
+    if (!spot.hillside) await flattenSpot(page, x, z);
+    await openCliffBrush(page);
+    if (spot.tile !== undefined) await paintTile(page, [x, z], spot.tile, false);
     for (const wall of spot.walls) await paintWall(page, wall, x, z);
   }
   for (const [index, spot] of SPOTS.entries()) {
