@@ -82,8 +82,8 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
   const open = (x: number, z: number) => {
     for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 8; dx++) {
       const cell = (z + dz) * world.cellsX + x + dx;
-      // walkable land (trees allowed), no water or rock, gently sloped
-      if (world.blocking[cell] === 1 || world.blocking[cell] === 2 ||
+      // free land: no water, rock or props (trees, rock props) under the plateau, gently sloped
+      if (world.blocking[cell] !== 0 ||
         Math.abs(height(x + dx, z + dz) - height(x, z)) > 1.5) return false;
     }
     return true;
@@ -139,8 +139,8 @@ const flattenSpot = async (page: Page, x: number, z: number) => {
   await page.getByRole("tab", { name: "Relief and water", exact: true }).click();
   await panel.getByRole("button", { name: /^Flatten to target height/ }).click();
   await panel.getByRole("spinbutton", { name: "Target height above sea" }).fill(height.toFixed(2));
-  for (let dz = -8; dz <= 8; dz += 2) {
-    const start = await projectGround(page, x - 9, z + dz), end = await projectGround(page, x + 9, z + dz);
+  for (let dz = -11; dz <= 11; dz += 1.5) {
+    const start = await projectGround(page, x - 12, z + dz), end = await projectGround(page, x + 12, z + dz);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(end.x, end.y, { steps: 12 });
