@@ -229,6 +229,8 @@ const exportLibrary = async () => {
   });
   try {
     await Promise.all([waitForAdvancedMaterialTextures(), ...models.map(model => buildingAssetReady(model.root))]);
+    // Runtime-only material swaps: three r187 serialises Materials (with their textures) into glTF extras.
+    for (const model of models) model.root.traverse(object => { delete object.userData.deckMaterials; });
     for (const model of models) if (model.root.userData.monument) {
       const prefix = `${nation}_${MONUMENT_TYPE_ID}_`;
       model.root.traverse(object => {
