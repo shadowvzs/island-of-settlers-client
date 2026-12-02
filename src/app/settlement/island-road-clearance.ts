@@ -13,7 +13,8 @@ import { PROP, type WorldData } from "../../shared/world/world-data";
 
 const roadsidePlants = new Set<number>([
   PROP.largeRock, PROP.smallRock, PROP.bush, PROP.flowers, PROP.mushrooms, PROP.fern, PROP.sedge,
-  PROP.berryBush, PROP.fieldShrub, PROP.broadleafShrub, PROP.riverShrub, PROP.willowShrub, PROP.taro
+  PROP.berryBush, PROP.fieldShrub, PROP.broadleafShrub, PROP.riverShrub, PROP.willowShrub, PROP.taro,
+  PROP.broadleafHerb
 ]);
 
 /** Reeds, cattails and lilies wade at the water's edge: only a bridge (deck, abutments, ramps) clears them. */

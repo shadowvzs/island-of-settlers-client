@@ -17,6 +17,7 @@ const CANOPY_SHADE: Partial<Record<number, readonly [number, number]>> = {
   [PROP.broadleafShrub]: [0.6, 0.3],
   [PROP.fern]: [0.6, 0.25],
   [PROP.taro]: [0.6, 0.3],
+  [PROP.broadleafHerb]: [0.5, 0.25],
   [PROP.riverShrub]: [0.8, 0.3],
   [PROP.willowShrub]: [0.7, 0.25],
   [PROP.sapling]: [0.6, 0.2],

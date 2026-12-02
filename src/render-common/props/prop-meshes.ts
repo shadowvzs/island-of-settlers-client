@@ -28,7 +28,7 @@ import {
   getUnderstoryFernShape
 } from "./plants/forest-plants";
 import { createMushrooms } from "./plants/mushrooms";
-import { createWorldFern, createWorldTaro } from "./plants/pack-plants";
+import { createCoverHerb, createWorldFern, createWorldHerb, createWorldTaro } from "./plants/pack-plants";
 import {
   createReeds,
   createRiverShrub,
@@ -66,10 +66,10 @@ const AUTHORED_FIELD_GRASS: ReadonlySet<number> = new Set([COVER.forestGrass, CO
 /** Whether a cover kind's first field model is the authored grass mesh (its hero mesh is the same model). */
 export const hasAuthoredGrassModel = (kind: number) => AUTHORED_FIELD_GRASS.has(kind);
 
-/** Jungle cover mixes the authored broad grass with broadleaf understory and small ferns. */
+/** Jungle cover mixes the authored broad grass with broadleaf herb clumps and small ferns. */
 const createJungleCover = (random: Random, variant: number) => {
   if (variant < 4) return createBiomeGrassMesh(COVER.jungleGrass, variant);
-  if (variant < 6) return createUnderstoryPlant(random, variant);
+  if (variant < 6) return createCoverHerb(random, variant - 4);
   return scaleUnderstory(createFern(random, variant, getUnderstoryFernShape(variant)), 0.42);
 };
 
@@ -109,6 +109,7 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.berryBush]: createBerryBush,
   [PROP.fern]: createWorldFern,
   [PROP.taro]: createWorldTaro,
+  [PROP.broadleafHerb]: createWorldHerb,
   [PROP.sapling]: createSapling,
   [PROP.broadleafShrub]: createBroadleafShrub,
   [PROP.fieldShrub]: createFieldShrub,

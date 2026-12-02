@@ -106,7 +106,7 @@ export const pickWeighted = (entries: Weighted[], random: Random) => {
 const TARO_RIVER_REACH = [3, 8] as const;
 
 /**
- * Taro / elephant ear likes it warm and wet: none on cold coasts (no palms there), more on moist
+ * Taro / elephant ear (and the broadleaf herb beside it) likes it warm and wet: none on cold coasts (no palms there), more on moist
  * ground and on the river banks of the forest. The weight is 0 where it never grows.
  */
 export const getTaroWeight = (sample: PropSample) => {
@@ -117,8 +117,8 @@ export const getTaroWeight = (sample: PropSample) => {
 
 /**
  * Forest understory by light: ferns and low broadleaf shrubs in the shade near trunks, woody
- * shrubs between the trees, berry bushes and saplings towards edges and clearings, taro on the
- * wet banks of warm forests.
+ * shrubs between the trees, berry bushes and saplings towards edges and clearings, taro and the
+ * broadleaf herb on the wet banks of warm forests.
  */
 const chooseUnderstoryKind = (sample: PropSample, random: Random) => {
   const edge = getEdgeFactor(sample.forest);
@@ -132,7 +132,8 @@ const chooseUnderstoryKind = (sample: PropSample, random: Random) => {
       [PROP.bush, 0.45 + edge * 0.4],
       [PROP.berryBush, 0.06 + edge * 0.45],
       [PROP.sapling, 0.04 + edge * 0.25 + clearing * 0.6],
-      [PROP.taro, getTaroWeight(sample) * shade * 1.4]
+      [PROP.taro, getTaroWeight(sample) * shade * 1.4],
+      [PROP.broadleafHerb, getTaroWeight(sample) * shade * 1.1]
     ],
     random
   );

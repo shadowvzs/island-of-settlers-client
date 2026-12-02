@@ -108,6 +108,7 @@ const PLANT_KINDS = new Set<number>([
   PROP.berryBush,
   PROP.fern,
   PROP.taro,
+  PROP.broadleafHerb,
   PROP.sapling,
   PROP.broadleafShrub,
   PROP.fieldShrub,

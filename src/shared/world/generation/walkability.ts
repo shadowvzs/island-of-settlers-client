@@ -25,6 +25,7 @@ const PROP_WALK_COST: Partial<Record<number, number>> = {
   [PROP.berryBush]: 6,
   [PROP.fern]: 2,
   [PROP.taro]: 3,
+  [PROP.broadleafHerb]: 2,
   [PROP.sapling]: 5,
   [PROP.broadleafShrub]: 4,
   [PROP.fieldShrub]: 4

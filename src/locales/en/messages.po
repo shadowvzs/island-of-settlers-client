@@ -10531,6 +10531,11 @@ msgid "mapEditor.option.decoration.taro"
 msgstr "Taro"
 
 #. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/plants.json:380
+msgid "mapEditor.option.decoration.broadleafHerb"
+msgstr "Broadleaf herb"
+
+#. js-lingui-explicit-id
 #: src/app/map-generator/messages.ts:6
 #: src/app/map-generator/messages.ts:110
 msgid "mapGenerator.amount.few"

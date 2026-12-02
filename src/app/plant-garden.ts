@@ -5,7 +5,7 @@ import { PROP, type WorldData } from "../shared/world/world-data";
 /** Every plant kind in garden rows: wetland, forest, field (world props and field cover). */
 const GARDEN_ROWS: number[][] = [
   [PROP.cattail, PROP.reeds, PROP.sedge, PROP.riverShrub, PROP.willowShrub, PROP.taro],
-  [PROP.bush, PROP.berryBush, PROP.fern, PROP.sapling, PROP.broadleafShrub],
+  [PROP.bush, PROP.berryBush, PROP.fern, PROP.sapling, PROP.broadleafShrub, PROP.broadleafHerb],
   [PROP.fieldShrub, PROP.flowers, COVER.shortGrass, COVER.tallGrass, COVER.dryTuft],
   [COVER.seedGrass, COVER.clover, COVER.fieldWeed, COVER.yellowFlower, COVER.whiteFlower],
   [COVER.pinkFlower, COVER.thistle]

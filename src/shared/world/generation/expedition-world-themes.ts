@@ -11,10 +11,11 @@ import { createWalkCost } from "./walkability";
 
 const TREES = new Set<number>([PROP.broadleafTree, PROP.birchTree, PROP.coniferTree, PROP.palmTree]);
 const SHRUBS = new Set<number>([PROP.bush, PROP.berryBush, PROP.broadleafShrub, PROP.fieldShrub,
-  PROP.riverShrub, PROP.willowShrub, PROP.fern, PROP.sapling, PROP.taro]);
-/** Shade plants a tropical expedition turns into taro clumps (a share of them, the jungle floor). */
-const TARO_UNDERSTORY = new Set<number>([PROP.fern, PROP.broadleafShrub]);
-const TROPICAL_TARO_SHARE = .4;
+  PROP.riverShrub, PROP.willowShrub, PROP.fern, PROP.sapling, PROP.taro, PROP.broadleafHerb]);
+/** Shade plants a tropical expedition turns into its jungle floor: a share taro, a share broadleaf herb. */
+const JUNGLE_UNDERSTORY = new Set<number>([PROP.fern, PROP.broadleafShrub]);
+const TROPICAL_TARO_SHARE = .35;
+const TROPICAL_HERB_SHARE = .3;
 
 /** New expedition ecology; colonies keep their forestry stock, and saved map buffers are not rethemed. */
 export const applyExpeditionWorldTheme = (world: WorldData, theme: ExpeditionTheme, kind: "adventure" | "colony",
@@ -60,8 +61,9 @@ export const applyExpeditionWorldTheme = (world: WorldData, theme: ExpeditionThe
         props.form[index] = encodeTreeForm(roll < .2 ? BIRCH.weeping : BROADLEAF.oak, COMPETITION.interior);
         if (kind === "adventure") props.scale[index] = Math.min(props.scale[index]!, .8);
       }
-    } else if (theme === "tropical" && TARO_UNDERSTORY.has(type)) {
+    } else if (theme === "tropical" && JUNGLE_UNDERSTORY.has(type)) {
       if (roll < TROPICAL_TARO_SHARE) props.types[index] = PROP.taro;
+      else if (roll < TROPICAL_TARO_SHARE + TROPICAL_HERB_SHARE) props.types[index] = PROP.broadleafHerb;
     } else if (theme === "swamp" && SHRUBS.has(type)) {
       if (roll > .45) removed.push(index);
       else props.types[index] = roll < .2 ? PROP.sedge : PROP.willowShrub;

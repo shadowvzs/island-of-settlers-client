@@ -124,13 +124,15 @@ const MODELS: readonly CreditEntry[] = [
   {
     author: "Salman Ramezani",
     authorUrl: `${SKETCHFAB}/Salman_3d_artist`,
-    changes: "three taro / elephant ear clumps cut from the pack, re-pivoted to their roots, " +
-      "rescaled and decimated, with a vertex coloured low detail level; the texture cropped onto a " +
-      "shared plant atlas with alpha blending replaced by alpha testing, encoded as KTX2",
+    changes: "three taro / elephant ear clumps and two broadleaf herb clumps cut from the pack, " +
+      "re-pivoted to their roots, rescaled and decimated, each with a vertex coloured low detail " +
+      "level; the texture cropped onto a shared plant atlas with alpha blending replaced by alpha " +
+      "testing and the herb leaves slightly more saturated, encoded as KTX2",
     licence: "cc-by-4.0",
     sourceUrl: `${SKETCHFAB}/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f`,
     title: "Plants Ready",
-    usedFor: "Taro / elephant ear clumps on warm river banks and in wet forest"
+    usedFor: "Taro / elephant ear and broadleaf herb clumps on warm river banks, in wet forest " +
+      "and in jungle undergrowth"
   },
   {
     author: "planeta-elefante",

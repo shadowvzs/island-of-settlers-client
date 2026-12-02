@@ -49,7 +49,7 @@ const draw = (choose: (sample: PropSample, random: () => number) => number, samp
   return Array.from({ length: 4000 }, () => choose(sample, random));
 };
 
-describe("taro placement", () => {
+describe("taro and broadleaf herb placement", () => {
   it("grows only where it is warm and wet near a river", () => {
     expect(getTaroWeight(BANK)).toBeGreaterThan(0.5);
     expect(getTaroWeight(SNOWY_BANK)).toBe(0);
@@ -61,8 +61,11 @@ describe("taro placement", () => {
     expect(draw(chooseShoreProp, SNOWY_BANK)).not.toContain(PROP.taro);
   });
 
-  it("grows in the wet forest understory, not on dry forest ground", () => {
-    expect(draw(chooseUndergrowth, WET_FOREST)).toContain(PROP.taro);
-    expect(draw(chooseUndergrowth, DRY_FOREST)).not.toContain(PROP.taro);
+  it("grows with the broadleaf herb in the wet forest understory, not on dry forest ground", () => {
+    for (const kind of [PROP.taro, PROP.broadleafHerb]) {
+      expect(draw(chooseUndergrowth, WET_FOREST)).toContain(kind);
+      expect(draw(chooseUndergrowth, DRY_FOREST)).not.toContain(kind);
+      expect(draw(chooseUndergrowth, { ...WET_FOREST, vegetation: SNOWY_BANK.vegetation })).not.toContain(kind);
+    }
   });
 });

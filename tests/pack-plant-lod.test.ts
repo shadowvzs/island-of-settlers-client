@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
 import { isPackPlantKind, withoutPackTexture } from "../src/render-common/props/pack-plant-kinds";
 import { getVariantCount } from "../src/render-common/props/prop-mesh-layout";
-import { createPropMesh } from "../src/render-common/props/prop-meshes";
+import { COVER, createPropMesh } from "../src/render-common/props/prop-meshes";
 import { PROP } from "../src/shared/world/world-data";
 
 const SEED = 7;
@@ -26,17 +26,30 @@ describe("pack plant detail levels", () => {
     }
   });
 
-  it("gives taro a textured High level and an untextured Minimal / far level", () => {
-    for (const taro of variantsOf(PROP.taro)) {
-      expect(triangles(taro.indices)).toBeGreaterThanOrEqual(800);
-      expect(triangles(taro.indices)).toBeLessThanOrEqual(1500);
-      expect(triangles(taro.lodMinimalIndices)).toBeGreaterThanOrEqual(150);
-      expect(triangles(taro.lodMinimalIndices)).toBeLessThanOrEqual(250);
-      expect(isTextured(taro, taro.indices)).toBe(true);
-      expect(isUntextured(taro, taro.lodMinimalIndices!)).toBe(true);
-      const minimal = withoutPackTexture(taro);
-      expect(minimal.indices).toBe(taro.lodMinimalIndices);
+  it.each([
+    ["taro", PROP.taro, [800, 1500]],
+    ["broadleaf herb", PROP.broadleafHerb, [500, 1100]]
+  ] as const)("gives %s a textured High level and an untextured Minimal / far level", (_, kind, high) => {
+    expect(isPackPlantKind(kind)).toBe(true);
+    for (const mesh of variantsOf(kind)) {
+      expect(triangles(mesh.indices)).toBeGreaterThanOrEqual(high[0]);
+      expect(triangles(mesh.indices)).toBeLessThanOrEqual(high[1]);
+      expect(triangles(mesh.lodMinimalIndices)).toBeGreaterThanOrEqual(150);
+      expect(triangles(mesh.lodMinimalIndices)).toBeLessThanOrEqual(250);
+      expect(isTextured(mesh, mesh.indices)).toBe(true);
+      expect(isUntextured(mesh, mesh.lodMinimalIndices!)).toBe(true);
+      const minimal = withoutPackTexture(mesh);
+      expect(minimal.indices).toBe(mesh.lodMinimalIndices);
       expect(minimal.lodMinimalIndices).toBeUndefined();
+    }
+  });
+
+  it("plants the herb's untextured Minimal level as jungle cover", () => {
+    for (const variant of [4, 5]) {
+      const cover = createPropMesh(SEED, COVER.jungleGrass, variant);
+      expect(isUntextured(cover, cover.indices)).toBe(true);
+      expect(triangles(cover.indices)).toBeLessThanOrEqual(150);
+      expect(cover.height).toBeLessThan(0.25);
     }
   });
 

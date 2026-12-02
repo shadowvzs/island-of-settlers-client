@@ -126,6 +126,27 @@ const getRadius = (positions: ArrayLike<number>) => {
   return radius;
 };
 
+const getSource = (name: PackPlantName, variant: number) =>
+  loadVariants().get(`${name}-${variant % getPackVariantCount(name)}`)!;
+
+const finishMesh = (merged: MergedArrays, levels: Pick<PropMesh, "indices" | "lodMinimalIndices" |
+  "untexturedIndices">, height: number, contactRadius: number): PropMesh => {
+  const positions = Float32Array.from(merged.positions);
+  return {
+    ...levels,
+    colors: Float32Array.from(merged.colors),
+    contactRadius,
+    height,
+    normals: Float32Array.from(merged.normals),
+    positions,
+    radius: getRadius(positions),
+    uvs: Float32Array.from(merged.uvs),
+    wind: Float32Array.from(merged.wind)
+  };
+};
+
+const emptyArrays = (): MergedArrays => ({ colors: [], normals: [], positions: [], uvs: [], wind: [] });
+
 /**
  * A pack plant prop mesh: the textured High level as `indices` and an untextured stand-in over the
  * same vertex buffer (`untexturedIndices`, NO_UV): the variant's own Minimal level, which is also
@@ -134,24 +155,27 @@ const getRadius = (positions: ArrayLike<number>) => {
  */
 export const createPackPlantMesh = (name: PackPlantName, variant: number, random: Random,
   style: PackPlantStyle, standIn?: PropMesh): PropMesh => {
-  const source = loadVariants().get(`${name}-${variant % getPackVariantCount(name)}`)!;
+  const source = getSource(name, variant);
   const scale = style.height / getSourceHeight(source.high);
-  const merged: MergedArrays = { colors: [], normals: [], positions: [], uvs: [], wind: [] };
+  const merged = emptyArrays();
   const indices = appendLevel(merged, source.high, scale, random, style);
   const minimal = source.minimal && appendLevel(merged, source.minimal, scale, random, style);
   const untexturedIndices = minimal ?? appendStandIn(merged, standIn);
-  const positions = Float32Array.from(merged.positions);
-  return {
-    colors: Float32Array.from(merged.colors),
-    contactRadius: getRadius(source.high.positions) * scale * 0.55,
-    height: Math.max(style.height, standIn?.height ?? 0),
-    indices,
-    lodMinimalIndices: minimal,
-    normals: Float32Array.from(merged.normals),
-    positions,
-    radius: getRadius(positions),
-    untexturedIndices,
-    uvs: Float32Array.from(merged.uvs),
-    wind: Float32Array.from(merged.wind)
-  };
+  const height = Math.max(style.height, standIn?.height ?? 0);
+  const contactRadius = getRadius(source.high.positions) * scale * 0.55;
+  return finishMesh(merged, { indices, lodMinimalIndices: minimal, untexturedIndices }, height, contactRadius);
+};
+
+/**
+ * Only the vertex coloured Minimal level of a pack plant (no texture, no detail levels): the
+ * small copies planted by a field cover at grass density.
+ */
+export const createPackMinimalMesh = (name: Exclude<PackPlantName, "fern">, variant: number,
+  random: Random, style: PackPlantStyle): PropMesh => {
+  const source = getSource(name, variant);
+  const scale = style.height / getSourceHeight(source.high);
+  const merged = emptyArrays();
+  const indices = appendLevel(merged, source.minimal!, scale, random, style);
+  const contactRadius = getRadius(source.minimal!.positions) * scale * 0.55;
+  return finishMesh(merged, { indices }, style.height, contactRadius);
 };
