@@ -88,11 +88,11 @@ describe("building level effects per family", () => {
     expect(productionCycleRate(atLevel(25, 4))).toBeGreaterThan(productionCycleRate(atLevel(25, 3)));
     expect(workshopCycleFactor(atLevel(29, 4))).toBe(1);
   });
-  it("unlocks one sawmill recipe per level; specialist woodcutters keep their own rule", () => {
+  it("unlocks one sawmill recipe per level; other buildings keep their own rule", () => {
     expect(LEVELS.map(level => unlockedSawmillRecipes(atLevel(33, level)).length)).toEqual([1, 2, 3, 4, 5]);
-    const specialist = { ...atLevel(42, 4), selectedOutput: "mahoganyPlanks" };
+    const woodcutter = { ...atLevel(17, 4), selectedOutput: "mahoganyPlanks" };
     const base = { inputs: ["hardwoodLogs"], outputs: ["hardwoodPlanks"] } as never;
-    expect(sawmillProductionRule(specialist, base)).toBe(base);
+    expect(sawmillProductionRule(woodcutter, base)).toBe(base);
     expect(sawmillProductionRule({ ...atLevel(33, 4), selectedOutput: "mahoganyPlanks" }, base))
       .toMatchObject({ inputs: [SAWMILL_RECIPES[4]!.input], outputs: ["mahoganyPlanks"] });
   });
