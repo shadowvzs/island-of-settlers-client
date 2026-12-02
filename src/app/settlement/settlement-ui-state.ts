@@ -1,5 +1,5 @@
 import type { I18n } from "@lingui/core";
-import { levelProgress } from "@shared/catalog/balance";
+import { levelProgress, STONE_TIER_WARES } from "@shared/catalog/balance";
 
 import { BUILDING_CATALOG } from "../../render-common/buildings/building-catalog";
 import { getNationBuildingDefinition } from "../../render-common/buildings/nation-building-text";
@@ -85,6 +85,10 @@ const getLockedBuildings = (simulation: SettlementSimulation) => BUILDING_CATALO
   const level = simulation.buildingLockLevel(entry.id);
   return level === null ? [] : [`${entry.id}:${level}`];
 }).join(",");
+
+/** A quarry's stored stone of every tier (its bay holds them all, owner 2026-12-02). */
+const storedStone = (output: Readonly<Record<string, number>>) =>
+  STONE_TIER_WARES.reduce((sum, ware) => sum + (output[ware] ?? 0), 0);
 
 /** The home sandbox switch exists only on the home island. */
 const homeSandboxState = (simulation: SettlementSimulation) =>
@@ -211,7 +215,7 @@ export const getSettlementUiSnapshot = (
       residence: residenceSummary(simulation, building),
       canDemolish: building.typeId !== 0 && !isDemolitionProtected(building),
       stoneArea: building.typeId === 19 ? simulation.stoneArea(building.uid) : undefined,
-      stoneOutput: building.typeId === 19 ? (building.output.stone ?? 0) : undefined,
+      stoneOutput: building.typeId === 19 ? storedStone(building.output) : undefined,
       marbleRemaining: isMaterialQuarry(building)
         ? simulation.marbleDeposits().filter(deposit => (deposit.material ?? "marble") ===
           buildingMaterialGroup(building)?.stone).reduce((sum, deposit) => sum + deposit.remaining, 0)

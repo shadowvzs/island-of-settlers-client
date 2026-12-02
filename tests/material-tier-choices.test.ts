@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
+import { getSettlementUiSnapshot } from "../src/app/settlement/settlement-ui-state";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
 import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
@@ -261,6 +262,16 @@ describe("the wares a tier switch shows", () => {
     expect(shown).toEqual(["logs", "mahoganyLogs", "mahoganyLogs", undefined]);
     const quarry = createRomanBuildingRecipe(getBuildingDefinition(QUARRY));
     expect(getRomanWareStockSlots(quarry).some(slot => slot.stock.wares?.includes("marble"))).toBe(true);
+  });
+
+  it("counts a tier quarry's stored stone of every tier in its work-area panel", () => {
+    const world = huntingWorld();
+    const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 4,
+      initialStock: STARTER_STOCK, canWorkerEnterPlot: () => true });
+    const quarry = simulation.placeBuilding(QUARRY, 22, 17).building!;
+    Object.assign(quarry, { construction: 1, output: { marble: 2, stone: 1 }, required: {} });
+    const summary = getSettlementUiSnapshot(simulation, []).buildings?.find(entry => entry.id === String(quarry.uid));
+    expect(summary?.stoneOutput).toBe(3);
   });
 
   it("commits every cycle after a switch to the new tier's ware (stock and carried ware follow it)", () => {
