@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createReliefHeights } from "../src/shared/world/cliff-relief";
 import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { countUnreachableBuildable } from "../src/shared/world/editing/cliffs/cliff-reachability";
+import { PICK_HEIGHT_RANGE } from "../src/render-common/ground-pick";
 import type { CliffBrushSettings } from "../src/shared/world/editing/cliffs/cliff-stroke";
+import { MAX_CLIFF_TOP_HEIGHT } from "../src/shared/world/editing/cliffs/constants";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { TERRAIN_BRUSH_MODES } from "../src/shared/world/editing/terrain/terrain-brush";
@@ -83,6 +85,18 @@ describe("cliff brush: Sheer", () => {
     for (let z = CENTRE.z - 3; z <= CENTRE.z + 3; z += 1) {
       expect(world.cliffWall![z * world.cellsX + CENTRE.x]).toBe(0);
     }
+  });
+
+  it("stops stacked +8 strokes at the cliff top cap and reports it", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    let refusal: string | null = null;
+    for (let stroke = 0; stroke < 6 && !refusal; stroke += 1) {
+      refusal = brushStroke(world, state, { ...SHEER, levels: 8 }, [CENTRE]).refusal;
+    }
+    expect(refusal).toBe("tooHigh");
+    expect(Math.max(...world.heights)).toBeCloseTo(MAX_CLIFF_TOP_HEIGHT, 5);
+    expect(PICK_HEIGHT_RANGE.max).toBeGreaterThan(MAX_CLIFF_TOP_HEIGHT);
   });
 
   it("never stacks dabs of one stroke", () => {

@@ -10,8 +10,8 @@ import {
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
 import {
-  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, RAISE_BRUSH_STEP,
-  WATER_DEPTH_EPSILON
+  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, MAX_CLIFF_TOP_HEIGHT,
+  RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
 } from "./constants";
 
 export type CliffMode = typeof CLIFF_MODES[number];
@@ -132,6 +132,13 @@ const writeVertexHeight = (world: WorldData, state: TerrainEditState, vertex: nu
   return changed;
 };
 
+/** A raised height kept at the cliff top cap (the stroke notes the refusal once). */
+const capCliffHeight = (stroke: CliffStroke, height: number) => {
+  if (height <= MAX_CLIFF_TOP_HEIGHT) return height;
+  stroke.refusal ??= "tooHigh";
+  return MAX_CLIFF_TOP_HEIGHT;
+};
+
 const ensureLift = (world: WorldData) => (world.cliffLift ??= new Float32Array(world.heights.length));
 
 /**
@@ -155,8 +162,10 @@ const applySheerDab = (world: WorldData, state: TerrainEditState, stroke: CliffS
   const lift = ensureLift(world);
   let waterChanged = false;
   for (const vertex of fresh) {
-    waterChanged = writeVertexHeight(world, state, vertex, world.heights[vertex]! + step) || waterChanged;
-    lift[vertex] = lift[vertex]! + step;
+    const height = world.heights[vertex]!;
+    const raised = step > 0 ? Math.max(height, capCliffHeight(stroke, height + step)) : height + step;
+    lift[vertex] = lift[vertex]! + raised - height;
+    waterChanged = writeVertexHeight(world, state, vertex, raised) || waterChanged;
     stroke.changed.add(vertex);
   }
   return { cells, mineChanged: false, removed: [], waterChanged };
@@ -172,14 +181,23 @@ const copyRegionHeights = (world: WorldData, cells: CellRegion) => {
   return copy;
 };
 
-/** The Auto dab's height change goes into the lift, so tops stay ordinary land for the altitude rules. */
-const addAutoLift = (world: WorldData, stroke: CliffStroke, cells: CellRegion, before: Float32Array) => {
+/**
+ * The Auto dab's height change goes into the lift, so tops stay ordinary land for the altitude rules; heights the dab
+ * raised over the cliff top cap go back to it (the brush's own bookkeeping keeps the capped height).
+ */
+const addAutoLift = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, cells: CellRegion,
+  before: Float32Array) => {
   const lift = ensureLift(world);
   const stride = world.cellsX + 1, width = cells.maxX - cells.minX + 2;
   for (let z = cells.minZ; z <= cells.maxZ + 1; z += 1) {
     for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
       const vertex = z * stride + x;
-      const delta = world.heights[vertex]! - before[(z - cells.minZ) * width + x - cells.minX]!;
+      const previous = before[(z - cells.minZ) * width + x - cells.minX]!;
+      if (world.heights[vertex]! > previous) {
+        const capped = capCliffHeight(stroke, world.heights[vertex]!);
+        if (capped !== world.heights[vertex]) writeVertexHeight(world, state, vertex, Math.max(previous, capped));
+      }
+      const delta = world.heights[vertex]! - previous;
       if (delta === 0) continue;
       lift[vertex] = lift[vertex]! + delta;
       stroke.changed.add(vertex);
@@ -209,7 +227,7 @@ const applyAutoDab = (world: WorldData, state: TerrainEditState, stroke: CliffSt
   const before = copyRegionHeights(world, cells);
   const result = applyTerrainBrush(world, state, brush,
     (x, z) => !isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
-  addAutoLift(world, stroke, cells, before);
+  addAutoLift(world, state, stroke, cells, before);
   return result;
 };
 

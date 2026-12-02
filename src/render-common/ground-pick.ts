@@ -1,3 +1,4 @@
+import { MAX_CLIFF_TOP_HEIGHT } from "../shared/world/editing/cliffs/constants";
 import { type GridSize,sampleSmooth } from "../shared/world/grid-geometry";
 import { RENDER_SUBDIVISION } from "./chunk-sampling";
 import { splitsOnMainDiagonal } from "./terrain-chunks";
@@ -20,11 +21,14 @@ export interface PickGround extends GridSize {
   heights: ArrayLike<number>;
 }
 
+/** Height a pick ray is searched above the highest Cliff brush top (a formation or building standing on it). */
+const PICK_TOP_MARGIN = 8;
+
 /**
- * Heights a pick ray is searched between: below the deepest sea bed and above the highest peak
- * the editor can raise (the default island spans about -5.5 .. 13).
+ * Heights a pick ray is searched between: below the deepest sea bed and above the highest top the editor can raise
+ * (the default island spans about -5.5 .. 13; Cliff brush tops stop at MAX_CLIFF_TOP_HEIGHT).
  */
-export const PICK_HEIGHT_RANGE = { max: 32, min: -12 } as const;
+export const PICK_HEIGHT_RANGE = { max: MAX_CLIFF_TOP_HEIGHT + PICK_TOP_MARGIN, min: -12 } as const;
 
 const STEP = 1 / RENDER_SUBDIVISION;
 /** A ray this close to the surface touches it (a grazing ray through a vertex is a hit). */
