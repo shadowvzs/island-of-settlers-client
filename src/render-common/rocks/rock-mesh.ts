@@ -1,6 +1,7 @@
 import { smoothstep } from "../../shared/world/noise";
 import { toByte } from "../color";
 import { normalize, type Vec3 } from "../props/mesh-builder";
+import { getFootprintGround } from "./rock-bedding";
 import { ROCK_ROLE, type RockInstance } from "./rock-instances";
 import type { RockLibrary, RockShape } from "./rock-shapes";
 import { getWetness, type RockTerrain } from "./rock-terrain";
@@ -82,25 +83,55 @@ interface VertexMasks {
   weathering: number;
 }
 
+/** Height (world units, capped share of the stone's) of the dark seam where the soil meets the stone. */
+const SEAM_HEIGHT = { max: 0.12, share: 0.15 } as const;
+/** Soil banks up this much higher on the uphill side of a stone on a slope (less on its downhill side). */
+const UPHILL_SOIL = 0.7;
+
+/** Where the ground falls under a rock: downhill direction and 0 level .. 1 slope (soil banks up uphill). */
+interface RockFall {
+  downhill: [number, number];
+  turn: number;
+}
+
+const getRockFall = (rock: RockInstance, terrain: RockTerrain): RockFall => {
+  const reach = Math.max(Math.hypot(rock.axes[0][0], rock.axes[0][2]), Math.hypot(rock.axes[2][0], rock.axes[2][2]));
+  const ground = getFootprintGround(terrain, rock.centre[0], rock.centre[2], reach * 0.5);
+  return { downhill: ground.downhill, turn: smoothstep(0.05, 0.4, ground.slope) };
+};
+
+/** -1 on a stone's downhill side .. 1 on its uphill side, weighted by the slope. */
+const getUphillSide = (rock: RockInstance, position: Vec3, fall: RockFall) => {
+  const dx = position[0] - rock.centre[0];
+  const dz = position[2] - rock.centre[2];
+  const length = Math.hypot(dx, dz);
+  if (length < 1e-4) return 0;
+  return -((dx * fall.downhill[0] + dz * fall.downhill[1]) / length) * fall.turn;
+};
+
 /**
  * Masks of one vertex in the world: moss on upward faces (and more in crevices of mossy rock),
- * gravel and soil where the stone meets the ground and on its top, cavity in creases, under
- * overhangs and at ground contact, weathering from the formation's exposure.
+ * gravel and soil where the stone meets the ground (banked higher on its uphill side) and on its top, cavity in
+ * creases, under overhangs and at ground contact (a dark seam right at the soil line), weathering from the
+ * formation's exposure.
  */
 const getMasks = (
   rock: RockInstance,
   position: Vec3,
   normal: Vec3,
   shapeCavity: number,
-  terrain: RockTerrain
+  context: { fall: RockFall; terrain: RockTerrain }
 ): VertexMasks => {
+  const { fall, terrain } = context;
   const aboveGround = position[1] - terrain.height(position[0], position[2]);
+  const height = Math.hypot(...rock.axes[1]);
   /** Soil reaches a third of a small stone's height at most (pebbles stay stone, not gravel). */
-  const soilDepth = Math.min(0.35, Math.hypot(...rock.axes[1]) * 0.35);
+  const soilDepth = Math.min(0.35, height * 0.35) * (1 + UPHILL_SOIL * getUphillSide(rock, position, fall));
   const contact = smoothstep(soilDepth, -0.05, aboveGround);
+  const seam = smoothstep(Math.min(SEAM_HEIGHT.max, height * SEAM_HEIGHT.share), -0.02, aboveGround);
   const upward = getUpward(normal[1]);
   const overhang = getOverhang(normal[1]);
-  const cavity = Math.max(shapeCavity, contact * 0.55, overhang * 0.6);
+  const cavity = Math.max(shapeCavity, contact * 0.55, seam * 0.85, overhang * 0.6);
   const moisture = terrain.moisture(position[0], position[2]);
   return {
     cavity,
@@ -119,6 +150,7 @@ const appendRock = (
   terrain: RockTerrain
 ) => {
   const lengths = rock.axes.map((axis) => Math.hypot(...axis)) as unknown as Vec3;
+  const context = { fall: getRockFall(rock, terrain), terrain };
   const first = offset.vertex;
   const count = shape.positions.length / 3;
   for (let vertex = 0; vertex < count; vertex += 1) {
@@ -135,7 +167,7 @@ const appendRock = (
       shape.normals[vertex * 3 + 1]!,
       shape.normals[vertex * 3 + 2]!
     );
-    const masks = getMasks(rock, position, normal, shape.cavity[vertex]!, terrain);
+    const masks = getMasks(rock, position, normal, shape.cavity[vertex]!, context);
     const at = first + vertex;
     target.positions.set(position, at * 3);
     target.normals.set(normal, at * 3);

@@ -8,6 +8,8 @@ import { createFbm, smoothstep } from "../../shared/world/noise";
 import { deriveSeed } from "../../shared/world/rng";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
 import { createClearFog, getIslandRocks } from "./island-rock-instances";
+import { createMeadowStones } from "./meadow-stones";
+import { getFootprintGround } from "./rock-bedding";
 import type { RockInstance } from "./rock-instances";
 import { getRenderedSkinWeight } from "./rock-skin";
 import { createWorldRockTerrain, isInRockArea, type RockTerrain } from "./rock-terrain";
@@ -23,6 +25,9 @@ const INSIDE_ROCK = 0.95;
 /** Contact ranges of the band's pebble core and of its soil rim (the ground chain). */
 const GRAVEL_CONTACT: [number, number] = [0.55, 0.85];
 const SOIL_CONTACT: [number, number] = [0.02, 0.22];
+/** Strength of the uphill soil of a meadow boulder, and the ground slope over which it grows to it. */
+const UPHILL_SOIL_STRENGTH = 0.6;
+const UPHILL_SOIL_SLOPE: [number, number] = [0.08, 0.35];
 /** Mine gravel share of a vertex over which the band is mine gravel itself (mountain apron). */
 const MINE_BAND: [number, number] = [0.2, 0.45];
 
@@ -60,30 +65,59 @@ const markRockSurfaces = (world: WorldData, terrain: RockTerrain, grid: GridSize
   return rockness;
 };
 
-/** Rock footprints (slabs, lips, rubble standing on the ground) into the rockness. */
-const markRockFootprints = (grid: GridSize, rockness: Float32Array, rocks: RockInstance[]) => {
-  for (const { axes, centre } of rocks) {
-    const extent = Math.max(Math.hypot(axes[0][0], axes[0][2]), Math.hypot(axes[2][0], axes[2][2]));
-    const radius = Math.max(MIN_FOOTPRINT, 0.42 * extent);
+/** A disc of rockness: where a rock (or the soil banked against it) meets the ground. */
+interface Footprint {
+  radius: number;
+  strength: number;
+  x: number;
+  z: number;
+}
+
+/** Footprint discs into the rockness (each keeps the stronger value). */
+const markFootprints = (grid: GridSize, rockness: Float32Array, footprints: Footprint[]) => {
+  for (const { radius, strength, x: centreX, z: centreZ } of footprints) {
     const reach = Math.ceil(radius * CONTACT_RESOLUTION);
-    const column = Math.round(centre[0] * CONTACT_RESOLUTION);
-    const row = Math.round(centre[2] * CONTACT_RESOLUTION);
+    const column = Math.round(centreX * CONTACT_RESOLUTION);
+    const row = Math.round(centreZ * CONTACT_RESOLUTION);
     for (let z = Math.max(0, row - reach); z <= Math.min(grid.cellsZ, row + reach); z += 1) {
       for (
         let x = Math.max(0, column - reach);
         x <= Math.min(grid.cellsX, column + reach);
         x += 1
       ) {
-        const distance = Math.hypot(
-          x / CONTACT_RESOLUTION - centre[0],
-          z / CONTACT_RESOLUTION - centre[2]
-        );
+        const distance = Math.hypot(x / CONTACT_RESOLUTION - centreX, z / CONTACT_RESOLUTION - centreZ);
         const index = z * (grid.cellsX + 1) + x;
-        rockness[index] = Math.max(rockness[index]!, smoothstep(radius, radius * 0.6, distance));
+        rockness[index] = Math.max(rockness[index]!, strength * smoothstep(radius, radius * 0.6, distance));
       }
     }
   }
 };
+
+/** Horizontal half reach of a rock's footprint (its widest ground axis). */
+const getGroundReach = ({ axes }: RockInstance) =>
+  Math.max(Math.hypot(axes[0][0], axes[0][2]), Math.hypot(axes[2][0], axes[2][2])) * 0.5;
+
+/** Rock footprints (slabs, lips, rubble standing on the ground). */
+const toRockFootprints = (rocks: RockInstance[]): Footprint[] => rocks.map((rock) => ({
+  radius: Math.max(MIN_FOOTPRINT, 0.84 * getGroundReach(rock)), strength: 1, x: rock.centre[0], z: rock.centre[2]
+}));
+
+/**
+ * Soil banked against the uphill side of meadow boulders on a slope (owner 2026-12-02: soil and a few stones
+ * gather above a bedded stone, grass grows up to the rest of it): a weak disc shifted uphill, so the ground chain
+ * turns into soil there and the cover thins, while level ground keeps its grass right up to the stone.
+ */
+const toUphillSoil = (stones: RockInstance[], terrain: RockTerrain): Footprint[] => stones.flatMap((stone) => {
+  if (!stone.detailed) return [];
+  const reach = getGroundReach(stone);
+  const ground = getFootprintGround(terrain, stone.centre[0], stone.centre[2], reach);
+  const strength = UPHILL_SOIL_STRENGTH * smoothstep(...UPHILL_SOIL_SLOPE, ground.slope);
+  if (strength <= 0) return [];
+  return [{
+    radius: Math.max(MIN_FOOTPRINT, reach * 0.8), strength,
+    x: stone.centre[0] - ground.downhill[0] * reach * 0.7, z: stone.centre[2] - ground.downhill[1] * reach * 0.7
+  }];
+});
 
 /** Cells around a boulder-style wall that take its natural foot (owner 2026-12-02: no sandy band). */
 const BOULDER_WALL_REACH = 1.6;
@@ -149,7 +183,8 @@ const createRockContact = (
     cellsZ: world.cellsZ * CONTACT_RESOLUTION
   };
   const rockness = markRockSurfaces(world, terrain, grid);
-  markRockFootprints(grid, rockness, getIslandRocks(world, terrain));
+  markFootprints(grid, rockness, toRockFootprints(getIslandRocks(world, terrain)));
+  markFootprints(grid, rockness, toUphillSoil(createMeadowStones(world, terrain, () => 0), terrain));
   const contact = spreadContact(grid, rockness, world.seed);
   const boulderWalls = markBoulderWalls(world, terrain, grid);
   const sample = (values: Float32Array) => (x: number, z: number) =>
