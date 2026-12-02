@@ -20,6 +20,8 @@ export const BREAK_SHARE = 0.06;
 const BREAK_SEARCH = 10;
 /** Radius (cells) the wall direction is averaged over. */
 const WALL_RADIUS = 1;
+/** Radius (cells) over which the top's inward reach is read (past the face's widest relief and foot flare). */
+const TOP_REACH_RADIUS = 2;
 
 export interface SkirtRect {
   maxX: number;
@@ -60,6 +62,11 @@ export interface SkirtGrid {
    * level), positive over the wall and its foot; ±BREAK_SEARCH far from any break line.
    */
   signedTop: Float32Array;
+  /**
+   * The deepest the top reaches inside its break line within TOP_REACH_RADIUS (cells): small at a thin nose or a
+   * one-vertex corner of a top, where the face's relief would cut through the slab.
+   */
+  topReach: Float32Array;
   /** Distance (cells) to the nearest face cell, capped at SKIRT_WALL_SEARCH. */
   wallDistance: Float32Array;
   x0: number;
@@ -146,13 +153,16 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
     accepts, columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rows, signedTop: ground,
+    topReach: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
   const levels = readWallLevels(world, grid, ground, accepts);
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
-  const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop };
+  const inward = signedTop.map(breakDistance => Math.max(0, -breakDistance));
+  const topReach = filterWindow(inward, columns, rows, Math.round(TOP_REACH_RADIUS / SKIRT_GRID_STEP), MAX);
+  const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop, topReach };
   return { ...shaped, lip: capLipByTop(world, shaped) };
 };
 

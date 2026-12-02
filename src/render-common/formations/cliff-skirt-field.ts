@@ -77,6 +77,11 @@ const OUTSIDE_BAND = 8;
 const LITE_FACETS = 0.28;
 /** Shoulder radius of Minimal's slab: a crisp lip under the top's turf. */
 const LITE_ROUNDING = 0.05;
+/**
+ * Inward reach of the top (cells, SkirtGrid.topReach) over which the face's relief grows to full: a thin nose or a
+ * one-vertex corner of a top keeps a calm, solid face (the relief from both sides would cut a window through it).
+ */
+const SOLID_TOP_REACH: readonly [number, number] = [0.5, 1];
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
@@ -280,7 +285,8 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     // the foot (no ledge just over the ground)
     const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth) *
       smoothstep(0.02, 0.18, foot);
-    const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm;
+    const solid = smoothstep(SOLID_TOP_REACH[0], SOLID_TOP_REACH[1], at(grid.topReach, x, z));
+    const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm * solid;
     // the wall's own macro form (buttresses, ledges, fracture planes), shared by both sets: one silhouette
     const form = scale * character.formAt(x, y, z, { above: y - at(grid.low, x, z), rise: foot }, lite);
     // Minimal: the broad planar facets only (crisp planes around the same lip)
@@ -397,6 +403,27 @@ const createSpaceOwner = (layers: SkirtLayer[]) => {
   };
 };
 
+/** Slab values (field units) within which two steps' slabs share a surface (a ledge's rock at an upper foot). */
+const SHARED_SURFACE = 0.25;
+
+/**
+ * How far a point lies under the top of nested tiers: of the steps whose slabs share the surface there, the nearest
+ * top over it (a lower ledge's level rock at an upper wall's foot is under the ledge's top, not the upper lip).
+ */
+const createDepthUnderTop = (layers: readonly SkirtLayer[], ownerAt: ReturnType<typeof createSpaceOwner>) =>
+  (x: number, y: number, z: number) => {
+    const owner = ownerAt(x, y, z), ownerDepth = owner.at(owner.grid.lip, x, z) - y;
+    if (layers.length === 1) return ownerDepth;
+    const values = layers.map(layer => layer.slab(x, y, z, false));
+    const nearest = Math.min(...values);
+    let depth = Infinity;
+    layers.forEach((layer, index) => {
+      const under = layer.at(layer.grid.lip, x, z) - y;
+      if (values[index]! <= nearest + SHARED_SURFACE && under >= -SHARED_SURFACE) depth = Math.min(depth, under);
+    });
+    return depth === Infinity ? ownerDepth : depth;
+  };
+
 /** The skirt field of one chunk rect, or null when no face wall lies within reach of it. */
 export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOptions): CliffSkirtField | null => {
   const { overlap, rect } = options;
@@ -432,10 +459,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
       const layer = stepAt(x, z);
       return layer.at(layer.grid.signedTop, x, z);
     },
-    depthUnderTop: (x, y, z) => {
-      const layer = ownerAt(x, y, z);
-      return layer.at(layer.grid.lip, x, z) - y;
-    },
+    depthUnderTop: createDepthUnderTop(layers, ownerAt),
     distance, grids, ground: lowestGround,
     heightOnWall: (x, y, z) => ownerAt(x, y, z).heightOnWall(x, y, z),
     liteSdf: (x, y, z) => union(x, y, z, true) * FIELD_SCALE, rockType,
