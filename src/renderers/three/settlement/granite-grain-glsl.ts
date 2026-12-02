@@ -1,8 +1,9 @@
 /**
  * Granite ware grain (owner 2026-12-02): dense, interlocking crystals from a domain-warped Voronoi field, so pink
- * and salmon feldspar, grey translucent quartz and black biotite flecks (clustered, of varying size) lock together
+ * and salmon feldspar, grey translucent quartz and sparse, small black biotite flecks lock together
  * like real granite instead of printed dots. Tonal mottling at two scales keeps the texture's luminance; the vertex
- * tone of the block geometry lightens its break faces. Minimal keeps the palette and pattern with one grain field.
+ * tone of the block geometry lightens its break faces. Minimal keeps the palette and crystal scale with one
+ * grain field.
  */
 export const GRANITE_GRAIN_FUNCTIONS = `
 vec2 graniteHash2(vec2 p) {
@@ -32,19 +33,18 @@ vec2 graniteCrystal(vec2 p) {
 export const graniteGrainBody = (detailed: boolean) => `
   float textureShade = dot(diffuseColor.rgb, vec3(.333)) / max(dot(diffuse, vec3(.333)), .001);
   textureShade = mix(1.0, clamp(textureShade, .7, 1.3), .5);
-  vec2 grainUv = vMapUv * ${detailed ? "21.0" : "15.0"};
+  vec2 grainUv = vMapUv * 21.0;
   grainUv += (vec2(graniteNoise(vMapUv * 6.0), graniteNoise(vMapUv * 6.0 + 17.3)) - .5) * .9;
   vec2 crystal = graniteCrystal(grainUv);
   float tone = fract(crystal.x * 7.31);
   vec3 feldspar = mix(vec3(.72, .33, .24), vec3(.84, .48, .38), tone);
-  vec3 quartz = mix(vec3(.31, .31, .34), vec3(.45, .44, .46), tone);
-  vec3 mineral = mix(feldspar, quartz, step(.7, crystal.x));
+  vec3 quartz = mix(vec3(.42, .37, .36), vec3(.52, .47, .46), tone);
+  vec3 mineral = mix(feldspar, quartz, step(.76, crystal.x));
   float cluster = smoothstep(.42, .78, graniteNoise(vMapUv * 8.0 + 3.1));
   ${detailed ? `
-  vec2 fleck = graniteCrystal(grainUv * 2.4 + 5.7);
-  float biotite = step(.95 - cluster * .17, fleck.x) * smoothstep(.0, .06, fleck.y);
-  biotite = max(biotite, step(.965, crystal.x));` : `
-  float biotite = step(.94 - cluster * .08, crystal.x);`}
+  vec2 fleck = graniteCrystal(grainUv * 3.4 + 5.7);
+  float biotite = step(.975 - cluster * .06, fleck.x) * smoothstep(.0, .08, fleck.y);` : `
+  float biotite = step(.95 - cluster * .05, crystal.x) * step(.3, crystal.y);`}
   mineral = mix(mineral, vec3(.03, .03, .035), biotite);
   mineral *= mix(.8, 1.0, smoothstep(.0, .05, crystal.y));
   float mottle = .9 + .12 * graniteNoise(vMapUv * 3.7) + .07 * graniteNoise(vMapUv * 12.5);
