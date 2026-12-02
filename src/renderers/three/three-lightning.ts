@@ -61,6 +61,18 @@ const impactGeometry = (point: BoltPoint, surface: Surface) => {
   return geometry;
 };
 
+/**
+ * A zero-area stand-in with a drawn layer's attributes: the prewarm compiles the real pipeline and draws no pixel
+ * (an empty geometry has no vertex attributes, which WebGPU reports as missing).
+ */
+const createIdleGeometry = (attributes: readonly ("color" | "normal")[]) => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(9), 3));
+  for (const name of attributes) geometry.setAttribute(name, new BufferAttribute(new Float32Array(9), 3));
+  geometry.setIndex([0, 1, 2]);
+  return geometry;
+};
+
 /** The bolt's flicker at `age` seconds: a bright first hit, then a fast shimmer. */
 const flickerAt = (age: number) => .55 + Math.sin(age * 95) * .25 + (age < .08 ? .3 : 0);
 
@@ -87,9 +99,9 @@ export const createThreeLightning = (world: WorldData) => {
   const impactMaterial = new MeshBasicMaterial({ color: 0xd8ecff, transparent: true, opacity: 0,
     blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     polygonOffsetUnits: -2, vertexColors: true });
-  const core = new Mesh(new BufferGeometry(), material);
-  const glow = new Mesh(new BufferGeometry(), glowMaterial);
-  const impact = new Mesh(new BufferGeometry(), impactMaterial);
+  const core = new Mesh(createIdleGeometry(["normal"]), material);
+  const glow = new Mesh(createIdleGeometry(["normal"]), glowMaterial);
+  const impact = new Mesh(createIdleGeometry(["color"]), impactMaterial);
   core.frustumCulled = glow.frustumCulled = impact.frustumCulled = false;
   core.renderOrder = glow.renderOrder = 8;
   impact.renderOrder = 7;
@@ -181,8 +193,8 @@ export const createThreeLightning = (world: WorldData) => {
   };
 
   /**
-   * Shader prewarm (CIN6): a loading frame draws the idle layer with every material at zero opacity (empty or
-   * transparent geometry, no visible pixel), so the first strike compiles nothing. The next update hides it.
+   * Shader prewarm (CIN6): a loading frame draws the idle layer with every material at zero opacity (zero-area
+   * or transparent geometry, no visible pixel), so the first strike compiles nothing. The next update hides it.
    */
   const warm = () => {
     if (startedAt !== undefined) return;
