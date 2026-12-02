@@ -6,7 +6,7 @@ import { explainWorldNavigationChange, propTileRect } from "../world/navigation-
 import { createStatefulRandom, deriveSeed, shuffle } from "../world/rng";
 import { BLOCKING, PROP, PROP_REMOVED } from "../world/world-data";
 import {
-  buildingMaterialGroup, isMaterialQuarry, materialPlantingSpecies, materialTargetAllowed
+  buildingMaterialGroup, cycleMaterialSite, isMaterialQuarry, materialPlantingSpecies, materialTargetAllowed
 } from "./advanced-material-production";
 import {
   describeTargetProp, emitStonePickedUp, emitTreeCut, emitTreePlanted, retireBoulder
@@ -177,9 +177,9 @@ const queueUsedUpBoulder = (context: SettlementContext, target: ResourceTarget) 
 export const consumeWorkTarget = (
   context: SettlementContext, target: ResourceTarget, building?: SettlementBuilding, worker?: SettlementActor
 ) => {
-  if (!context.script || !worker) return consumeTarget(context, target, building);
+  if (!context.script || !worker) return consumeTarget(context, target, building, worker);
   const prop = describeTargetProp(context, target), props = context.options.world.props.count;
-  const consumed = consumeTarget(context, target, building);
+  const consumed = consumeTarget(context, target, building, worker);
   if (!consumed) return consumed;
   if (target.kind === "tree" && prop) emitTreeCut(context, prop, worker);
   if (target.kind === "stone" && prop) emitStonePickedUp(context, prop, worker, worker.productionOutput ?? "stone");
@@ -187,16 +187,22 @@ export const consumeWorkTarget = (
     emitTreePlanted(context, context.options.world.props.count - 1, worker);
   return consumed;
 };
-/** The felling animation rate of a woodcutter: its economy's production rate (level, talents, nation). */
-const fellingRate = (context: SettlementContext, building: SettlementBuilding) =>
+/**
+ * The felling animation rate of a woodcutter: its economy's production rate (level, talents, nation) for the
+ * cycle's committed ware, so a tier fells at its own pace as the offline model counts it.
+ */
+const fellingRate = (context: SettlementContext, building: SettlementBuilding, worker?: SettlementActor) =>
   productionCycleRate(building, productionTalentBonus(context, building.typeId, economyOwnerOf(context, building)),
-    undefined, context);
-const consumeTarget = (context: SettlementContext, target: ResourceTarget, building?: SettlementBuilding) => {
+    worker?.productionOutput, context);
+const consumeTarget = (
+  context: SettlementContext, target: ResourceTarget, building?: SettlementBuilding, worker?: SettlementActor
+) => {
+  const site = building && cycleMaterialSite(building, worker);
   if (target.kind === "stone" && context.options.world.colonyResourceTier &&
-    (!building || !isMaterialQuarry(building))) return false;
-  if (building && !materialTargetAllowed(context, building, target)) return false;
-  if (target.kind === "stone" && building && isMaterialQuarry(building))
-    return consumeMarble(context, target, buildingMaterialGroup(building)?.stone);
+    (!site || !isMaterialQuarry(site))) return false;
+  if (site && !materialTargetAllowed(context, site, target)) return false;
+  if (target.kind === "stone" && site && isMaterialQuarry(site))
+    return consumeMarble(context, target, buildingMaterialGroup(site)?.stone);
   if (target.kind === "stone" && building?.typeId === 19 && !stoneTargetAllowed(context, building, target)) return false;
   const { options } = context;
   if (target.kind === "tree" && options.canHarvestTree?.(target.id) === false) return false;
@@ -212,7 +218,7 @@ const consumeTarget = (context: SettlementContext, target: ResourceTarget, build
   if (target.kind === "tree") {
     if (!TREE_TYPES.has(options.world.props.types[target.id]!)) return false;
     if (options.onFellTree) {
-      const success = options.onFellTree(target.id, building ? fellingRate(context, building) : 1) !== false;
+      const success = options.onFellTree(target.id, building ? fellingRate(context, building, worker) : 1) !== false;
       if (success) context.resourceAmounts.set(targetKey(target), 0);
       return success;
     }
@@ -223,8 +229,8 @@ const consumeTarget = (context: SettlementContext, target: ResourceTarget, build
   }
   if (target.kind === "plant") {
     if (!options.onPlantTree) return false;
-    // Old in-progress forester saves used the broadleaf marker; their next planting gains real hardwood identity.
-    const species = building && materialPlantingSpecies(building);
+    // The species prepared at cycle start stays; otherwise the cycle's committed tier names it.
+    const species = target.treeSpecies ?? (site && materialPlantingSpecies(site));
     const planting = species ? { ...target, treeSpecies: species } : target;
     return options.onPlantTree(planting) !== false;
   }

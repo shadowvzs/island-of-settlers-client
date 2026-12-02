@@ -14,17 +14,18 @@ import { createTreeGrowth } from "../src/render-common/growth/tree-growth";
 import { TREE_GROWTH_SECONDS } from "../src/shared/balance/economy";
 import { treeGrowthSeconds, treeGrowthTime } from "../src/shared/balance/tree-growth-time";
 import {
-  buildingMaterialGroup, materialPlantingSpecies, materialTargetAllowed
+  buildingMaterialGroup, cycleMaterialSite, materialPlantingSpecies, materialTargetAllowed
 } from "../src/shared/settlement/advanced-material-production";
 import { colonyIslandOffers } from "../src/shared/settlement/colony-expedition-rules";
 import {
   type ChoiceIsland, choiceUnlockLevel, hiddenProductionChoices, isChoiceUnlocked, materialChoice, productionChoices
 } from "../src/shared/settlement/production-choices";
 import { getBuildingProductionRule } from "../src/shared/settlement/production-rules";
-import { productionTimeScale } from "../src/shared/settlement/production-timing";
+import { effectiveProductionSeconds, productionTimeScale } from "../src/shared/settlement/production-timing";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding, SettlementContext } from "../src/shared/settlement/settlement-types";
+import { productionCycleRate } from "../src/shared/settlement/workshop-upgrades";
 import { createMapScenario } from "../src/shared/world/map-scenario";
 import { BLOCKING, PROP } from "../src/shared/world/world-data";
 import { convertTierSpecialists } from "../tools/catalog/convert-tier-specialists";
@@ -276,5 +277,65 @@ describe("the wares a tier switch shows", () => {
     const worker = () => simulation.frames().find(actor => actor.building === quarry.uid && actor.productionOutput);
     for (let step = 0; step < 6000 && !worker(); step++) simulation.update(.05);
     expect(worker()?.productionOutput).toBe("marble");
+  });
+});
+
+describe("a tier switch in the middle of a cycle", () => {
+  const quarrySite = () => {
+    const world = huntingWorld();
+    world.colonyStoneDeposits = [{ id: 0, material: "marble", remaining: 50, x: 27.5, z: 24.5 }];
+    world.props.types[0] = PROP.largeRock; world.props.x[0] = 16.5; world.props.z[0] = 24.5;
+    world.props.scale[0] = 1; world.props.count = 1; world.blocking[24 * world.cellsX + 16] = BLOCKING.prop;
+    const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 8,
+      initialStock: STARTER_STOCK, canWorkerEnterPlot: () => true });
+    const quarry = simulation.placeBuilding(QUARRY, 22, 17).building!;
+    Object.assign(quarry, { construction: 1, foundationProgress: 1, required: {} });
+    expect(simulation.connectRoads(simulation.headquarters.access, quarry.access)).toBe(true);
+    const worker = () => simulation.frames().find(actor => actor.building === quarry.uid && actor.target);
+    const until = (done: () => boolean) => {
+      for (let step = 0; step < 8000 && !done(); step++) simulation.update(.05);
+      return done();
+    };
+    const made = (ware: string) => (quarry.output[ware] ?? 0) +
+      simulation.frames().filter(actor => actor.ware === ware).length;
+    return { made, quarry, simulation, until, worker };
+  };
+
+  it("finishes a marble cycle when the quarry switches to stone", () => {
+    const { made, quarry, simulation, until, worker } = quarrySite();
+    expect(simulation.setProductionMode(quarry.uid, "marble")).toBe(true);
+    expect(until(() => worker()?.productionOutput === "marble")).toBe(true);
+    expect(simulation.setProductionMode(quarry.uid, "stone")).toBe(true);
+    expect(until(() => made("marble") > 0)).toBe(true);
+  });
+
+  it("finishes a stone cycle when the quarry switches to marble", () => {
+    const { made, quarry, simulation, until, worker } = quarrySite();
+    expect(until(() => worker()?.productionOutput === "stone")).toBe(true);
+    expect(simulation.setProductionMode(quarry.uid, "marble")).toBe(true);
+    expect(until(() => made("stone") > 0)).toBe(true);
+  });
+
+  it("fells and plants the committed tier, whatever the choice is now", () => {
+    const types = [PROP.hardwoodTree, PROP.broadleafTree];
+    const context = { options: { world: { props: { types } } } } as unknown as SettlementContext;
+    const tree = (id: number) => ({ id, kind: "tree" as const, x: 0, z: 0 });
+    const cutter = { selectedOutput: undefined, typeId: WOODCUTTER };
+    const hardwoodCycle = cycleMaterialSite(cutter, { productionOutput: "hardwoodLogs", productionSeconds: 6 });
+    expect(materialTargetAllowed(context, hardwoodCycle, tree(0))).toBe(true);
+    expect(materialTargetAllowed(context, hardwoodCycle, tree(1))).toBe(false);
+    expect(cycleMaterialSite(cutter, { productionOutput: "hardwoodLogs", productionSeconds: undefined })).toBe(cutter);
+    const forester = { selectedOutput: "cedarLogs", typeId: FORESTER };
+    expect(materialPlantingSpecies(cycleMaterialSite(forester, { productionOutput: undefined, productionSeconds: 8 })))
+      .toBeUndefined();
+    expect(materialPlantingSpecies(cycleMaterialSite(forester, {
+      productionOutput: "walnutLogs", productionSeconds: 8 }))).toBe("walnutTree");
+  });
+
+  it("fells a tier at the tier's own pace, as the offline model counts it", () => {
+    const rate = (ware: string) => productionCycleRate({ typeId: WOODCUTTER }, 0, ware);
+    const offline = (ware: string) => effectiveProductionSeconds(6, WOODCUTTER, ware);
+    expect(rate("logs") / rate("mahoganyLogs")).toBeCloseTo(offline("mahoganyLogs") / offline("logs"));
+    expect(rate("logs") / rate("mahoganyLogs")).toBeCloseTo(MATERIAL_TIER_WORK_TIME[4]!);
   });
 });

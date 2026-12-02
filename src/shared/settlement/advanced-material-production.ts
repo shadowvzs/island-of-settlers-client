@@ -2,7 +2,9 @@ import { colonyResourcePair } from "../world/colony-resource-tiers";
 import { PROP } from "../world/world-data";
 import { FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID } from "./building-type-ids";
 import { isMaterialProducer } from "./production-choices";
-import type { ProductionRule, ResourceTarget, SettlementBuilding, SettlementContext } from "./settlement-types";
+import type {
+  ProductionRule, ResourceTarget, SettlementActor, SettlementBuilding, SettlementContext
+} from "./settlement-types";
 
 /**
  * The colony material tiers 1..4 a Forester, Woodcutter or Quarry can work (owner 2026-12-02: the twelve tier
@@ -35,6 +37,17 @@ export const isMaterialQuarry = (building: MaterialSite) => isOfTier(building, Q
 export const isMaterialWoodcutter = (building: MaterialSite) => isOfTier(building, WOODCUTTER_TYPE_ID);
 export const isWoodcutter = (typeId: number) => typeId === WOODCUTTER_TYPE_ID;
 export const isForester = (typeId: number) => typeId === FORESTER_TYPE_ID;
+/**
+ * The tier a cycle works: while a worker's cycle runs (`productionSeconds` set), its committed ware
+ * (`productionOutput`) decides, so a choice changed mid-cycle (command or load fallback) never wastes the cycle;
+ * otherwise the building's current choice.
+ */
+export const cycleMaterialSite = (
+  building: MaterialSite, worker?: Pick<SettlementActor, "productionOutput" | "productionSeconds">
+): MaterialSite => {
+  if (!worker || worker.productionSeconds === undefined || !isMaterialProducer(building.typeId)) return building;
+  return { selectedOutput: worker.productionOutput, typeId: building.typeId };
+};
 /** The tree species a forester of a material tier plants; undefined for the base tier. */
 export const materialPlantingSpecies = (building: MaterialSite) =>
   isMaterialForester(building) ? buildingMaterialGroup(building)!.tree : undefined;
@@ -44,9 +57,7 @@ export const materialProductionRule = (building: MaterialSite, base: ProductionR
   if (!group || base.outputs.length !== 1) return base;
   return { ...base, outputs: [isMaterialQuarry(building) ? group.stone : group.logs] };
 };
-export const materialTargetAllowed = (
-  context: SettlementContext, building: SettlementBuilding, target: ResourceTarget
-) => {
+export const materialTargetAllowed = (context: SettlementContext, building: MaterialSite, target: ResourceTarget) => {
   if (target.kind !== "tree" || !isWoodcutter(building.typeId)) return true;
   const type = context.options.world.props.types[target.id]!;
   // A woodcutter of a material tier fells only its species; the base tier never fells a tier species.

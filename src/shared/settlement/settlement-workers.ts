@@ -7,7 +7,7 @@ import {
 } from "../script-world/script-building-events";
 import { emitJobAssigned, emitToolReceived } from "../script-world/script-unit-events";
 import {
-  isForester, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
+  cycleMaterialSite, isForester, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
 } from "./advanced-material-production";
 import { completeArmoryOrder, nextArmoryOutput } from "./armory-orders";
 import { bridgeSiteBuilderLimit, bridgeStageStatus } from "./bridge-construction";
@@ -409,7 +409,7 @@ const finishProduction = (context: SettlementContext, actor: SettlementActor, bu
 /** An editor-erased finite source cancels its job through the normal refund/return path. */
 const recoverRemovedMarbleWork = (context: SettlementContext, actor: SettlementActor,
   building: SettlementBuilding) => {
-  if (!isMaterialQuarry(building) || !actor.target || !["outbound", "work"].includes(actor.phase) ||
+  if (!isMaterialQuarry(cycleMaterialSite(building, actor)) || !actor.target || !["outbound", "work"].includes(actor.phase) ||
     hasMarbleTarget(context, actor.target)) return false;
   finishProduction(context, actor, building);
   return true;
