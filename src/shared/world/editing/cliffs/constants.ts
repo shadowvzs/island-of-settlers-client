@@ -27,8 +27,11 @@ export const RAISE_BRUSH_STEP = 0.2;
  */
 export const CLIFF_EDGE_NOISE = Object.freeze({ amplitude: 0.45, frequency: 0.3 } as const);
 
-/** Corner rise (height units) of wall cells: Sheer marks from `sheer`, Auto from `auto`, walls stay above `keep`. */
-export const CLIFF_WALL_RISE = Object.freeze({ auto: 1.2, keep: 0.9, sheer: 1 } as const);
+/**
+ * Corner rise (height units) of wall cells: Sheer marks its outline from `sheer` (a +1 step on uneven ground stays one
+ * continuous wall), Auto from `auto`; walls stay above `keep`.
+ */
+export const CLIFF_WALL_RISE = Object.freeze({ auto: 1.2, keep: 0.55, sheer: 0.6 } as const);
 
 /** Least drop (height units) across `reach` cells around a cell that Auto cliff turns into a wall. */
 export const CLIFF_MIN_DROP = Object.freeze({ coast: 1.1, inland: 2.2, reach: 2 } as const);
