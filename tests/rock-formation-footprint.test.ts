@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createFormationSolid } from "../src/render-common/formations/formation-recipes";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
 import { createFormationFootprint } from "../src/shared/world/rock-formation-footprint";
 import { createFormationParams } from "../src/shared/world/rock-formations";
@@ -35,6 +36,22 @@ describe("rock formation footprint", () => {
     expect(footprint[32 * 64 + 32]).toBe(0);
     const offset = params.passageHalfWidth * 1.92;
     expect(footprint[Math.floor(32 + offset) * 64 + 32]).toBe(1);
+  });
+
+  it("blocks only the neck of a wide mushroom-cap hoodoo; the raised cap overhangs walkable ground", () => {
+    const params = { ...createFormationParams("hoodoo", 32, 32, 7), baseRadius: 3.5, capRadius: 7.5, height: 11,
+      middleRadius: 4 };
+    const footprint = createFormationFootprint(flatWorld([params]))!;
+    let reach = 0;
+    footprint.forEach((blocked, cell) => {
+      if (blocked) reach = Math.max(reach, Math.hypot((cell % 64) + 0.5 - 32, Math.floor(cell / 64) + 0.5 - 32));
+    });
+    expect(footprint[32 * 64 + 32]).toBe(1);
+    expect(reach).toBeLessThan(params.baseRadius + 1.5);
+    const solid = createFormationSolid(params, () => 2);
+    const capTop = 2 + params.height - 0.6;
+    expect(solid.sdf(32 + params.capRadius - 1.5, capTop, 32)).toBeLessThan(0);
+    expect(solid.sdf(32 + params.capRadius - 1.5, 2 + 1.2, 32)).toBeGreaterThan(0);
   });
 
   it("is empty without formations", () => {

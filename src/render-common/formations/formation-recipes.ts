@@ -76,9 +76,18 @@ const pillar = (params: FormationParams, ground: GroundHeight): FormationSolid =
   return { ...solid, bounds: padBounds(solid, pad) };
 };
 
+/** Share of the hoodoo height where the cap rock starts (the neck below, the cap above). */
+const HOODOO_CAP_SHARE = 0.74;
+/**
+ * How far a cap overhangs its neck top (units) before it counts as wide (owner option 2026-12-02: a mushroom cap
+ * twice the base): a wide cap gets a lobed rim, an underside rising toward the rim (a thinner edge, thicker over
+ * the neck) and a fillet into the neck. Caps up to `from` (every default hoodoo) keep the original shape.
+ */
+const WIDE_CAP = { fillet: 1.4, from: 1.5, lift: 0.45, lobes: 0.14, to: 5 } as const;
+
 const hoodoo = (params: FormationParams, ground: GroundHeight): FormationSolid => {
   const foot = ground(params.x, params.z);
-  const capBottom = foot + params.height * 0.74;
+  const capBottom = foot + params.height * HOODOO_CAP_SHARE;
   const capFacets = createFacets(params.seed + 10, 0.6, 0.8);
   const random = createRandom(params.seed + 9);
   const capPlanes = Array.from({ length: 10 }, (_, index) => {
@@ -88,24 +97,37 @@ const hoodoo = (params: FormationParams, ground: GroundHeight): FormationSolid =
   const neck = (elevation: number) => params.baseRadius +
     (params.middleRadius * 0.73 - params.baseRadius) * smoothstep(0, 0.58, elevation) +
     0.26 * smoothstep(0.6, 0.76, elevation) + 0.08 * smoothstep(0.76, 0.9, elevation);
+  const neckTop = neck(HOODOO_CAP_SHARE);
+  const wide = smoothstep(WIDE_CAP.from, WIDE_CAP.to, params.capRadius - neckTop);
+  const capThickness = params.height * (1 - HOODOO_CAP_SHARE);
+  /** The rim radius toward (dx, dz): lobed on wide caps, else the cap radius. */
+  const rimRadius = (dx: number, dz: number) => {
+    if (wide === 0) return params.capRadius;
+    const angle = Math.atan2(dz, dx);
+    const lobe = valueNoise2(Math.cos(angle) * 1.7, Math.sin(angle) * 1.7, params.seed + 11) - 0.5;
+    return params.capRadius * (1 + 2 * WIDE_CAP.lobes * wide * lobe);
+  };
   const cap = (x: number, y: number, z: number) => {
     const dx = x - params.x - 0.25, dz = z - params.z + 0.15;
+    const rim = rimRadius(dx, dz);
     let face = -1e9;
     for (const [nx, nz] of capPlanes) face = Math.max(face, dx * nx + dz * nz);
     const tilt = 0.08 * dx - 0.05 * dz;
-    const side = 0.55 * (face - params.capRadius) + 0.45 * (Math.hypot(dx, dz) - params.capRadius) +
-      0.3 * capFacets(x, y, z);
-    const under = capBottom + 0.15 + tilt - y - 0.22 * Math.max(0, face - params.capRadius * 0.6) +
-      0.12 * capFacets(x, y - 2, z);
+    const radial = Math.hypot(dx, dz);
+    const side = 0.55 * (face - rim) + 0.45 * (radial - rim) + 0.3 * capFacets(x, y, z);
+    const droop = 0.22 * (1 - wide) * Math.max(0, face - rim * 0.6);
+    const lift = wide * WIDE_CAP.lift * capThickness * smoothstep(neckTop, rim, radial);
+    const under = capBottom + 0.15 + tilt + lift - y - droop + 0.12 * capFacets(x, y - 2, z);
     const topY = foot + params.height + 0.05 + tilt;
     return bevelMax(bevelMax(side, y - topY - 0.25 * capFacets(x, y + 3, z), 0.38), under, 0.35);
   };
+  const fillet = 0.38 + wide * WIDE_CAP.fillet;
   const solid = createColumn({
     ...columnSettings(params, ground), bevel: 0.2, blocks: null, flare: 0.55,
-    extra: (distance, x, y, z) => smoothMin(Math.max(distance, y - capBottom - 0.4), cap(x, y, z), 0.38),
+    extra: (distance, x, y, z) => smoothMin(Math.max(distance, y - capBottom - 0.4), cap(x, y, z), fillet),
     profile: (elevation) => neck(elevation)
   });
-  return { ...solid, bounds: padBounds(solid, params.capRadius) };
+  return { ...solid, bounds: padBounds(solid, params.capRadius * (1 + WIDE_CAP.lobes * wide)) };
 };
 
 const butte = (params: FormationParams, ground: GroundHeight): FormationSolid => {
