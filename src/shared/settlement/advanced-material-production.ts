@@ -1,4 +1,7 @@
-import { colonyResourcePair } from "../world/colony-resource-tiers";
+import { RESOURCE_TIERS } from "@shared/catalog/balance";
+
+import { wareResourceTier } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
+import { colonyResourcePair, type ColonyResourceTier, type ColonyStone } from "../world/colony-resource-tiers";
 import { PROP } from "../world/world-data";
 import { FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID } from "./building-type-ids";
 import type {
@@ -9,29 +12,33 @@ import type {
  * The colony material tiers 1..4 a Forester, Woodcutter or Quarry can work (owner 2026-12-02: the twelve tier
  * specialists merged into them); every timber tier is sawn by the shared Sawmill (33).
  */
-export const MATERIAL_TIER_GROUPS = [
-  { tier: 1, tree: "hardwoodTree", logs: "hardwoodLogs", planks: "hardwoodPlanks", stone: "marble" },
-  { tier: 2, tree: "cedarTree", logs: "cedarLogs", planks: "cedarPlanks", stone: "limestone" },
-  { tier: 3, tree: "walnutTree", logs: "walnutLogs", planks: "walnutPlanks", stone: "basalt" },
-  { tier: 4, tree: "mahoganyTree", logs: "mahoganyLogs", planks: "mahoganyPlanks", stone: "granite" }
-] as const;
+/** A colony material tier's tree species (`<wood>Tree`, a prop kind). */
+type MaterialTree = "hardwoodTree" | "cedarTree" | "walnutTree" | "mahoganyTree";
+export interface MaterialTierGroup {
+  logs: string;
+  planks: string;
+  stone: ColonyStone;
+  tier: ColonyResourceTier;
+  tree: MaterialTree;
+}
+export const MATERIAL_TIER_GROUPS: readonly MaterialTierGroup[] = Object.freeze(RESOURCE_TIERS
+  .filter(pair => pair.tier > 0)
+  .map(({ logs, planks, stone, tier, wood }) => Object.freeze({ logs, planks, stone: stone as ColonyStone,
+    tier: tier as ColonyResourceTier, tree: `${wood}Tree` as MaterialTree })));
 /** The Forester, Woodcutter and Quarry choose their material tier (the 12 tier specialists merged into them). */
 const MATERIAL_PRODUCER_TYPES: ReadonlySet<number> = new Set([FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID]);
 export const isMaterialProducer = (typeId: number) => MATERIAL_PRODUCER_TYPES.has(typeId);
 
 type MaterialSite = Pick<SettlementBuilding, "selectedOutput" | "typeId">;
-type MaterialGroup = (typeof MATERIAL_TIER_GROUPS)[number];
-
-const GROUP_BY_WARE: ReadonlyMap<string, MaterialGroup> = new Map(MATERIAL_TIER_GROUPS.flatMap(group =>
-  [[group.logs, group], [group.stone, group]] as const));
 
 /**
  * The material tier group a Forester, Woodcutter or Quarry works: its tier choice (`selectedOutput`, the tier's
  * logs or stone). Undefined for the base tier and every other building.
  */
-export const buildingMaterialGroup = (building: MaterialSite): MaterialGroup | undefined => {
+export const buildingMaterialGroup = (building: MaterialSite): MaterialTierGroup | undefined => {
   if (!isMaterialProducer(building.typeId) || building.selectedOutput === undefined) return undefined;
-  return GROUP_BY_WARE.get(building.selectedOutput);
+  const tier = wareResourceTier(building.selectedOutput);
+  return tier ? MATERIAL_TIER_GROUPS[tier - 1] : undefined;
 };
 const isOfTier = (building: MaterialSite, typeId: number) =>
   building.typeId === typeId && !!buildingMaterialGroup(building);

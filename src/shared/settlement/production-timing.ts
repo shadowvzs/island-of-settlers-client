@@ -1,16 +1,14 @@
-import { MATERIAL_TIER_WORK_TIME, RESOURCE_TIERS } from "@shared/catalog/balance";
+import { MATERIAL_TIER_WORK_TIME } from "@shared/catalog/balance";
 
+import { wareResourceTier } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { PRODUCTION_SPEED_FACTOR } from "../balance/economy";
-
-const MATERIAL_TIER_BY_WARE: ReadonlyMap<string, number> = new Map(RESOURCE_TIERS.flatMap(entry =>
-  [entry.logs, entry.planks, entry.stone].map(ware => [ware, entry.tier] as const)));
 
 /**
  * Building-material tier of a production cycle: the tier of its logs/planks/stone output
  * (RESOURCE_TIERS; a material producer's tier choice is its logs or stone), else 0.
  */
 export const productionMaterialTier = (output?: string) =>
-  (output === undefined ? undefined : MATERIAL_TIER_BY_WARE.get(output)) ?? 0;
+  (output === undefined ? undefined : wareResourceTier(output)) ?? 0;
 
 /**
  * Real time per authored rule second: halved production times, times the material tier's work time (balance
