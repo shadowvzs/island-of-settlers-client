@@ -23,6 +23,7 @@ import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding, SettlementContext } from "../src/shared/settlement/settlement-types";
 import { BLOCKING, PROP } from "../src/shared/world/world-data";
+import { economyCampaignScenario } from "./helpers/economy-factions";
 import { fakeColonyConquest } from "./helpers/fake-colony-conquest";
 import { huntingWorld } from "./helpers/hunting-world";
 
@@ -195,5 +196,21 @@ describe("the tier selector", () => {
       expect(simulation.setProductionMode(uid, "stone")).toBe(true);
       expect(placed.building!.selectedOutput).toBeUndefined();
     }
+  });
+});
+
+describe("computer factions", () => {
+  it("keep the base tier on a colony island (EAI3a), without the player's level gate", () => {
+    const world = huntingWorld();
+    world.colonyResourceTier = 2;
+    world.scenario = economyCampaignScenario([2], "maintain", "colony");
+    const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 8,
+      homeBuilding: 0, canWorkerEnterPlot: () => true, playerLevel: () => 1 });
+    expect(simulation.aiPlace(2, { typeId: 0, x: 47, z: 46 }, { settlers: 4,
+      stock: { axe: 1, hammer: 2, logs: 12, planks: 12, stone: 12 } }).ok).toBe(true);
+    expect(simulation.aiPlace(2, { typeId: WOODCUTTER, x: 52, z: 46 }).ok).toBe(true);
+    const cutter = simulation.buildings().find(building => building.typeId === WOODCUTTER)!;
+    expect(cutter.selectedOutput).toBeUndefined();
+    expect(simulation.hiddenProductionChoices(cutter.uid)).toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
   });
 });
