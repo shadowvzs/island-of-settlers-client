@@ -1,6 +1,7 @@
 import { hasCliffCells, isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
 import type { WorldData } from "../../shared/world/world-data";
-import { createSkirtGrid, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
+import { sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
+import { createSkirtGrids, pickNearestStep } from "../formations/cliff-skirt-steps";
 import { EDGE_REACH, TOP_OFFSET, UPRIGHT_REACH } from "./cliff-upright";
 
 /**
@@ -31,17 +32,18 @@ export interface CliffDrawnPoint {
 export type CliffDrawnGround = (x: number, z: number) => CliffDrawnPoint | undefined;
 
 const createBlockGrids = (world: WorldData) => {
-  const grids = new Map<number, SkirtGrid>();
+  const blocks = new Map<number, SkirtGrid[]>();
   const blocksX = Math.ceil(world.cellsX / BLOCK_CELLS);
   return (x: number, z: number) => {
     const blockX = Math.floor(x / BLOCK_CELLS), blockZ = Math.floor(z / BLOCK_CELLS);
     const key = blockZ * blocksX + blockX;
-    const cached = grids.get(key);
+    const cached = blocks.get(key);
     if (cached) return cached;
     const minX = blockX * BLOCK_CELLS, minZ = blockZ * BLOCK_CELLS;
-    const grid = createSkirtGrid(world, { maxX: minX + BLOCK_CELLS, maxZ: minZ + BLOCK_CELLS, minX, minZ }, BLOCK_PAD);
-    grids.set(key, grid);
-    return grid;
+    const rect = { maxX: minX + BLOCK_CELLS, maxZ: minZ + BLOCK_CELLS, minX, minZ };
+    const grids = createSkirtGrids(world, rect, BLOCK_PAD);
+    blocks.set(key, grids);
+    return grids;
   };
 };
 
@@ -51,11 +53,12 @@ const createBlockGrids = (world: WorldData) => {
  */
 export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
   if (!hasCliffCells(world, isCliffFaceCell)) return () => undefined;
-  const gridAt = createBlockGrids(world);
+  const gridsAt = createBlockGrids(world);
   const point: CliffDrawnPoint = { grows: true, topLevel: 0 };
   return (x, z) => {
     if (measureCliffDistance(world, x, z, WALL_REACH, isCliffFaceCell) >= WALL_REACH) return undefined;
-    const grid = gridAt(x, z);
+    // nested tiers: the step whose break line lies nearest (the upright's choice)
+    const grids = gridsAt(x, z), grid = grids[pickNearestStep(grids, x, z)]!;
     const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
     if (breakDistance <= -EDGE_REACH || breakDistance > UPRIGHT_REACH[1]) return undefined;
     point.grows = breakDistance <= TOP_OFFSET;

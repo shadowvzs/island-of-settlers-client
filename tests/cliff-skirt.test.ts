@@ -3,14 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { type CliffSkirtField, createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
 import { buildCliffSkirtMesh, CLIFF_SKIRT_DETAIL } from "../src/render-common/formations/cliff-skirt-mesh";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
-import { createClearFog } from "../src/render-common/rocks/island-rock-instances";
 import { buildCliffSkirtMeshes } from "../src/render-common/rocks/island-rocks";
 import type { RockMeshData } from "../src/render-common/rocks/rock-mesh";
-import { createWorldRockTerrain } from "../src/render-common/rocks/rock-terrain";
-import { buildChunk } from "../src/render-common/terrain-chunks";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
-import type { WorldData } from "../src/shared/world/world-data";
+import { collectSkirts, collectTerrain, terrainOf } from "./helpers/cliff-scene";
 import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
 import {
   castRay, mergeScenes, sceneOf, showsHole, upwardOf, type Vec3, VIEW_DIRECTIONS
@@ -25,8 +22,6 @@ const plateauWorld = (levels: number, style: "boulders" | "cliff" = "cliff") => 
   return world;
 };
 
-const terrainOf = (world: WorldData) => createWorldRockTerrain(world, createClearFog(world));
-const CHUNKS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 /** Depth under the top (world units) of the edge joint the hole test watches. */
 const EDGE_DEPTH = 0.5;
 
@@ -42,24 +37,6 @@ const forEachEdgeRay = (field: CliffSkirtField, top: number, visit: (origin: Vec
     visit([x, top + 0.05, z], direction);
   }
   return rays;
-};
-
-/** The world's drawn terrain chunks (the real chunk builder: upright edge, culled wall). */
-const collectTerrain = (world: WorldData) => {
-  const fog = createClearFog(world);
-  return CHUNKS.map(([chunkX, chunkZ]) => buildChunk(world, fog, chunkX, chunkZ, "terrain")!);
-};
-
-/** The skirt meshes of every chunk as High (near set) and Minimal (lite set) draw them. */
-const collectSkirts = (world: WorldData) => {
-  const terrain = terrainOf(world);
-  const meshes = CHUNKS.map(([chunkX, chunkZ]) => buildCliffSkirtMesh(world, terrain,
-    { maxX: chunkX * 32 + 32, maxZ: chunkZ * 32 + 32, minX: chunkX * 32, minZ: chunkZ * 32 })?.data)
-    .filter(data => data !== undefined);
-  return {
-    full: meshes.map(data => ({ indices: data.indices, positions: data.positions })),
-    lite: meshes.map(data => ({ indices: data.liteIndices!, positions: data.positions }))
-  };
 };
 
 beforeAll(() => formationMeshReady);

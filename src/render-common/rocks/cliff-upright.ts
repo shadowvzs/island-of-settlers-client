@@ -5,6 +5,7 @@ import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
 } from "../formations/cliff-skirt-field";
 import { isTopGround, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
+import { findNarrowLedge } from "../formations/cliff-skirt-steps";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
 
@@ -62,6 +63,10 @@ const TARGET_OFFSET: Record<VertexPlace, number> = {
 /** Writes the drawn offset of a vertex into `out`: x, z and a drop (negative: raised to the top level). */
 export type CliffUpright = (x: number, z: number, groundY: number, out: Float32Array) => void;
 
+/** One step's upright: like CliffUpright, returning how far it moved the vertex sideways (cells), if it did. */
+type StepUpright = (x: number, z: number, groundY: number, out: Float32Array, ledgeFoot?: boolean) =>
+  number | undefined;
+
 /**
  * The skirt field of a terrain chunk's region (its upright terrain and its cull share it), or null where no face wall
  * reaches the region.
@@ -70,7 +75,7 @@ export const createChunkCliffField = (world: WorldData, region: VertexRegion) =>
   hasCliffCells(world, isCliffFaceCell) ? createCliffSkirtField(world, { overlap: 1, rect: region }) : null;
 
 /** Cliff upright of render vertices `spacing` apart (their neighbours tell the top's outermost row) on a skirt grid. */
-export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: number): CliffUpright => {
+const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, nested: boolean): StepUpright => {
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
   /** Top ground, or ground inside the curve (a pit the outline's closing bridged: filled to the top level). */
   const isTopAt = (x: number, z: number, y: number, low: number, high: number) =>
@@ -98,21 +103,26 @@ export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: n
     }
     return [px, pz] as const;
   };
-  return (x, z, groundY, out) => {
+  return (x, z, groundY, out, ledgeFoot = false) => {
     out.fill(0);
     const breakDistance = at(grid.signedTop, x, z);
     const low = at(grid.low, x, z), high = at(grid.high, x, z);
-    const place = placeOf(x, z, groundY, low, high);
+    // of nested tiers, ground well under a step's foot is a lower step's (its wall or its foot) and ground well over
+    // its lip a higher step's (its wall or its top), never this one's
+    if (nested && (groundY < low - NESTED_SPAN || groundY > high + NESTED_SPAN)) return undefined;
+    const place = ledgeFoot ? "foot" : placeOf(x, z, groundY, low, high);
     const isTop = place === "top" || place === "rim";
     // top ground near the curve stands at its edge, wall ground just outside it, foot ground under the slab's face
     // (the ground runs level into the rock): every steep piece lies in the slab
-    if (isTop && breakDistance <= -EDGE_REACH) return;
-    if (place === "foot" && breakDistance <= FOOT_OFFSET) return;
+    if (isTop && breakDistance <= -EDGE_REACH) return undefined;
+    if (place === "foot" && breakDistance <= FOOT_OFFSET) return undefined;
     // level foot ground moves whole or not at all (a half-moved foot vertex would tilt a quad up the rock)
     const reach = place === "foot" ? Number(breakDistance <= UPRIGHT_REACH[1]) :
       1 - smoothstep(UPRIGHT_REACH[0], UPRIGHT_REACH[1], breakDistance);
-    const band = (1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], at(grid.wallDistance, x, z))) * reach;
-    if (band <= 0) return;
+    // a narrow ledge's ground is the upper step's foot all through (the lower slab's level top carries the ledge)
+    const band = ledgeFoot ? 1 :
+      (1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], at(grid.wallDistance, x, z))) * reach;
+    if (band <= 0) return undefined;
     const [px, pz] = project(x, z, TARGET_OFFSET[place]);
     out[0] = (px - x) * band;
     out[1] = (pz - z) * band;
@@ -123,6 +133,46 @@ export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: n
     if (isTop) out[2] = (groundY - at(grid.lip, drawnX, drawnZ) + dip) * band;
     // the lowest part of the wall lies down on the foot level, under the slab's face (level ground into the rock)
     if (place === "foot") out[2] = (groundY - at(grid.low, drawnX, drawnZ)) * band;
+    return Math.hypot(out[0], out[1]);
+  };
+};
+
+/** Height (world units) under a step's foot or over its lip from which ground of nested tiers is another step's. */
+const NESTED_SPAN = 0.3;
+/** Least narrow-ledge weight from which ledge ground goes to the upper step's foot. */
+const LEDGE_FOOT_WEIGHT = 0.5;
+
+/** The upper step whose foot a vertex on a narrow ledge belongs to (outside its break line, at its foot level). */
+const findLedgeFoot = (grids: readonly SkirtGrid[], x: number, z: number, groundY: number) => {
+  for (let lower = 0; lower < grids.length; lower += 1) {
+    const ledge = findNarrowLedge(grids, lower, x, z);
+    if (!ledge || ledge.weight < LEDGE_FOOT_WEIGHT || ledge.upperBreak <= FOOT_OFFSET) continue;
+    const upper = grids[ledge.upper]!;
+    if (groundY <= sampleSkirtGrid(upper, upper.low, x, z) + FOOT_BAND) return ledge.upper;
+  }
+  return undefined;
+};
+
+/**
+ * Cliff upright of render vertices `spacing` apart over the skirt grids of nested tiers: a vertex follows the step
+ * that moves it least. A ledge between a lower lip and an upper foot is both one step's top and the next one's foot
+ * ground: its outer vertices go to the lower lip, its inner ones to the upper foot, so it stays level between them.
+ */
+export const createCliffUpright = (world: WorldData, grids: readonly SkirtGrid[], spacing: number): CliffUpright => {
+  const steps = grids.map(grid => createStepUpright(world, grid, spacing, grids.length > 1));
+  if (steps.length === 1) return (x, z, groundY, out) => void steps[0]!(x, z, groundY, out);
+  const trial = new Float32Array(3);
+  return (x, z, groundY, out) => {
+    const ledge = findLedgeFoot(grids, x, z, groundY);
+    if (ledge !== undefined && steps[ledge]!(x, z, groundY, out, true) !== undefined) return;
+    out.fill(0);
+    let best = Infinity;
+    for (const step of steps) {
+      const moved = step(x, z, groundY, trial);
+      if (moved === undefined || moved >= best) continue;
+      best = moved;
+      out.set(trial);
+    }
   };
 };
 

@@ -1,11 +1,9 @@
-import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
 import type { RockType } from "../../shared/world/rock-formations";
 import { type GroundPaletteContext, type IslandRockWorld, resolveIslandRockType } from "../ground-palette";
-import {
-  createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
-} from "./cliff-skirt-grid";
+import { sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect } from "./cliff-skirt-grid";
+import { createSkirtGrids, findNarrowLedge, pickNearestStep } from "./cliff-skirt-steps";
 import { createWallCharacter, type WallCharacter } from "./cliff-wall-character";
 import { createBlockField, createJointField, dullJointTone, getJointCavity, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
@@ -108,8 +106,8 @@ export interface CliffSkirtField {
   topPoint: (x: number, z: number) => readonly [number, number];
   /** Signed horizontal distance (cells) to the break line: negative over the top. */
   breakDistance: (x: number, z: number) => number;
-  /** The ground facts the field reads (the chunk's upright terrain shares them: cliff-upright.ts). */
-  grid: SkirtGrid;
+  /** The ground facts the field reads, one grid per step of nested tiers (the chunk's upright terrain shares them). */
+  grids: SkirtGrid[];
   /** Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright). */
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
@@ -177,7 +175,7 @@ const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, character: WallCh
     for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
       const x = cellX + dx, z = cellZ + dz;
       const inside = x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ;
-      if (!inside || !isCliffFaceCell(world, z * world.cellsX + x)) continue;
+      if (!inside || !grid.accepts(world, z * world.cellsX + x)) continue;
       for (let near = Math.max(0, slot - 1); near <= slot + 1; near += 1) {
         const joint = jointOf(x, z, near);
         if (joint) joints.push(joint);
@@ -235,20 +233,26 @@ export interface SkirtFieldOptions {
   rect: SkirtRect;
 }
 
-/** The skirt field of one chunk rect, or null when no face wall lies within reach of it. */
-export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOptions): CliffSkirtField | null => {
-  const { overlap, rect } = options;
-  const grid = createSkirtGrid(world, rect, overlap + SKIRT_GRID_PAD);
-  const bounds = createBounds(grid, rect, overlap);
-  if (!bounds) return null;
-  const seed = deriveSeed(world.seed, "cliff-skirt");
-  // the map's default material, else the island's own rock (plan Q19); the renderer picks the material with the
-  // player's nation too, the bedding here reads the palette without it
-  const rockType = resolveIslandRockType(world, { expeditionTheme: world.expeditionTheme });
-  const broad = createFacets(seed + 1, 1.4, 1.8);
-  const fine = createFacets(seed + 2, 0.5, 1.3);
-  const blocks = createSkirtBlocks(rockType, seed + 3);
-  const character = createWallCharacter(seed + 6);
+/** The shared relief of every step's slab. */
+interface SkirtParts {
+  blocks: ReturnType<typeof createSkirtBlocks>;
+  broad: ReturnType<typeof createFacets>;
+  character: WallCharacter;
+  fine: ReturnType<typeof createFacets>;
+  seed: number;
+}
+
+/** Upper break distance (cells) under the upper top over which a narrow ledge's level slab top gives way. */
+const LEDGE_UNDER: readonly [number, number] = [-1.2, -0.6];
+/** Extra reach (cells) of a narrow ledge's slab inward of its tuck: up to and under the upper step's face. */
+const LEDGE_TUCK = 3;
+
+/** How far a step's slab top runs level inward, 0..1: across a narrow ledge up to the next step's face. */
+type LedgeAt = (x: number, z: number) => number;
+
+/** One step's slab and the facts read on it (one skirt grid: one wall per point). */
+const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts, ledgeAt: LedgeAt) => {
+  const { blocks, broad, character, fine, seed } = parts;
   const joints = createSkirtJoints(world, grid, character, seed + 4);
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
   const heightOnWall = (x: number, y: number, z: number) => {
@@ -297,10 +301,12 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const lip = at(grid.lip, x, z);
     const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((lip - y) / shapeRise, 0, 1),
       lip - y, lite);
-    const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
+    // a narrow ledge's slab runs level to the next step's face (the ledge is rock there: cliff-skirt-steps.ts)
+    const ledge = breakDistance < 0 ? ledgeAt(x, z) : 0;
+    const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK - ledge * LEDGE_TUCK);
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut
-    const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE);
+    const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE) * (1 - ledge);
     // never over the top's own ground inward (a top lower than its lip, where uneven tops or a Remove stroke's new
     // edge meet the old wall, would show the slab as a lump through the turf)
     const ground = at(grid.ground, x, z);
@@ -312,21 +318,89 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
-  const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);
+  const topPoint = (x: number, z: number) => {
+    const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
+    const towardZ = at(grid.signedTop, x, z - 0.25) - at(grid.signedTop, x, z + 0.25);
+    const length = Math.hypot(towardX, towardZ);
+    if (length < 1e-4) return [x, z] as const;
+    const reach = (at(grid.signedTop, x, z) + TOP_TILE_REACH) / length;
+    return [x + towardX * reach, z + towardZ * reach] as const;
+  };
+  return { at, drawnGround, grid, heightOnWall, joints, slab, topPoint };
+};
+
+type SkirtLayer = ReturnType<typeof createSkirtLayer>;
+
+/** Bounds enclosing both (either may be missing). */
+const joinBounds = (a: SdfBounds | null, b: SdfBounds | null): SdfBounds | null => {
+  if (!a || !b) return a ?? b;
   return {
-    liteSdf: (x, y, z) => slab(x, y, z, true) * FIELD_SCALE,
-    bounds, breakDistance: (x, z) => at(grid.signedTop, x, z),
-    depthUnderTop: (x, y, z) => at(grid.lip, x, z) - y,
-    topPoint: (x, z) => {
-      const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
-      const towardZ = at(grid.signedTop, x, z - 0.25) - at(grid.signedTop, x, z + 0.25);
-      const length = Math.hypot(towardX, towardZ);
-      if (length < 1e-4) return [x, z] as const;
-      const reach = (at(grid.signedTop, x, z) + TOP_TILE_REACH) / length;
-      return [x + towardX * reach, z + towardZ * reach] as const;
-    }, distance, grid, ground: drawnGround, heightOnWall, rockType,
+    max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1]), Math.max(a.max[2], b.max[2])],
+    min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1]), Math.min(a.min[2], b.min[2])]
+  };
+};
+
+/**
+ * The step owning a point in space: the one whose slab is nearest (the last point is remembered: the mesh bakes
+ * several facts per vertex).
+ */
+const createSpaceOwner = (layers: SkirtLayer[]) => {
+  let lastX = NaN, lastY = NaN, lastZ = NaN, owner = layers[0]!;
+  return (x: number, y: number, z: number) => {
+    if (layers.length === 1) return owner;
+    if (x === lastX && y === lastY && z === lastZ) return owner;
+    let best = Infinity;
+    for (const layer of layers) {
+      const value = layer.slab(x, y, z, false);
+      if (value < best) [best, owner] = [value, layer];
+    }
+    [lastX, lastY, lastZ] = [x, y, z];
+    return owner;
+  };
+};
+
+/** The skirt field of one chunk rect, or null when no face wall lies within reach of it. */
+export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOptions): CliffSkirtField | null => {
+  const { overlap, rect } = options;
+  const grids = createSkirtGrids(world, rect, overlap + SKIRT_GRID_PAD)
+    .filter(grid => createBounds(grid, rect, overlap));
+  const bounds = grids.reduce<SdfBounds | null>((joined, grid) => joinBounds(joined, createBounds(grid, rect, overlap)),
+    null);
+  if (!bounds) return null;
+  const seed = deriveSeed(world.seed, "cliff-skirt");
+  // the map's default material, else the island's own rock (plan Q19); the renderer picks the material with the
+  // player's nation too, the bedding here reads the palette without it
+  const rockType = resolveIslandRockType(world, { expeditionTheme: world.expeditionTheme });
+  const blocks = createSkirtBlocks(rockType, seed + 3);
+  const parts: SkirtParts = {
+    blocks, broad: createFacets(seed + 1, 1.4, 1.8), character: createWallCharacter(seed + 6),
+    fine: createFacets(seed + 2, 0.5, 1.3), seed
+  };
+  const layers = grids.map((grid, index) => createSkirtLayer(world, grid, parts, (x, z) => {
+    const ledge = grids.length > 1 ? findNarrowLedge(grids, index, x, z) : undefined;
+    return ledge ? ledge.weight * smoothstep(LEDGE_UNDER[0], LEDGE_UNDER[1], ledge.upperBreak) : 0;
+  }));
+  const ownerAt = createSpaceOwner(layers);
+  const stepAt = (x: number, z: number) => layers[pickNearestStep(grids, x, z)]!;
+  // nested tiers: the union of the steps' slabs
+  const union = (x: number, y: number, z: number, lite: boolean) => layers.reduce(
+    (nearest, layer) => Math.min(nearest, layer.slab(x, y, z, lite)), OUTSIDE_BAND);
+  const distance: SignedDistance = (x, y, z) => union(x, y, z, false);
+  return {
+    bounds, breakDistance: (x, z) => {
+      const layer = stepAt(x, z);
+      return layer.at(layer.grid.signedTop, x, z);
+    },
+    depthUnderTop: (x, y, z) => {
+      const layer = ownerAt(x, y, z);
+      return layer.at(layer.grid.lip, x, z) - y;
+    },
+    distance, grids, ground: (x, z) => stepAt(x, z).drawnGround(x, z),
+    heightOnWall: (x, y, z) => ownerAt(x, y, z).heightOnWall(x, y, z),
+    liteSdf: (x, y, z) => union(x, y, z, true) * FIELD_SCALE, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
-    edgeAt: (x, y, z) => getJointCavity(joints(x, y, z), blocks(x, y, z).edge),
-    toneAt: (x, y, z) => dullJointTone(blocks(x, y, z).tone, joints(x, y, z))
+    topPoint: (x, z) => stepAt(x, z).topPoint(x, z),
+    edgeAt: (x, y, z) => getJointCavity(ownerAt(x, y, z).joints(x, y, z), blocks(x, y, z).edge),
+    toneAt: (x, y, z) => dullJointTone(blocks(x, y, z).tone, ownerAt(x, y, z).joints(x, y, z))
   };
 };

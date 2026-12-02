@@ -338,7 +338,7 @@ export const createVertexSampler = (
   const theme = createThemeSampler(world, world.themeWeights);
   const mine = getMineVertexField(world);
   const upright = getFaceUpright(world, mode, preview, region);
-  const cliffUpright = cliffField ? createCliffUpright(world, cliffField.grid, 1 / RENDER_SUBDIVISION) : undefined;
+  const cliffUpright = cliffField ? createCliffUpright(world, cliffField.grids, 1 / RENDER_SUBDIVISION) : undefined;
   const levelCliffGround = createCliffLeveller(world, mode);
   const surface = mode === "terrain" ? getSurfaceMask(world, preview) : undefined;
   const shift = new Float32Array(2);

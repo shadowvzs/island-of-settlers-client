@@ -1,4 +1,4 @@
-import { isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
+import { type CliffCellTest, isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
 import { valueNoise2 } from "./sdf-math";
@@ -29,6 +29,8 @@ export interface SkirtRect {
 }
 
 export interface SkirtGrid {
+  /** The face cells this grid's walls are made of (one step of nested tiers: cliff-skirt-steps.ts). */
+  accepts: CliffCellTest;
   columns: number;
   /**
    * Ground gradient averaged over WALL_RADIUS: across a wall it is the wall's own uphill direction and rise (the
@@ -64,7 +66,8 @@ export interface SkirtGrid {
   z0: number;
 }
 
-type CliffWorld = GridSize & {
+export type CliffWorld = GridSize & {
+  cliffLift?: Float32Array;
   cliffStyle?: Uint8Array;
   cliffWall?: Uint8Array;
   heights: Float32Array;
@@ -123,8 +126,12 @@ const createGradients = (ground: Float32Array, columns: number, rows: number) =>
   return { gradientX, gradientZ };
 };
 
-/** The grid over `rect` grown by `pad` cells, aligned to the world grid step. */
-export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number): SkirtGrid => {
+/**
+ * The grid over `rect` grown by `pad` cells, aligned to the world grid step, of the face walls `accepts` takes (one
+ * step of nested tiers, cliff-skirt-steps.ts; every face wall by default).
+ */
+export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
+  accepts: CliffCellTest = isCliffFaceCell): SkirtGrid => {
   const x0 = Math.floor((rect.minX - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
   const z0 = Math.floor((rect.minZ - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
   const columns = Math.ceil((rect.maxX + pad - x0) / SKIRT_GRID_STEP) + 1;
@@ -133,17 +140,17 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
     const x = x0 + column * SKIRT_GRID_STEP, z = z0 + row * SKIRT_GRID_STEP;
     ground[row * columns + column] = sampleSmooth(world, world.heights, x, z);
-    wallDistance[row * columns + column] = measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, isCliffFaceCell);
+    wallDistance[row * columns + column] = measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, accepts);
   }
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rows, signedTop: ground,
+    accepts, columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rows, signedTop: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
-  const levels = readWallLevels(world, grid, ground);
+  const levels = readWallLevels(world, grid, ground, accepts);
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
   const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop };
   return { ...shaped, lip: capLipByTop(world, shaped) };
@@ -181,9 +188,9 @@ const projectOnBreak = (grid: SkirtGrid, x: number, z: number, target: number) =
 };
 
 /**
- * The lip level never stands over the top's own ground just inside the edge: a top lower than its face cells' highest
- * corner (an uneven or dished top, a prop's settled ground) would otherwise get a raised turf rim along the lip with the
- * slab's rock teeth along its inner side and a bowl inside it. The top then runs on, continuous, out to the lip.
+ * The lip level never stands over the top's own ground just inside the edge: a top lower than its face cells'
+ * highest corner (an uneven or dished top, a prop's settled ground) would otherwise get a raised turf rim along the
+ * lip with the slab's rock teeth along its inner side and a bowl inside it. The top then runs on, continuous, out to the lip.
  */
 const capLipByTop = (world: CliffWorld, grid: SkirtGrid) => grid.high.map((high, index) => {
   const breakDistance = grid.signedTop[index]!, low = grid.low[index]!;
@@ -368,14 +375,14 @@ const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
 };
 
 /** The nearest face cell within the search radius (its square), or null. */
-const findNearestFaceCell = (world: CliffWorld, x: number, z: number) => {
+const findNearestFaceCell = (world: CliffWorld, x: number, z: number, accepts: CliffCellTest) => {
   let best = SKIRT_WALL_SEARCH, found: [number, number] | null = null;
   const lastX = Math.min(world.cellsX - 1, Math.floor(x + best));
   const lastZ = Math.min(world.cellsZ - 1, Math.floor(z + best));
   for (let cellZ = Math.max(0, Math.floor(z - best)); cellZ <= lastZ; cellZ++) {
     const dz = Math.max(cellZ - z, 0, z - cellZ - 1);
     for (let cellX = Math.max(0, Math.floor(x - best)); cellX <= lastX; cellX++) {
-      if (!isCliffFaceCell(world, cellZ * world.cellsX + cellX)) continue;
+      if (!accepts(world, cellZ * world.cellsX + cellX)) continue;
       const distance = Math.hypot(Math.max(cellX - x, 0, x - cellX - 1), dz);
       if (distance < best) [best, found] = [distance, [cellX, cellZ]];
     }
@@ -384,12 +391,12 @@ const findNearestFaceCell = (world: CliffWorld, x: number, z: number) => {
 };
 
 /** The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high). */
-const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array) => {
+const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array, accepts: CliffCellTest) => {
   const high = Float32Array.from(ground), low = Float32Array.from(ground);
   for (let index = 0; index < ground.length; index += 1) {
     if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
     const cell = findNearestFaceCell(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
-      grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP);
+      grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP, accepts);
     if (!cell) continue;
     [low[index], high[index]] = cellLevels(world, cell[0], cell[1]);
   }
