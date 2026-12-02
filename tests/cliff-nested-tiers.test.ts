@@ -96,16 +96,39 @@ const findStrayGrassRoots = (world: WorldData) => {
 const highestLip = (field: CliffSkirtField, x: number, z: number) =>
   Math.max(...field.grids.map(grid => sampleSkirtGrid(grid, grid.lip, x, z)));
 
+/** Spacing (world units) of the points aimed at on the walls' faces: across the cells and up the faces. */
+const FACE_STEP = 0.5;
+const FACE_RISE = 0.6;
+
+/** Points up the faces of the terrace's wall cells (between each cell's lowest and highest corner). */
+const listFacePoints = (world: WorldData) => {
+  const stride = world.cellsX + 1, points: Vec3[] = [];
+  for (let cellZ = 22; cellZ < 42; cellZ += 1) for (let cellX = 22; cellX < 42; cellX += 1) {
+    const corner = cellZ * stride + cellX;
+    const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
+    const low = Math.min(...heights), high = Math.max(...heights);
+    if (high - low < 1) continue;
+    for (let dz = FACE_STEP / 2; dz < 1; dz += FACE_STEP) for (let dx = FACE_STEP / 2; dx < 1; dx += FACE_STEP) {
+      for (let y = low + FACE_RISE / 2; y < high; y += FACE_RISE) points.push([cellX + dx, y, cellZ + dz]);
+    }
+  }
+  return points;
+};
+
 /**
  * View rays (every VIEW_DIRECTIONS tilt and yaw, from 30 units back) aimed at the ground around the terrace's stack
- * that show the background or an interior (a ledge's foot, a slit along a seam between steps, a wall's end).
+ * and up its walls' faces that show the background or an interior (a ledge's foot, a slit along a seam between
+ * steps, a wall's end, a see-through notch in a face's relief).
  */
 const findHoles = (world: WorldData, set: "full" | "lite") => {
   const scene = mergeScenes(sceneOf(collectTerrain(world)), sceneOf(collectSkirts(world)[set]));
+  const targets: Vec3[] = listFacePoints(world);
+  for (let x = 22; x <= 42; x += 0.23) for (let z = 22; z <= 42; z += 0.23) {
+    targets.push([x, sampleSmooth(world, world.heights, x, z), z]);
+  }
   const holes: string[] = [];
   let rays = 0;
-  for (const direction of VIEW_DIRECTIONS) for (let x = 22; x <= 42; x += 0.23) for (let z = 22; z <= 42; z += 0.23) {
-    const y = sampleSmooth(world, world.heights, x, z);
+  for (const direction of VIEW_DIRECTIONS) for (const [x, y, z] of targets) {
     rays += 1;
     const origin: Vec3 = [x - direction[0] * 30, y - direction[1] * 30, z - direction[2] * 30];
     if (showsHole(scene, origin, direction)) holes.push(`${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`);
@@ -165,7 +188,7 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     }, 120_000);
 
   it.each(["full", "lite"] as const)(
-    "shows no hole at a ledge's foot and no slit along a seam between steps (%s set)", set => {
+    "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s set)", set => {
       const { holes, rays } = findHoles(terraceWorld(), set);
       const allowed = set === "lite" ? 0 : Math.floor(rays * FULL_HOLE_SHARE);
       expect(holes.length, holes.slice(0, 8).join("  ")).toBeLessThanOrEqual(allowed);
