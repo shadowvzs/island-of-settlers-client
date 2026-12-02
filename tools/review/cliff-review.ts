@@ -14,7 +14,8 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * distance, close up and once oblique. One browser at a time (no parallel heavy jobs). Run from
  * island-of-settlers-client:
  *
- *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] npx tsx tools/review/cliff-review.ts
+ *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] [CLIFF_SPOTS=cliff-2,gravel-2] \
+ *     npx tsx tools/review/cliff-review.ts
  */
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "cliffs"));
 const QUALITIES = (process.env.CLIFF_QUALITIES ?? "high,minimal").split(",");
@@ -54,7 +55,7 @@ const sheer = (name: string, levels: number, radius = 4): Wall =>
   ({ dx: 0, levels, name, radius, roughness: 40, style: "cliff" });
 
 /** The painted spots (the mixed spot holds a cliff and a boulder plateau touching each other). */
-const SPOTS: readonly Spot[] = [
+const ALL_SPOTS: readonly Spot[] = [
   { walls: [sheer("cliff-2", 2, 5)] },
   { walls: [sheer("cliff-1", 1)] },
   { hillside: true, walls: [sheer("hillside-2", 2)] },
@@ -70,10 +71,17 @@ const SPOTS: readonly Spot[] = [
   { tile: TILE.gravel, walls: [sheer("gravel-2", 2)] },
   { tile: TILE.sand, walls: [sheer("sand-2", 2)] },
   { tile: DRY_TOP, walls: [sheer("dry-2", 2)] },
-  { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] }
+  { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] },
+  // stacked +8 strokes up to the 40 cap (owner: a 40-unit sample)
+  { walls: Array.from({ length: 5 }, () => sheer("tall-40", 8, 3)) }
 ];
+/** `CLIFF_SPOTS=cliff-2,gravel-2` captures only those spots (an island has room for a few prop-free plateaus). */
+const SPOT_NAMES = process.env.CLIFF_SPOTS?.split(",");
+const SPOTS = ALL_SPOTS.filter(spot => !SPOT_NAMES || SPOT_NAMES.includes(spot.walls[0]!.name));
 /** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
-const VIEWS = [["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35]] as const;
+const VIEWS = [
+  ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["overview", 0.45, 0, 0]
+] as const;
 
 /** Open, level meadow spots near the island centre, far enough apart for their walls. */
 const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
@@ -82,8 +90,9 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
   const open = (x: number, z: number) => {
     for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 8; dx++) {
       const cell = (z + dz) * world.cellsX + x + dx;
-      // free land: no water, rock or props (trees, rock props) under the plateau, gently sloped
-      if (world.blocking[cell] !== 0 ||
+      // land, gently sloped; no props (trees, rock props) under the plateau itself (inner 6 cells)
+      const blocking = world.blocking[cell], inner = Math.max(Math.abs(dx), Math.abs(dz)) <= 6;
+      if (blocking === 1 || blocking === 2 || (inner && blocking !== 0) ||
         Math.abs(height(x + dx, z + dz) - height(x, z)) > 1.5) return false;
     }
     return true;
@@ -274,6 +283,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
       const name = SPOTS[index]!.walls[0]!.name;
       for (const [view, zoom, yaw, tilt] of VIEWS) {
         if (view === "oblique" && index !== 0) continue;
+        if (view === "overview" && name !== "tall-40") continue;
         await captureView(page, `${prefix}-${name}-${view}.png`, { centerX: x, centerZ: z, tilt, yaw, zoom });
       }
     }
