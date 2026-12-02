@@ -1,6 +1,7 @@
 import type { BuildingRecipe, Point3 } from "./building-recipe";
 import { getRomanPartBounds } from "./building-recipe-fit";
 import { spaceIndigenousGraniteColumns } from "./indigenous-quarry-bearing";
+import { isMaterialTierBay } from "./material-tier-stock-recipes";
 import type { RomanWareStockSlot } from "./roman-ware-stock";
 import { stockWareDimensions } from "./ware-stock-envelope";
 
@@ -15,9 +16,10 @@ const eligible = (slot: RomanWareStockSlot) => slot.stock.presentation !== "hang
   !["pig", "boat", "seedling"].includes(slot.stock.ware) &&
   !slot.parts.some(part => ["catapult-rock", "nursery-sapling", "stretched-hide"].includes(part.shape));
 
-/** A mixed inventory bay reserves the largest actual carried item on each axis. */
+/** A mixed inventory bay reserves the largest actual carried item per axis (a material tier bay: its base ware). */
 const sizeOf = (slot: RomanWareStockSlot, scale: number): Point3 => {
-  const sizes = (slot.stock.wares ?? [slot.stock.ware]).map(ware =>
+  const wares = isMaterialTierBay(slot.stock) ? [slot.stock.ware] : slot.stock.wares ?? [slot.stock.ware];
+  const sizes = wares.map(ware =>
     stockWareDimensions(ware, scale, slot.yaw, slot.horizontalSpan).size);
   return [0, 1, 2].map(axis => Math.max(...sizes.map(size => size[axis]!))) as Point3;
 };
