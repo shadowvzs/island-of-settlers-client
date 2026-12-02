@@ -21,6 +21,28 @@ export interface Joint {
   z: number;
 }
 
+/** Cavity a joint's deep core adds over its baked occlusion (soft: no black drip down the face). */
+const JOINT_SHADE = 0.45;
+/** Cavity along a block's edge, and the edge distance range it fades over (a hairline, not a band). */
+const BLOCK_EDGE_SHADE = 0.4;
+const BLOCK_EDGE_WIDTH: readonly [number, number] = [0.02, 0.07];
+/** Share by which a joint's core dulls the block tone. */
+const JOINT_TONE = 0.35;
+
+/** 0 beside a joint .. 1 in its deep core (joint field depth). */
+const seamCore = (seam: number) => smoothstep(0.1, 0.5, seam);
+
+/**
+ * Cavity of joints and block edges (formations and wall skirts alike): a joint's recess is shaded by the baked
+ * occlusion of its real geometry, its deep core adds only a soft cavity and a block edge is a hairline. `blockEdge`
+ * is the block sample's edge distance, or null without blocks.
+ */
+export const getJointCavity = (seam: number, blockEdge: number | null) => Math.max(JOINT_SHADE * seamCore(seam),
+  blockEdge === null ? 0 : BLOCK_EDGE_SHADE * (1 - smoothstep(BLOCK_EDGE_WIDTH[0], BLOCK_EDGE_WIDTH[1], blockEdge)));
+
+/** Seams are a little duller than the block faces around them (colour variation, not black paint). */
+export const dullJointTone = (tone: number, seam: number) => tone * (1 - JOINT_TONE * seamCore(seam));
+
 /** Recess (positive = into the rock) of a set of finite oblique joints, capped. */
 export const createJointField = (joints: readonly Joint[]) => (x: number, y: number, z: number): number => {
   let seam = 0;

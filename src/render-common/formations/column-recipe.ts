@@ -1,6 +1,7 @@
 import type { Summit } from "../../shared/world/rock-formations";
 import {
-  createBlockField, createJointField, createShelf, type BlockSample, type Joint, type ShelfOptions
+  type BlockSample, createBlockField, createJointField, createShelf, dullJointTone, getJointCavity, type Joint,
+  type ShelfOptions
 } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SdfBounds, SignedDistance } from "./sdf-field";
@@ -85,7 +86,7 @@ const createColumnJoints = (settings: ColumnSettings, foot: number): Joint[] => 
     return {
       depth: 0.18 + 0.22 * random(), extent: height * (0.18 + 0.25 * random()),
       nx: Math.cos(angle), nz: Math.sin(angle), reach: 1.2 + middleRadius * 0.4, tilt: (random() - 0.5) * 0.8,
-      width: 0.06 + 0.06 * random(), x: centerX + Math.cos(around) * middleRadius,
+      width: 0.12 + 0.06 * random(), x: centerX + Math.cos(around) * middleRadius,
       y: foot + height * (0.3 + 0.5 * random()), z: centerZ + Math.sin(around) * middleRadius
     };
   });
@@ -163,11 +164,10 @@ export const createColumn = (settings: ColumnSettings): FormationSolid => {
     coverAt: (x, y, z, normalY) => Math.max(
       smoothstep(0.62, 0.88, normalY) * smoothstep(foot + height - 1.2, foot + height - 0.35, y),
       terraceCover(settings.terraces, x, y, z, normalY)),
-    edgeAt: (x, y, z) => Math.max(Math.min(1, joints(x, y, z) * 2.5),
-      blocks ? 1 - smoothstep(0.03, 0.14, blocks(x, y, z).edge) : 0),
+    edgeAt: (x, y, z) => getJointCavity(joints(x, y, z), blocks ? blocks(x, y, z).edge : null),
     foot,
     sdf,
-    toneAt: (x, y, z) => blocks ? blocks(x, y, z).tone : 0.5,
+    toneAt: (x, y, z) => dullJointTone(blocks ? blocks(x, y, z).tone : 0.5, joints(x, y, z)),
     top: foot + height
   };
 };

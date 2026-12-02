@@ -51,9 +51,13 @@ const FAR_ERROR = 0.3;
 const isSharpRock = (params: FormationParams) =>
   rockMaterials.materials.find((material) => material.id === params.rockType)?.sharp ?? true;
 
-/** SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). */
+/**
+ * SDF ambient occlusion along the normal (baked: free at runtime, real crevice shading). Short probes, as on the
+ * wall skirt: a joint or overhang shades its own recess softly instead of a dark band down the face (a 0.3 probe
+ * filled every joint groove the lattice resolves as pits with black).
+ */
 export const sdfOcclusion = (sdf: SignedDistance, x: number, y: number, z: number, n: readonly number[],
-  probe = 0.3, gain = 0.9) => {
+  probe = 0.1, gain = 1.4) => {
   let occlusion = 0;
   let weight = 1;
   for (let step = 1; step <= 5; step++) {
