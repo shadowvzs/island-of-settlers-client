@@ -7,7 +7,7 @@ import { BUILDING_CATALOG } from "../../render-common/buildings/building-catalog
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
 import { MATERIAL_TIER_GROUPS } from "../settlement/advanced-material-production";
 import { getConstructionCost } from "../settlement/construction-costs";
-import { hasNoAllowedProduction } from "../settlement/production-choices";
+import { buildingProducts, hasNoAllowedProduction } from "../settlement/production-choices";
 import { getProductionRule } from "../settlement/production-rules";
 import type { MarbleDeposit } from "./marble-deposit";
 import { PROP } from "./world-data";
@@ -38,9 +38,9 @@ const inPlay = (rules: BuildingAvailability | undefined, id: number, nation: Wor
   return !isBuildingBanned(rules, id) && !hasNoAllowedProduction(rules, id, nation);
 };
 
-/** The wares the buildings make, without the banned wares. */
+/** The wares the buildings make (a material producer's every tier, the Sawmill's every recipe), bans left out. */
 const outputsOf = (ids: readonly number[], nation: WorkerNation, rules?: BuildingAvailability) =>
-  new Set(ids.flatMap(id => getProductionRule(id, nation)?.outputs ?? []).filter(ware => !isWareBanned(rules, ware)));
+  new Set(ids.flatMap(id => buildingProducts(id, nation)).filter(ware => !isWareBanned(rules, ware)));
 
 const constructionWares = (id: number, nation: WorkerNation) =>
   Object.entries(getConstructionCost(id, nation)).filter(([, count]) => count > 0).map(([ware]) => ware);
@@ -54,7 +54,7 @@ const consumers = (ids: readonly number[], ware: string, nation: WorkerNation) =
 
 /** The bans that removed the last producers of `ware` (the producers among the banned types). */
 const bannedProducers = (rules: BuildingAvailability | undefined, ware: string, nation: WorkerNation) =>
-  (rules?.banned ?? []).filter(id => getProductionRule(id, nation)?.outputs.includes(ware));
+  (rules?.banned ?? []).filter(id => buildingProducts(id, nation).includes(ware));
 
 /**
  * Production chain breaks the bans cause (e.g. "Sawmill banned → no planks → Carpenter, … unbuildable", or

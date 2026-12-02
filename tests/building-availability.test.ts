@@ -120,7 +120,8 @@ describe("building availability in the simulation", () => {
 
 describe("map save validation", () => {
   it("reports the chain a banned Sawmill breaks and tiers without a material source", () => {
-    const [planks] = availabilityChainIssues({ nation: "roman", rules: { banned: [BuildingType.Sawmill] } });
+    const planks = availabilityChainIssues({ nation: "roman", rules: { banned: [BuildingType.Sawmill] } })
+      .find(issue => issue.kind === "chain" && issue.ware === "planks");
     expect(planks).toMatchObject({ banned: [BuildingType.Sawmill], kind: "chain", severity: "error",
       ware: "planks" });
     expect(availabilityChainIssues({ nation: "roman", rules: { banned: [WOODCUTTER] } })[0]).toMatchObject({

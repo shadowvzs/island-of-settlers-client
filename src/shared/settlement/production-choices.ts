@@ -166,22 +166,23 @@ export const allowedOutputs = (rules: BuildingAvailability | undefined, outputs:
   return allowed.length ? allowed : outputs;
 };
 
-let producible: readonly string[] | undefined;
-/** Every ware some building makes (any nation's rules, plank recipes, hand carts, boats), in catalog order. */
-export const producibleWares = (): readonly string[] => {
-  if (producible) return producible;
-  const choiceWares = [QUARRY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID, WOODCUTTER_TYPE_ID]
-    .flatMap(typeId => productionChoices(typeId).flatMap(choice => choice.wares));
-  const made = new Set([...ALL_PRODUCTION_RULES.flatMap(rule => rule.outputs), ...choiceWares]);
-  producible = Object.freeze(wareEntries().map(entry => entry.key).filter(ware => made.has(ware)));
-  return producible;
+/** Types whose products are their choices (every plank recipe and hand carts, every material tier). */
+const CHOICE_PRODUCT_TYPES: readonly number[] = [QUARRY_TYPE_ID, SAWMILL_TYPE_ID, WOODCUTTER_TYPE_ID];
+
+/** The wares a type produces: its choices' wares for `CHOICE_PRODUCT_TYPES`, else its rule's outputs. */
+export const buildingProducts = (typeId: number, nation?: WorkerNation): readonly string[] => {
+  if (CHOICE_PRODUCT_TYPES.includes(typeId)) return productionChoices(typeId).flatMap(choice => choice.wares);
+  return getProductionRule(typeId, nation)?.outputs ?? [];
 };
 
-/** The wares a type produces: the Sawmill's and the material producers' are their choices. */
-const productWares = (typeId: number, nation?: WorkerNation): readonly string[] => {
-  if (typeId === SAWMILL_TYPE_ID || typeId === QUARRY_TYPE_ID || typeId === WOODCUTTER_TYPE_ID)
-    return productionChoices(typeId).flatMap(choice => choice.wares);
-  return getProductionRule(typeId, nation)?.outputs ?? [];
+let producible: readonly string[] | undefined;
+/** Every ware some building makes (any nation's rules and the choice products), in catalog order. */
+export const producibleWares = (): readonly string[] => {
+  if (producible) return producible;
+  const made = new Set([...ALL_PRODUCTION_RULES.flatMap(rule => rule.outputs),
+    ...CHOICE_PRODUCT_TYPES.flatMap(typeId => buildingProducts(typeId))]);
+  producible = Object.freeze(wareEntries().map(entry => entry.key).filter(ware => made.has(ware)));
+  return producible;
 };
 
 /**
@@ -192,7 +193,7 @@ export const hasNoAllowedProduction = (
   rules: BuildingAvailability | undefined, typeId: number, nation?: WorkerNation
 ) => {
   if (!rules?.bannedWares?.length) return false;
-  const products = productWares(typeId, nation);
+  const products = buildingProducts(typeId, nation);
   if (products.length && !products.some(ware => isWareAllowed(rules, ware))) return true;
   const choices = productionChoices(typeId, nation);
   return choices.length > 0 && !choices.some(choice => isChoiceAllowed(rules, choice));

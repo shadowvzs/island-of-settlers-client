@@ -96,6 +96,9 @@ describe("the shared choice helper", () => {
   it("reports what a banned ware breaks in the editor's chain check", () => {
     expect(availabilityChainIssues({ nation: "roman", rules: { bannedWares: ["planks"] } })[0]).toMatchObject({
       banned: [], severity: "error", ware: "planks", wareBanned: true });
+    // A tier ware of the merged producers counts as produced, so its ban warns too.
+    const marble = availabilityChainIssues({ nation: "roman", rules: { bannedWares: ["marble"] } });
+    expect(marble.some(issue => issue.kind === "chain" && issue.ware === "marble")).toBe(true);
   });
 });
 
