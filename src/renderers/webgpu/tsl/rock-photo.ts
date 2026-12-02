@@ -1,0 +1,190 @@
+import {
+  abs,
+  cos,
+  dFdx,
+  dFdy,
+  dot,
+  float,
+  floor,
+  max,
+  mix,
+  normalize,
+  sin,
+  smoothstep,
+  sqrt,
+  texture,
+  vec2,
+  vec3,
+  vec4
+} from "three/tsl";
+
+import { getRockNoise } from "./rock-detail";
+import { getRockSnowLine, getSnowColor, getSnowCover, getSnowNormal } from "./rock-form";
+import { applyShelfGrowth, applyWetRock, type RockSurface } from "./rock-surface";
+
+/**
+ * TSL twin of `rock-photo-glsl.ts` (ROCK_PHOTO_GLSL): every function keeps the GLSL name, inputs
+ * and constants; `docs/reference/rock-material-shading.md` specifies them for a WGSL port.
+ * Maps: albedo (display colour, A height), surface (RG normal xy OpenGL, B occlusion, A roughness).
+ */
+type TslNode = any; // TSL's generated types do not model the proxied node methods.
+type NoiseNode = (point: TslNode) => TslNode;
+type LookupCache = Map<TslNode, Map<TslNode, TslNode>>;
+
+export interface PhotoUv {
+  weights: TslNode;
+  x: TslNode;
+  y: TslNode;
+  z: TslNode;
+}
+
+export interface RockPhotoInputs {
+  /** `uPhotoAlbedo` texture node. */
+  albedoMap: TslNode;
+  /** ROCK_LITE off: the anti-tiling second lookup and the detail normal. */
+  detailed: boolean;
+  fbm3: NoiseNode;
+  /** `uPhotoScale`: world units per texture repeat. */
+  scale: TslNode;
+  /** `getSnowMap`: the theme snow 0..1 at a world xz. */
+  snowAt(xz: TslNode): TslNode;
+  /** `uPhotoSurface` texture node. */
+  surfaceMap: TslNode;
+  valueNoise: NoiseNode;
+  valueNoise4: NoiseNode;
+}
+
+/** `mat2(cos, sin, -sin, cos) * v` of the GLSL (column-major rotation). */
+const rotate = (cosine: TslNode, sine: TslNode, vector: TslNode): TslNode =>
+  vec2(cosine.mul(vector.x).sub(sine.mul(vector.y)), sine.mul(vector.x).add(cosine.mul(vector.y)));
+
+/** One node per (map, uv) pair. */
+const memoize = (cache: LookupCache, map: TslNode, uv: TslNode, build: () => TslNode): TslNode => {
+  const byUv = cache.get(map) ?? new Map<TslNode, TslNode>();
+  cache.set(map, byUv);
+  if (!byUv.has(uv)) byUv.set(uv, build());
+  return byUv.get(uv);
+};
+
+/** Whiteout lift of one tangent normal onto the (signed) world axis of its plane. */
+const liftTangent = (tangent: TslNode, swizzled: TslNode, axis: TslNode): TslNode => {
+  const depthSquared: TslNode = float(1).sub(dot(tangent, tangent));
+  const lift: TslNode = sqrt(max(depthSquared, 0)).mul(axis);
+  return vec3(tangent.add(swizzled), lift);
+};
+
+export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
+  const { albedoMap, detailed, scale, surfaceMap, valueNoise } = inputs;
+  // The GLSL repeats identical lookups (heights, normal planes); one node each keeps them shared.
+  const plainLookups: LookupCache = new Map();
+  const planeSamples: LookupCache = new Map();
+  const lookup = (map: TslNode, uv: TslNode): TslNode =>
+    memoize(plainLookups, map, uv, () => texture(map, uv));
+
+  /** Triplanar projections at the material scale (sharper blend than the cliff skin). */
+  const getPhotoUv = (world: TslNode, normal: TslNode): PhotoUv => {
+    const weights = abs(normal).pow(vec3(4));
+    const scaled = world.div(scale);
+    return {
+      weights: weights.div(weights.x.add(weights.y).add(weights.z)),
+      x: scaled.zy,
+      y: scaled.xz,
+      z: scaled.xy
+    };
+  };
+
+  /** Two-sample anti-tiling (Quilez, low-frequency variant); Minimal: one lookup. */
+  const samplePhotoPlaneDetailed = (map: TslNode, uv: TslNode): TslNode => {
+    const cell = valueNoise(uv.mul(0.21));
+    const turn = floor(cell.mul(8)).mul(0.785398);
+    const cosine = cos(turn);
+    const sine = sin(turn);
+    const shifted = rotate(cosine, sine, uv).add(vec2(cell.mul(17), cell.mul(31)));
+    const second = texture(map, shifted)
+      .grad(rotate(cosine, sine, dFdx(uv)), rotate(cosine, sine, dFdy(uv)));
+    const blend = smoothstep(0.35, 0.65, valueNoise(uv.mul(0.37).add(11)));
+    return mix(lookup(map, uv), second, blend);
+  };
+  const samplePhotoPlane = (map: TslNode, uv: TslNode): TslNode => detailed
+    ? memoize(planeSamples, map, uv, () => samplePhotoPlaneDetailed(map, uv))
+    : lookup(map, uv);
+
+  /** Height-aware triplanar: where projections overlap the higher texel (albedo A) wins a little. */
+  const samplePhotoTriplanar = (map: TslNode, uv: PhotoUv, heights: TslNode): TslNode => {
+    const raw = uv.weights.mul(heights.mul(0.8).add(0.6));
+    const weights = raw.div(raw.x.add(raw.y).add(raw.z));
+    return samplePhotoPlane(map, uv.x).mul(weights.x)
+      .add(samplePhotoPlane(map, uv.y).mul(weights.y))
+      .add(samplePhotoPlane(map, uv.z).mul(weights.z));
+  };
+
+  /** Per-plane heights of the albedo maps (A), used as blend weights. */
+  const samplePhotoHeights = (uv: PhotoUv): TslNode =>
+    vec3(lookup(albedoMap, uv.x).a, lookup(albedoMap, uv.y).a, lookup(albedoMap, uv.z).a);
+
+  /** Triplanar normal mapping, signed swizzle with a whiteout blend (Golus). */
+  const getPhotoNormal = (normal: TslNode, uv: PhotoUv, weights: TslNode,
+    strength: TslNode): TslNode => {
+    const tangentOf = (planeUv: TslNode): TslNode =>
+      samplePhotoPlane(surfaceMap, planeUv).rg.mul(2).sub(1).mul(strength);
+    const nx = liftTangent(tangentOf(uv.x), normal.zy, normal.x);
+    const ny = liftTangent(tangentOf(uv.y), normal.xz, normal.y);
+    const nz = liftTangent(tangentOf(uv.z), normal.xy, normal.z);
+    return normalize(nx.zyx.mul(weights.x).add(ny.xzy.mul(weights.y)).add(nz.mul(weights.z)));
+  };
+
+  /**
+   * The photo rock surface in the RockSurface contract: photo colour and relief, then the same
+   * vertex zones as the sculpted rock. `footprint` is `length(fwidth(world))`.
+   */
+  const getRockPhotoSurface = (world: TslNode, normal: TslNode, mask: TslNode, extra: TslNode,
+    footprint: TslNode): RockSurface => {
+    const uv = getPhotoUv(world, normal);
+    const heights = samplePhotoHeights(uv);
+    const albedoHeight = samplePhotoTriplanar(albedoMap, uv, heights);
+    const surfaceMaps = samplePhotoTriplanar(surfaceMap, uv, heights);
+    const noise = getRockNoise(world, inputs.valueNoise4, inputs.fbm3);
+    const breakup = noise.meso.x.sub(0.5);
+    const loose: TslNode = smoothstep(0.25, 0.8,
+      mask.z.add(albedoHeight.a.sub(0.5).mul(0.4)).add(breakup.mul(0.3)));
+    const soil = vec3(0.33, 0.28, 0.21).mul(float(0.85).add(albedoHeight.a.mul(0.3)));
+    let albedo: TslNode = mix(albedoHeight.rgb, soil, loose.mul(0.85));
+    albedo = applyShelfGrowth(albedo, normal, mask, noise.meso.w, breakup);
+    const wetness = extra.w;
+    albedo = applyWetRock(albedo, normal, wetness, breakup);
+    const heightZones = vec4(albedoHeight.a, 0.5, loose, mask.w);
+    const snowPatches = vec2(noise.regional.w, noise.meso.z);
+    const snowLine = getRockSnowLine(world, inputs.snowAt);
+    const snow = getSnowCover(world, normal, mask, heightZones, snowPatches, snowLine)
+      .mul(float(1).sub(wetness));
+    albedo = mix(albedo, getSnowColor(world, normal, snowPatches), snow);
+    const crevice = smoothstep(0.25, 0.9, mask.w);
+    let surfaceNormal: TslNode = normal;
+    if (detailed) {
+      const nearFade = float(1).sub(smoothstep(0.05, 0.4, footprint));
+      const strength = mix(0.55, 1, nearFade).mul(float(1).sub(loose.mul(0.5)));
+      const detailNormal = getPhotoNormal(normal, uv, uv.weights, strength);
+      surfaceNormal = normalize(mix(detailNormal as TslNode, getSnowNormal(normal), snow) as TslNode);
+    }
+    const dryRoughness = mix(mix(surfaceMaps.a, 0.95, loose), 0.45, wetness.mul(0.6));
+    return {
+      albedo: albedo.mul(float(1).sub(crevice.mul(0.22).mul(float(1).sub(snow)))),
+      detailed: float(1),
+      normal: surfaceNormal,
+      occlusion: mix(mix(1, surfaceMaps.b, 0.8).mul(float(1).sub(crevice.mul(0.5))), 1,
+        snow.mul(0.7)),
+      roughness: mix(dryRoughness, 0.6, snow),
+      snow,
+      zones: { clean: float(1).sub(loose), loose, weathered: float(0) }
+    };
+  };
+
+  return {
+    getPhotoNormal,
+    getPhotoUv,
+    getRockPhotoSurface,
+    samplePhotoHeights,
+    samplePhotoPlane,
+    samplePhotoTriplanar
+  };
+};

@@ -29,6 +29,7 @@ import {
 } from "./rock-detail";
 import { createRockFormNodes } from "./rock-form";
 import { createRockLightNodes, createRockShadingNodes } from "./rock-light";
+import { createRockPhotoNodes } from "./rock-photo";
 import { createRockSurfaceNodes, type RockSurface } from "./rock-surface";
 import { sunShadowReceiverOf } from "./sun-shadow";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
@@ -43,6 +44,7 @@ import {
 } from "./uniform-bindings";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
+type RockBindings = ReturnType<typeof createUniformBindings>;
 
 interface RockSource {
   defines?: Record<string, unknown>;
@@ -61,7 +63,7 @@ export const isRockMaterial = (material: Material) => {
 };
 
 /** `SNOW_MAP_GLSL getSnowMap`: the theme snow 0..1 at a world xz. */
-const createSnowSampler = (bindings: ReturnType<typeof createUniformBindings>) => {
+const createSnowSampler = (bindings: RockBindings) => {
   if (!bindings.source.uSnowMap?.value) return (_xz: TslNode): TslNode => float(0);
   const snowMap = bindTexture(bindings, "uSnowMap");
   const texels = vec2(snowMap.size(0));
@@ -69,7 +71,7 @@ const createSnowSampler = (bindings: ReturnType<typeof createUniformBindings>) =
 };
 
 /** `MACRO_NORMAL_GLSL getMacroNormal`: the landform normal (xyz) and weight (w) at a world xz. */
-const createMacroNormalSampler = (bindings: ReturnType<typeof createUniformBindings>) => {
+const createMacroNormalSampler = (bindings: RockBindings) => {
   const macro = bindTexture(bindings, "uMacroNormals");
   const texels = vec2(macro.size(0));
   return (xz: TslNode): TslNode => {
@@ -79,7 +81,7 @@ const createMacroNormalSampler = (bindings: ReturnType<typeof createUniformBindi
 };
 
 /** `STONE_TINT`: the boulder's own shading tinted in the material colour (deposit clusters). */
-const createStoneTint = (bindings: ReturnType<typeof createUniformBindings>) => {
+const createStoneTint = (bindings: RockBindings) => {
   const value = bindings.source.uStoneTint?.value as { b: number; g: number; r: number } | undefined;
   if (value === undefined) return null;
   return vec3(
@@ -98,32 +100,61 @@ const createDepositDetail = (sourceMaterial: Material,
   return details[family] ?? null;
 };
 
-/** The rock surface, tinted, deposit-detailed, lit, fogged and tone-mapped. */
-const createRockFragment = (options: {
-  bindings: ReturnType<typeof createUniformBindings>;
+interface RockFragmentOptions {
+  bindings: RockBindings;
   detailed: boolean;
   noise: ReturnType<typeof createNoiseNodes>;
   noiseTexture: Texture;
+  photo: boolean;
   rockNormal: Texture;
   rockTexture: Texture;
   sourceMaterial: Material;
-}) => {
-  const { bindings, detailed, noise, noiseTexture, rockNormal, rockTexture, sourceMaterial } =
-    options;
-  const world = varying(positionLocal, "vWorld") as TslNode;
-  const normal = varying(attribute("normal", "vec3"), "vNormal") as TslNode;
-  const mask = varying(attribute("rockMask", "vec4"), "vMask") as TslNode;
-  const extra = varying(attribute("rockExtra", "vec4"), "vExtra") as TslNode;
-  const normalVector = normalize(normal) as TslNode;
-  const footprint = length(fwidth(world)) as TslNode;
-  const snowAt = createSnowSampler(bindings);
-  const macroNormal = createMacroNormalSampler(bindings);
+}
+
+/** The interpolated rock vertex data and the pixel footprint `length(fwidth(world))`. */
+interface RockVaryings {
+  extra: TslNode;
+  footprint: TslNode;
+  mask: TslNode;
+  normal: TslNode;
+  world: TslNode;
+}
+
+interface ShadedRock {
+  albedo: TslNode;
+  rock: RockSurface;
+}
+
+/** ROCK_PHOTO: the selectable photo material; its colours are final (no island palette tint). */
+const createPhotoRock = (options: RockFragmentOptions, varyings: RockVaryings,
+  snowAt: (xz: TslNode) => TslNode): ShadedRock => {
+  const { bindings, detailed, noise } = options;
+  const photo = createRockPhotoNodes({
+    albedoMap: bindTexture(bindings, "uPhotoAlbedo"),
+    detailed,
+    fbm3: noise.fbm3,
+    scale: bindScalar(bindings, "uPhotoScale"),
+    snowAt,
+    surfaceMap: bindTexture(bindings, "uPhotoSurface"),
+    valueNoise: noise.valueNoise,
+    valueNoise4: noise.valueNoise4
+  });
+  const { extra, footprint, mask, normal, world } = varyings;
+  const rock = photo.getRockPhotoSurface(world, normal, mask, extra, footprint);
+  return { albedo: rock.albedo, rock };
+};
+
+/** The sculpted rock surface, stone-tinted (deposit detail) or tinted by the island palette. */
+const createSculptedRock = (options: RockFragmentOptions, varyings: RockVaryings,
+  snowAt: (xz: TslNode) => TslNode): ShadedRock => {
+  const { bindings, detailed, noise, rockNormal, rockTexture, sourceMaterial } = options;
+  const { extra, footprint, mask, normal, world } = varyings;
   const form = createRockFormNodes(noise.valueNoise, noise.valueNoise4, detailed);
   const surface = createRockSurfaceNodes({
     detailed,
     fbm3: noise.fbm3,
     getFractures: form.getFractures,
-    macroNormal,
+    macroNormal: createMacroNormalSampler(bindings),
     rockNormal,
     rockTexture,
     snowAt,
@@ -132,8 +163,8 @@ const createRockFragment = (options: {
     valueNoise4: noise.valueNoise4
   });
   const rock: RockSurface = detailed
-    ? surface.getRockDetailSurface(world, normalVector, mask, extra, footprint)
-    : surface.getRockSurface(world, normalVector, mask, extra, footprint);
+    ? surface.getRockDetailSurface(world, normal, mask, extra, footprint)
+    : surface.getRockSurface(world, normal, mask, extra, footprint);
   let albedo: TslNode = rock.albedo;
   const tint = createStoneTint(bindings);
   if (tint !== null) {
@@ -145,6 +176,23 @@ const createRockFragment = (options: {
     // GROUND-PALETTE step 5: the island's rock palette, like the ground rock (`uRockPropTint` of the GLSL rock).
     albedo = min(albedo.mul(bindVector(bindings, "uRockPropTint", 3)), vec3(1)) as TslNode;
   }
+  return { albedo, rock };
+};
+
+/** The rock surface (sculpted or photo), lit, fogged and tone-mapped. */
+const createRockFragment = (options: RockFragmentOptions) => {
+  const { bindings, noise, noiseTexture, photo, sourceMaterial } = options;
+  const world = varying(positionLocal, "vWorld") as TslNode;
+  const normal = varying(attribute("normal", "vec3"), "vNormal") as TslNode;
+  const mask = varying(attribute("rockMask", "vec4"), "vMask") as TslNode;
+  const extra = varying(attribute("rockExtra", "vec4"), "vExtra") as TslNode;
+  const normalVector = normalize(normal) as TslNode;
+  const footprint = length(fwidth(world)) as TslNode;
+  const varyings: RockVaryings = { extra, footprint, mask, normal: normalVector, world };
+  const snowAt = createSnowSampler(bindings);
+  const { albedo, rock } = photo
+    ? createPhotoRock(options, varyings, snowAt)
+    : createSculptedRock(options, varyings, snowAt);
 
   const liveFog = createLiveFogSampler(bindings);
   const visibility = extra.y as TslNode;
@@ -187,7 +235,7 @@ const createRockFragment = (options: {
 
 /**
  * TSL twin of the sculpted rock material (`three-rocks.ts`): the ROCK_SURFACE/ROCK_DETAIL
- * surface, the rock fill and specular light, fog-of-war and the colour tail. High and Minimal
+ * surface (ROCK_PHOTO: the photo surface of `rock-photo.ts`), the rock fill and specular light, fog-of-war and the colour tail. High and Minimal
  * (ROCK_LITE) both work, with the camera air of `finishSurface`.
  */
 export const createTslRockMaterial = (sourceMaterial: Material): Material | null => {
@@ -205,6 +253,7 @@ export const createTslRockMaterial = (sourceMaterial: Material): Material | null
     detailed: source.defines?.ROCK_LITE === undefined,
     noise: createNoiseNodes(noiseTexture),
     noiseTexture,
+    photo: source.defines?.ROCK_PHOTO !== undefined,
     rockNormal,
     rockTexture,
     sourceMaterial

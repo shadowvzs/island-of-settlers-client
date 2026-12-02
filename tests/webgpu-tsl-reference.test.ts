@@ -190,6 +190,41 @@ describe("WG-1a TSL CPU references", () => {
     expect(isRockMaterial({ fragmentShader: "void main() {}", uniforms: {} } as never)).toBe(false);
   });
 
+  it("builds the photo rock TSL material on High and Minimal", () => {
+    const texture = () => new DataTexture(new Uint8Array(64), 4, 4, RGBAFormat, UnsignedByteType);
+    const uniforms = {
+      uAmbientGround: { value: [0.2, 0.18, 0.1] }, uAmbientSky: { value: [0.4, 0.5, 0.6] },
+      uCloudCover: { value: 0.5 }, uCloudDrift: { value: [1, 2] },
+      uColorGradeRain: { value: 0 }, uColorToneMapper: { value: 0 },
+      uColorVividBoost: { value: 0 }, uExplorationFog: { value: 0 },
+      uFogColor: { value: [0.1, 0.15, 0.2] }, uFogMap: { value: texture() },
+      uFogOfWarLit: { value: 0 }, uHighlight: { value: 0.8 }, uLiveFog: { value: 0 },
+      uMacroNormals: { value: texture() }, uNoiseTexture: { value: texture() },
+      uPhotoAlbedo: { value: texture() }, uPhotoScale: { value: 6 },
+      uPhotoSurface: { value: texture() }, uRain: { value: 0.2 },
+      uRockNormal: { value: texture() }, uRockTexture: { value: texture() },
+      uSkyIrradiance: { value: Array(27).fill(0.1) }, uSnowMap: { value: texture() },
+      uSunColor: { value: [1, 0.9, 0.8] }, uSunDirection: { value: [0.4, 0.8, 0.4] },
+      uTime: { value: 1 }, uViewDirection: { value: [0, 0.6, 0.8] },
+      uWorldSize: { value: [128, 128] }
+    };
+    for (const lite of [false, true]) {
+      const photoSource = {
+        defines: lite ? { ROCK_LITE: "", ROCK_PHOTO: "" } : { ROCK_PHOTO: "" },
+        depthTest: true,
+        depthWrite: true,
+        fragmentShader: "struct RockSurface { vec3 albedo; };",
+        side: 0,
+        uniforms,
+        userData: { rockPhotoMaterial: "granite" }
+      } as never;
+      expect(isRockMaterial(photoSource)).toBe(true);
+      const material = createTslRockMaterial(photoSource);
+      expect(material).not.toBeNull();
+      expect(typeof material!.userData.syncUniforms).toBe("function");
+    }
+  });
+
   it("constructs the TSL node functions without a renderer", () => {
     const texture = new DataTexture(createNoiseTexture(77), NOISE_TEXTURE_SIZE, NOISE_TEXTURE_SIZE,
       RGBAFormat, UnsignedByteType);
