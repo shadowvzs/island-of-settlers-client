@@ -1,6 +1,6 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, ConsoleMessage, Page } from "playwright-core";
 
 import { launchBrowser, startDevServer } from "../bench/browser";
 import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
@@ -15,7 +15,10 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * island-of-settlers-client:
  *
  *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] [CLIFF_SPOTS=cliff-2,gravel-2] \
- *     npx tsx tools/review/cliff-review.ts
+ *     [CLIFF_DUMP=1] npx tsx tools/review/cliff-review.ts
+ *
+ * CLIFF_DUMP=1 also writes the painted world (`<quality>-world.json`: every typed array as a plain list) and the spot
+ * centres, so the real outlines can be meshed and probed outside the browser.
  */
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "cliffs"));
 const QUALITIES = (process.env.CLIFF_QUALITIES ?? "high,minimal").split(",");
@@ -175,6 +178,8 @@ const paintWall = async (page: Page, wall: Wall, x: number, z: number) => {
   await page.mouse.up();
   await page.waitForTimeout(800);
   await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
+  const rebuildError = await page.evaluate(() => (window as any).__terrainStats?.error as string | undefined);
+  if (rebuildError) throw new Error(`${wall.name}: map rebuild failed: ${rebuildError}`);
 };
 
 /** Screen point of a ground point with the last frame's camera. */
@@ -254,6 +259,15 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
   await page.waitForTimeout(4000);
 };
 
+/** The painted world as JSON (typed arrays as { type, values }) with the spot centres (CLIFF_DUMP). */
+const dumpWorld = (page: Page, spots: readonly [number, number][]) => page.evaluate((centres) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const fields = Object.entries(world).filter(([, value]) => typeof value !== "function")
+    .map(([key, value]) => [key, ArrayBuffer.isView(value)
+      ? { type: value.constructor.name, values: Array.from(value as unknown as ArrayLike<number>) } : value]);
+  return JSON.stringify({ spots: centres, world: Object.fromEntries(fields) });
+}, spots);
+
 const captureView = async (page: Page, file: string, camera: Record<string, number>) => {
   await page.evaluate((frameCamera) => {
     const debug = (globalThis as any).__atmosphereLiveDebug;
@@ -272,11 +286,19 @@ const capture = async (browser: Browser, url: string, quality: string) => {
   const page = await browser.newPage({ deviceScaleFactor: 1, viewport: PARITY_VIEWPORT });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(`pageerror ${error.message}`));
+  const logProblem = (source: string) => (message: ConsoleMessage) => {
+    const problem = message.type() === "error" || message.type() === "warning";
+    // Minimal's materials leave their unused maps undefined (a harmless Three.js warning)
+    if (problem && !message.text().startsWith("THREE.Material: parameter")) errors.push(`${source} ${message.text()}`);
+  };
+  page.on("console", logProblem("console"));
+  page.on("worker", worker => worker.on("console", logProblem("worker")));
   await patchReviewRoutes(page);
   try {
     await openIsland(page, url, quality);
     const spots = await findSpots(page, SPOTS.length);
     await paintSpots(page, url, quality, spots);
+    if (process.env.CLIFF_DUMP) writeFileSync(join(OUT, `${quality}-world.json`), await dumpWorld(page, spots));
     await page.addStyleTag({ content: HIDE_UI });
     await pinScene(page, "day", true);
     const prefix = RENDERER === "webgl" ? quality : `${RENDERER}-${quality}`;
