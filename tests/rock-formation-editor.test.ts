@@ -84,6 +84,36 @@ describe("rock formation editor", () => {
     expect(world.rockFormations![0]!.crownTile).toBe("moss");
   });
 
+  it("places and applies crown plants and trees, keeping kind defaults on a bare crown", () => {
+    const { editor, store, world } = setup();
+    expect(editor.section.get()).toMatchObject({ crownPlants: "0.6", crownTrees: "2" });
+    editor.section.update({ crownPlants: "0.25", crownTrees: "7" });
+    store.selectTool("rockFormation", 2);
+    editor.stamp({ x: 14, z: 14 });
+    expect(world.rockFormations![0]).toMatchObject({ crownPlants: 0.25, crownTrees: 7 });
+    editor.section.update({ crownPlants: "1", crownTrees: "12" });
+    editor.apply();
+    expect(world.rockFormations![0]).toMatchObject({ crownPlants: 1, crownTrees: 12 });
+    editor.pickCrownTile("none");
+    editor.section.update({ crownPlants: "0", crownTrees: "0" });
+    editor.stamp({ x: 30, z: 30 });
+    expect(world.rockFormations![1]).toMatchObject({ crownPlants: 0.6, crownTile: "none", crownTrees: 3 });
+  });
+
+  it("refuses crown plants and trees outside their limits", () => {
+    const { editor, store, world } = setup();
+    store.selectTool("rockFormation", 0);
+    editor.section.update({ crownPlants: "1.5", crownTrees: "2.5" });
+    editor.stamp({ x: 14, z: 14 });
+    expect(world.rockFormations![0]).toMatchObject({ crownPlants: 0.6, crownTrees: 2 });
+    for (const change of [{ crownPlants: "1.5" }, { crownTrees: "13" }, { crownTrees: "2.5" }]) {
+      editor.section.update({ crownPlants: "0.5", crownTrees: "4", ...change });
+      editor.apply();
+      expectRefusal(store, M.rocks.hints.invalid);
+    }
+    expect(world.rockFormations![0]).toMatchObject({ crownPlants: 0.6, crownTrees: 2 });
+  });
+
   it("applies the shape fields, rerolls the seed and refuses out-of-range values", () => {
     const { editor, refreshed, store, world } = setup();
     store.selectTool("rockFormation", 4);

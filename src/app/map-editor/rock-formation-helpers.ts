@@ -88,8 +88,10 @@ export interface FormationFields {
   angular: string;
   baseRadius: string;
   capRadius: string;
+  crownPlants: string;
   crownRadius: string;
   crownTile: string;
+  crownTrees: string;
   faceCount: string;
   facetAmplitude: string;
   height: string;
@@ -114,8 +116,10 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
   angular: String(formation.angular),
   baseRadius: String(formation.baseRadius),
   capRadius: String(formation.capRadius),
+  crownPlants: String(formation.crownPlants),
   crownRadius: String(formation.crownRadius),
   crownTile: formation.crownTile,
+  crownTrees: String(formation.crownTrees),
   faceCount: String(formation.faceCount),
   facetAmplitude: String(formation.facetAmplitude),
   height: String(formation.height),
@@ -144,8 +148,10 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   angular: toValueAsNumber(fields.angular),
   baseRadius: toValueAsNumber(fields.baseRadius),
   capRadius: toValueAsNumber(fields.capRadius),
+  crownPlants: toValueAsNumber(fields.crownPlants),
   crownRadius: toValueAsNumber(fields.crownRadius),
   crownTile: fields.crownTile as CrownTile,
+  crownTrees: toValueAsNumber(fields.crownTrees),
   faceCount: toValueAsNumber(fields.faceCount),
   facetAmplitude: toValueAsNumber(fields.facetAmplitude),
   height: toValueAsNumber(fields.height),
@@ -162,6 +168,32 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   seed: toValueAsNumber(fields.seed),
   summit: fields.summit as Summit
 });
+
+/** A bare rocky crown ("none") carries no decorative plants or trees, so their fields hide. */
+export const hasCrownDecoration = (crownTile: string) => isCrownTile(crownTile) && crownTile !== "none";
+
+/** Upper bound of decorative crown trees (the shared formation validation's limit). */
+export const MAX_CROWN_TREES = 12;
+
+const isCrownPlants = (value: number) => value >= 0 && value <= 1;
+const isCrownTrees = (value: number) => Number.isInteger(value) && value >= 0 && value <= MAX_CROWN_TREES;
+
+/**
+ * The crown tile and decoration of a new formation from the fields (next placement): a known tile replaces
+ * the kind's; plants and trees replace its defaults only while the crown carries ground and they are valid.
+ */
+export const applyCrownFields = (formation: FormationParams, fields: FormationFields): FormationParams => {
+  if (!isCrownTile(fields.crownTile)) return formation;
+  if (!hasCrownDecoration(fields.crownTile)) return { ...formation, crownTile: fields.crownTile };
+  const crownPlants = toValueAsNumber(fields.crownPlants);
+  const crownTrees = toValueAsNumber(fields.crownTrees);
+  return {
+    ...formation,
+    crownPlants: isCrownPlants(crownPlants) ? crownPlants : formation.crownPlants,
+    crownTile: fields.crownTile,
+    crownTrees: isCrownTrees(crownTrees) ? crownTrees : formation.crownTrees
+  };
+};
 
 /** Which kind-specific fields a kind uses (cap: hoodoo, satellites: pillar, passage: arch). */
 export const getKindFieldVisibility = (kind: string) => ({

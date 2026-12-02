@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { EditorState, EditorStore } from "../editor-store";
 import type { RockFormationEditor } from "../rock-formation-editor";
 import {
-  getCrownTileButton, getKindFieldVisibility, toCrownTileRows, toFormationKindRows
+  getCrownTileButton, getKindFieldVisibility, hasCrownDecoration, toCrownTileRows, toFormationKindRows
 } from "../rock-formation-helpers";
 import { getActionIcon } from "./action-icons";
 import { useEditorState } from "./use-editor-store";
@@ -11,10 +11,14 @@ import { useSection } from "./use-section";
 
 const selectTool = (state: EditorState) => state.tool;
 
-/** The crown tile field: the current tile's swatch and name, and the picker's rows and visibility. */
+/**
+ * The crown tile field: the current tile's swatch and name, the picker's rows and visibility, and whether the
+ * plants and trees fields show (a bare rocky crown carries none).
+ */
 const toCrownTileView = (crownTile: string, pickerOpen: boolean) => {
   const { action } = getCrownTileButton(crownTile);
   return {
+    decorationVisible: hasCrownDecoration(crownTile),
     icon: getActionIcon(action.icon),
     name: action.message ?? action.label,
     pickerHidden: !pickerOpen,

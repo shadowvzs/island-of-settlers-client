@@ -2,7 +2,7 @@ import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RockFormationEditor } from "../rock-formation-editor";
 import {
-  DEFAULT_MATERIAL_OPTIONS, FORMATION_KIND_OPTIONS, ROCK_MATERIAL_OPTIONS, SUMMIT_OPTIONS
+  DEFAULT_MATERIAL_OPTIONS, FORMATION_KIND_OPTIONS, MAX_CROWN_TREES, ROCK_MATERIAL_OPTIONS, SUMMIT_OPTIONS
 } from "../rock-formation-helpers";
 import { CrownTileField } from "./crown-tile-field";
 import {
@@ -43,6 +43,15 @@ const BasicFields = ({ field }: BasicFieldsProps) => (
     <NumberField {...field("crownRadius")} label={M.rocks.fields.crownRadius} max={12} min={0} required
       step=".05" />
     <NumberField {...field("seed")} label={M.rocks.fields.seed} max={4294967295} min={0} required size="long"
+      step="1" />
+  </>
+);
+
+/** Decorative grass, plants and trees on the crown and terraces (render only, never harvested). */
+const CrownDecorationFields = ({ field }: BasicFieldsProps) => (
+  <>
+    <NumberField {...field("crownPlants")} label={M.rocks.fields.crownPlants} max={1} min={0} required step=".05" />
+    <NumberField {...field("crownTrees")} label={M.rocks.fields.crownTrees} max={MAX_CROWN_TREES} min={0} required
       step="1" />
   </>
 );
@@ -115,6 +124,7 @@ export const RockFormationSection = ({ editor, store }: RockFormationSectionProp
           onChange={editor.select} />
         <BasicFields field={field} />
         <CrownTileField crown={crown} editor={editor} />
+        {crown.decorationVisible && <CrownDecorationFields field={field} />}
         <AdvancedFields field={field} visibility={visibility} />
         <NumberField {...field("x")} label={M.rocks.fields.x} max={editor.limits.x} min={1} required step=".01" />
         <NumberField {...field("z")} label={M.rocks.fields.z} max={editor.limits.z} min={1} required step=".01" />

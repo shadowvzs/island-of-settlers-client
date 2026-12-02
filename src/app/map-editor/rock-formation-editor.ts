@@ -7,8 +7,8 @@ import type { EditorHistory } from "./editor-history";
 import type { EditorStore } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import {
-  applyShapeFields, createFormationSeed, FORMATION_PALETTE, type FormationFields, getFormationSiteRefusal,
-  isCrownTile, rerollFormationSeed, toFormationFields, toFormationOption, toFormationPoint
+  applyCrownFields, applyShapeFields, createFormationSeed, FORMATION_PALETTE, type FormationFields,
+  getFormationSiteRefusal, rerollFormationSeed, toFormationFields, toFormationOption, toFormationPoint
 } from "./rock-formation-helpers";
 import { createSectionStore, type FieldOption, keepOption } from "./section-store";
 
@@ -16,8 +16,9 @@ import { createSectionStore, type FieldOption, keepOption } from "./section-stor
 export type RefreshFormations = (formations: readonly FormationParams[]) => void;
 
 const SHAPE_FIELDS: readonly (keyof FormationFields)[] = [
-  "angular", "baseRadius", "capRadius", "crownRadius", "faceCount", "facetAmplitude", "height", "jointCount",
-  "leanX", "leanZ", "middleRadius", "passageAngle", "passageHalfWidth", "passageSpring", "satellites", "seed"
+  "angular", "baseRadius", "capRadius", "crownPlants", "crownRadius", "crownTrees", "faceCount", "facetAmplitude",
+  "height", "jointCount", "leanX", "leanZ", "middleRadius", "passageAngle", "passageHalfWidth", "passageSpring",
+  "satellites", "seed"
 ];
 
 const createFormationSection = () => createSectionStore({
@@ -30,8 +31,8 @@ const createFormationSection = () => createSectionStore({
 
 /**
  * Rock formations of the Cliffs & Rocks tab (plan v2, Goal B): pick a kind, click the map to place it with
- * the kind's defaults, the map's default material and the chosen crown tile; the placed list selects one to
- * change its shape, material, crown tile and seed, move or delete it. Every write is one undo step and
+ * the kind's defaults, the map's default material and the chosen crown tile, plants and trees; the placed list
+ * selects one to change its shape, material, crown and seed, move or delete it. Every write is one undo step and
  * rebuilds the touched chunks.
  */
 export const createRockFormationEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
@@ -103,11 +104,9 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     const point = toFormationPoint(clicked);
     const siteRefusal = getFormationSiteRefusal(world, point);
     if (siteRefusal) { refuse(siteRefusal); return; }
-    const formation = createFormationParams(kind, point.x, point.z,
-      createFormationSeed(world, point, formations.length));
+    const formation = applyCrownFields(createFormationParams(kind, point.x, point.z,
+      createFormationSeed(world, point, formations.length)), section.get());
     if (world.rockMaterialDefault) formation.rockType = world.rockMaterialDefault;
-    const { crownTile } = section.get();
-    if (isCrownTile(crownTile)) formation.crownTile = crownTile;
     if (!write([...formations, formation])) return;
     section.update({ selected: String(formations.length) });
     showSelected();
