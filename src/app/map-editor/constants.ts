@@ -35,3 +35,12 @@ export const CLIFF_STYLE_OPTIONS: readonly FieldOption[] = CLIFF_STYLES.map(styl
   label: M.cliffs.styles[style],
   value: style
 }));
+
+/** The two-point arch tool's kind in the editor store (Cliffs & Rocks: arch by two pillar clicks). */
+export const ARCH_SPAN_TOOL = "rockArchSpan";
+
+/** The two-point arch guide: ground samples of its line and pillar rings, colours and stroke width (CSS px). */
+export const ARCH_SPAN_GUIDE = Object.freeze({
+  clampedColour: "#ff8a7a", colour: "#f6f1de", lineSegments: 24, lineWidth: 2, outlineColour: "rgb(0 0 0 / 45%)",
+  ringSegments: 32
+} as const);

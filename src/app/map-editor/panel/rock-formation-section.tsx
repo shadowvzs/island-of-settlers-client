@@ -18,16 +18,20 @@ type FieldName = Parameters<ReturnType<typeof useRockFormationSection>["field"]>
 type BindField = (name: FieldName) => BoundFieldProps;
 
 interface KindPaletteProps {
+  archSpanPressed: boolean;
   rows: ReturnType<typeof useRockFormationSection>["kindRows"];
   onPick: RockFormationEditor["pick"];
+  onPickArchSpan: () => void;
 }
-/** The five formation kinds: picking one arms placement on the map. */
-const KindPalette = ({ rows, onPick }: KindPaletteProps) => (
+/** The five formation kinds (picking one arms placement on the map) and the arch by two pillar clicks. */
+const KindPalette = ({ archSpanPressed, rows, onPick, onPickArchSpan }: KindPaletteProps) => (
   <ActionRow>
     {rows.map(row => (
       <ActionButton caption={row.caption} icon={row.icon} key={row.kind} label={row.label} pressed={row.pressed}
         onClick={() => onPick(row.kind)} />
     ))}
+    <ActionButton caption={M.rocks.captions.archSpan} icon="formation-arch" label={M.rocks.actions.placeArchSpan}
+      pressed={archSpanPressed} onClick={onPickArchSpan} />
   </ActionRow>
 );
 
@@ -121,11 +125,12 @@ interface RockFormationSectionProps {
  */
 export const RockFormationSection = ({ editor, store }: RockFormationSectionProps) => {
   const {
-    carve, crown, field, kindRows, terraceField, terraceRows, view, visibility
+    archSpanPressed, carve, crown, field, kindRows, terraceField, terraceRows, view, visibility
   } = useRockFormationSection(editor, store);
   return (
     <EditorSection info={M.rocks.help} title={M.rocks.section}>
-      <KindPalette rows={kindRows} onPick={editor.pick} />
+      <KindPalette archSpanPressed={archSpanPressed} rows={kindRows} onPick={editor.pick}
+        onPickArchSpan={editor.archSpan.pick} />
       <AuthoringControls>
         <ChoiceField className="map-editor__wide-field" label={M.rocks.fields.defaultMaterial}
           options={DEFAULT_MATERIAL_OPTIONS} value={view.defaultMaterial} onChange={editor.setDefaultMaterial} />

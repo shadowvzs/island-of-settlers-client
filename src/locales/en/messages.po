@@ -29476,3 +29476,38 @@ msgstr "Zoom spyglass in"
 #: src/app/exploration/ui/messages.ts:132
 msgid "exploration.overlay.spyglassZoomOut"
 msgstr "Zoom spyglass out"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2113
+msgid "mapEditor.rocks.captions.archSpan"
+msgstr "Arch by pillars"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2088
+msgid "mapEditor.rocks.actions.placeArchSpan"
+msgstr "Arch by pillars: click where the first pillar stands, then the second (Escape cancels)"
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2172
+msgid "mapEditor.rocks.hints.archPlaced"
+msgstr "Arch placed between the two pillars."
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2168
+msgid "mapEditor.rocks.hints.archFirstPillar"
+msgstr "Click where the arch's first pillar stands."
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2173
+msgid "mapEditor.rocks.hints.archSecondPillar"
+msgstr "Click where the second pillar stands (Escape cancels)."
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2181
+msgid "mapEditor.rocks.hints.archSpanShort"
+msgstr "The pillars were too close: the arch uses the narrowest passage ({width} units)."
+
+#. js-lingui-explicit-id
+#: src/app/map-editor/messages.ts:2177
+msgid "mapEditor.rocks.hints.archSpanLong"
+msgstr "The pillars were too far apart: the arch uses the widest passage ({width} units)."

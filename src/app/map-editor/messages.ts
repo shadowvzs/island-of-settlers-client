@@ -2085,6 +2085,10 @@ export const MAP_EDITOR_MESSAGES = {
         id: "mapEditor.rocks.actions.undoLastCut",
         message: "Remove the selected formation's last carve cut"
       }),
+      placeArchSpan: msg({
+        id: "mapEditor.rocks.actions.placeArchSpan",
+        message: "Arch by pillars: click where the first pillar stands, then the second (Escape cancels)"
+      }),
       placeArch: msg({
         id: "mapEditor.rocks.actions.placeArch",
         message: "Place an arch: a rock bridge over a passage"
@@ -2106,6 +2110,7 @@ export const MAP_EDITOR_MESSAGES = {
     captions: {
       addTerrace: msg({ id: "mapEditor.rocks.captions.addTerrace", message: "Add terrace" }),
       apply: msg({ id: "mapEditor.rocks.captions.apply", message: "Apply" }),
+      archSpan: msg({ id: "mapEditor.rocks.captions.archSpan", message: "Arch by pillars" }),
       carve: msg({ id: "mapEditor.rocks.captions.carve", message: "Carve" }),
       changeCrown: msg({ id: "mapEditor.rocks.captions.changeCrown", message: "Change" }),
       clearCuts: msg({ id: "mapEditor.rocks.captions.clearCuts", message: "Clear cuts" }),
@@ -2160,6 +2165,23 @@ export const MAP_EDITOR_MESSAGES = {
     },
     hints: {
       applied: msg({ id: "mapEditor.rocks.hints.applied", message: "Formation updated." }),
+      archFirstPillar: msg({
+        id: "mapEditor.rocks.hints.archFirstPillar",
+        message: "Click where the arch's first pillar stands."
+      }),
+      archPlaced: msg({ id: "mapEditor.rocks.hints.archPlaced", message: "Arch placed between the two pillars." }),
+      archSecondPillar: msg({
+        id: "mapEditor.rocks.hints.archSecondPillar",
+        message: "Click where the second pillar stands (Escape cancels)."
+      }),
+      archSpanLong: msg({
+        id: "mapEditor.rocks.hints.archSpanLong",
+        message: "The pillars were too far apart: the arch uses the widest passage ({width} units)."
+      }),
+      archSpanShort: msg({
+        id: "mapEditor.rocks.hints.archSpanShort",
+        message: "The pillars were too close: the arch uses the narrowest passage ({width} units)."
+      }),
       carveClick: msg({
         id: "mapEditor.rocks.hints.carveClick",
         message: "Click or drag near a formation to carve it at the chosen height."

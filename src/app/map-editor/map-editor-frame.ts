@@ -18,6 +18,8 @@ export interface EditorFrameLoopOptions {
   decorationEditor: DecorationEditor;
   /** The selected decoration's ground ring. */
   decorationHighlight: BrushPreview;
+  /** Tool guides that follow the hover point (the two-point arch line); null hover when no tool is active. */
+  drawGuides: (hover: GroundPoint | null) => void;
   getEnabled: () => boolean;
   getRefused: () => boolean;
   getRingRadius: (tool: EditorTool | null, brushSize: number) => number;
@@ -54,6 +56,7 @@ export const createEditorFrameLoop = (options: EditorFrameLoopOptions) => {
     options.input.refreshHover();
     const ring = getRing();
     options.preview.draw(ring && { ...ring, refused: options.getRefused() });
+    options.drawGuides(options.isActive() ? pointer.hover : null);
     options.decorationHighlight.draw(
       options.getEnabled() ? options.decorationEditor.getHighlight() : null
     );

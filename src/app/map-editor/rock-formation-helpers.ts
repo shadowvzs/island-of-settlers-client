@@ -80,7 +80,7 @@ export const toCrownTileRows = (value: string) => CROWN_TILE_BUTTONS.map(button 
 /** Cells kept free along the map edge (formations stand inside the playable grid). */
 const EDGE_CELLS = 1;
 
-const roundHundredths = (value: number) => Math.round(value * 100) / 100;
+export const roundHundredths = (value: number) => Math.round(value * 100) / 100;
 const toDegrees = (radians: number) => roundHundredths(radians * 180 / Math.PI);
 const toRadians = (degrees: number) => degrees * Math.PI / 180;
 

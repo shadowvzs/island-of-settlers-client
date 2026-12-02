@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { MAX_FORMATION_CUTS } from "../../../shared/world/rock-formations";
+import { ARCH_SPAN_TOOL } from "../constants";
 import { type EditorState, type EditorStore, isSameTool } from "../editor-store";
 import { editorMessage, MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RockFormationEditor } from "../rock-formation-editor";
@@ -51,11 +52,13 @@ export const useRockFormationSection = (editor: RockFormationEditor, store: Edit
     value: view.terraces[index]?.[name] ?? "",
     onChange: value => editor.setTerraceField(index, name, value)
   });
+  const archSpanPressed = isSameTool(tool, ARCH_SPAN_TOOL, 0);
   const carve = {
     cutCount: editorMessage(M.rocks.fields.cutCount, { count: view.cutCount, max: MAX_FORMATION_CUTS }),
     pressed: isSameTool(tool, "rockCarve", 0)
   };
   return {
-    carve, crown, field, kindRows, terraceField, terraceRows, view, visibility: getKindFieldVisibility(view.kind)
+    archSpanPressed, carve, crown, field, kindRows, terraceField, terraceRows, view,
+    visibility: getKindFieldVisibility(view.kind)
   };
 };

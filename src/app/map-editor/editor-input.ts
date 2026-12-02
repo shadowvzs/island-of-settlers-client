@@ -14,6 +14,8 @@ export interface EditorInputOptions {
   isActive: () => boolean;
   /** Deselects the current tool; accepted edits remain in history. */
   onCancel: () => void;
+  /** Escape over the map: true when a tool consumed it (a pending two-click placement dropped its first point). */
+  onEscape?: () => boolean;
   /** The ground under the cursor (null off the island) and whether Ctrl is held. */
   onHover: (point: GroundPoint | null, ctrl: boolean) => void;
   /** One stamp of the tool at a ground point (`first`: the press itself, Ctrl held or not). */
@@ -164,6 +166,12 @@ export const createEditorInput = (options: EditorInputOptions) => {
     if (event.key !== "Control" || !pointer) return;
     pointer.ctrl = event.type === "keydown";
   };
+  /** Escape first goes to a pending two-click placement (capture phase, before the panels' own Escape). */
+  const onEscapeKey = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !options.onEscape?.()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
   const keyTarget = canvas.ownerDocument?.defaultView ?? null;
   const stopCancellation = createMapToolCancel({
     active: options.isActive,
@@ -178,8 +186,10 @@ export const createEditorInput = (options: EditorInputOptions) => {
   canvas.addEventListener("pointerleave", onPointerLeave);
   keyTarget?.addEventListener("keydown", onControlKey);
   keyTarget?.addEventListener("keyup", onControlKey);
+  keyTarget?.addEventListener("keydown", onEscapeKey, true);
   const dispose = () => {
     stopCancellation();
+    keyTarget?.removeEventListener("keydown", onEscapeKey, true);
     keyTarget?.removeEventListener("keydown", onControlKey);
     keyTarget?.removeEventListener("keyup", onControlKey);
     canvas.removeEventListener("pointerdown", onPointerDown);

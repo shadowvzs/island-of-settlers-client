@@ -14,6 +14,7 @@ import type { PlacedAnimal } from "../../shared/world/save/map-format";
 import type { WorldData } from "../../shared/world/world-data";
 import { runWhenIdle } from "../components/lazy-react-content";
 import type { IslandChoice } from "../map-generator/helpers";
+import { createArchSpanPreview } from "./arch-span-preview";
 import { createBrushPreview, SELECTION_RING_COLOR } from "./brush-preview";
 import { getCatalogVersionWarning } from "./catalog-version/helpers";
 import type { EditContext } from "./editor-apply";
@@ -167,6 +168,8 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const placedAnimals = recordPlacedAnimals(options.map.animals, options);
   const { canEdit, library, onEdit, store } = createEditorBootstrap(options, placedAnimals.list, () => terrain);
   const preview = createBrushPreview({ renderer, viewport, world });
+  /** The two-point arch tool's line and pillar rings (a 2D overlay, nothing drawn without a pending pillar). */
+  const archSpanPreview = createArchSpanPreview({ renderer, viewport, world });
   /** The selected decoration's ground ring (a 2D overlay, so it costs no extra pass on Minimal). */
   const decorationHighlight = createBrushPreview({ color: SELECTION_RING_COLOR, lineWidth: 3, renderer, viewport,
     world });
@@ -327,6 +330,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const input = createEditorInput({
     canvas: viewport.querySelector("canvas") ?? viewport,
     isActive, onCancel: store.clearTool,
+    onEscape: () => rockFormations.archSpan.cancel(),
     onHover: (point, ctrl) => {
       pointer.hover = point;
       pointer.ctrl = ctrl;
@@ -349,6 +353,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   });
 
   const frameLoop = createEditorFrameLoop({
+    drawGuides: hover => archSpanPreview.draw(rockFormations.archSpan.getPreview(hover)),
     decorationEditor,
     decorationHighlight,
     getEnabled: () => enabled,
@@ -389,6 +394,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       scenarioOverlay.dispose();
       preview.dispose();
       decorationHighlight.dispose();
+      archSpanPreview.dispose();
       for (const canvas of viewport.querySelectorAll(".map-editor-overlay")) canvas.remove();
       visibilityListeners.clear();
     },

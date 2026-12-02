@@ -30,6 +30,8 @@ export type EditorToolKind =
   | "ore"
   | "plantRemover"
   | "resetGround"
+  /** Cliffs & Rocks: an arch placed by two clicks, pillar A then pillar B. */
+  | "rockArchSpan"
   /** Cliffs & Rocks: the carve brush cutting spheres out of the nearest rock formation. */
   | "rockCarve"
   /** Cliffs & Rocks: places a rock formation; `value` is the kind's palette index. */

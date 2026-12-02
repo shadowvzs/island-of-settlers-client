@@ -6,6 +6,8 @@ import type { WorldData } from "../../shared/world/world-data";
 import type { EditorHistory } from "./editor-history";
 import type { EditorStore } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { type ArchSpan, toArchSpanFormation } from "./rock-arch-span";
+import { createArchSpanPlacer } from "./rock-arch-span-placer";
 import { CARVE_HEIGHT, CARVE_RADIUS, createFormationCarver, toCarveSettings } from "./rock-formation-carve";
 import {
   applyCrownFields, applyShapeFields, createFormationSeed, DEFAULT_TERRACE_FIELDS, FORMATION_PALETTE,
@@ -102,6 +104,35 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     store.setHint(done);
     return true;
   };
+  /** Adds a new formation (the crown fields and the map's default material) and selects it; false when refused. */
+  const placeNew = (formation: FormationParams, sites: readonly { x: number; z: number }[]) => {
+    const formations = rockFormations(world);
+    if (formations.length >= MAX_ROCK_FORMATIONS) {
+      return refuse(editorMessage(M.rocks.hints.limit, { count: MAX_ROCK_FORMATIONS }));
+    }
+    for (const site of sites) {
+      const siteRefusal = getFormationSiteRefusal(world, site);
+      if (siteRefusal) return refuse(siteRefusal);
+    }
+    const placed = applyCrownFields(formation, section.get());
+    if (world.rockMaterialDefault) placed.rockType = world.rockMaterialDefault;
+    if (!isValid(placed)) return refuse(M.rocks.hints.invalid);
+    if (!write([...formations, placed])) return false;
+    section.update({ selected: String(formations.length) });
+    showSelected();
+    return true;
+  };
+  /** The arch of two pillar clicks: placed with its derived centre, direction, half width and height. */
+  const placeArchSpan = (span: ArchSpan) => {
+    const seed = createFormationSeed(world, span.centre, rockFormations(world).length);
+    if (!placeNew(toArchSpanFormation(span, seed), [span.centre, span.pillarA, span.pillarB])) return false;
+    const width = { width: 2 * span.halfWidth };
+    if (span.clamp === "long") store.setHint(editorMessage(M.rocks.hints.archSpanLong, width), true);
+    else if (span.clamp === "short") store.setHint(editorMessage(M.rocks.hints.archSpanShort, width), true);
+    else store.setHint(M.rocks.hints.archPlaced);
+    return true;
+  };
+  const archSpan = createArchSpanPlacer({ place: placeArchSpan, store });
   /** Picking a kind arms placement; picking it again puts the tool away. */
   const pick = (kind: FormationKind) => {
     const index = FORMATION_PALETTE.indexOf(kind);
@@ -113,21 +144,10 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
   const stamp = (clicked: { x: number; z: number }) => {
     const kind = FORMATION_PALETTE[store.getState().tool?.value ?? -1];
     if (!kind) return;
-    const formations = rockFormations(world);
-    if (formations.length >= MAX_ROCK_FORMATIONS) {
-      refuse(editorMessage(M.rocks.hints.limit, { count: MAX_ROCK_FORMATIONS }));
-      return;
-    }
     const point = toFormationPoint(clicked);
-    const siteRefusal = getFormationSiteRefusal(world, point);
-    if (siteRefusal) { refuse(siteRefusal); return; }
-    const formation = applyCrownFields(createFormationParams(kind, point.x, point.z,
-      createFormationSeed(world, point, formations.length)), section.get());
-    if (world.rockMaterialDefault) formation.rockType = world.rockMaterialDefault;
-    if (!write([...formations, formation])) return;
-    section.update({ selected: String(formations.length) });
-    showSelected();
-    store.setHint(M.rocks.hints.placed);
+    const formation = createFormationParams(kind, point.x, point.z,
+      createFormationSeed(world, point, rockFormations(world).length));
+    if (placeNew(formation, [point])) store.setHint(M.rocks.hints.placed);
   };
   const apply = () => {
     if (!section.reportValidity(...SHAPE_FIELDS)) return;
@@ -209,6 +229,7 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
   return {
     addTerrace,
     apply,
+    archSpan,
     carve,
     clearCuts,
     getCarveRadius,
