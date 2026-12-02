@@ -35,7 +35,8 @@ import { fakeColonyConquest } from "./helpers/fake-colony-conquest";
 import { huntingWorld } from "./helpers/hunting-world";
 
 const WOODCUTTER = BuildingType.Woodcutter, QUARRY = BuildingType.Quarry, FORESTER = BuildingType.Forester;
-const islandOf = (fields: Partial<ChoiceIsland> = {}): ChoiceIsland => ({ depositStones: new Set(), ...fields });
+const islandOf = ({ stones = [], ...fields }: Partial<ChoiceIsland> & { stones?: string[] } = {}): ChoiceIsland =>
+  ({ hasDeposit: stone => stones.includes(stone), ...fields });
 const values = (typeId: number) => productionChoices(typeId).map(choice => choice.value);
 
 describe("material tier choices (the merged specialists)", () => {
@@ -50,12 +51,12 @@ describe("material tier choices (the merged specialists)", () => {
   it("offer the home island only the base tier, and a quarry tier where its deposit lies", () => {
     expect(hiddenProductionChoices(undefined, WOODCUTTER, "roman", islandOf()))
       .toEqual(["hardwoodLogs", "cedarLogs", "walnutLogs", "mahoganyLogs"]);
-    expect(hiddenProductionChoices(undefined, QUARRY, "roman", islandOf({ depositStones: new Set(["marble"]) })))
+    expect(hiddenProductionChoices(undefined, QUARRY, "roman", islandOf({ stones: ["marble"] })))
       .toEqual(["limestone", "basalt", "granite"]);
   });
 
   it("offer a colony only its own pair; a computer town keeps the base tier", () => {
-    const colony = islandOf({ colonyTier: 2, depositStones: new Set(["limestone", "marble"]) });
+    const colony = islandOf({ colonyTier: 2, stones: ["limestone", "marble"] });
     expect(hiddenProductionChoices(undefined, FORESTER, "roman", colony))
       .toEqual(["logs", "hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
     expect(hiddenProductionChoices(undefined, QUARRY, "roman", colony)).toEqual(["stone", "marble", "basalt",
@@ -153,6 +154,15 @@ describe("material producers on the island", () => {
     expect(early.buildingLockLevel(FORESTER)).toBe(RESOURCE_TIER_MINIMUM_LEVEL[1]);
     expect(early.placeBuilding(FORESTER, 22, 17)).toMatchObject({ ok: false,
       reason: `Reach level ${RESOURCE_TIER_MINIMUM_LEVEL[1]} to build this` });
+  });
+
+  it("answers menu and panel queries without changing the island (no deposit survey)", () => {
+    const colony = island(true), before = JSON.stringify(colony.saveState());
+    for (const type of [WOODCUTTER, QUARRY, FORESTER]) {
+      colony.offersBuilding(type);
+      colony.buildingLockLevel(type);
+    }
+    expect(JSON.stringify(colony.saveState())).toBe(before);
   });
 
   it("quarry the colony's own stone deposit; home producers keep the base tier", () => {

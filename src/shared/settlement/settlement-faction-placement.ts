@@ -133,7 +133,7 @@ export const createFactionPlacement = (context: SettlementContext, systems: Fact
   };
   /** Why the faction may not build this type now: never offered, its material, or its build limit. */
   const typeReason = (faction: number, typeId: number, finished: boolean) => {
-    if (!offersType(faction, typeId, finished) || !placement.allowsMaterial(typeId, faction)) return NOT_BUILDABLE;
+    if (!offersType(faction, typeId, finished) || !placement.allowsMaterial(typeId, faction, true)) return NOT_BUILDABLE;
     // The map's bans and tier cap bind computer factions too (Easy one tier lower); the player's level never does.
     return factionAvailabilityRefusal(context, faction, typeId) ?? placement.countLimitReason(typeId, faction);
   };

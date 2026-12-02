@@ -1,7 +1,8 @@
+import type { ColonyStone } from "../world/colony-resource-tiers";
 import { buildingGateLevel, contextBuildingAvailability } from "./building-availability-rules";
 import { BuildingType, FISHERY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID } from "./building-type-ids";
 import { catapultAmmoChoice, DEFAULT_CATAPULT_AMMO, isCatapultAmmoKind } from "./catapult-ammo-kinds";
-import { marbleDeposits } from "./colony-marble-deposits";
+import { hasStoneDeposit, knowsStoneDeposit } from "./colony-marble-deposits";
 import { contextIslandRole } from "./island-role";
 import { mixedProductionChoice } from "./mixed-output";
 import {
@@ -24,21 +25,22 @@ import type { ShipyardMode } from "./shipyard-recipes";
 
 /**
  * What this island offers `owner`'s material tier choices (`ChoiceIsland`); a computer faction is never gated by
- * the player's level.
+ * the player's level. `survey`: simulation paths (commands, placement, fallback) may survey a colony's deposits;
+ * UI and menu queries read only the deposits already known, so they never change state.
  */
-export const choiceIsland = (context: SettlementContext, owner = PLAYER_FACTION): ChoiceIsland => {
+export const choiceIsland = (context: SettlementContext, owner = PLAYER_FACTION, survey = false): ChoiceIsland => {
   const colony = contextIslandRole(context) === "colony";
   const playerLevel = owner === PLAYER_FACTION ? buildingGateLevel(context) : undefined;
   return {
     ...(colony ? { colonyTier: context.options.world.colonyResourceTier ?? 1 } : {}),
     ...(owner === PLAYER_FACTION ? {} : { computer: true }),
-    depositStones: new Set(marbleDeposits(context).map(deposit => deposit.material ?? "marble")),
+    hasDeposit: stone => survey ? hasStoneDeposit(context, stone as ColonyStone) : knowsStoneDeposit(context, stone),
     ...(playerLevel === undefined ? {} : { playerLevel })
   };
 };
 
-const materialIsland = (context: SettlementContext, building: SettlementBuilding) =>
-  isMaterialProducer(building.typeId) ? choiceIsland(context, ownerOf(building)) : undefined;
+const materialIsland = (context: SettlementContext, building: SettlementBuilding, survey = false) =>
+  isMaterialProducer(building.typeId) ? choiceIsland(context, ownerOf(building), survey) : undefined;
 
 const currentChoice = (context: SettlementContext, building: SettlementBuilding) => {
   switch (building.typeId) {
@@ -100,7 +102,7 @@ const applyChoice = (context: SettlementContext, building: SettlementBuilding, v
  * current choice stays allowed or nothing allowed is left. A colony's material producer takes its pair this way.
  */
 export const fallBackToAllowedChoice = (context: SettlementContext, building: SettlementBuilding) => {
-  const rules = contextBuildingAvailability(context), island = materialIsland(context, building);
+  const rules = contextBuildingAvailability(context), island = materialIsland(context, building, true);
   if (!rules && !island) return;
   const nation = buildingNation(context, building);
   const choices = productionChoices(building.typeId, nation);
@@ -125,7 +127,7 @@ export const isChoiceRefusedByMap = (
   if (!building) return false;
   const rules = contextBuildingAvailability(context);
   return !isProductionChoiceAllowed(rules, building.typeId, value, buildingNation(context, building),
-    materialIsland(context, building));
+    materialIsland(context, building, true));
 };
 
 /** A material tier the player's level does not unlock yet (the tier command refuses it). */
@@ -154,12 +156,17 @@ export const hiddenBuildingChoices = (context: SettlementContext, building: Sett
 };
 
 /** The tier choices `owner` may use on this island (map rules and island sources), locked ones included. */
-const islandMaterialChoices = (context: SettlementContext, typeId: number, owner = PLAYER_FACTION) =>
-  allowedProductionChoices(contextBuildingAvailability(context), typeId, undefined, choiceIsland(context, owner));
+const islandMaterialChoices = (context: SettlementContext, typeId: number, owner = PLAYER_FACTION, survey = false) =>
+  allowedProductionChoices(contextBuildingAvailability(context), typeId, undefined,
+    choiceIsland(context, owner, survey));
 
-/** A Forester, Woodcutter or Quarry needs at least one tier this island offers (every other type: true). */
-export const hasIslandMaterialChoice = (context: SettlementContext, typeId: number, owner = PLAYER_FACTION) =>
-  !isMaterialProducer(typeId) || islandMaterialChoices(context, typeId, owner).length > 0;
+/**
+ * A Forester, Woodcutter or Quarry needs at least one tier this island offers (every other type: true). `survey`:
+ * a placement command may survey a colony's deposits; the menu reads only the known ones.
+ */
+export const hasIslandMaterialChoice = (
+  context: SettlementContext, typeId: number, owner = PLAYER_FACTION, survey = false
+) => !isMaterialProducer(typeId) || islandMaterialChoices(context, typeId, owner, survey).length > 0;
 
 /**
  * The player level a material producer still needs when every tier this island offers is locked (the lowest of

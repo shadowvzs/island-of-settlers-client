@@ -3,7 +3,7 @@ import { DMath } from "../math/deterministic-math";
 import type { ColonyStone } from "../world/colony-resource-tiers";
 import { restoreRemovedProp } from "../world/editing/prop-placement";
 import { removePropsAt } from "../world/editing/prop-removal";
-import type { MarbleDeposit } from "../world/marble-deposit";
+import { getAuthoredDeposits, type MarbleDeposit } from "../world/marble-deposit";
 import { PROP } from "../world/world-data";
 import { queueStoneRespawn, type RespawningStoneSources } from "./boulder-respawn";
 import { reachableCells } from "./settlement-colony";
@@ -157,6 +157,14 @@ export const marbleTargets = (context: SettlementContext, material: ColonyStone 
     .map(deposit => ({ id: SOURCE_BASE - deposit.id, kind: "stone", x: deposit.x, z: deposit.z }));
 
 /** Any deposit of the stone on the island, resting ones included (they respawn). */
+/**
+ * Whether the island already knows a deposit of this stone (its ledger, else its authored list). Pure: it never
+ * surveys or settles the ledger, so UI and menu queries cannot change the simulation.
+ */
+export const knowsStoneDeposit = (context: SettlementContext, material: string) =>
+  (ledgers.get(context) ?? getAuthoredDeposits(context.options.world))
+    .some(deposit => (deposit.material ?? "marble") === material);
+
 export const hasStoneDeposit = (context: SettlementContext, material: ColonyStone) =>
   marbleDeposits(context).some(deposit => (deposit.material ?? "marble") === material);
 
