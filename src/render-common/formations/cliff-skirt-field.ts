@@ -27,6 +27,10 @@ export const SKIRT_SINK = 0.045;
 export const SKIRT_TUCK = 0.12;
 /** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
 const LIP_ROUNDING: readonly [number, number] = [0.25, 0.4];
+/** Width (cells) inside the break line where the drawn top lies on the top level (cliff-upright.ts EDGE_REACH). */
+const DRAWN_EDGE_REACH = 1;
+/** Width (cells) outside the break line where the slab's top stays level before the shoulder rounds down. */
+const EDGE_CLEARANCE = 0.12;
 /** How far inside the break line (cells) the shoulder reads the top's tile. */
 const TOP_TILE_REACH = 0.7;
 /** Depth of the slab under the foot level (it is never seen; it bounds the meshed volume). */
@@ -196,9 +200,11 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const calm = (1 - smoothstep(0.6, 0.95, height)) * smoothstep(0.02, 0.18, height);
     return SKIRT_MARGIN + scale * (Math.max(0, surface) * calm + flare);
   };
+  /** The ground as drawn (cliff-upright.ts): the foot level outside the line, the top level along its inside. */
   const drawnGround = (x: number, z: number) => {
-    const height = sampleSmooth(world, world.heights, x, z);
-    return at(grid.signedTop, x, z) > 0 ? Math.min(height, at(grid.low, x, z)) : height;
+    const height = sampleSmooth(world, world.heights, x, z), breakDistance = at(grid.signedTop, x, z);
+    if (breakDistance > 0) return Math.min(height, at(grid.low, x, z));
+    return breakDistance > -DRAWN_EDGE_REACH ? Math.max(height, at(grid.high, x, z)) : height;
   };
   const slab = (x: number, y: number, z: number, lite: boolean) => {
     const wall = at(grid.wallDistance, x, z);
@@ -216,7 +222,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
     const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
       clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    const body = bevelMax(horizontal, y - top, rounding);
+    // the rounding stays outside the top's edge: the slab's top runs level under it (no gap behind the edge)
+    const body = bevelMax(horizontal, y - top, Math.min(rounding, Math.max(0.04, face - EDGE_CLEARANCE)));
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);
