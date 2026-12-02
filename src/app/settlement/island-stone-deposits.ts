@@ -1,5 +1,5 @@
 import { getKnownRocks } from "../../render-common/rocks/island-rock-instances";
-import { ROCK_ROLE, type RockInstance } from "../../render-common/rocks/rock-instances";
+import { getRockHalfExtent, isQuarryRock, type RockInstance } from "../../render-common/rocks/rock-instances";
 import { DMath } from "../../shared/math/deterministic-math";
 import { createMountainStoneDeposits } from "../../shared/settlement/island-mountain-stone";
 import { overlapsSettlementGround } from "../../shared/settlement/settlement-ground-clearance";
@@ -8,8 +8,7 @@ import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { BLOCKING, PROP, PROP_REMOVED, type WorldData } from "../../shared/world/world-data";
 import { FORMATION_ID_FLOOR, formationKey, type IslandStoneLedgerState } from "./island-stone-ledger";
 
-const extent = (rock: RockInstance, axis: number) =>
-  rock.axes.reduce((sum, vector) => sum + Math.abs(vector[axis]!), 0) / 2;
+const extent = getRockHalfExtent;
 const freshFormationAmount = (rock: RockInstance) => {
   const volume = extent(rock, 0) * extent(rock, 1) * extent(rock, 2) * 8;
   return Math.max(6, Math.min(24, Math.ceil(volume * 4)));
@@ -82,9 +81,7 @@ export const createIslandStoneDeposits = (
     }
     for (const rock of getKnownRocks(world)) {
       if (rockCleared(rock)) continue;
-      if (rock.role === ROCK_ROLE.pebble || rock.role === ROCK_ROLE.rubble) continue;
-      const rx = extent(rock, 0), rz = extent(rock, 2), ry = extent(rock, 1);
-      if (Math.max(rx, rz) < .3 || ry < .18) continue;
+      if (!isQuarryRock(rock)) continue;
       const id = register(rock);
       if (!includeDepleted && deposits.get(id)!.remaining <= 0) continue;
       const candidates = formationTargets(rock, id, near, range, includeDepleted);

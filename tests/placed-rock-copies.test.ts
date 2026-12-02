@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { createClearFog, getIslandRocks } from "../src/render-common/rocks/island-rock-instances";
 import { drawPlacedRocks, getInsideShare } from "../src/render-common/rocks/placed-rock-copies";
 import {
-  createUprightFrame, ROCK_ROLE, type RockInstance, scaleFrame
+  createUprightFrame, isQuarryRock, ROCK_ROLE, type RockInstance, scaleFrame
 } from "../src/render-common/rocks/rock-instances";
 import { ROCK_FAMILY } from "../src/render-common/rocks/rock-shapes";
-import type { RockTerrain } from "../src/render-common/rocks/rock-terrain";
+import { createWorldRockTerrain, type RockTerrain } from "../src/render-common/rocks/rock-terrain";
 import { measureVisibleSolid } from "../src/render-common/rocks/rock-visible-solid";
+import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-world";
+import { cachedWorld } from "./helpers/cached-worlds";
 
 const terrain: RockTerrain = {
   cellsX: 64,
@@ -43,6 +46,24 @@ describe("drawn copies of placed rocks", () => {
     expect(getInsideShare(alone!, largeAlone!, terrain)).toBeGreaterThan(0.06);
     expect(getInsideShare(drawnSmall!, drawnLarge!, terrain)).toBeLessThanOrEqual(0.06);
     expect(drawPlacedRocks(placed, [small], terrain)[0]).toEqual(drawnSmall);
+  });
+
+  it("always draws a quarry rock, as a small stand-in where its copy would be dropped", () => {
+    const large = createSlab(20, 20, [2.4, 1.2, 1.6], [1, 0, 0]);
+    const quarry = createSlab(20.1, 20, [0.8, 0.5, 0.7], [0, 0, 1]);
+    const rubble = { ...createSlab(19.9, 20, [0.5, 0.3, 0.4], [0, 0, 1]), role: ROCK_ROLE.rubble };
+    expect(isQuarryRock(quarry)).toBe(true);
+    expect(drawPlacedRocks([large, quarry, rubble], [quarry], terrain)).toHaveLength(1);
+    expect(drawPlacedRocks([large, quarry, rubble], [rubble], terrain)).toHaveLength(0);
+  });
+
+  it("draws a copy of every quarry rock of a generated island", () => {
+    const world = cachedWorld({ ...DEFAULT_WORLD_OPTIONS, cellsX: 128, cellsZ: 128, seed: 123 });
+    const islandTerrain = createWorldRockTerrain(world, createClearFog(world));
+    const placed = getIslandRocks(world, islandTerrain);
+    const undrawn = placed.filter((rock) =>
+      isQuarryRock(rock) && drawPlacedRocks(placed, [rock], islandTerrain).length === 0);
+    expect(undrawn).toHaveLength(0);
   });
 });
 

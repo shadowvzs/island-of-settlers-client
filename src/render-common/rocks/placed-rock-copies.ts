@@ -4,7 +4,7 @@ import {
   getBeddingShape, getFlatAxis, getFootprintGround, getHalfExtent, isPoorPose, isPoorVisible, isSettledPlacedRock,
   isStripVisible, measureVisible, seatRock, settlePlacedRock
 } from "./rock-bedding";
-import type { RockInstance } from "./rock-instances";
+import { isQuarryRock, type RockInstance } from "./rock-instances";
 import { createLocalTerrain } from "./rock-local-terrain";
 import { ROCK_FAMILY, ROCK_VARIANTS } from "./rock-shapes";
 import type { RockTerrain } from "./rock-terrain";
@@ -315,6 +315,33 @@ const partCopy = (placed: RockInstance, copy: RockInstance, other: RockInstance,
   return isClear(settled) && !isHidden(settled, terrain) ? settled : separateCopy(copy, other, terrain);
 };
 
+/** Sizes of the small chunky stand-in a quarry rock that would not be drawn falls back to, largest first. */
+const FALLBACK_SCALES = [0.65, 0.5];
+/** Directions the smallest fallback is offset in, to the rim of the placed footprint. */
+const FALLBACK_DIRECTIONS = 8;
+
+/**
+ * A small chunky stand-in at a quarry rock's place: drawn smaller until a gap shows from every larger neighbour's
+ * copy, then offset within the placed footprint; the smallest is drawn when nothing clears.
+ */
+const getFallbackCopy = (rock: RockInstance, larger: RockInstance[], terrain: RockTerrain) => {
+  const base = toChunkyStandIn(rock, terrain) ?? rock;
+  const isClear = (copy: RockInstance) => larger.every((other) => !touches(copy, other, terrain));
+  let smallest = base;
+  for (const scale of FALLBACK_SCALES) {
+    smallest = seatRock(applyMove(base, terrain, { dx: 0, dz: 0, scale }), terrain);
+    if (isClear(smallest)) return smallest;
+  }
+  const room = Math.max(0, getReach(rock) - getReach(smallest));
+  for (let direction = 0; direction < FALLBACK_DIRECTIONS; direction += 1) {
+    const angle = (direction / FALLBACK_DIRECTIONS) * Math.PI * 2;
+    const move = { dx: Math.cos(angle) * room, dz: Math.sin(angle) * room, scale: 1 };
+    const offset = seatRock(applyMove(smallest, terrain, move), terrain);
+    if (isClear(offset)) return offset;
+  }
+  return smallest;
+};
+
 /** Spatial hash of the placed rocks; a cell spans the largest reach, so a 3×3 block holds every touching pair. */
 const createNeighbourGrid = (rocks: RockInstance[]) => {
   const cell = Math.max(1, ...rocks.map((rock) => getReach(rock) * NEIGHBOUR_REACH));
@@ -345,8 +372,9 @@ const createNeighbourGrid = (rocks: RockInstance[]) => {
 /**
  * Drawn copies of `owned` (a chunk's share of `placed`, the island's placed rocks). A copy is parted from the copy
  * of every larger neighbour it would fuse with, and moved clear of one it would only touch through a narrow neck;
- * a copy that barely shows, shows only a thin sheet, or cannot be moved clear is not drawn. The neighbours come
- * from the whole island, so chunk rebuilds draw the same copies as a full build.
+ * a copy that barely shows, shows only a thin sheet, or cannot be moved clear is not drawn, unless it is a quarry
+ * rock: that one is drawn as a small stand-in. The neighbours come from the whole island, so chunk rebuilds draw
+ * the same copies as a full build.
  */
 export const drawPlacedRocks = (placed: RockInstance[], owned: RockInstance[], terrain: RockTerrain) => {
   const grounds = new Map<RockInstance, RockTerrain>();
@@ -375,18 +403,23 @@ export const drawPlacedRocks = (placed: RockInstance[], owned: RockInstance[], t
     if (volume !== otherVolume) return volume < otherVolume;
     return (order.get(rock) ?? 0) > (order.get(other) ?? 0);
   };
-  const drawCopy = (rock: RockInstance): RockInstance | null => {
-    const ground = groundOf(rock);
+  const drawCopy = (rock: RockInstance, larger: RockInstance[], ground: RockTerrain): RockInstance | null => {
     let copy: RockInstance | null = copyOf(rock);
-    if (!isSettledPlacedRock(rock, terrain)) return copy;
-    for (const other of neighbours(rock)) {
-      if (!yields(rock, other)) continue;
-      const otherCopy = copyOf(other);
+    for (const otherCopy of larger) {
       if (isFused(copy, otherCopy, ground)) copy = partCopy(rock, copy, otherCopy, ground);
       if (copy && isNecked(copy, otherCopy, ground)) copy = separateCopy(copy, otherCopy, ground);
       if (!copy) return null;
     }
     return isHidden(copy, ground) ? null : copy;
   };
-  return owned.flatMap((rock) => drawCopy(rock) ?? []);
+  // a quarry rock is always drawn (workers walk to it): a small stand-in replaces a copy that would be dropped
+  const drawOwned = (rock: RockInstance) => {
+    if (!isSettledPlacedRock(rock, terrain)) return copyOf(rock);
+    const ground = groundOf(rock);
+    const larger = neighbours(rock).filter((other) => yields(rock, other)).map(copyOf);
+    const copy = drawCopy(rock, larger, ground);
+    if (copy || !isQuarryRock(rock)) return copy;
+    return getFallbackCopy(rock, larger, ground);
+  };
+  return owned.flatMap((rock) => drawOwned(rock) ?? []);
 };

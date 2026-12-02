@@ -27,6 +27,21 @@ export const DECORATIVE_ROCK_ROLES: ReadonlySet<RockRole> = new Set([
 /** Whether a rock is loose decoration (rubble, outcrop boulder, pebble) rather than structural mountain rock. */
 export const isDecorativeRockRole = (role: RockRole) => DECORATIVE_ROCK_ROLES.has(role);
 
+/** Half extent (world units) of a rock's box along one world axis. */
+export const getRockHalfExtent = (rock: Pick<RockInstance, "axes">, axis: number) =>
+  rock.axes.reduce((sum, vector) => sum + Math.abs(vector[axis]!), 0) / 2;
+
+/** Smallest half extents (world units) of a placed rock workers quarry: across the ground and up. */
+const QUARRY_REACH = 0.3;
+const QUARRY_HEIGHT = 0.18;
+
+/** Whether workers can quarry a placed rock (a stone deposit): no pebbles, rubble or tiny stones. */
+export const isQuarryRock = (rock: RockInstance) => {
+  if (rock.role === ROCK_ROLE.pebble || rock.role === ROCK_ROLE.rubble) return false;
+  const reach = Math.max(getRockHalfExtent(rock, 0), getRockHalfExtent(rock, 2));
+  return reach >= QUARRY_REACH && getRockHalfExtent(rock, 1) >= QUARRY_HEIGHT;
+};
+
 /** One placed rock: a library shape stretched along three world axes. */
 export interface RockInstance {
   /** Shape axes in world space, already scaled (unit shape x, y, z map onto these). */
