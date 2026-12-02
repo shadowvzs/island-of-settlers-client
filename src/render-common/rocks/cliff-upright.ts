@@ -1,7 +1,7 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import type { WorldData } from "../../shared/world/world-data";
-import { createSkirtGrid, sampleSkirtGrid } from "../formations/cliff-skirt-grid";
 import { SKIRT_BAND_FADE, SKIRT_GRID_PAD } from "../formations/cliff-skirt-field";
+import { createSkirtGrid, sampleSkirtGrid } from "../formations/cliff-skirt-grid";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
 

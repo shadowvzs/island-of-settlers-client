@@ -12,7 +12,7 @@ import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/w
 import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field";
 import { getGroundZoneField, GROUND_ZONE_CHANNELS } from "./ground-zone-field";
 import { getMineVertexField, type MineVertexField } from "./mine-field";
-import { createCliffUpright, type CliffUpright } from "./rocks/cliff-upright";
+import { type CliffUpright,createCliffUpright } from "./rocks/cliff-upright";
 import { createFaceUpright, type FaceUpright, type VertexRegion } from "./rocks/face-upright";
 import { getRockContact, shiftToCliffFoot, shiftToRockBuffer } from "./rocks/rock-contact";
 import { getSurfaceMask, SURFACE_CHANNELS } from "./surface-mask";
