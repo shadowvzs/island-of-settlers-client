@@ -1,7 +1,7 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { rockFormations, type RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
-import { buildCliffSkirtMesh, createGroundLayerSampler } from "../formations/cliff-skirt-mesh";
+import { buildCliffSkirtMesh } from "../formations/cliff-skirt-mesh";
 import { buildFormationMesh, FORMATION_DETAIL } from "../formations/formation-mesh";
 import { profileStep } from "../load-profile";
 import { CHUNK_CELLS, type ChunkKey,getChunkCounts } from "../terrain-chunks";
@@ -179,14 +179,13 @@ export const buildCliffSkirtMeshes = (world: WorldData, terrain: RockTerrain,
   chunks?: readonly ChunkKey[]): IslandRockMesh[] => {
   if (!hasCliffCells(world, isCliffFaceCell)) return [];
   const { chunksX } = getChunkCounts(world);
-  const layerAt = createGroundLayerSampler(world);
   return listChunks(world, chunks).flatMap(({ chunkX, chunkZ }) => {
     const rect = {
       maxX: Math.min(world.cellsX, (chunkX + 1) * CHUNK_CELLS),
       maxZ: Math.min(world.cellsZ, (chunkZ + 1) * CHUNK_CELLS),
       minX: chunkX * CHUNK_CELLS, minZ: chunkZ * CHUNK_CELLS
     };
-    const skirt = buildCliffSkirtMesh(world, terrain, rect, layerAt);
+    const skirt = buildCliffSkirtMesh(world, terrain, rect);
     if (!skirt) return [];
     return [{
       chunk: chunkZ * chunksX + chunkX, data: skirt.data, group: "cliff" as const, rockMaterial: skirt.rockType,

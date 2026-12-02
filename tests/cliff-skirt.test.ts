@@ -39,11 +39,11 @@ const downhillAt = (world: WorldData, x: number, z: number) => {
 
 /**
  * Points on the steep part of the heightfield wall inside face cells, below its lip (the band the skirt must hide;
- * the top tenth, and at least the skirt's sink plus 0.1 under the top, is the ground's own rounded grass lip).
+ * the top fifth, and at least the skirt's sink plus 0.1 under the top, is the ground's own levelled lip).
  */
 const listWallPoints = (world: WorldData, field: CliffSkirtField, rise: number) => {
   const points: [number, number][] = [];
-  const lipShare = Math.max(0.1, (SKIRT_SINK + 0.1) / rise);
+  const lipShare = Math.max(0.2, (SKIRT_SINK + 0.1) / rise);
   for (let z = 0; z < world.cellsZ; z += 0.25) for (let x = 0; x < world.cellsX; x += 0.25) {
     if (!isCliffFaceCell(world, Math.floor(z) * world.cellsX + Math.floor(x))) continue;
     const height = field.heightOnWall(x, groundAt(world, x, z), z);

@@ -12,8 +12,8 @@ import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 export const SKIRT_GRID_STEP = 0.25;
 /** Cells searched around a point for face cells: farther points read this distance (outside every skirt). */
 export const SKIRT_WALL_SEARCH = 3;
-/** Radius (cells) of the local foot and lip levels. */
-const LEVEL_RADIUS = 1.5;
+/** How far (cells) down and up the wall the foot and lip levels are read. */
+const LEVEL_REACH = 1.5;
 /** Radius (cells) the wall direction is averaged over. */
 const WALL_RADIUS = 1;
 
@@ -35,7 +35,10 @@ export interface SkirtGrid {
   /** Ground gradient (rise per cell). */
   gradientX: Float32Array;
   gradientZ: Float32Array;
-  /** Highest and lowest ground within LEVEL_RADIUS: the lip and foot levels of a wall there. */
+  /**
+   * The lip and foot levels of a wall there: the ground LEVEL_REACH up and down the wall's averaged direction (never
+   * below / above the point's own ground). Local, so a top sloping up inland keeps its lip at the edge.
+   */
   high: Float32Array;
   low: Float32Array;
   rows: number;
@@ -47,15 +50,13 @@ export interface SkirtGrid {
 
 type CliffWorld = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array; heights: Float32Array };
 
-/** How a square window folds its values: highest, lowest or mean. */
+/** How a square window folds its values (the mean). */
 interface WindowFold {
   finish: (folded: number, count: number) => number;
   fold: (folded: number, value: number) => number;
   start: number;
 }
 
-const HIGHEST: WindowFold = { finish: folded => folded, fold: Math.max, start: -Infinity };
-const LOWEST: WindowFold = { finish: folded => folded, fold: Math.min, start: Infinity };
 const MEAN: WindowFold = {
   finish: (folded, count) => folded / count, fold: (folded, value) => folded + value, start: 0
 };
@@ -108,15 +109,30 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
     ground[row * columns + column] = sampleSmooth(world, world.heights, x, z);
     wallDistance[row * columns + column] = measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, isCliffFaceCell);
   }
-  const radius = Math.round(LEVEL_RADIUS / SKIRT_GRID_STEP), wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
+  const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
-  return {
-    columns, gradientX, gradientZ, high: filterWindow(ground, columns, rows, radius, HIGHEST),
-    low: filterWindow(ground, columns, rows, radius, LOWEST), rows,
+  const grid: SkirtGrid = {
+    columns, gradientX, gradientZ, high: ground, low: ground, rows,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
+  return { ...grid, ...readWallLevels(grid, ground) };
+};
+
+/** The lip and foot levels of every grid point (see SkirtGrid.high). */
+const readWallLevels = (grid: SkirtGrid, ground: Float32Array) => {
+  const high = new Float32Array(ground.length), low = new Float32Array(ground.length);
+  for (let index = 0; index < ground.length; index += 1) {
+    const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+    const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+    const length = Math.hypot(grid.wallX[index]!, grid.wallZ[index]!);
+    const reach = length > 1e-4 ? LEVEL_REACH / length : 0;
+    const ux = grid.wallX[index]! * reach, uz = grid.wallZ[index]! * reach;
+    high[index] = Math.max(ground[index]!, sampleSkirtGrid(grid, ground, x + ux, z + uz));
+    low[index] = Math.min(ground[index]!, sampleSkirtGrid(grid, ground, x - ux, z - uz));
+  }
+  return { high, low };
 };
 
 /** Bilinear value of a grid layer at a world point (clamped to the grid). */

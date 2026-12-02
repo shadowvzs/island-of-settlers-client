@@ -1,4 +1,5 @@
 import { DMath } from "../shared/math/deterministic-math";
+import { hasCliffCells, isCliffFaceCell, measureCliffDistance } from "../shared/world/cliff-relief";
 import { THEME_COUNT } from "../shared/world/generation/island-themes";
 import { createThemeSampler } from "../shared/world/generation/theme-field";
 import { sampleSmooth } from "../shared/world/grid-geometry";
@@ -156,6 +157,33 @@ const writeNormal = (target: Float32Array, offset: number, world: WorldData, b: 
   target[offset + 2] = z / length;
 };
 
+/**
+ * Cells around a cliff-face wall whose ground is drawn as level (render only): the top tile runs on unchanged in
+ * colour, texture and light up to the break of the edge, where the wall's rock face takes over, instead of turning
+ * into the pale wall gravel of steep ground (plan 3.5; the skirt hides the rest of the heightfield wall).
+ */
+const CLIFF_LEVEL_REACH: [number, number] = [0.5, 1.25];
+
+/** Turns a ground normal toward straight up by `share` (0 keeps it). */
+const levelNormal = (target: Float32Array, offset: number, share: number) => {
+  const x = target[offset]! * (1 - share), y = target[offset + 1]! * (1 - share) + share;
+  const z = target[offset + 2]! * (1 - share);
+  const length = DMath.hypot(x, y, z) || 1;
+  target[offset] = x / length;
+  target[offset + 1] = y / length;
+  target[offset + 2] = z / length;
+};
+
+/** Levels the ground normal near cliff-face walls (worlds without them skip the search). */
+const createCliffLeveller = (world: WorldData, mode: SurfaceMode) => {
+  if (mode !== "terrain" || !hasCliffCells(world, isCliffFaceCell)) return undefined;
+  return (normals: Float32Array, offset: number, x: number, z: number) => {
+    const distance = measureCliffDistance(world, x, z, CLIFF_LEVEL_REACH[1], isCliffFaceCell);
+    const share = 1 - smoothstep(CLIFF_LEVEL_REACH[0], CLIFF_LEVEL_REACH[1], distance);
+    if (share > 0) levelNormal(normals, offset, share);
+  };
+};
+
 /** Splat weights of the vertex being sampled (reused, no allocation per vertex). */
 const splatScratch = new Float32Array(MATERIAL_COUNT);
 
@@ -293,6 +321,7 @@ export const createVertexSampler = (
   const theme = createThemeSampler(world, world.themeWeights);
   const mine = getMineVertexField(world);
   const upright = getFaceUpright(world, mode, preview, region);
+  const levelCliffGround = createCliffLeveller(world, mode);
   const surface = mode === "terrain" ? getSurfaceMask(world, preview) : undefined;
   const shift = new Float32Array(2);
   return (attributes: VertexAttributes, local: number, x: number, z: number) => {
@@ -303,6 +332,7 @@ export const createVertexSampler = (
     attributes.positions[local * 3 + 1] = getSurfaceY(mode, ground, water);
     attributes.positions[local * 3 + 2] = z;
     writeNormal(attributes.normals, local * 3, world, bilinear);
+    levelCliffGround?.(attributes.normals, local * 3, x, z);
     // The water shader reads the normal's xz as its seaward direction and its y as the calm-water
     // mask: still fresh water (map-editor lakes and slow river reaches) must not carry the sea
     // swell. Sea water keeps the original normal y (1); the stillness is packed inverted so any
