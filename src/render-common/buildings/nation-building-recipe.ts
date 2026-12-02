@@ -2,7 +2,6 @@ import {
   COMMANDER_LODGE_TYPE_ID, HARBOUR_TYPE_ID, HEADQUARTERS_TYPE_ID, MILL_TYPE_ID, TAVERN_TYPE_ID, WOODCUTTER_TYPE_ID
 } from "../../shared/settlement/building-type-ids";
 import type { BuildingFirstNation, SettlerNation, WorkerNation as PlayerNation } from "../workers/worker-unit";
-import { advancedMaterialBase, advancedMaterialBaseDefinition, withAdvancedMaterialStocks } from "./advanced-material-buildings";
 import type { BuildingDefinition } from "./building-catalog";
 import { type BuildingPart, type BuildingRecipe,createRomanBuildingRecipe } from "./building-recipe";
 import { getRomanRecipeBounds } from "./building-recipe-fit";
@@ -10,7 +9,7 @@ import { withRecipeTextureScale, withRomanMasonryTextureScale } from "./building
 import { withBuildingWindowFinish } from "./building-window-finish";
 import { withBuildingWindowShadows } from "./building-window-shadows";
 import { createCatapultTowerRecipe } from "./catapult-tower-recipe";
-import { createChineseBuildingRecipe, withChinesePlasterPalette } from "./chinese-building-recipe";
+import { createChineseBuildingRecipe } from "./chinese-building-recipe";
 import { clearChineseWindowMembers } from "./chinese-window-clearance";
 import { decorateExpansionDrinkMaker } from "./expansion-drink-makers";
 import { decorateExpansionDrinkProducer } from "./expansion-drink-producers";
@@ -26,7 +25,6 @@ import { clearJapaneseWorkshopWindows, JAPANESE_OPEN_WORKSHOPS } from "./japanes
 import type { BuildingLevel } from "./levels/building-level";
 import { findBodyLift, liftBuildingBody, RAISED_BAND_LEVEL } from "./levels/level-lift";
 import { withLookoutSpyglassSign } from "./lookout-spyglass-sign";
-import { withMayaStonePalette } from "./maya-building-kit";
 import { createMayaBuildingRecipe } from "./maya-building-recipe";
 import { withMayaMasonryLayout } from "./maya-masonry-layout";
 import { MAYA_PLANT_ROOF_SURFACES, mayaRoofPlantStyle } from "./maya-plant-roof-profile";
@@ -139,13 +137,6 @@ const createUnfinishedNationBuildingRecipe = (
   definition: BuildingDefinition, nation: PlayerNation, detailed = true, level: BuildingLevel = 1
 ): BuildingRecipe => {
   if (definition.id === 16) return createCatapultTowerRecipe(nation, detailed);
-  const base = advancedMaterialBaseDefinition(definition);
-  if (base !== definition) {
-    const specialist = withAdvancedMaterialStocks(createUnfinishedNationBuildingRecipe(base, nation, detailed, level),
-      definition.id, detailed, nation !== "indigenous" && nation !== "japanese");
-    if (nation === "maya") return withMayaStonePalette(specialist);
-    return nation === "chinese" ? withChinesePlasterPalette(specialist) : specialist;
-  }
   const original = createLevelPlanRecipe(definition, detailed, level, nation === "roman").plan;
   if(nation === "japanese" && definition.id === 20) return createJapaneseBambooForester(original,detailed,level);
   if (nation === "chinese") {
@@ -185,23 +176,22 @@ const createUnfinishedNationBuildingRecipe = (
   return { ...decorated, parts: withRecipeTextureScale(parts, NATION_TEXTURE_SCALE) };
 };
 
-/** Apply finish once, after every national structure and tier-copy dispatch has completed. */
+/** Apply finish once, after every national structure has completed. */
 export const createNationBuildingRecipe = (
   definition: BuildingDefinition, nation: PlayerNation, detailed = true, level: BuildingLevel = 1
 ): BuildingRecipe => {
   const unfinished = createUnfinishedNationBuildingRecipe(definition, nation, detailed, level);
-  const baseId = advancedMaterialBase(definition.id) ?? definition.id;
   // Owner scope override: retain original national covers outside Maya/Indigenous and two
   // Roman timber workshops. Research/prototype vocabulary never overrides this production gate.
   const replaceMainCover = nation === "maya" || nation === "indigenous" ||
     nation === "roman" && [17, 20].includes(definition.id);
   const redesigned = replaceMainCover
-    ? applyRoofReviewPrototype(unfinished, baseId, nation, detailed, 1).recipe : unfinished;
+    ? applyRoofReviewPrototype(unfinished, definition.id, nation, detailed, 1).recipe : unfinished;
   const recipe = { ...redesigned, parts: redesigned.parts.map(part => {
     if (part.shape !== "occupation-roof") return part;
     if (part.surface === "palm-thatch") return { ...part, plantRoofStyle: "palm" as const };
     if (!["straw", "roof-thatch"].includes(part.surface)) return part;
-    const plantRoofStyle = nation === "maya" ? mayaRoofPlantStyle(baseId) : "reed" as const;
+    const plantRoofStyle = nation === "maya" ? mayaRoofPlantStyle(definition.id) : "reed" as const;
     const surface = nation === "maya" ? MAYA_PLANT_ROOF_SURFACES[plantRoofStyle] : part.surface;
     return { ...part, plantRoofStyle, surface };
   }) };

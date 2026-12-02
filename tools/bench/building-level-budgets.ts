@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { BUILDING_CATALOG } from "../../src/render-common/buildings/building-catalog";
-import { buildingFamilyId, buildingTriangleBudget } from "../../src/render-common/buildings/building-triangle-budgets";
+import { buildingTriangleBudget } from "../../src/render-common/buildings/building-triangle-budgets";
 import { BUILDING_LEVELS } from "../../src/render-common/buildings/levels/building-level";
 import { launchBrowser, startDevServer } from "./browser";
 import { checkTriangleBudget } from "./triangle-budget";
@@ -13,8 +13,8 @@ import { checkTriangleBudget } from "./triangle-budget";
  */
 const nativeBudgets: Record<string, Record<number, readonly [number, number]>> = {
   japanese: { 0: [26000, 4500], 29: [14000, 2850], 34: [26000, 4500],
-    15: [12000, 2300], 42: [11800, 2700], 44: [11000, 2900] },
-  nubian: { 15: [12000, 2300], 44: [11000, 3200] },
+    15: [12000, 2300] },
+  nubian: { 15: [12000, 2300] },
   viking: { 0: [17000, 4000], 15: [12000, 2300] }
 };
 const output = resolve(process.env.OUT ?? "../resources/building-level-budget-review");
@@ -42,11 +42,9 @@ try {
             return preview.model().triangles(false) as number;
           }, { id: definition.id, level });
           if (level === 1) baseline = triangles;
-          const family = buildingFamilyId(definition.id);
-          const budgets = nativeBudgets[nation]?.[family] ?? buildingTriangleBudget(definition.id);
+          const budgets = nativeBudgets[nation]?.[definition.id] ?? buildingTriangleBudget(definition.id);
           // Roman's existing export uses 10000 for ordinary buildings at either detail.
-          const specialist = family >= 41 && family <= 44;
-          const budget = nation === "roman" && !specialist ? 10000 : budgets[quality === "high" ? 0 : 1]!;
+          const budget = nation === "roman" ? 10000 : budgets[quality === "high" ? 0 : 1]!;
           const status = checkTriangleBudget(triangles, budget);
           if (status === "fail") failures++;
           if (status === "warn") warnings++;

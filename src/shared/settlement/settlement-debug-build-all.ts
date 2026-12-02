@@ -19,7 +19,7 @@ import { restoreTerrain, snapshotTerrain, type TerrainSnapshot } from "./settlem
 import { settlementTerritory } from "./settlement-territory";
 import type { SettlementBuilding, SettlementContext, SettlementPoint } from "./settlement-types";
 
-/** Legacy specialist sawmills only load from saves; new construction uses the levelled sawmill 33. */
+/** The headquarters is founded with the island, never debug-built. */
 const isDebugBuildable = (id: number) => id !== 0;
 
 /** Place the ordinary town first; military garrisons and mines follow, retaining menu order. */

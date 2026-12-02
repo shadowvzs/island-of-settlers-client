@@ -11,7 +11,7 @@ const nations: WorkerNation[] = ["roman", "japanese", "chinese", "persian", "may
 it.each([true, false])("preserves owner-scoped national roofs, removes base monitors and keeps existing caps (%s)", detailed => {
   const materials = createPlainBuildingMaterials();
   try {
-    for (const nation of nations) for (const id of [4, 9, 8, 17, 18, 20, 22, 32, 33, 41, 42, 57, 61] as const) {
+    for (const nation of nations) for (const id of [4, 9, 8, 17, 18, 20, 22, 32, 33, 57, 61] as const) {
       const definition = getBuildingDefinition(id);
       const base = leveledBuildingRecipe(definition, nation, detailed, 1);
       if (nation === "roman" && [17, 20].includes(id))

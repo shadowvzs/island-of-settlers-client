@@ -1,4 +1,5 @@
 import { DMath } from "../../shared/math/deterministic-math";
+import { FORESTER_TYPE_ID } from "../../shared/settlement/building-type-ids";
 import { createWareRecipe } from "../wares/ware-recipe";
 import { isBuildingCourtyardPointConnected } from "./building-courtyard";
 import type { Point3 } from "./building-recipe";
@@ -130,7 +131,7 @@ export const getBuildingStockContact = (
       }
     }
   }
-  if ([20, 41].includes(typeId) && ware === "seedling") {
+  if (typeId === FORESTER_TYPE_ID && ware === "seedling") {
     const sapling = parts.find(part => part.shape === "nursery-sapling")!;
     const grip = transform([sapling.position[0] * scale,
       (sapling.position[1] - sapling.size[1] * .25) * scale, sapling.position[2] * scale]);

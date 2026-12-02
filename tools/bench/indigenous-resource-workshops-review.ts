@@ -25,8 +25,7 @@ try {
     await page.goto(`${url}building-showcase.html?nation=indigenous&quality=${quality}&sample=1`);
     await page.waitForFunction(() => Boolean((window as any).__buildingReady), null, { timeout: 120000 });
     await page.evaluate(() => (window as any).__buildingPreview.renderer.setAnimationLoop(null));
-    let ids = quarryOnly ? [19, 43, 47, 51, 55] : [19, 20, 41, 43, 45, 47, 49, 51, 53, 55];
-    if (narrowProof) ids = [19, 51];
+    const ids = quarryOnly || narrowProof ? [19] : [19, 20];
     for (const id of ids) {
       let levels = id < 21 ? [1, 2, 3, 4, 5] : [5];
       if (quarryOnly && id === 19) levels = [1, 5];
@@ -50,7 +49,7 @@ try {
           });
           return { paintings, stone, triangles: preview.model().triangles(false) };
         }, { id, level });
-        if ([19, 43, 47, 51, 55].includes(id)) {
+        if (id === 19) {
           assert.equal(facts.stone.length, 1, "one private quarry mineral batch");
           assert.equal(facts.stone[0]!.width, quality === "high" ? 256 : 128);
           assert.equal(facts.stone[0]!.normal, quality === "high");

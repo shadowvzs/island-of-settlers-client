@@ -9,7 +9,7 @@ import { BUILDING_CATALOG } from "../../src/render-common/buildings/building-cat
 import type { WorkerNation } from "../../src/render-common/workers/worker-unit";
 import { buildingUnlockLevel } from "../../src/shared/progression/building-unlocks";
 
-/** Real menu fixture deliberately offers all types, including long colony specialist names. */
+/** Real menu fixture deliberately offers all types, including the longest names. */
 export const mountBuildMenuTextReview = (nation: string) => {
   document.body.style.cssText = "background:#647954;margin:0";
   const root = document.createElement("div");

@@ -1,5 +1,4 @@
 import type { WorkerNation } from "../workers/worker-unit";
-import { advancedMaterialBaseDefinition } from "./advanced-material-buildings";
 import type { BuildingDefinition } from "./building-catalog";
 import { addDrinkSignPaint, getNationDrinkSign } from "./nation-drink-signs";
 import { addRomanOccupationPainting } from "./roman-occupation-paintings";
@@ -27,7 +26,6 @@ const createPaintShapeSvg = (
  * nation's drink chain buildings show their nation's pictogram (nation-drink-signs.ts).
  */
 export const createBuildingOccupationSymbolSvg = (definition: BuildingDefinition, nation?: WorkerNation) => {
-  definition = advancedMaterialBaseDefinition(definition);
   if (definition.style === "well") return createWellBucketSymbolSvg();
   let centerY = 0;
   const shapes: string[] = [];

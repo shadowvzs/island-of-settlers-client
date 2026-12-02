@@ -49,8 +49,8 @@ describe("building overview counts", () => {
     expect(entries.find(entry => entry.id === 17)?.completed).toEqual(["existing"]);
     expect(entries.find(entry => entry.id === 31)?.sites).toBe(1);
     expect(entries.find(entry => entry.id === 12)).toBeUndefined();
-    expect(selectBuildingRegister({ buildableTypes: [43, 44], buildings: [] }).map(entry => entry.id))
-      .toEqual(BUILDING_MENU.flatMap(group => group.buildings.filter(building => [43, 44].includes(building.id))
+    expect(selectBuildingRegister({ buildableTypes: [19, 33], buildings: [] }).map(entry => entry.id))
+      .toEqual(BUILDING_MENU.flatMap(group => group.buildings.filter(building => [19, 33].includes(building.id))
         .map(building => building.id)));
     expect(selectBuildingRegister({ buildableTypes: [], buildings: [] })).toEqual([]);
   });

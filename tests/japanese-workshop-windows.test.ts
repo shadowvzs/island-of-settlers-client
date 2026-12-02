@@ -1,7 +1,7 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { expect, it } from "vitest";
 
-import { BUILDING_CATALOG, getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
+import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
 import { nationTriangleBudget } from "../src/render-common/buildings/building-triangle-budgets";
 import { JAPANESE_OPEN_WORKSHOPS } from "../src/render-common/buildings/japanese-workshop-windows";
 import { leveledBuildingRecipe } from "../src/render-common/buildings/levels/leveled-building-recipe";
@@ -9,13 +9,11 @@ import { createLevelPlanRecipe } from "../src/render-common/buildings/nation-bui
 import { createRomanBuilding, createRomanPartGeometry } from "../src/renderers/three/buildings/roman-building";
 import { createPlainBuildingMaterials, stubPaintCanvas } from "./helpers/building-materials";
 
-/** The retired tier specialists stay in the list as rollback art; only active buildings are built here. */
-const ACTIVE_OPEN_WORKSHOPS = JAPANESE_OPEN_WORKSHOPS.filter(id => BUILDING_CATALOG.some(entry => entry.id === id));
 
 it.each([true, false])("keeps Japanese workshop and HQ window sightlines clear at every tier (%s)", detailed => {
   const material = new MeshBasicMaterial({ side: DoubleSide });
   try {
-    for (const id of [0, ...ACTIVE_OPEN_WORKSHOPS]) for (const level of [1, 2, 3, 4, 5] as const) {
+    for (const id of [0, ...JAPANESE_OPEN_WORKSHOPS]) for (const level of [1, 2, 3, 4, 5] as const) {
       const recipe = leveledBuildingRecipe(getBuildingDefinition(id), "japanese", detailed, level);
       const panes = recipe.parts.filter(part => part.windowShadow && !part.doorwayShadow);
       if (detailed || id !== 19)
@@ -49,7 +47,7 @@ it.each([true, false])("keeps Japanese workshop and HQ window sightlines clear a
 });
 
 it("keeps the merged Japanese Forester free of a wall trellis, with its productive nursery stock", () => {
-  // The tier specialists' trellis art is retired; the base Forester (every tier) must not grow one.
+  // The base Forester (every tier) never grows a wall trellis.
   for (const detailed of [true, false]) for (const level of [1, 3, 5] as const) {
     const recipe = leveledBuildingRecipe(getBuildingDefinition(20), "japanese", detailed, level);
     expect(recipe.parts.filter(part => !part.stock && !part.workyardAssembly && part.surface === "leaf" &&
@@ -63,7 +61,7 @@ it("preserves all physical anchors and budgets, with one exact50%black material"
   stubPaintCanvas();
   const materials = createPlainBuildingMaterials();
   try {
-    for (const detailed of [true, false]) for (const id of [0, ...ACTIVE_OPEN_WORKSHOPS])
+    for (const detailed of [true, false]) for (const id of [0, ...JAPANESE_OPEN_WORKSHOPS])
       for (const level of [1, 2, 3, 4, 5] as const) {
         const definition = getBuildingDefinition(id), recipe = leveledBuildingRecipe(definition, "japanese", detailed, level);
         const original = createLevelPlanRecipe(definition, detailed, level).plan;

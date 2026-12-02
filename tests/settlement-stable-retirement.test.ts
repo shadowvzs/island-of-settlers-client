@@ -19,9 +19,9 @@ const fixture = () => {
   return { get simulation() { return simulation; }, set simulation(next) { simulation = next; }, world, roads };
 };
 
-it("rejects removed Stable and specialist sawmill construction and save identities", () => {
+it("rejects removed Stable, tier specialist and specialist sawmill construction and save identities", () => {
   const { simulation } = fixture();
-  for (const typeId of [38, 44, 48, 52, 56, 63]) {
+  for (const typeId of [38, ...Array.from({ length: 16 }, (_, index) => 41 + index), 63]) {
     expect(BUILDING_CATALOG.some(building => building.id === typeId)).toBe(false);
     expect(simulation.placeBuilding(typeId, 18, 18).ok).toBe(false);
     expect(simulation.allowsBuilding(typeId)).toBe(false);

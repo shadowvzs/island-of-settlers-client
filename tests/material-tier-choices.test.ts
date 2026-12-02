@@ -30,9 +30,7 @@ import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding, SettlementContext } from "../src/shared/settlement/settlement-types";
 import { productionCycleRate } from "../src/shared/settlement/workshop-upgrades";
-import { createMapScenario } from "../src/shared/world/map-scenario";
 import { BLOCKING, PROP } from "../src/shared/world/world-data";
-import { convertTierSpecialists } from "../tools/catalog/convert-tier-specialists";
 import { economyCampaignScenario } from "./helpers/economy-factions";
 import { fakeColonyConquest } from "./helpers/fake-colony-conquest";
 import { huntingWorld } from "./helpers/hunting-world";
@@ -287,21 +285,6 @@ describe("offline forestry by tier", () => {
     expect(plantedFor(site(FORESTER))).toBe(0);
     expect(plantedFor(site(WOODCUTTER))).toBeUndefined();
     expect(treeGrowthSeconds(PROP.walnutTree)).toBeCloseTo(TREE_GROWTH_SECONDS * MATERIAL_TIER_GROWTH_TIME[3]!);
-  });
-});
-
-describe("map conversion of the retired specialists", () => {
-  it("turns specialists into base producers, a banned cutter into a ware ban, and reports the rest", () => {
-    const building = { defenders: 0, faction: 1, id: 1, rotation: 0, type: 46, x: 10, z: 10 };
-    const scenario = { ...createMapScenario(), availability: { banned: [3, 42], levelCaps: [{ level: 2, type: 51 }] },
-      buildings: [building], disabledBuildings: [43, 7] };
-    const { notes, scenario: converted } = convertTierSpecialists(scenario);
-    expect(converted.buildings[0]!.type).toBe(WOODCUTTER);
-    expect(converted.availability).toEqual({ banned: [3], bannedWares: ["hardwoodLogs"], levelCaps: [] });
-    expect(converted.disabledBuildings).toEqual([7]);
-    expect(notes).toHaveLength(3);
-    const plain = createMapScenario();
-    expect(convertTierSpecialists(plain).scenario).toBe(plain);
   });
 });
 

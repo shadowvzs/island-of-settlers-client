@@ -48,7 +48,7 @@ export const withIndigenousFloorHides = (recipe: BuildingRecipe, typeId: number)
   const skins = roomSkins(recipe), bearings = floorBearings(recipe, typeId);
   const rooms: RoomFloor[] = skins.map(part => ({ position: [part.position[0], 0, part.position[2]],
     size: [part.size[0], part.size[2]] }));
-  if ([19, 20, 41, 43, 45, 47, 49, 51, 53, 55].includes(typeId) &&
+  if ([19, 20].includes(typeId) &&
     recipe.parts.some(part => part.architecture && ["indigenous-rubble", "planks"].includes(part.surface) &&
       part.size[1] > .3)) rooms.push(...getBuildingInteriorFloorSites(recipe, typeId));
   if (typeId === 7 && recipe.parts.some(part => part.shape === "indigenous-palm-roof")) {

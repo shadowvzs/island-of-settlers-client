@@ -67,7 +67,7 @@ try {
       const budget = nationTriangleBudget("roman", definition.id)[quality === "high" ? 0 : 1];
       if (triangleBudgetFails(definition.name, stats.triangles, budget)) throw new Error(`Triangle budget exceeded: ${definition.name} (${stats.triangles}/${budget})`);
       if (reviewBuilding(definition.id) && (previewIds.size > 0 ||
-        [0, 1, 2, 9, 14, 17, 18, 19, 20, 21, 22, 25, 26, 31, 32, 33, 35, 7, 37, 41, 42, 43, 44].includes(
+        [0, 1, 2, 9, 14, 17, 18, 19, 20, 21, 22, 25, 26, 31, 32, 33, 35, 7, 37].includes(
           definition.id
         ))
       ) {

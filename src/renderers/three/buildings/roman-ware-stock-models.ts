@@ -1,7 +1,6 @@
 import { Box3, type Group, type MeshStandardMaterial, Vector3 } from "three";
 
 import type { BuildingRecipe,BuildingSurface } from "../../../render-common/buildings/building-recipe";
-import { isIndigenousGraniteQuarry } from "../../../render-common/buildings/indigenous-quarry-bearing";
 import {
   getRomanWareStockSlots, isCanonicalRomanWareStock, romanWareStockPlacement, romanWareStockSlotWare
 } from "../../../render-common/buildings/roman-ware-stock";
@@ -65,13 +64,6 @@ export const createRomanWareStockModels = (
     else model.root.scale.set(...placement.dimensions);
     resident.seat = { bottom: placement.bottom, meshBottom: reference.min.y, meshTop: reference.max.y,
       verticalScale: placement.dimensions[1] };
-    if (ware === "granite" && isIndigenousGraniteQuarry(recipe)) {
-      // The irregular rock primitive is inset from its analytic recipe box. Seat its actual
-      // lowest vertex on the authored rack, rather than leaving air beneath the displayed goods.
-      model.root.updateMatrixWorld(true);
-      const actual = new Box3().setFromObject(model.root);
-      model.root.position.y += resident.slot.bottom - actual.min.y;
-    }
     model.root.name = `stock_${resident.slot.stock.kind ?? "output"}_${resident.slot.stock.slot}_${ware}`;
     model.root.traverse(object => {
       object.userData.stock = { ...resident.slot.stock, ware, wares: undefined };

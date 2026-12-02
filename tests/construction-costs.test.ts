@@ -49,12 +49,8 @@ describe("local construction receipts", () => {
       [3, 3],
       [4, 6],
       [3, 3],
-      [2, 0],
-      [2, 0],
-      [2, 0],
-      [2, 2],
-      // 45–56: cedar, walnut and mahogany specialists repeat the hardwood tier's receipts.
-      ...Array.from({ length: 3 }, () => [[2, 0], [2, 0], [2, 0], [2, 2]]).flat(),
+      // 41–56: reserved (retired tier specialists and tier sawmills, merged into 17, 19, 20 and 33).
+      ...Array.from({ length: 16 }, () => [0, 0]),
       // 57–59: small, medium and big residences (POP-02 proposal).
       [3, 2], [4, 4], [6, 6],
       // 60–61: Flax Farm and Weaver (FLAX-CLOTH-SHIPS-01 initial tuning).

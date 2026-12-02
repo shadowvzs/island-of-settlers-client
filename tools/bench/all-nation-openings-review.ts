@@ -34,7 +34,6 @@ const sources = [
   "src/render-common/buildings/persian-rounded-massing.ts",
   "src/render-common/buildings/nation-residences-viking-turf.ts",
   "src/render-common/buildings/roman-residences.ts",
-  "src/render-common/buildings/advanced-material-designs.ts",
   "src/render-common/buildings/levels/level-crown-japanese.ts",
   "src/render-common/buildings/nation-residences-nubian.ts",
   "src/render-common/buildings/nation-woodcutter-designs.ts",

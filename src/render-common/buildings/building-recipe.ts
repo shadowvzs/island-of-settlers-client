@@ -1,7 +1,6 @@
 import { DMath } from "../../shared/math/deterministic-math";
 import { HARBOUR_TYPE_ID, MILL_TYPE_ID, WOODCUTTER_TYPE_ID } from "../../shared/settlement/building-type-ids";
 import { addTimberPlanks } from "../wares/ware-timber-recipe";
-import { advancedMaterialBaseDefinition, withAdvancedMaterialStocks } from "./advanced-material-buildings";
 import { authorBuildingArchitecture } from "./building-architecture";
 import type { BuildingDefinition } from "./building-catalog";
 import { withBuildingStock } from "./building-stock-parts";
@@ -453,9 +452,6 @@ export const createRomanBuildingRecipe = (
 ): BuildingRecipe => {
   if (definition.id === 16) return createCatapultTowerRecipe("roman", detailed);
   if (definition.id === MONUMENT_TYPE_ID) return monumentRecipe();
-  const base = advancedMaterialBaseDefinition(definition);
-  if (base !== definition)
-    return withAdvancedMaterialStocks(createRomanBuildingRecipe(base, detailed, occupationRoofs), definition.id, detailed);
   const parts: BuildingPart[] = [];
   const part = (
     surface: BuildingSurface,

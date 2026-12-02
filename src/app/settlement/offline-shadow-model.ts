@@ -43,7 +43,7 @@ export interface OfflineShadowOptions {
    */
   carrierConcurrency?: number;
   /**
-   * Treat input-free outdoor producers (woodcutter, fisher, quarry and specialist variants) as
+   * Treat input-free outdoor producers (woodcutter, fisher and quarry) as
    * working an endless raw source. Default true: the experiment explicitly assumes that supply.
    */
   includeEndlessRawProducers?: boolean;

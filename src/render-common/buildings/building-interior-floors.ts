@@ -1,6 +1,6 @@
 import type { BuildingPart, BuildingRecipe, Point3 } from "./building-recipe";
 
-const BAMBOO_FORESTERS = new Set([20, 41, 45, 49, 53]);
+const BAMBOO_FORESTER = 20;
 
 /** Existing authored room slabs, not stock, productive benches, porch furniture or foundations. */
 export const isAuthoredInteriorFloor = (part: BuildingPart) => {
@@ -23,7 +23,7 @@ export interface BuildingInteriorFloorSite {
 /** Shared sites for floor finishes and supported rugs; terrain-backed shelters remain their own geometry owner. */
 export const getBuildingInteriorFloorSites = (recipe: BuildingRecipe, typeId: number): BuildingInteriorFloorSite[] =>
   recipe.parts.flatMap((part, partIndex) => {
-    const bambooRoom = BAMBOO_FORESTERS.has(typeId) && part.shape === "box" && !part.stock &&
+    const bambooRoom = typeId === BAMBOO_FORESTER && part.shape === "box" && !part.stock &&
       !part.workyardAssembly && part.surface === "planks" && part.stage === 1 &&
       Math.abs(part.position[1] - .012) < .00001 && part.size[1] <= .04 &&
       Math.min(part.size[0], part.size[2]) > .4;

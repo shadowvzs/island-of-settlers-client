@@ -6,7 +6,7 @@ import { launchBrowser, startDevServer } from "./browser";
 import { gallerySourceGuard } from "./building-gallery-source";
 import { resourcesPath } from "./resources-path";
 
-const ids = [6, 10, 11, 12, 13, 19, 21, 22, 40, 43, 47, 51, 55];
+const ids = [6, 10, 11, 12, 13, 19, 21, 22, 40];
 const run = process.argv[2] ?? "native-a";
 assert(/^[a-z0-9-]+$/.test(run));
 const output = resourcesPath("project-reviews", "indigenous-front-paint-2026-11-04", run);

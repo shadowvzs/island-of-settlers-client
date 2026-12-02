@@ -1,6 +1,6 @@
 import type { BuildingPart, BuildingRecipe, Point3 } from "./building-recipe";
 
-export const JAPANESE_OPEN_WORKSHOPS = [17, 19, 20, 41, 42, 43, 45, 46, 47, 49, 50, 51, 53, 54, 55];
+export const JAPANESE_OPEN_WORKSHOPS = [17, 19, 20];
 
 /** Cut the wall and its dressing around each real aperture, keeping the surrounding timber frame.
  * This is deliberately limited to the owner's open workshops and the HQ hall, not paper shoji.

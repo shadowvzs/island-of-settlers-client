@@ -67,7 +67,7 @@ it("preserves work, inventory and entrance contracts across the complete Indigen
     if (definition.id === 6) expect(drinkNation).toBe("indigenous");
     else expect(drinkNation).toBeUndefined();
     if (definition.style !== "well" && ![7, 16].includes(definition.id))
-      expect(tentDoor).toBe(![19, 43, 47, 51, 55].includes(definition.id));
+      expect(tentDoor).toBe(definition.id !== 19);
     expect(anchors, `${definition.id}/anchors`).toEqual(originalAnchors);
     const expectedStocks = originalParts.filter(part => part.stock).map(part => {
       if (definition.id !== 55 || part.stock!.slot < 3) return part;

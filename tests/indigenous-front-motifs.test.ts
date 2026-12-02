@@ -72,7 +72,7 @@ it("paints the complete existing drink-house reed bay without adding or moving s
 it("keeps every sampled ink point on real front textile, clear of opaque model geometry", () => {
   const materials = createPlainBuildingMaterials();
   try {
-    for (const id of [4, 6, 10, 11, 12, 13, 19, 21, 22, 43, 47, 51, 55, 40])
+    for (const id of [4, 6, 10, 11, 12, 13, 19, 21, 22, 40])
       for (const detailed of [true, false]) for (const level of [1, 2, 3, 4, 5] as const) {
       const definition = getBuildingDefinition(id), recipe = leveledBuildingRecipe(definition, "indigenous", detailed, level);
       const part = recipe.parts.find(part => part.indigenousPigment)!;

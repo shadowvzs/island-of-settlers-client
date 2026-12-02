@@ -3,9 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { nationalBuildingIconPath } from "../../src/render-common/buildings/building-icon-path";
-import {
-  buildingFamilyId, nationTriangleBudget
-} from "../../src/render-common/buildings/building-triangle-budgets";
+import { nationTriangleBudget } from "../../src/render-common/buildings/building-triangle-budgets";
 import type { WorkerNation } from "../../src/render-common/workers/worker-unit";
 import { launchBrowser, startDevServer } from "./browser";
 import { buildingAssetCodes, buildingAssetNations } from "./building-asset-targets";
@@ -49,7 +47,6 @@ try {
       await page.goto(`${url}building-showcase.html?nation=${nation}&quality=${quality}&sample=1`, { timeout: 120000 });
       await page.waitForFunction(() => Boolean((window as any).__buildingReady), null, { timeout: 120000 });
       await page.evaluate(() => (window as any).__buildingPreview.renderer.setAnimationLoop(null));
-      const nativeCounts = new Map<number, { triangles: number; stockTriangles: number }>();
       const nativeClips: { id: number; clips: string[] }[] = [];
       for (const id of CODES) {
         const result = await page.evaluate(async id => {
@@ -68,21 +65,13 @@ try {
         }, id);
         assert.equal(result.nation, nation);
         nativeClips.push({ id, clips: result.clips });
-        const family = buildingFamilyId(id);
         // Native budget-review.json records the measured components; not whole-island FPS claims.
         const budget = nationTriangleBudget(nation, id)[quality === "high" ? 0 : 1];
         const failure = `${nation}/${quality}/${id}: ${result.triangles} >= ${budget}`;
         const overBudget = triangleBudgetFails(`${nation}/${quality}/${id}`, result.triangles, budget);
         if (budgetOnly && overBudget) budgetFailures.push(failure);
         else assert(!overBudget, failure);
-        const baseId = ({ 41: 20, 42: 17, 43: 19, 44: 33 } as Record<number, number>)[family];
-        const base = baseId === undefined ? undefined : nativeCounts.get(baseId);
-        const attribution = base && { baseId, baseTriangles: base.triangles,
-          baseStockTriangles: base.stockTriangles, canonicalStockTriangles: result.stockTriangles,
-          stockDelta: result.stockTriangles - base.stockTriangles,
-          architectureDelta: (result.triangles - result.stockTriangles) - (base.triangles - base.stockTriangles) };
-        nativeCounts.set(id, result);
-        stats.push({ quality, ...result, budget, attribution });
+        stats.push({ quality, ...result, budget });
         if (!budgetOnly && reviewBuilding(id))
           await page.screenshot({ path: resolve(previews, `${id}-${quality}.png`) });
       }

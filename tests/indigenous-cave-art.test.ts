@@ -5,8 +5,7 @@ import { indigenousCaveMineral } from "../src/renderers/three/buildings/indigeno
 import { indigenousCaveScene } from "../src/renderers/three/buildings/indigenous-cave-art-scenes";
 
 it("identifies exact mine resources and requested occupations without colouring unrelated buildings", () => {
-  expect([10,11,12,13,43,47,51,55].map(indigenousBuildingMotif)).toEqual([
-    "granite","coal","iron","gold","marble","limestone","basalt","granite"]);
+  expect([10,11,12,13].map(indigenousBuildingMotif)).toEqual(["granite","coal","iron","gold"]);
   expect([57,58,59].map(indigenousBuildingMotif)).toEqual(["people2","people3","people4"]);
   expect([6, 21, 40].map(indigenousBuildingMotif)).toEqual(["berry-drink", "pig-head", "eagle"]);
   expect([17,26,33,36].map(indigenousBuildingMotif)).toEqual([undefined,undefined,undefined,undefined]);

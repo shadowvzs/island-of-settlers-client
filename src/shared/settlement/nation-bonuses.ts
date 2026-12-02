@@ -30,10 +30,10 @@ export interface NationBonus {
 }
 
 /** Type ids follow the shared catalog; never renumber them. */
-const WOODCUTTERS = [17, 42, 46, 50, 54] as const;
+const WOODCUTTERS = [17] as const;
 const FARMS = [37, 60] as const;
 const DRINK_CHAIN = [5, 6] as const;
-const MINES = [10, 11, 12, 13, 19, 43, 47, 51, 55] as const;
+const MINES = [10, 11, 12, 13, 19] as const;
 const HUNTERS = [18, 22] as const;
 
 export const NATION_BONUSES: Readonly<Record<WorkerNation, NationBonus>> = Object.freeze({

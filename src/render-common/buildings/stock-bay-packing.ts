@@ -1,6 +1,5 @@
 import type { BuildingRecipe, Point3 } from "./building-recipe";
 import { getRomanPartBounds } from "./building-recipe-fit";
-import { spaceIndigenousGraniteColumns } from "./indigenous-quarry-bearing";
 import { isMaterialTierBay } from "./material-tier-stock-recipes";
 import type { RomanWareStockSlot } from "./roman-ware-stock";
 import { stockWareDimensions } from "./ware-stock-envelope";
@@ -57,7 +56,6 @@ export const packBuildingStockBays = (recipe: BuildingRecipe, original: readonly
     }
   }
   const sizes = new Map(copies.map(slot => [slot, sizeOf(slot, scale)]));
-  spaceIndigenousGraniteColumns(recipe, copies, sizes);
   const staticBounds = recipe.parts.filter(part => !part.stock && part.shape !== "indigenous-floor-hide" &&
     !["leaf", "rope", "cloth", "dark"].includes(part.surface)).map(part => getRomanPartBounds(part));
   const originalBounds = original.map((slot, index) => boundsAt(slot, sizes.get(copies[index]!)!));

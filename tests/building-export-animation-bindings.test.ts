@@ -26,7 +26,7 @@ it.each([true, false])("binds every Indigenous exported entrance track to its re
           expect(Array.from(clip.tracks[0]!.values)).toEqual([0, 0, 0, 1, 0, 0, 0, 1,
             0, 0, 0, 1, 0, 0, 0, 1]);
         }
-        if ([19, 43, 47, 51, 55].includes(definition.id)) {
+        if (definition.id === 19) {
           expect(clip.tracks[0]!.name).toBe("door.quaternion");
           expect(Array.from(clip.tracks[0]!.values.slice(4, 8))).not.toEqual([0, 0, 0, 1]);
         }

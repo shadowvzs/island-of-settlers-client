@@ -33,11 +33,6 @@ const CIVIC_HALLS = new Set([0, 2, 9, 24, 29, 34, 39, 40, 59, 62]);
 const IVORY: Point3 = [.94, .91, .83];
 const RAMMED_EARTH: Point3 = [.88, .83, .72];
 
-/** Specialist goods keep their mineral colours; the hall's plaster retains its national palette. */
-export const withChinesePlasterPalette = (recipe: BuildingRecipe): BuildingRecipe => ({ ...recipe,
-  parts: recipe.parts.map(part => !part.stock && part.surface === "plaster"
-    ? { ...part, tint: RAMMED_EARTH } : part)
-});
 const WINDOW = { jambWidth: .045, jambHeight: .37 };
 
 /** Existing quoin stacks, roof cornices and gable infill belong to Rome, not the new timber frame. */

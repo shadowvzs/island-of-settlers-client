@@ -1,4 +1,3 @@
-import { advancedMaterialBaseDefinition, withAdvancedMaterialStocks } from "./advanced-material-buildings";
 import type { BuildingDefinition } from "./building-catalog";
 import { getAuthoredBuildingPlot } from "./building-plot-profile";
 import { getRomanEffectEnvelopes, getRomanEntranceClearances, getRomanRotorClearances, getRomanStaticRecipeBounds } from "./building-placement-envelope";
@@ -48,9 +47,7 @@ const cache = new WeakMap<BuildingDefinition, ReturnType<typeof calculate>>();
 export const getRomanBuildingWorldSizing = (definition: BuildingDefinition) => {
   let result = cache.get(definition);
   if (!result) {
-    const base = advancedMaterialBaseDefinition(definition);
-    result = calculate(base);
-    if (base !== definition) result = { ...result, recipe: withAdvancedMaterialStocks(result.recipe, definition.id) };
+    result = calculate(definition);
     cache.set(definition, result);
   }
   return result;

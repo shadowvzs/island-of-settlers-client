@@ -113,9 +113,10 @@ describe("colony islands", () => {
     expect(getSettlementUiSnapshot(simulation, []).buildingMenuBlocked).toBe(false);
     // Owner 2026-10-13: military plots, the four mines and the miners' food chain; the harbour is the store.
     // Owner 2026-10-18: the one shared sawmill (33) is also built on colonies.
-    const economy = [1, 2, 4, 9, 10, 11, 12, 13, 14, 18, 21, 22, 28, 31, 32, 33, 35, 37, 41, 42, 43, 57, 58, 59];
+    // Owner 2026-12-02: the Woodcutter, Quarry and Forester (17, 19, 20) work the colony's material tier.
+    const economy = [1, 2, 4, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 28, 31, 32, 33, 35, 37, 57, 58, 59];
     expect(menuIds(simulation)).toEqual(economy);
-    for (const refused of [5, 6, 17, 29, 40])
+    for (const refused of [5, 6, 29, 40])
       expect(simulation.placeBuilding(refused, 40, 40)).toMatchObject({ ok: false,
         reason: "Colonies build military, mine, food, residence and advanced resource buildings" });
     expect(simulation.loadState(simulation.saveState())).toEqual({ ok: true });

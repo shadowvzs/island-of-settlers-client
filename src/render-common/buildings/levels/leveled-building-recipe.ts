@@ -1,5 +1,4 @@
 import type { WorkerNation } from "../../workers/worker-unit";
-import { advancedMaterialBase } from "../advanced-material-buildings";
 import type { BuildingDefinition } from "../building-catalog";
 import type { BuildingPart, BuildingRecipe } from "../building-recipe";
 import { getRomanPartBounds } from "../building-recipe-fit";
@@ -150,7 +149,7 @@ const createLeveledRecipe = (definition: BuildingDefinition, nation: WorkerNatio
     const existingStep = decorate;
     if (step === 4 && !progression) decorate = kit => {
       const current: BuildingRecipe = { ...built, parts: kit.site.parts };
-      const upgraded = applyRoofUpgradeReview(current, advancedMaterialBase(definition.id) ?? definition.id,
+      const upgraded = applyRoofUpgradeReview(current, definition.id,
         nation, detailed).recipe;
       const roofAdditions = upgraded.parts.slice(current.parts.length);
       // A monitor is one weatherproof assembly. Per-part clipping can keep its timber walls

@@ -8,8 +8,8 @@ import { createSettlementSimulation } from "../src/shared/settlement/settlement-
 import { BUILD, ORE, type WorldData } from "../src/shared/world/world-data";
 
 const SIZE = 96, COAST = 70;
-/** Colony-only gatherers, the retired Stable, then iron and gold mines without surveyed deposits. */
-const HOME_SKIPPED = [41, 42, 43, 45, 46, 47, 49, 50, 51, 53, 54, 55, 38, 13, 12];
+/** Iron and gold mines without surveyed deposits. */
+const HOME_SKIPPED = [13, 12];
 /** Mine types and their ores; only the coal and granite deposits below are surveyed. */
 const DEPOSITS = [
   { id: 1, left: 8, ore: ORE.coal, surveyed: true },

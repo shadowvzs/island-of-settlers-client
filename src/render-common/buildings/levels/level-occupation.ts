@@ -1,4 +1,3 @@
-import { advancedMaterialBaseDefinition } from "../advanced-material-buildings";
 import type { BuildingDefinition } from "../building-catalog";
 import type { Point3 } from "../building-recipe";
 
@@ -14,7 +13,7 @@ const FAMILIES: Readonly<Record<string, OccupationFamily>> = {
 };
 
 export const occupationFamily = (definition: BuildingDefinition): OccupationFamily =>
-  FAMILIES[advancedMaterialBaseDefinition(definition).task] ?? "store";
+  FAMILIES[definition.task] ?? "store";
 
 /** Signboard pigment of each trade (painted on the board's face). */
 export const OCCUPATION_PIGMENT: Readonly<Record<OccupationFamily, Point3>> = {
@@ -27,4 +26,4 @@ export const OPEN_YARD_IDS: ReadonlySet<number> = new Set([5, 28, 37]);
 
 /** Furnace trades already have a working chimney (its smoke anchor must stay theirs). */
 export const hasOwnChimney = (definition: BuildingDefinition) =>
-  ["forge", "smelt", "bake", "brew", "burn", "mint", "dwell"].includes(advancedMaterialBaseDefinition(definition).task);
+  ["forge", "smelt", "bake", "brew", "burn", "mint", "dwell"].includes(definition.task);

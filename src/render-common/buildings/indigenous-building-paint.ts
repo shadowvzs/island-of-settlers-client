@@ -9,7 +9,7 @@ import { indigenousQuarryPainting } from "./indigenous-quarry-painting";
 export const withIndigenousBuildingPaint=(recipe:BuildingRecipe,typeId:number,nation:WorkerNation):BuildingRecipe=>{
   if(nation!=="indigenous")return recipe;
   const motif=indigenousBuildingMotif(typeId);if(!motif)return recipe;
-  if ([19, 43, 47, 51, 55].includes(typeId)) {
+  if (typeId === 19) {
     const painting = indigenousQuarryPainting(recipe, motif);
     return painting ? { ...recipe, parts: [...recipe.parts, painting] } : recipe;
   }

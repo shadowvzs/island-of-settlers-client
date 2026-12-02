@@ -1,4 +1,3 @@
-import { advancedMaterialBaseDefinition } from "../advanced-material-buildings";
 import type { BuildingDefinition } from "../building-catalog";
 import type { BuildingPart, BuildingRecipe, Point3 } from "../building-recipe";
 import { getRomanPartBounds } from "../building-recipe-fit";
@@ -36,7 +35,7 @@ const underRoof = (wall: WallRun, roof: RoofEnvelope) => {
 
 /** The main walls' top (where the main roof rests) and how far a raised band lifts everything above it. */
 export const findBodyLift = (definition: BuildingDefinition, recipe: BuildingRecipe): BodyLift | null => {
-  if (FIXED_HEIGHT_IDS.has(advancedMaterialBaseDefinition(definition).id)) return null;
+  if (FIXED_HEIGHT_IDS.has(definition.id)) return null;
   const body = classifyNationBody(recipe);
   const roof = body.roofs.reduce<RoofEnvelope | undefined>((best, next) =>
     !best || area(next) > area(best) ? next : best, undefined);

@@ -62,11 +62,3 @@ export const addMayaFret = (add: Add, position: Point3, width: number, height: n
   member(-width * .08, height * .02, width * .15, height * .25);
 };
 
-/** Resource-tier goods keep their mineral colours; Maya architectural stone stays warm and light. */
-export const withMayaStonePalette = (recipe: BuildingRecipe): BuildingRecipe => ({
-  ...recipe,
-  parts: recipe.parts.map(part => {
-    if (part.stock || !["plaster", "stone", "cut-stone"].includes(part.surface)) return part;
-    return { ...part, tint: part.surface === "plaster" ? MAYA_PLASTER : MAYA_STONE };
-  })
-});

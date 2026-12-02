@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { advancedMaterialBase } from "../src/render-common/buildings/advanced-material-buildings";
 import { BUILDING_CATALOG, getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
 import { getRomanStaticRecipeBounds } from "../src/render-common/buildings/building-placement-envelope";
 import { createRomanBuildingRecipe } from "../src/render-common/buildings/building-recipe";
@@ -32,7 +31,7 @@ it.each(BUILDING_CATALOG)("$name uses one exact uniform scale and a cached conta
   }
   for (const detailed of [true, false]) {
     const recipe = createRomanBuildingRecipe(definition, detailed);
-    const bounds = [1, 20, 31].includes(advancedMaterialBase(definition.id) ?? definition.id) ? getRomanStaticRecipeBounds(recipe) : getRomanRecipeBounds(definition, recipe, false);
+    const bounds = [1, 20, 31].includes(definition.id) ? getRomanStaticRecipeBounds(recipe) : getRomanRecipeBounds(definition, recipe, false);
     expect(bounds.width * sizing.scale + BUILDING_PLOT_MARGIN).toBeLessThanOrEqual(sizing.cells[0]);
     expect(bounds.depth * sizing.scale + BUILDING_PLOT_MARGIN).toBeLessThanOrEqual(sizing.cells[1]);
   }

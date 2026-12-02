@@ -2,7 +2,6 @@ import type { IndigenousBuildingMotif } from "../../../render-common/buildings/i
 import { artEllipse, artLine, artPath, artPolygon, artRing } from "./indigenous-cave-art-primitives";
 
 const ROCK = [[-.78,.55],[-.86,-.03],[-.47,-.65],[.18,-.72],[.79,-.24],[.72,.59],[-.78,.55]] as const;
-const block = (x:number,y:number) => artPath(x,y,[[-.75,-.65],[.75,-.65],[.75,.65],[-.75,.65],[-.75,-.65]],.045);
 
 /** Every resource has its own silhouette/internal marks, so hue is never the identifier. */
 export const indigenousCaveMineral = (motif: IndigenousBuildingMotif, x:number,y:number) => {
@@ -16,14 +15,6 @@ export const indigenousCaveMineral = (motif: IndigenousBuildingMotif, x:number,y
     return [[-.36,.1],[.27,-.23],[.35,.32]].some(([cx,cy]) =>
       artRing(x,y,cx!,cy!,.13,.04) || artLine(x,y,[cx!-.05,cy!],[cx!+.05,cy!],.025));
   }
-  if (motif === "marble") return block(x,y) || [-.3,.06,.38].some(cy =>
-    Math.abs(y-cy-Math.sin(x*5+cy)*.12)<.03 && Math.abs(x)<.7);
-  if (motif === "limestone") return block(x,y) ||
-    [-.35,.35].some(cy=>artLine(x,y,[-.7,cy],[.7,cy],.025)) ||
-    [0,.18,.36].some(radius=>Math.abs(Math.hypot(x,y+.03)-(.10+radius))<.025 && y<.13);
-  if (motif === "basalt") return [-.5,0,.5].some(cx => artPath(x,y,
-    [[cx-.2,-.52],[cx,-.68],[cx+.2,-.52],[cx+.2,.58],[cx,.73],[cx-.2,.58],[cx-.2,-.52]],.035) ||
-    artLine(x,y,[cx,-.36],[cx,.63],.025));
   if (motif === "granite") return artPath(x,y,ROCK,.05) ||
     [[-.43,.21],[-.39,-.18],[.03,-.4],[.44,-.06],[.27,.35],[-.1,.23]].some(([cx,cy]) =>
       artEllipse(x,y,cx!,cy!,.055,.075));

@@ -8,7 +8,7 @@ import { leveledBuildingRecipe } from "../src/render-common/buildings/levels/lev
 import { createRomanBuilding,createRomanPartGeometry } from "../src/renderers/three/buildings/roman-building";
 import { createPlainBuildingMaterials } from "./helpers/building-materials";
 
-const requested=[6,21,40,9,10,11,12,13,18,19,20,22,24,25,27,37,43,47,51,55,57,58,59,62];
+const requested=[6,21,40,9,10,11,12,13,18,19,20,22,24,25,27,37,57,58,59,62];
 it.each([true,false])("paints one actual textile per requested Indigenous building within original level/LOD caps (%s)",detailed=>{
   const materials=createPlainBuildingMaterials();
   try {for(const id of requested)for(const level of [1,2,3,4,5] as const) {

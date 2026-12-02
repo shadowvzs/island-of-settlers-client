@@ -1,5 +1,4 @@
 import type { WorkerNation } from "../../workers/worker-unit";
-import { buildingFamilyId } from "../building-triangle-budgets";
 import type { LevelSite } from "./level-site";
 
 /**
@@ -68,7 +67,7 @@ const LEAN_MODELS: Readonly<Record<WorkerNation, LeanTable>> = {
 const NONE: LeanSet = [];
 
 const leanPieces = (site: LevelSite) =>
-  LEAN_MODELS[site.nation][buildingFamilyId(site.definition.id)]?.[site.detailed ? 0 : 1] ?? NONE;
+  LEAN_MODELS[site.nation][site.definition.id]?.[site.detailed ? 0 : 1] ?? NONE;
 
 /** True when this model leaves the piece out to stay within its triangle budget. */
 export const isLeanPiece = (site: LevelSite, piece: LeanPiece) => leanPieces(site).includes(piece);

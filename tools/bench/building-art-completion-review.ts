@@ -21,8 +21,7 @@ const requestedCases = allRoster ? nations.flatMap(nation => BUILDING_CATALOG.ma
 });
 const qualities = (process.env.QUALITIES ?? "high,minimal").split(",");
 assert(qualities.length > 0 && qualities.every(quality => ["high", "minimal"].includes(quality)));
-const pendingTypes = new Set([0, 7, 8, 16, 17, 20, 31, 32, 33, 41, 42, 43, 44, 45, 46,
-  47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 61]);
+const pendingTypes = new Set([0, 7, 8, 16, 17, 20, 31, 32, 33, 61]);
 const levels = (process.env.LEVELS ?? "1").split(",").map(Number);
 assert(levels.every(level => Number.isInteger(level) && level >= 1 && level <= 5));
 const readyOnly = process.env.READY_ONLY === "1";
@@ -73,7 +72,7 @@ const sourcePaths = ["src/render-common/buildings/building-window-shadows.ts",
   "src/renderers/three/buildings/window-shadow-material.ts", "src/renderers/three/buildings/window-shadow-geometry.ts",
   "src/renderers/three/buildings/roman-building.ts",
   "src/render-common/buildings/roof-review-prototype.ts", "src/render-common/buildings/occupation-roof-redesign.ts",
-  "src/render-common/buildings/advanced-material-buildings.ts", "src/render-common/props/nursery-sapling.ts",
+  "src/render-common/props/nursery-sapling.ts",
   "src/render-common/buildings/maya-building-walls.ts", "src/render-common/buildings/nation-kit-towers.ts",
   "src/render-common/buildings/roman-craft-designs.ts", "src/render-common/buildings/nation-commander-lodge-designs.ts",
   "src/render-common/buildings/nation-tavern-designs.ts", "src/renderers/three/buildings/roman-industry-mechanisms.ts",

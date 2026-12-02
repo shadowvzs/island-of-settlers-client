@@ -28,7 +28,7 @@ try {
     await page.goto(`${url}building-showcase.html?nation=japanese&quality=${quality}&sample=17`);
     await page.waitForFunction(() => Boolean((window as any).__buildingReady), null, { timeout: 90_000 });
     const tiles: { encoded: string; label: string }[] = [];
-    for (const id of [0, 17, 19, 20, 41, 42, 43, 53]) for (const level of [1, 5]) {
+    for (const id of [0, 17, 19, 20]) for (const level of [1, 5]) {
       assert(Date.now() < deadline, "Bounded four-minute native review deadline");
       const render = page.evaluate(async ({ id, level }) => {
         const three = await import(/* @vite-ignore */ String("/node_modules/three/build/three.module.js"));

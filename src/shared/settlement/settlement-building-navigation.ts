@@ -9,6 +9,7 @@ import { WORKER_RADIUS } from "../../render-common/workers/worker-dimensions";
 import { DMath } from "../math/deterministic-math";
 import { NAVIGATION_BLOCK, type TileRect } from "../world/navigation-change-log";
 import type { WorldData } from "../world/world-data";
+import { FORESTER_TYPE_ID } from "./building-type-ids";
 import { buildingNation } from "./settlement-nation";
 import { createTransientMap } from "./settlement-transient-state";
 import {
@@ -112,7 +113,7 @@ const stockVolumes = (building: SettlementBuilding, profile: BuildingNavigationD
   if (previous?.profile === profile && previous.taken === building.nurserySeedlingTaken &&
     sameGoods(previous.input, building.input) && sameGoods(previous.output, building.output)) return previous.volumes;
   const input = building.typeId >= 10 && building.typeId <= 13 ? {} : building.input;
-  const output = [20, 41].includes(building.typeId)
+  const output = building.typeId === FORESTER_TYPE_ID
     ? { ...building.output, seedling: building.nurserySeedlingTaken ? 5 : 6 } : building.output;
   const volumes = buildingStockNavigationVolumesFromData(profile, input, output);
   stocks.set(building, { input: { ...building.input }, output: { ...building.output },

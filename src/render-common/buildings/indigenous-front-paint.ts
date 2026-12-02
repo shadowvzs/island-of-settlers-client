@@ -19,7 +19,7 @@ export const indigenousFrontPainting = (recipe: BuildingRecipe, skin: BuildingPa
   } else if ([10, 11, 12, 13].includes(typeId)) {
     x = Math.min(skin.position[0] + skin.size[0] * .29, right + .43);
     y = skin.position[1] * .94; width = .32; height = .32;
-  } else if ([19, 43, 47, 51, 55].includes(typeId)) {
+  } else if (typeId === 19) {
     x = right + .25;
     y = skin.position[1] * .52; width = .20; height = .24;
   } else if (typeId === 21) {

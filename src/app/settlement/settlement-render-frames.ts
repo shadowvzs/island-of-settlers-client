@@ -1,5 +1,6 @@
 import { fisheryYardSkiffAnchor } from "../../render-common/ships/fishing-skiff-yard";
 import { isDrinkWorkAction } from "../../render-common/workers/drink-work-actions";
+import { FORESTER_TYPE_ID } from "../../shared/settlement/building-type-ids";
 import { ownerOf } from "../../shared/settlement/settlement-ownership";
 import { catapultPorterFor, updateCatapultBuildingFrame, updateCatapultWorkerFrame } from "./catapult-render-frame";
 import { sampleMountGait } from "./mount-gait";
@@ -86,7 +87,7 @@ const TARGET_FACING_ACTIONS: ReadonlySet<SettlementActor["action"]> =
 
 const updateBuildingStockFrame = (frame: BuildingFrame, building: SettlementBuilding) => {
   frame.wellBucketTaken = building.wellBucketTaken;
-  frame.outputStock = [20, 41].includes(building.typeId)
+  frame.outputStock = building.typeId === FORESTER_TYPE_ID
     ? { ...building.output, seedling: building.nurserySeedlingTaken ? 5 : 6 } : building.output;
   frame.inputStock = building.construction === 1 && building.typeId >= 10 && building.typeId <= 13
     ? EMPTY_MINE_INPUT_STOCK : building.input;
