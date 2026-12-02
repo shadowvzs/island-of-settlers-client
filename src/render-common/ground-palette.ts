@@ -49,7 +49,8 @@ export const SOIL_TINTS: Record<SoilPaletteId, readonly [number, number, number]
  * Rock tints (step 5): multipliers of the rock and the grey apron of the gentle mountain rock (the walls' grey stone
  * about 104/106/109), so the beds and grain stay. `lava` lays the basalt tile over the gentler rock. `photo` is the
  * photo rock material (rock-materials.json) of the island's boulders, loose stones and unauthored cliff walls in
- * that palette.
+ * that palette. Cream limestone takes the pale grey boulder too: the `limestone` photo (marble_cliff_03) reads
+ * orange-tan beside the cream ground rock; formations may still choose it.
  */
 interface RockTint { rgb: readonly [number, number, number]; lava: number; photo: PhotoRockType; }
 
@@ -60,7 +61,7 @@ export const ROCK_TINTS: Record<RockPaletteId, RockTint> = {
   /** Golden sandstone / ochre limestone (about 150/128/88). */
   golden: { rgb: [1.34, 1.16, 0.86], lava: 0, photo: "sandstone" },
   /** Cream limestone (about 123/120/107): warm, clearly darker than snow (the tile is already pale). */
-  limestone: { rgb: [1.18, 1.13, 0.98], lava: 0, photo: "limestone" },
+  limestone: { rgb: [1.18, 1.13, 0.98], lava: 0, photo: "greyBoulder" },
   /** Dark basalt (about 52/52/55) with the basalt tile on the gentle rock. */
   basalt: { rgb: [0.5, 0.49, 0.5], lava: 1, photo: "basalt" }
 };
