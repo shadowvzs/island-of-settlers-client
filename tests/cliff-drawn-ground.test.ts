@@ -32,11 +32,12 @@ describe("cliff drawn ground", () => {
       const breakDistance = field.breakDistance(x, z);
       if (breakDistance < -0.9 || breakDistance > 1.5) continue;
       sample(x, z, target, 0);
-      // the top's level along the edge, the foot's over the hidden skirt nearer the foot: blades fading toward a
-      // hidden sample stay on their own ground (never rising up the face from the foot)
-      const level = breakDistance > (TOP_EDGE + 1.5) / 2 ? foot : top;
-      expect(Math.abs(target[0]! - level), `height at ${x}, ${z}`).toBeLessThan(0.2);
+      // the top's level along the edge; over the hidden skirt the top's or the foot's (a growing neighbour's), so
+      // blades fading toward a hidden sample stay on their own ground (never rising up the face from the foot)
+      const offLevel = Math.min(Math.abs(target[0]! - top), Math.abs(target[0]! - foot));
+      expect(offLevel, `height at ${x}, ${z}`).toBeLessThan(0.2);
       if (breakDistance <= TOP_EDGE) {
+        expect(Math.abs(target[0]! - top), `top height at ${x}, ${z}`).toBeLessThan(0.2);
         expect(target[3], `keep at ${x}, ${z}`).toBeGreaterThan(0);
         edgeSamples += Number(breakDistance > 0);
       } else {
