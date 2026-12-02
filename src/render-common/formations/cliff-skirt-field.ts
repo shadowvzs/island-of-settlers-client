@@ -8,7 +8,7 @@ import { createWallCharacter, type WallCharacter } from "./cliff-wall-character"
 import { createBlockField, createJointField, dullJointTone, getJointCavity, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SdfBounds, SignedDistance } from "./sdf-field";
-import { clamp, hash3, roundMax, smoothstep, valueNoise2 } from "./sdf-math";
+import { clamp, hash3, roundMax, smoothMin, smoothstep, valueNoise2 } from "./sdf-math";
 
 /**
  * The cliff wall skirt solid (terrain tiers plan v2, 3.5 and 6), rebuilt from the break line of the edge: a rock slab
@@ -370,9 +370,7 @@ const createWeldedUnion = (layers: readonly SkirtLayer[]) => (x: number, y: numb
   if (!nearest || !next || gap >= STEP_WELD) return first;
   const underLip = Math.min(nearest.at(nearest.grid.lip, x, z), next.at(next.grid.lip, x, z)) - y;
   const radius = STEP_WELD * smoothstep(STEP_WELD_DEPTH[0], STEP_WELD_DEPTH[1], underLip);
-  if (gap >= radius) return first;
-  const blend = (radius - gap) / radius;
-  return first - (blend * blend * radius) / 4;
+  return radius > 0 ? smoothMin(first, second, radius) : first;
 };
 
 /** Bounds enclosing both (either may be missing). */
