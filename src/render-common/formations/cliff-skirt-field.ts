@@ -8,7 +8,7 @@ import {
 import { createBlockField, createJointField, type Joint } from "./rock-features";
 import { createFacets } from "./sdf-facets";
 import type { SdfBounds, SignedDistance } from "./sdf-field";
-import { bevelMax, clamp, hash3, smoothstep } from "./sdf-math";
+import { bevelMax, clamp, hash3, smoothstep, valueNoise2 } from "./sdf-math";
 
 /**
  * The cliff wall skirt solid (terrain tiers plan v2, 3.5 and 6), rebuilt from the break line of the edge: a rock slab
@@ -27,8 +27,10 @@ export const SKIRT_SINK = 0.1;
 const SKIRT_FLUSH_GAP = 0.02;
 /** How far (world units) the slab reaches inward under the top, past the break line. */
 export const SKIRT_TUCK = 0.12;
-/** Rounding radius of the slab's top edge (the rounded break of the lip). */
-const LIP_ROUNDING = 0.15;
+/** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
+const LIP_ROUNDING: readonly [number, number] = [0.25, 0.4];
+/** How far inside the break line (cells) the shoulder reads the top's tile. */
+const TOP_TILE_REACH = 0.7;
 /** Depth of the slab under the foot level (it is never seen; it bounds the meshed volume). */
 const SHELL_DEPTH = 0.4;
 /** Distance (cells) to a face cell over which the slab fades out (style changes, wall ends). */
@@ -40,7 +42,7 @@ const BAND_LIMIT = 1.8;
 /** Field value beyond the band. */
 const OUTSIDE_BAND = 8;
 /** Mean outward relief of Minimal's calmer slab (its silhouette matches the detailed one). */
-const LITE_RELIEF = 0.15;
+const LITE_RELIEF = 0.25;
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
@@ -66,6 +68,10 @@ export interface CliffSkirtField {
   bounds: SdfBounds;
   /** Joint and block edge darkening, 0..1. */
   edgeAt: (x: number, y: number, z: number) => number;
+  /** How far a point lies under the top level there (negative above it). */
+  depthUnderTop: (x: number, y: number, z: number) => number;
+  /** A point on the top just inside the break line (where the shoulder reads its top tile). */
+  topPoint: (x: number, z: number) => readonly [number, number];
   /** Signed horizontal distance (cells) to the break line: negative over the top. */
   breakDistance: (x: number, z: number) => number;
   /** Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright). */
@@ -211,13 +217,24 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     // past the break line the terrain stands upright (no top ground there): the slab's top is flush with the top
     const flush = high - SKIRT_FLUSH_GAP;
     const top = sunk + (flush - sunk) * smoothstep(-0.04, 0.06, breakDistance) - (1 - band) * (rise + SKIRT_SINK);
-    const body = bevelMax(horizontal, y - top, LIP_ROUNDING);
+    // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
+    const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
+    const body = bevelMax(horizontal, y - top, rounding);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const distance: SignedDistance = (x, y, z) => slab(x, y, z, false);
   return {
     liteSdf: (x, y, z) => slab(x, y, z, true) * FIELD_SCALE,
-    bounds, breakDistance: (x, z) => at(grid.signedTop, x, z), distance, ground: drawnGround, heightOnWall, rockType,
+    bounds, breakDistance: (x, z) => at(grid.signedTop, x, z),
+    depthUnderTop: (x, y, z) => at(grid.high, x, z) - y,
+    topPoint: (x, z) => {
+      const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
+      const towardZ = at(grid.signedTop, x, z - 0.25) - at(grid.signedTop, x, z + 0.25);
+      const length = Math.hypot(towardX, towardZ);
+      if (length < 1e-4) return [x, z] as const;
+      const reach = (at(grid.signedTop, x, z) + TOP_TILE_REACH) / length;
+      return [x + towardX * reach, z + towardZ * reach] as const;
+    }, distance, ground: drawnGround, heightOnWall, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
     edgeAt: (x, y, z) => Math.max(Math.min(1, joints(x, y, z) * 2.5), 1 - smoothstep(0.03, 0.14, blocks(x, y, z).edge)),
     toneAt: (x, y, z) => blocks(x, y, z).tone

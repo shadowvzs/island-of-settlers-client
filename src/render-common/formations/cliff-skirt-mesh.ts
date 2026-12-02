@@ -1,5 +1,6 @@
 import { isCliffFaceCell } from "../../shared/world/cliff-relief";
-import type { WorldData } from "../../shared/world/world-data";
+import { toGroundVariantTile } from "../../shared/world/ground-variants";
+import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
 import { toByte } from "../color";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
@@ -104,11 +105,38 @@ const lockJoins = (position: Float32Array, rect: SkirtRect) => {
 };
 
 /**
- * Per-vertex masks in the rock mesh layout: tint (block tone), no cover (the ground itself draws the lip and the foot,
- * with whatever tile is painted there now), loose soil only right at the foot (mask.b), cavity (SDF occlusion, joints,
- * undersides); extra: no crown tile, fog visibility, weathering, wetness.
+ * Ground texture layer (the crown tile array: splat materials, then the painted variants) that dominates at a point;
+ * -1 where that is rock (bare rock).
  */
-const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerrain) => {
+const createGroundLayerSampler = (world: Pick<WorldData, "cellsX" | "cellsZ" | "groundVariants" | "splat">) =>
+  (x: number, z: number) => {
+    const vertex = Math.round(clamp(z, 0, world.cellsZ)) * (world.cellsX + 1) + Math.round(clamp(x, 0, world.cellsX));
+    let layer = 0, weight = -1;
+    for (let material = 0; material < MATERIAL_COUNT; material += 1) {
+      const value = world.splat[vertex * MATERIAL_COUNT + material]!;
+      if (value > weight) { layer = material; weight = value; }
+    }
+    const variants = world.groundVariants;
+    const count = variants ? variants.length / ((world.cellsX + 1) * (world.cellsZ + 1)) : 0;
+    for (let variant = 0; variant < count; variant += 1) {
+      const value = variants![vertex * count + variant]!;
+      if (value > weight) { layer = toGroundVariantTile(variant); weight = value; }
+    }
+    return layer === MATERIAL.rock ? -1 : layer;
+  };
+
+type GroundLayerAt = ReturnType<typeof createGroundLayerSampler>;
+
+/** Depth (world units) under the top over which the rounded shoulder keeps the top tile, thinning into rock. */
+const SHOULDER_TILE_DEPTH: readonly [number, number] = [0.05, 0.45];
+
+/**
+ * Per-vertex masks in the rock mesh layout: tint (block tone); cover (mask.g) only on the rounded shoulder under the
+ * top, with the top tile actually painted there (extra.r), so the top rolls over the edge and thins into weathered
+ * rock (the shader fades it by the upward factor and breaks its edge with noise); loose soil only right at the foot
+ * (mask.b); cavity (SDF occlusion, joints, undersides); extra: fog visibility, weathering, wetness.
+ */
+const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerrain, layerAt: GroundLayerAt) => {
   const count = mesh.position.length / 3;
   const mask = new Uint8Array(count * 4), extra = new Uint8Array(count * 4);
   for (let v = 0; v < count; v++) {
@@ -117,14 +145,15 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const upward = getUpward(n[1]);
     const gap = y - field.ground(x, z);
     const foot = 1 - smoothstep(0.3, 0.5, field.heightOnWall(x, y, z));
+    const shoulder = 1 - smoothstep(SHOULDER_TILE_DEPTH[0], SHOULDER_TILE_DEPTH[1], field.depthUnderTop(x, y, z));
     const loose = foot * smoothstep(0.25, 0, gap) * 0.35;
     const occlusion = sdfOcclusion(field.distance, x, y, z, n);
     const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6);
     const moisture = terrain.moisture(x, z);
-    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), 0, toByte(loose),
+    mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
       toByte(cavity)], v * 4);
     const weathering = getWeathering({ cavity, exposure: 0.6, moisture, upward });
-    extra.set([0, toByte(terrain.visibility(x, z)), toByte(weathering),
+    extra.set([layerAt(...field.topPoint(x, z)) + 1, toByte(terrain.visibility(x, z)), toByte(weathering),
       toByte(getWetness(terrain, x, z))], v * 4);
   }
   return { extra, mask };
@@ -152,14 +181,15 @@ export interface CliffSkirtMesh {
 
 /** The skirt of the cells in `rect` (a terrain chunk), or null where no visible face wall lies. */
 /** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
-const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean) => {
+const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
+  layerAt: GroundLayerAt) => {
   const cell = lite ? CLIFF_SKIRT_DETAIL.liteCell : CLIFF_SKIRT_DETAIL.cell;
   const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
     // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02)
     sharpen: !lite, sharpenAt: (x, y, z) => y > field.ground(x, z) + SHARP_CLEARANCE
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
-  return { ...bakeSkirtMasks(field, mesh, terrain), lock: lockJoins(mesh.position, rect), meshed, mesh };
+  return { ...bakeSkirtMasks(field, mesh, terrain, layerAt), lock: lockJoins(mesh.position, rect), meshed, mesh };
 };
 
 /** The lite part's vertices appended after the detailed ones (one buffer; its indices shifted). */
@@ -190,8 +220,9 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const field = createCliffSkirtField(world, { overlap: CHUNK_OVERLAP, rect });
   if (!field) return null;
   const { errors, trianglesPerCell } = CLIFF_SKIRT_DETAIL;
-  const detailed = meshSkirtPart(field, terrain, rect, false);
-  const coarse = meshSkirtPart(field, terrain, rect, true);
+  const layerAt = createGroundLayerSampler(world);
+  const detailed = meshSkirtPart(field, terrain, rect, false, layerAt);
+  const coarse = meshSkirtPart(field, terrain, rect, true, layerAt);
   if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
   const { lock, mesh } = detailed;
   const full = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock);

@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { createCliffSkirtField, SKIRT_MARGIN } from "../src/render-common/formations/cliff-skirt-field";
-import { BREAK_SHARE } from "../src/render-common/formations/cliff-skirt-grid";
+import { createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
 import { buildCliffSkirtMesh, CLIFF_SKIRT_DETAIL } from "../src/render-common/formations/cliff-skirt-mesh";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
 import { createCliffUpright } from "../src/render-common/rocks/cliff-upright";
@@ -9,8 +8,6 @@ import { createClearFog } from "../src/render-common/rocks/island-rock-instances
 import { buildCliffSkirtMeshes } from "../src/render-common/rocks/island-rocks";
 import type { RockMeshData } from "../src/render-common/rocks/rock-mesh";
 import { createWorldRockTerrain } from "../src/render-common/rocks/rock-terrain";
-import { isCliffFaceCell } from "../src/shared/world/cliff-relief";
-import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import type { WorldData } from "../src/shared/world/world-data";
@@ -28,50 +25,28 @@ const plateauWorld = (levels: number, style: "boulders" | "cliff" = "cliff") => 
 const terrainOf = (world: WorldData) => createWorldRockTerrain(world, createClearFog(world));
 const groundAt = (world: WorldData, x: number, z: number) => sampleSmooth(world, world.heights, x, z);
 
-/** Downhill unit direction and slope of the ground at a point. */
-const downhillAt = (world: WorldData, x: number, z: number) => {
-  const gx = groundAt(world, x + 0.1, z) - groundAt(world, x - 0.1, z);
-  const gz = groundAt(world, x, z + 0.1) - groundAt(world, x, z - 0.1);
-  const length = Math.hypot(gx, gz);
-  const unit = length || 1;
-  return { dx: -gx / unit, dz: -gz / unit, slope: length / 0.2 };
-};
-
-/** Points on the steep part of the heightfield wall inside face cells (the wall the slab must hide). */
-const listWallPoints = (world: WorldData) => {
-  const points: [number, number][] = [];
-  for (let z = 0; z < world.cellsZ; z += 0.25) for (let x = 0; x < world.cellsX; x += 0.25) {
-    if (!isCliffFaceCell(world, Math.floor(z) * world.cellsX + Math.floor(x))) continue;
-    if (downhillAt(world, x, z).slope > 0.91) points.push([x, z]);
-  }
-  return points;
-};
-
 beforeAll(() => formationMeshReady);
 
 describe("cliff wall skirt", () => {
-  it.each([1, 2, 3])("encloses the drawn +%i wall with a margin above every LOD's error", levels => {
+  it.each([1, 2, 3])("hides every moved terrain vertex of the +%i wall inside the slab (High and Minimal)", levels => {
     const world = plateauWorld(levels);
     const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
     const upright = createCliffUpright(world, WHOLE)!;
-    const points = listWallPoints(world);
-    const worstError = Math.max(...Object.values(CLIFF_SKIRT_DETAIL.errors));
-    const shift = new Float32Array(2);
-    expect(worstError).toBeLessThan(SKIRT_MARGIN);
-    expect(points.length).toBeGreaterThan(20);
-    const rise = levels * CLIFF_LEVEL_HEIGHT;
-    for (const [x, z] of points) {
+    const offset = new Float32Array(3);
+    let moved = 0;
+    // the terrain's render vertices (half-cell spacing) around the walls
+    for (let z = 20; z <= 44; z += 0.5) for (let x = 20; x <= 44; x += 0.5) {
       const groundY = groundAt(world, x, z);
-      // the top 0.25 under the break level is the ground's own small rounded edge above the rock; the lowest 5 % is
-      // where the stretched foot ground meets the rock
-      const height = field.heightOnWall(x, groundY, z);
-      if ((1 - height) * rise < 0.25 + rise * BREAK_SHARE || height < 0.05) continue;
-      const { dx, dz } = downhillAt(world, x, z);
-      upright(x, z, shift);
-      // the wall as drawn (stood upright) stays inside even where a simplified LOD pulls the face in by its error
-      const drawnX = x + shift[0]! + dx * worstError, drawnZ = z + shift[1]! + dz * worstError;
-      expect(field.distance(drawnX, groundY, drawnZ)).toBeLessThan(0);
+      upright(x, z, groundY, offset);
+      if (offset[0] === 0 && offset[1] === 0 && offset[2] === 0) continue;
+      const drawnX = x + offset[0]!, drawnY = groundY - offset[2]! + 0.02, drawnZ = z + offset[1]!;
+      // the upright sheet: moved vertices above the foot (the stretched foot ground in front is meant to show)
+      if (field.heightOnWall(drawnX, drawnY, drawnZ) < 0.05) continue;
+      moved += 1;
+      expect(field.distance(drawnX, drawnY, drawnZ), `detailed at ${x}, ${z}`).toBeLessThan(0);
+      expect(field.liteSdf(drawnX, drawnY, drawnZ), `lite at ${x}, ${z}`).toBeLessThan(0);
     }
+    expect(moved).toBeGreaterThan(20);
   });
 
   it("never reaches more than 0.15 inward past the break line over the top", () => {

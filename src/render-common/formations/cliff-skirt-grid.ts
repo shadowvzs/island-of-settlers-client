@@ -1,5 +1,7 @@
 import { isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
+import { deriveSeed } from "../../shared/world/rng";
+import { valueNoise2 } from "./sdf-math";
 
 /**
  * The 2D ground facts the cliff wall skirt reads per column (terrain tiers plan v2, 3.5): distance to the nearest
@@ -55,7 +57,12 @@ export interface SkirtGrid {
   z0: number;
 }
 
-type CliffWorld = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array; heights: Float32Array };
+type CliffWorld = GridSize & {
+  cliffStyle?: Uint8Array;
+  cliffWall?: Uint8Array;
+  heights: Float32Array;
+  seed: number;
+};
 
 /** How a square window folds its values (the mean). */
 interface WindowFold {
@@ -125,7 +132,28 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
     wallDistance, x0, z0
   };
   const levels = readWallLevels(world, grid, ground);
-  return { ...grid, ...levels, signedTop: measureBreakDistance(grid, ground, levels) };
+  const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
+  return { ...grid, ...levels, signedTop };
+};
+
+/** Grid steps the break distance is averaged over: the cell-edge stair of the top becomes a smooth curve. */
+const BREAK_SMOOTHING = 5;
+/** Seeded wobble of the break line (cells) and its frequency (per cell): an organic plan shape, never a cut cake. */
+const BREAK_WOBBLE = Object.freeze({ amplitude: 0.16, frequency: 0.45 } as const);
+
+/**
+ * The render break line: the stair of top cells smoothed into a curve and wobbled by seeded noise (gameplay walls
+ * stay on their cells; only the drawn edge curves). Deterministic per world position.
+ */
+const shapeBreakLine = (grid: SkirtGrid, distance: Float32Array, seed: number) => {
+  const smooth = filterWindow(distance, grid.columns, grid.rows, BREAK_SMOOTHING, MEAN);
+  const noiseSeed = deriveSeed(seed, "cliff-break");
+  return smooth.map((value, index) => {
+    const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+    const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+    const wobble = valueNoise2(x * BREAK_WOBBLE.frequency, z * BREAK_WOBBLE.frequency, noiseSeed) - 0.5;
+    return value + wobble * 2 * BREAK_WOBBLE.amplitude;
+  });
 };
 
 /** Top points: near a face wall, ground within BREAK_SHARE of the rise under the lip level. */
@@ -174,7 +202,8 @@ const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
 /** The nearest face cell within the search radius (its square), or null. */
 const findNearestFaceCell = (world: CliffWorld, x: number, z: number) => {
   let best = SKIRT_WALL_SEARCH, found: [number, number] | null = null;
-  const lastX = Math.min(world.cellsX - 1, Math.floor(x + best)), lastZ = Math.min(world.cellsZ - 1, Math.floor(z + best));
+  const lastX = Math.min(world.cellsX - 1, Math.floor(x + best));
+  const lastZ = Math.min(world.cellsZ - 1, Math.floor(z + best));
   for (let cellZ = Math.max(0, Math.floor(z - best)); cellZ <= lastZ; cellZ++) {
     const dz = Math.max(cellZ - z, 0, z - cellZ - 1);
     for (let cellX = Math.max(0, Math.floor(x - best)); cellX <= lastX; cellX++) {

@@ -185,12 +185,14 @@ const createCliffLeveller = (world: WorldData, mode: SurfaceMode) => {
   };
 };
 
-/** Moves a terrain vertex onto its cliff-face wall's break line (rocks/cliff-upright.ts). */
+/** Moves a terrain vertex onto its cliff-face wall's break line, under the slab's top (rocks/cliff-upright.ts). */
 const applyCliffUpright = (upright: CliffUpright, attributes: VertexAttributes, local: number, x: number, z: number,
-  shift: Float32Array) => {
-  upright(x, z, shift);
-  attributes.positions[local * 3] = attributes.positions[local * 3]! + shift[0]!;
-  attributes.positions[local * 3 + 2] = attributes.positions[local * 3 + 2]! + shift[1]!;
+  offset: Float32Array) => {
+  const positions = attributes.positions;
+  upright(x, z, positions[local * 3 + 1]!, offset);
+  positions[local * 3] = positions[local * 3]! + offset[0]!;
+  positions[local * 3 + 1] = positions[local * 3 + 1]! - offset[2]!;
+  positions[local * 3 + 2] = positions[local * 3 + 2]! + offset[1]!;
 };
 
 /** Splat weights of the vertex being sampled (reused, no allocation per vertex). */
@@ -334,6 +336,7 @@ export const createVertexSampler = (
   const levelCliffGround = createCliffLeveller(world, mode);
   const surface = mode === "terrain" ? getSurfaceMask(world, preview) : undefined;
   const shift = new Float32Array(2);
+  const cliffOffset = new Float32Array(3);
   return (attributes: VertexAttributes, local: number, x: number, z: number) => {
     getBilinear(world, x, z, bilinear);
     const ground = sampleSmooth(world, world.heights, x, z);
@@ -352,7 +355,7 @@ export const createVertexSampler = (
     const occlusion = removePlanarOcclusion(mixValue(world.ambientOcclusion, bilinear),
       attributes.normals[local * 3]!, attributes.normals[local * 3 + 1]!, attributes.normals[local * 3 + 2]!);
     if (upright?.active) applyFaceUpright(upright, world, attributes, local, shift);
-    if (cliffUpright) applyCliffUpright(cliffUpright, attributes, local, x, z, shift);
+    if (cliffUpright) applyCliffUpright(cliffUpright, attributes, local, x, z, cliffOffset);
     mixSplat(world, bilinear);
     const contact = rockContact.contact(x, z);
     const boulderWall = rockContact.boulderWall(x, z);
