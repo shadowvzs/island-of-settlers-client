@@ -15,4 +15,5 @@ for (const { entry, rules } of buildingsWithRules())
 export const buildingsUnlockedAt = (level: number): readonly number[] => unlockedAt.get(level) ?? [];
 
 /** The refusal shown when the player's level is too low for a building. */
-export const buildingLockReason = (typeId: number) => `Reach level ${buildingUnlockLevel(typeId)} to build this`;
+/** The refusal of a building that needs the player level `level`. */
+export const buildingLockReason = (level: number) => `Reach level ${level} to build this`;

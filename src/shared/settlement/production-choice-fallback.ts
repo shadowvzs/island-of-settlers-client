@@ -5,8 +5,9 @@ import { marbleDeposits } from "./colony-marble-deposits";
 import { contextIslandRole } from "./island-role";
 import { mixedProductionChoice } from "./mixed-output";
 import {
-  type ChoiceIsland, hiddenProductionChoices, isChoiceAllowed, isChoiceUnlocked, isMaterialProducer,
-  isProductionChoiceAllowed, type ProductionChoice, productionChoices, SAWMILL_HANDCART_CHOICE
+  allowedProductionChoices, type ChoiceIsland, choiceUnlockLevel, hiddenProductionChoices, isChoiceAllowed,
+  isChoiceUnlocked, isMaterialProducer, isProductionChoiceAllowed, materialChoice, type ProductionChoice,
+  productionChoices, SAWMILL_HANDCART_CHOICE
 } from "./production-choices";
 import { selectedSawmillRecipe, unlockedSawmillRecipes } from "./sawmill-recipes";
 import { buildingNation } from "./settlement-nation";
@@ -125,11 +126,50 @@ export const isChoiceLocked = (context: SettlementContext, building: SettlementB
   return !!choice && !isUnlocked(building, choice, materialIsland(context, building));
 };
 
+/**
+ * The recorded tier command of a Forester, Woodcutter or Quarry: an offered, unlocked tier of its own; the base
+ * tier is stored as no choice. A committed cycle keeps its tier (as Sawmill recipes do).
+ */
+export const setMaterialTier = (context: SettlementContext, building: SettlementBuilding, value: string) => {
+  const choice = materialChoice(building.typeId, value);
+  if (!choice || isChoiceRefusedByMap(context, building, value) || isChoiceLocked(context, building, value))
+    return false;
+  building.selectedOutput = choice.tier === 0 ? undefined : value;
+  return true;
+};
+
 /** The choice values the map or the island hides on this building's panel; undefined when it hides none. */
 export const hiddenBuildingChoices = (context: SettlementContext, building: SettlementBuilding | undefined) => {
   if (!building) return undefined;
   const rules = contextBuildingAvailability(context), island = materialIsland(context, building);
   return hiddenProductionChoices(rules, building.typeId, buildingNation(context, building), island);
+};
+
+/** The tier choices `owner` may use on this island (map rules and island sources), locked ones included. */
+const islandMaterialChoices = (context: SettlementContext, typeId: number, owner = PLAYER_FACTION) =>
+  allowedProductionChoices(contextBuildingAvailability(context), typeId, undefined, choiceIsland(context, owner));
+
+/** A Forester, Woodcutter or Quarry needs at least one tier this island offers (every other type: true). */
+export const hasIslandMaterialChoice = (context: SettlementContext, typeId: number, owner = PLAYER_FACTION) =>
+  !isMaterialProducer(typeId) || islandMaterialChoices(context, typeId, owner).length > 0;
+
+/**
+ * The player level a material producer still needs when every tier this island offers is locked (the lowest of
+ * their unlock levels, the old specialists' requirement); null otherwise.
+ */
+export const materialProducerLockLevel = (context: SettlementContext, typeId: number) => {
+  if (!isMaterialProducer(typeId)) return null;
+  const island = choiceIsland(context), choices = islandMaterialChoices(context, typeId);
+  if (!choices.length || choices.some(choice => isChoiceUnlocked(choice, island))) return null;
+  return Math.min(...choices.map(choiceUnlockLevel));
+};
+
+/** Why the island offers no tier to this producer (a colony quarry without its pair's deposit). */
+export const materialProducerRefusal = (context: SettlementContext, typeId: number) => {
+  const { colonyTier } = choiceIsland(context);
+  const quarryStone = colonyTier === undefined ? undefined : materialChoice(typeId, undefined, colonyTier)?.deposit;
+  if (quarryStone) return `This quarry needs a ${quarryStone} deposit on the island`;
+  return "This island offers no material tier for this building";
 };
 
 /** The material tiers shown but still locked by the player's level; undefined when none. */

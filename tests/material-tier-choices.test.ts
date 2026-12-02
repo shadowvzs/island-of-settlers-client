@@ -1,6 +1,7 @@
 import {
   MATERIAL_TIER_GROWTH_TIME, MATERIAL_TIER_WORK_TIME, RESOURCE_TIER_MINIMUM_LEVEL
 } from "@shared/catalog/balance";
+import { STARTER_STOCK } from "@shared/catalog/balance";
 import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
@@ -15,11 +16,16 @@ import {
 } from "../src/shared/settlement/production-choices";
 import { getBuildingProductionRule } from "../src/shared/settlement/production-rules";
 import { productionTimeScale } from "../src/shared/settlement/production-timing";
+import { colonyIslandOffers } from "../src/shared/settlement/colony-expedition-rules";
+import { createRoadNetwork } from "../src/shared/settlement/road-network";
+import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding, SettlementContext } from "../src/shared/settlement/settlement-types";
-import { PROP } from "../src/shared/world/world-data";
+import { BLOCKING, PROP } from "../src/shared/world/world-data";
+import { fakeColonyConquest } from "./helpers/fake-colony-conquest";
+import { huntingWorld } from "./helpers/hunting-world";
 
 const WOODCUTTER = BuildingType.Woodcutter, QUARRY = BuildingType.Quarry, FORESTER = BuildingType.Forester;
-const island = (fields: Partial<ChoiceIsland> = {}): ChoiceIsland => ({ depositStones: new Set(), ...fields });
+const islandOf = (fields: Partial<ChoiceIsland> = {}): ChoiceIsland => ({ depositStones: new Set(), ...fields });
 const values = (typeId: number) => productionChoices(typeId).map(choice => choice.value);
 
 describe("material tier choices (the merged specialists)", () => {
@@ -32,19 +38,19 @@ describe("material tier choices (the merged specialists)", () => {
   });
 
   it("offer the home island only the base tier, and a quarry tier where its deposit lies", () => {
-    expect(hiddenProductionChoices(undefined, WOODCUTTER, "roman", island()))
+    expect(hiddenProductionChoices(undefined, WOODCUTTER, "roman", islandOf()))
       .toEqual(["hardwoodLogs", "cedarLogs", "walnutLogs", "mahoganyLogs"]);
-    expect(hiddenProductionChoices(undefined, QUARRY, "roman", island({ depositStones: new Set(["marble"]) })))
+    expect(hiddenProductionChoices(undefined, QUARRY, "roman", islandOf({ depositStones: new Set(["marble"]) })))
       .toEqual(["limestone", "basalt", "granite"]);
   });
 
   it("offer a colony only its own pair; a computer town keeps the base tier", () => {
-    const colony = island({ colonyTier: 2, depositStones: new Set(["limestone", "marble"]) });
+    const colony = islandOf({ colonyTier: 2, depositStones: new Set(["limestone", "marble"]) });
     expect(hiddenProductionChoices(undefined, FORESTER, "roman", colony))
       .toEqual(["logs", "hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
     expect(hiddenProductionChoices(undefined, QUARRY, "roman", colony)).toEqual(["stone", "marble", "basalt",
       "granite"]);
-    expect(hiddenProductionChoices(undefined, QUARRY, "roman", island({ colonyTier: 2 }))).toHaveLength(5);
+    expect(hiddenProductionChoices(undefined, QUARRY, "roman", islandOf({ colonyTier: 2 }))).toHaveLength(5);
     expect(hiddenProductionChoices(undefined, WOODCUTTER, "roman", { ...colony, computer: true }))
       .toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
   });
@@ -52,10 +58,10 @@ describe("material tier choices (the merged specialists)", () => {
   it("unlock each tier at the old specialist's player level", () => {
     const cedar = materialChoice(WOODCUTTER, "cedarLogs")!;
     expect(choiceUnlockLevel(cedar)).toBe(RESOURCE_TIER_MINIMUM_LEVEL[2]);
-    expect(isChoiceUnlocked(cedar, island({ playerLevel: RESOURCE_TIER_MINIMUM_LEVEL[2] - 1 }))).toBe(false);
-    expect(isChoiceUnlocked(cedar, island({ playerLevel: RESOURCE_TIER_MINIMUM_LEVEL[2] }))).toBe(true);
-    expect(isChoiceUnlocked(cedar, island())).toBe(true);
-    expect(isChoiceUnlocked(materialChoice(WOODCUTTER, "logs")!, island({ playerLevel: 1 }))).toBe(true);
+    expect(isChoiceUnlocked(cedar, islandOf({ playerLevel: RESOURCE_TIER_MINIMUM_LEVEL[2] - 1 }))).toBe(false);
+    expect(isChoiceUnlocked(cedar, islandOf({ playerLevel: RESOURCE_TIER_MINIMUM_LEVEL[2] }))).toBe(true);
+    expect(isChoiceUnlocked(cedar, islandOf())).toBe(true);
+    expect(isChoiceUnlocked(materialChoice(WOODCUTTER, "logs")!, islandOf({ playerLevel: 1 }))).toBe(true);
   });
 });
 
@@ -100,5 +106,53 @@ describe("a producer working its tier", () => {
     expect(growth.nextBoundary(TREE_GROWTH_SECONDS + 1)).toBeCloseTo(TREE_GROWTH_SECONDS * 1.8 * 3 / 4);
     growth.update(TREE_GROWTH_SECONDS * 1.8 + 1);
     expect(growth.frame.isGrown(2)).toBe(true);
+  });
+});
+
+/** A conquered tier-1 (hardwood + marble) colony, or the home island; `level`: the player's level. */
+const island = (colony: boolean, level?: number) => {
+  const world = huntingWorld();
+  if (colony) {
+    world.seaLevel = .5; world.start = { x: 10, z: 31 };
+    for (let z = 40; z <= 64; z++) for (let x = 0; x <= 64; x++) world.heights[z * 65 + x] = -1;
+    for (let z = 40; z < 64; z++) for (let x = 0; x < 64; x++) {
+      const cell = z * 64 + x; world.walkCost[cell] = 0; world.blocking[cell] = BLOCKING.water;
+      world.buildClass[cell] = 0;
+    }
+  }
+  const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 12,
+    homeBuilding: colony ? 39 : 0, initialStock: STARTER_STOCK, canWorkerEnterPlot: () => true,
+    ...(level === undefined ? {} : { playerLevel: () => level }) });
+  if (colony) {
+    const offer = { ...colonyIslandOffers(1234)[0]!, resourceTier: 1 as const };
+    expect(simulation.startColony({ island: offer, landed: STARTER_STOCK, troops: [] }).ok).toBe(true);
+    fakeColonyConquest(simulation);
+  }
+  return simulation;
+};
+
+describe("material producers on the island", () => {
+  it("take the colony's pair on their own: no selector, the specialist's level still required", () => {
+    const colony = island(true);
+    const placed = colony.placeBuilding(WOODCUTTER, 22, 17);
+    expect(placed.ok, placed.reason).toBe(true);
+    expect(placed.building!.selectedOutput).toBe("hardwoodLogs");
+    expect(colony.hiddenProductionChoices(placed.building!.uid)).toEqual(["logs", "cedarLogs", "walnutLogs",
+      "mahoganyLogs"]);
+    const early = island(true, RESOURCE_TIER_MINIMUM_LEVEL[1] - 1);
+    expect(early.buildingLockLevel(FORESTER)).toBe(RESOURCE_TIER_MINIMUM_LEVEL[1]);
+    expect(early.placeBuilding(FORESTER, 22, 17)).toMatchObject({ ok: false,
+      reason: `Reach level ${RESOURCE_TIER_MINIMUM_LEVEL[1]} to build this` });
+  });
+
+  it("quarry the colony's own stone deposit; home producers keep the base tier", () => {
+    const quarry = island(true).placeBuilding(QUARRY, 22, 17);
+    expect(quarry.ok, quarry.reason).toBe(true);
+    expect(quarry.building!.selectedOutput).toBe("marble");
+    const home = island(false);
+    const placed = home.placeBuilding(WOODCUTTER, 22, 17);
+    expect(placed.ok, placed.reason).toBe(true);
+    expect(placed.building!.selectedOutput).toBeUndefined();
+    expect(home.hiddenProductionChoices(placed.building!.uid)).toHaveLength(4);
   });
 });

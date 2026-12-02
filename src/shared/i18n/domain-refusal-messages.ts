@@ -389,6 +389,9 @@ export const DOMAIN_REFUSAL_MESSAGES = {
     "This offer is not available": msg({
       id: "domain.refusal.offerUnavailable", message: "This offer is not available"
     }),
+    "This island offers no material tier for this building": msg({
+      id: "domain.refusal.noMaterialTier", message: "This island offers no material tier for this building"
+    }),
     "This item is not available for purchase": msg({
       id: "domain.refusal.itemUnavailable", message: "This item is not available for purchase"
     }),

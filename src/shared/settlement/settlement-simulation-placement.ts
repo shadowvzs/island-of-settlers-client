@@ -9,6 +9,10 @@ import {
 } from "./building-availability-rules";
 import { hasStoneDeposit, marblePlotBlocked } from "./colony-marble-deposits";
 import {
+  hasIslandMaterialChoice, materialProducerLockLevel, materialProducerRefusal
+} from "./production-choice-fallback";
+import { isMaterialProducer } from "./production-choices";
+import {
   type ConstructionStockLookup, constructionStockReason, createCachedConstructionStock
 } from "./construction-stock-reason";
 import { contextIslandRole } from "./island-role";
@@ -97,8 +101,8 @@ export const createSimulationPlacement = (context: SettlementContext, systems: S
   /** The level the unlock gate checks; none without a player or in an unlock-all authored scenario. */
   const gateLevel = () => buildingGateLevel(context);
   /** The level a building still needs, or null when the gate allows it (the menu greys locked cards). */
-  const buildingLockLevel = (typeId: number) =>
-    isBuildingUnlocked(typeId, gateLevel()) ? null : buildingUnlockLevel(typeId);
+  const buildingLockLevel = (typeId: number) => materialProducerLockLevel(context, typeId) ??
+    (isBuildingUnlocked(typeId, gateLevel()) ? null : buildingUnlockLevel(typeId));
   const isColony = () => !!colony.save() || authored?.kind === "colony";
   const islandRole = () => contextIslandRole(context);
   /** Home-only types: the home island; the Lodge also on a campaign map that allows the commander (R11). */
@@ -135,9 +139,13 @@ export const createSimulationPlacement = (context: SettlementContext, systems: S
   };
   /** The map's bans (campaign blacklist included) and material tier cap (MAP BUILDING AVAILABILITY). */
   const refusal = (typeId: number) => availabilityRefusal(context, typeId) ?? buildLimitReason(typeId);
+  /** A material producer needs a tier the island offers; the remaining specialists keep their own rules. */
   const allowsMaterial = (typeId: number) => {
+    if (isMaterialProducer(typeId)) return hasIslandMaterialChoice(context, typeId);
     return allowsMaterialBuilding(context, typeId, isColony(), stone => hasStoneDeposit(context, stone));
   };
+  const materialRefusal = (typeId: number) => isMaterialProducer(typeId) ? materialProducerRefusal(context, typeId)
+    : materialBuildingRefusal(typeId, isColony() ? context.options.world.colonyResourceTier ?? 1 : undefined);
   const placeBuilding = (typeId: number, x: number, z: number, rotation = 0) => {
     if (buildingEntry(typeId)?.building.placeable !== true) return { ok: false, reason: "Choose a buildable building" };
     const limited = refusal(typeId);
@@ -145,9 +153,9 @@ export const createSimulationPlacement = (context: SettlementContext, systems: S
     if (!colony.allowsBuilding(typeId)) return { ok: false, reason: colony.buildingRefusal() };
     if (!adventure.allowsBuilding() || authored?.kind === "adventure")
       return { ok: false, reason: "Adventure islands are conquered by troops only" };
-    if (!allowsMaterial(typeId))
-      return { ok: false, reason: materialBuildingRefusal(typeId, isColony() ? context.options.world.colonyResourceTier ?? 1 : undefined) };
-    if (!isBuildingUnlocked(typeId, gateLevel())) return { ok: false, reason: buildingLockReason(typeId) };
+    if (!allowsMaterial(typeId)) return { ok: false, reason: materialRefusal(typeId) };
+    const lockLevel = buildingLockLevel(typeId);
+    if (lockLevel !== null) return { ok: false, reason: buildingLockReason(lockLevel) };
     const building = draftBuilding(context, typeId, x, z, rotation);
     return placeOwnedDraft(context, {
       building, connectRoads: territoryRoads.connectRoads, freeStock, owner: PLAYER_FACTION
@@ -197,7 +205,7 @@ export const createSimulationPlacement = (context: SettlementContext, systems: S
     if (!BUILDING_CATALOG.some(entry => entry.id === typeId) || !allowsMaterial(typeId)) return false;
     if (availabilityBanReason(context, typeId) ?? buildLimitReason(typeId, ignoreSingle)) return false;
     if (!ignoreLevel && buildingTierBlock(context, typeId) !== null) return false;
-    if (!ignoreLevel && !isBuildingUnlocked(typeId, gateLevel())) return false;
+    if (!ignoreLevel && buildingLockLevel(typeId) !== null) return false;
     return colony.allowsBuilding(typeId) && adventure.allowsBuilding();
   };
   const validatePlacement = (typeId: number, x: number, z: number, rotation = 0) => {

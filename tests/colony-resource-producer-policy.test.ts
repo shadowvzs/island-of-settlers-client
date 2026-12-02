@@ -59,10 +59,8 @@ describe("colony resource-pair producer policy", () => {
       expect(simulation.placeBuilding(type, 22, 17).ok).toBe(false);
       expect(simulation.saveState()).toEqual(before);
     }
-    for (const type of homeProducers) {
-      expect(simulation.offersBuilding(type)).toBe(false);
-      expect(simulation.placeBuilding(type, 22, 17).ok).toBe(false);
-    }
+    // The base producers stand on the colony too and work its pair (the merged tier choice).
+    for (const type of homeProducers) expect(simulation.offersBuilding(type)).toBe(true);
     for (const type of [33, 1, 22, 57, 58, 59]) expect(simulation.offersBuilding(type)).toBe(true);
   });
 

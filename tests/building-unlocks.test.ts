@@ -46,7 +46,7 @@ describe("building unlock levels", () => {
       expect(isBuildingUnlocked(type, Number(level))).toBe(true);
       expect(isBuildingUnlocked(type)).toBe(true);
     }
-    expect(buildingLockReason(37)).toBe("Reach level 4 to build this");
+    expect(buildingLockReason(buildingUnlockLevel(37))).toBe("Reach level 4 to build this");
   });
 
   it("places tools and cloth before the army and ships, and every normal unlock within 1–30",()=>{

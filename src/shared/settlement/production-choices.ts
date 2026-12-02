@@ -141,9 +141,14 @@ export const hiddenProductionChoices = (
   return hidden.length ? hidden : undefined;
 };
 
-/** The material tier choice of a ware (`hardwoodLogs`, `marble`) for this producer type; undefined otherwise. */
-export const materialChoice = (typeId: number, value: string | undefined) => isMaterialProducer(typeId)
-  ? productionChoices(typeId).find(choice => choice.value === value) : undefined;
+/**
+ * The material tier choice of a ware (`hardwoodLogs`, `marble`) for this producer type, or of a tier number;
+ * undefined for every other type.
+ */
+export const materialChoice = (typeId: number, value: string | undefined, tier?: number) => {
+  if (!isMaterialProducer(typeId)) return undefined;
+  return productionChoices(typeId).find(choice => choice.value === value || choice.tier === tier);
+};
 
 /**
  * The outputs a mixed cycle may make: the allowed ones (the same array when the map refuses none). A building
