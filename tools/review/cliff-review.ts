@@ -16,7 +16,10 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * island-of-settlers-client:
  *
  *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] [CLIFF_SPOTS=cliff-2,gravel-2] \
- *     [CLIFF_DUMP=1] [CLIFF_SCENE=dusk] npx tsx tools/review/cliff-review.ts   (CLIFF_RENDERER=webgpu needs WEBGPU=1)
+ *     [CLIFF_DUMP=1] [CLIFF_SCENE=dusk] npx tsx tools/review/cliff-review.ts
+ *
+ * CLIFF_RENDERER=webgpu needs a real adapter: HEADED=1 WEBGPU=1 WEBGPU_DAWN=vulkan (headless Chrome falls back to
+ * SwiftShader or no adapter, and WEBGPU_ANGLE=vulkan breaks the WebGL2 canvas).
  *
  * CLIFF_DUMP=1 also writes the painted world (`<quality>-world.json`: every typed array as a plain list) and the spot
  * centres, so the real outlines can be meshed and probed outside the browser.

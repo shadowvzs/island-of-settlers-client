@@ -11,6 +11,11 @@ const useIntegratedGpu = process.env.GPU === "igpu";
 const enableWebGpu = process.env.WEBGPU === "1";
 const webgpuVulkan = process.env.WEBGPU_ANGLE === "vulkan";
 const webgpuGl = process.env.WEBGPU_ANGLE === "gl";
+/**
+ * `WEBGPU_DAWN=vulkan`: WebGPU on the native Vulkan adapter while WebGL keeps the default ANGLE (with
+ * `--use-angle=vulkan` the game's WebGL2 canvas fails); headed only (HEADED=1), headless gets no adapter.
+ */
+const dawnVulkan = process.env.WEBGPU_DAWN === "vulkan";
 
 const angleFlag = () => {
   if (useIntegratedGpu) return "--use-angle=gl-egl";
@@ -32,7 +37,7 @@ export const getChromeLaunchOptions = (uncapped = false): LaunchOptions => ({
     "--ignore-gpu-blocklist",
     "--enable-gpu",
     ...(enableWebGpu ? ["--enable-unsafe-webgpu",
-      ...(webgpuVulkan || webgpuGl ? ["--enable-features=Vulkan", "--disable-gpu-sandbox"] : [])] : []),
+      ...(webgpuVulkan || webgpuGl || dawnVulkan ? ["--enable-features=Vulkan", "--disable-gpu-sandbox"] : [])] : []),
     angleFlag(),
     ...(uncapped ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])
   ],
