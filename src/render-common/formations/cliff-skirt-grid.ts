@@ -38,6 +38,8 @@ export interface SkirtGrid {
   wallZ: Float32Array;
   /** Ground gradient (rise per cell). */
   gradientX: Float32Array;
+  /** The heightfield (the top's own ground inside the break line, where its level may differ from the lip). */
+  ground: Float32Array;
   gradientZ: Float32Array;
   /**
    * The lip and foot levels of a wall there: the highest and lowest corner of the nearest face cell (the heights keep
@@ -131,15 +133,28 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    columns, gradientX, gradientZ, high: ground, low: ground, rows, signedTop: ground,
+    columns, gradientX, gradientZ, ground, high: ground, low: ground, rows, signedTop: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
   const levels = readWallLevels(world, grid, ground);
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
-  return { ...grid, ...levels, signedTop };
+  return { ...grid, ...smoothLevels(grid, levels), signedTop };
 };
+
+/** Grid steps the drawn lip and foot levels are averaged over (one cell). */
+const LEVEL_SMOOTHING = 4;
+
+/**
+ * The lip and foot levels as drawn: averaged over a cell, so where face cells of different lips meet (uneven tops, a
+ * Remove stroke's new edge at the old wall) the level ramps instead of stepping. A step between two render vertices
+ * of the top lifted the slab through the turf there (a rock lump at the junction).
+ */
+const smoothLevels = (grid: SkirtGrid, levels: { high: Float32Array; low: Float32Array }) => ({
+  high: filterWindow(levels.high, grid.columns, grid.rows, LEVEL_SMOOTHING, MEAN),
+  low: filterWindow(levels.low, grid.columns, grid.rows, LEVEL_SMOOTHING, MEAN)
+});
 
 /** Grid steps the break distance is averaged over: the cell-edge stair of the top becomes a smooth curve. */
 const BREAK_SMOOTHING = 5;

@@ -28,6 +28,12 @@ const SKIRT_SINK = 0.045;
 const SKIRT_TUCK = 0.5;
 /** Fall of the slab top's tuck per cell inward of the break line: under the top, crossing its dipped edge row. */
 const TUCK_SLOPE = 2;
+/**
+ * Inward of this distance (cells) inside the break line the slab's top keeps under the top's own ground; toward the
+ * edge the cap rises by TOP_CAP_SLOPE per cell (the heightfield there falls down the hidden terrain wall).
+ */
+const TOP_CAP_REACH = 0.4;
+const TOP_CAP_SLOPE = 6;
 /** Width (cells) over which the tuck's fall eases in (no crease the mesher's fitted vertices could fold at). */
 const TUCK_EASE = 0.1;
 /**
@@ -291,7 +297,10 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut
     const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE);
-    const top = high - SKIRT_SINK - tuckFall - (1 - band) * (rise + SKIRT_SINK);
+    // never over the top's own ground inward (a top lower than its lip, where uneven tops or a Remove stroke's new
+    // edge meet the old wall, would show the slab as a lump through the turf)
+    const groundCap = at(grid.ground, x, z) - SKIRT_SINK + Math.max(0, breakDistance + TOP_CAP_REACH) * TOP_CAP_SLOPE;
+    const top = Math.min(high - SKIRT_SINK - tuckFall, groundCap) - (1 - band) * (rise + SKIRT_SINK);
     // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
     const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
     const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
