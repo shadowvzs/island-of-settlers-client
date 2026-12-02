@@ -45,6 +45,8 @@ import { getFaceExposure } from "./rock-zones";
 const CANDIDATE_SPACING = 0.42;
 /** Share of a slab's usual protrusion on a boulder-style Cliff brush wall. */
 const BOULDER_WALL_PROTRUDE = 0.55;
+/** Most a slab of a boulder-style Cliff brush wall rises over the wall's lip (world units). */
+const BOULDER_LIP_PROUD = 0.2;
 const HASH_CELL = 3;
 
 /**
@@ -222,18 +224,19 @@ const createSlab = (context: PlacementContext, request: SlabRequest): RockInstan
     (value) => value * request.scale
   ) as unknown as Vec3;
   // boulder-style Cliff brush walls bed their slabs deeper into the bank (owner 2026-12-02: no stones perched on it)
-  const bedding = terrain.isCliffBoulders?.(x, z) ? BOULDER_WALL_PROTRUDE : 1;
+  const isBoulderWall = terrain.isCliffBoulders?.(x, z) ?? false;
+  const bedding = isBoulderWall ? BOULDER_WALL_PROTRUDE : 1;
   const protrude =
     (style.protrude[0] + random() * (style.protrude[1] - style.protrude[0])) * request.scale * bedding;
   const push = size[2] * 0.5 - protrude * (0.6 + Math.min(1.2, point.height / 4));
-  const centre: Vec3 = [
-    x - frame.z[0] * push,
-    point.position[1] - frame.z[1] * push,
-    z - frame.z[2] * push
-  ];
+  const axes = scaleFrame(frame, size);
+  const centreY = point.position[1] - frame.z[1] * push;
+  // a boulder wall's lip slabs sink into the bank: none stands more than a little proud of the top
+  const sink = isBoulderWall ? Math.max(0, centreY + getHalfHeight(axes) - point.top[1] - BOULDER_LIP_PROUD) : 0;
+  const centre: Vec3 = [x - frame.z[0] * push, centreY - sink, z - frame.z[2] * push];
   const heightOnFace = (point.position[1] - point.base[1]) / Math.max(0.2, point.height);
   return {
-    axes: scaleFrame(frame, size),
+    axes,
     centre,
     exposure: getFaceExposure(heightOnFace, point.height) * style.exposure,
     family: pickFamily(style.families, random),
@@ -246,11 +249,16 @@ const createSlab = (context: PlacementContext, request: SlabRequest): RockInstan
   };
 };
 
+/** World axis aligned half extent of scaled rock axes along one world axis. */
+const getHalfAxisExtent = (axes: RockInstance["axes"], axis: number) =>
+  axes.reduce((sum, vector) => sum + Math.abs(vector[axis]!), 0) * 0.5;
+
+/** World half height of scaled rock axes. */
+const getHalfHeight = (axes: RockInstance["axes"]) => getHalfAxisExtent(axes, 1);
+
 /** World axis aligned half extents of a rock. */
 const getExtent = (rock: RockInstance): Vec3 =>
-  [0, 1, 2].map(
-    (axis) => rock.axes.reduce((sum, vector) => sum + Math.abs(vector[axis]!), 0) * 0.5
-  ) as unknown as Vec3;
+  [0, 1, 2].map((axis) => getHalfAxisExtent(rock.axes, axis)) as unknown as Vec3;
 
 /** Places a slab unless the spot is crowded; returns it when placed. */
 const tryPlace = (context: PlacementContext, request: SlabRequest, spacing: number) => {
