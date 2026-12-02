@@ -6,9 +6,13 @@ import type { WorldData } from "../../shared/world/world-data";
 import type { EditorHistory } from "./editor-history";
 import type { EditorStore } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
-import { type ArchSpan, toArchSpanFormation } from "./rock-arch-span";
+import { fitArch, type FittedArch } from "./rock-arch-fit";
+import { type ArchSpan, readArchShape, toArchSpanFormation } from "./rock-arch-span";
 import { createArchSpanPlacer } from "./rock-arch-span-placer";
-import { CARVE_HEIGHT, CARVE_RADIUS, createFormationCarver, toCarveSettings } from "./rock-formation-carve";
+import {
+  CARVE_GATE_HEIGHT, CARVE_GATE_WIDTH, CARVE_HEIGHT, CARVE_RADIUS, createFormationCarver, getCarveRingRadius,
+  toCarveSettings
+} from "./rock-formation-carve";
 import {
   applyCrownFields, applyShapeFields, createFormationSeed, DEFAULT_TERRACE_FIELDS, FORMATION_PALETTE,
   type FormationFields, getFormationSiteRefusal, rerollFormationSeed, type TerraceFieldName, toFormationFields,
@@ -20,15 +24,18 @@ import { createSectionStore, type FieldOption, keepOption } from "./section-stor
 export type RefreshFormations = (formations: readonly FormationParams[]) => void;
 
 const SHAPE_FIELDS: readonly Exclude<keyof FormationFields, "terraces">[] = [
-  "angular", "baseRadius", "capRadius", "crownPlants", "crownRadius", "crownTrees", "faceCount", "facetAmplitude",
-  "height", "jointCount", "leanX", "leanZ", "middleRadius", "passageAngle", "passageHalfWidth", "passageSpring",
-  "satellites", "seed"
+  "angular", "archThickness", "archWidth", "baseRadius", "capRadius", "crownPlants", "crownRadius", "crownTrees",
+  "faceCount", "facetAmplitude", "gateHeight", "gateRoundness", "gateWidth", "height", "jointCount", "leanX", "leanZ",
+  "middleRadius", "passageAngle", "satellites", "seed"
 ];
 
 const createFormationSection = () => createSectionStore({
   ...toFormationFields(createFormationParams(FORMATION_PALETTE[0]!, 0, 0, 0)),
+  carveGateHeight: String(CARVE_GATE_HEIGHT.fallback),
+  carveGateWidth: String(CARVE_GATE_WIDTH.fallback),
   carveHeight: String(CARVE_HEIGHT.fallback),
   carveRadius: String(CARVE_RADIUS.fallback),
+  carveShape: "sphere",
   crownPickerOpen: false,
   cutCount: 0,
   defaultMaterial: "",
@@ -122,14 +129,27 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     showSelected();
     return true;
   };
-  /** The arch of two pillar clicks: placed with its derived centre, direction, half width and height. */
+  /** The hint of an arch whose gate or mass was fitted (owner 2026-12-02), or null. */
+  const toFitHint = ({ fits, formation }: FittedArch): EditorText | null => {
+    if (fits.length === 0) return null;
+    return editorMessage(M.rocks.hints.archFitted, {
+      gateHeight: formation.gateHeight, gateWidth: formation.gateWidth, height: formation.height,
+      width: formation.archWidth
+    });
+  };
+  /**
+   * The arch of two end clicks: placed with its derived centre, direction and width; its height, thickness and gate
+   * come from the panel (fitted: the arch grows around a gate that needs it).
+   */
   const placeArchSpan = (span: ArchSpan) => {
     const seed = createFormationSeed(world, span.centre, rockFormations(world).length);
-    if (!placeNew(toArchSpanFormation(span, seed), [span.centre, span.pillarA, span.pillarB])) return false;
-    const width = { width: 2 * span.halfWidth };
+    const fitted = fitArch(toArchSpanFormation(span, seed, readArchShape(section.get())));
+    if (!placeNew(fitted.formation, [span.centre, span.endA, span.endB])) return false;
+    const width = { width: fitted.formation.archWidth };
+    const fitHint = toFitHint(fitted);
     if (span.clamp === "long") store.setHint(editorMessage(M.rocks.hints.archSpanLong, width), true);
     else if (span.clamp === "short") store.setHint(editorMessage(M.rocks.hints.archSpanShort, width), true);
-    else store.setHint(M.rocks.hints.archPlaced);
+    else store.setHint(fitHint ?? M.rocks.hints.archPlaced);
     return true;
   };
   const archSpan = createArchSpanPlacer({ place: placeArchSpan, store });
@@ -149,9 +169,19 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
       createFormationSeed(world, point, rockFormations(world).length));
     if (placeNew(formation, [point])) store.setHint(M.rocks.hints.placed);
   };
+  /**
+   * Applies the fields; an arch is fitted first (its gate clamps in a lowered or narrowed arch, a raised or widened
+   * gate grows the arch), with a hint.
+   */
   const apply = () => {
     if (!section.reportValidity(...SHAPE_FIELDS)) return;
-    changeSelected(formation => applyShapeFields(formation, section.get()), M.rocks.hints.applied);
+    let fitted: FittedArch | null = null;
+    const changed = changeSelected(formation => {
+      fitted = fitArch(applyShapeFields(formation, section.get()), formation);
+      return fitted.formation;
+    }, M.rocks.hints.applied);
+    const fitHint = changed && fitted ? toFitHint(fitted) : null;
+    if (fitHint) store.setHint(fitHint);
   };
   const move = () => {
     if (!section.reportValidity("x", "z")) return;
@@ -213,8 +243,11 @@ export const createRockFormationEditor = (world: WorldData, store: EditorStore, 
     return true;
   };
   const carve = createFormationCarver({ readFields: section.get, refuse, world, writeCut });
-  /** The ring of the carve brush: the carve radius field (its default while invalid). */
-  const getCarveRadius = () => toCarveSettings(section.get())?.radius ?? CARVE_RADIUS.fallback;
+  /** The ring of the carve brush: the sphere radius or half the gate width (the sphere default while invalid). */
+  const getCarveRadius = () => {
+    const settings = toCarveSettings(section.get());
+    return settings ? getCarveRingRadius(settings) : CARVE_RADIUS.fallback;
+  };
   const changeCuts = (change: (cuts: readonly FormationCut[]) => FormationCut[], done: EditorText) => {
     if (selected()?.cuts.length === 0) { refuse(M.rocks.hints.noCuts); return; }
     changeSelected(formation => ({ ...formation, cuts: change(formation.cuts) }), done);

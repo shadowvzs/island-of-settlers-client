@@ -2,6 +2,7 @@ import { CLIFF_BRUSH_LIMITS } from "../../../shared/world/editing/cliffs/constan
 import type { CliffBrushEditor } from "../cliff-brush-editor";
 import { CLIFF_ROUGHNESS_PERCENT, CLIFF_STYLE_OPTIONS } from "../constants";
 import type { EditorStore } from "../editor-store";
+import { cliffFieldText as text } from "../field-texts";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import { ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, NumberField } from "./fields";
 import { useCliffBrushSection } from "./use-cliff-brush-section";
@@ -33,17 +34,14 @@ export const CliffBrushSection = ({ editor, store }: CliffBrushSectionProps) => 
     <EditorSection info={M.cliffs.help} title={M.cliffs.section}>
       <ModeButtons rows={modeRows} onPick={editor.pick} />
       <AuthoringControls>
-        <ChoiceField {...field("style")} label={M.cliffs.fields.style} options={CLIFF_STYLE_OPTIONS} />
-        <NumberField {...field("radius")} label={M.cliffs.fields.radius} max={radius.max} min={radius.min} required
-          step="1" />
-        <NumberField {...field("levels")} label={M.cliffs.fields.levels} max={levels.max} min={levels.min} required
-          step="1" />
-        <NumberField {...field("strength")} label={M.cliffs.fields.strength} max={strength.max} min={strength.min}
-          required step=".05" />
-        <NumberField {...field("roughness")} label={M.cliffs.fields.roughness} max={CLIFF_ROUGHNESS_PERCENT} min={0}
-          required step="5" />
-        <NumberField {...field("seed")} label={M.cliffs.fields.seed} max={4294967295} min={0} required size="long"
-          step="1" />
+        <ChoiceField {...field("style")} {...text("style")} options={CLIFF_STYLE_OPTIONS} />
+        <NumberField {...field("radius")} {...text("radius")} max={radius.max} min={radius.min} required step="1" />
+        <NumberField {...field("levels")} {...text("levels")} max={levels.max} min={levels.min} required step="1" />
+        <NumberField {...field("strength")} {...text("strength")} max={strength.max} min={strength.min} required
+          step=".05" />
+        <NumberField {...field("roughness")} {...text("roughness")} max={CLIFF_ROUGHNESS_PERCENT} min={0} required
+          step="5" />
+        <NumberField {...field("seed")} {...text("seed")} max={4294967295} min={0} required size="long" step="1" />
       </AuthoringControls>
       <ActionRow>
         <ActionButton caption={M.cliffs.captions.newSeed} label={M.cliffs.actions.newSeed} onClick={editor.newSeed} />

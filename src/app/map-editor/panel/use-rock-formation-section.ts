@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { MAX_FORMATION_CUTS } from "../../../shared/world/rock-formations";
+import { type FormationKind, isBareTipPillar, MAX_FORMATION_CUTS } from "../../../shared/world/rock-formations";
 import { ARCH_SPAN_TOOL } from "../constants";
 import { type EditorState, type EditorStore, isSameTool } from "../editor-store";
 import { editorMessage, MAP_EDITOR_MESSAGES as M } from "../messages";
@@ -18,16 +18,18 @@ const selectTool = (state: EditorState) => state.tool;
 
 /**
  * The crown tile field: the current tile's swatch and name, the picker's rows and visibility, and whether the
- * plants and trees fields show (a bare rocky crown carries none).
+ * plants and trees fields show (a bare rocky crown carries none). A pillar crown too small for tiles (`tooSmall`,
+ * owner 2026-12-02) greys the field out with a hint; its saved tile stays.
  */
-const toCrownTileView = (crownTile: string, pickerOpen: boolean) => {
+const toCrownTileView = (crownTile: string, pickerOpen: boolean, tooSmall: boolean) => {
   const { action } = getCrownTileButton(crownTile);
   return {
-    decorationVisible: hasCrownDecoration(crownTile),
+    decorationVisible: !tooSmall && hasCrownDecoration(crownTile),
+    disabled: tooSmall,
     icon: getActionIcon(action.icon),
     name: action.message ?? action.label,
-    pickerHidden: !pickerOpen,
-    pickerOpen,
+    pickerHidden: tooSmall || !pickerOpen,
+    pickerOpen: !tooSmall && pickerOpen,
     rows: toCrownTileRows(crownTile)
   };
 };
@@ -45,8 +47,9 @@ export const useRockFormationSection = (editor: RockFormationEditor, store: Edit
   const { field, view } = useSection(editor.section);
   const tool = useEditorState(store, selectTool);
   const kindRows = useMemo(() => toFormationKindRows(tool), [tool]);
-  const crown = useMemo(() => toCrownTileView(view.crownTile, view.crownPickerOpen),
-    [view.crownPickerOpen, view.crownTile]);
+  const tooSmall = isBareTipPillar({ crownRadius: Number(view.crownRadius), kind: view.kind as FormationKind });
+  const crown = useMemo(() => toCrownTileView(view.crownTile, view.crownPickerOpen, tooSmall),
+    [tooSmall, view.crownPickerOpen, view.crownTile]);
   const terraceRows = useMemo(() => toTerraceRows(view.terraces), [view.terraces]);
   const terraceField: BindTerraceField = (index, name) => ({
     value: view.terraces[index]?.[name] ?? "",
@@ -55,6 +58,7 @@ export const useRockFormationSection = (editor: RockFormationEditor, store: Edit
   const archSpanPressed = isSameTool(tool, ARCH_SPAN_TOOL, 0);
   const carve = {
     cutCount: editorMessage(M.rocks.fields.cutCount, { count: view.cutCount, max: MAX_FORMATION_CUTS }),
+    gate: view.carveShape === "gate",
     pressed: isSameTool(tool, "rockCarve", 0)
   };
   return {

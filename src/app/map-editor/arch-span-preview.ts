@@ -1,6 +1,5 @@
 import type { TerrainRenderer } from "../../render-common/renderer-contract";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
-import { FORMATION_DEFAULTS } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import { createOverlayCanvas, fitCanvasToViewport } from "../helpers";
 import { ARCH_SPAN_GUIDE as GUIDE } from "./constants";
@@ -18,8 +17,8 @@ interface ArchSpanPreviewOptions {
 }
 
 /**
- * The live guide of the two-point arch tool (screen space, every camera): the pillar A to pillar B line on the
- * ground and a ring at each pillar; red while the span is clamped to the passage limits.
+ * The live guide of the two-point arch tool (screen space, every camera): the end A to end B line on the ground and
+ * a ring at each end; red while the span is clamped to the arch width limits.
  */
 export const createArchSpanPreview = ({ renderer, viewport, world }: ArchSpanPreviewOptions) => {
   const canvas = createOverlayCanvas(viewport, "arch-span-preview");
@@ -45,8 +44,7 @@ export const createArchSpanPreview = ({ renderer, viewport, world }: ArchSpanPre
 
   const listRing = (centre: GroundPoint) => Array.from({ length: GUIDE.ringSegments + 1 }, (_, index) => {
     const angle = (index / GUIDE.ringSegments) * Math.PI * 2;
-    return { x: centre.x + Math.cos(angle) * FORMATION_DEFAULTS.arch.baseRadius,
-      z: centre.z + Math.sin(angle) * FORMATION_DEFAULTS.arch.baseRadius };
+    return { x: centre.x + Math.cos(angle) * GUIDE.ringRadius, z: centre.z + Math.sin(angle) * GUIDE.ringRadius };
   });
 
   const stroke = (colour: string) => {
@@ -66,9 +64,9 @@ export const createArchSpanPreview = ({ renderer, viewport, world }: ArchSpanPre
     shown = span !== null;
     if (!span) return;
     context.beginPath();
-    tracePath(listLine(span.pillarA, span.pillarB));
-    tracePath(listRing(span.pillarA));
-    tracePath(listRing(span.pillarB));
+    tracePath(listLine(span.endA, span.endB));
+    tracePath(listRing(span.endA));
+    tracePath(listRing(span.endB));
     stroke(span.clamp ? GUIDE.clampedColour : GUIDE.colour);
   };
 

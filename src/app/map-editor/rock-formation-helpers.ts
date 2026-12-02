@@ -5,6 +5,7 @@ import {
 } from "../../shared/world/rock-formations";
 import { BLOCKING, type WorldData } from "../../shared/world/world-data";
 import type { MapAction } from "./editor-catalog";
+import { CARVE_SHAPES } from "./rock-formation-carve";
 import { type EditorState, isSameTool } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import { type FieldOption, toValueAsNumber } from "./section-store";
@@ -43,6 +44,10 @@ export const ROCK_MATERIAL_OPTIONS: readonly FieldOption[] =
 /** The map default select: "each kind's own material" (no map default) first. */
 export const DEFAULT_MATERIAL_OPTIONS: readonly FieldOption[] =
   [{ label: M.rocks.materials.kindDefault, value: "" }, ...ROCK_MATERIAL_OPTIONS];
+
+/** The carve brush shapes: sphere cuts and walkable gates. */
+export const CARVE_SHAPE_OPTIONS: readonly FieldOption[] =
+  CARVE_SHAPES.map(shape => ({ label: M.rocks.carveShapes[shape], value: shape }));
 
 export const SUMMIT_OPTIONS: readonly FieldOption[] =
   SUMMITS.map(summit => ({ label: M.rocks.summits[summit], value: summit }));
@@ -115,6 +120,8 @@ const toTerrace = (fields: TerraceFields): TerraceParams => ({
 /** The editable text fields of a formation (number fields hold text, like every editor section). */
 export interface FormationFields {
   angular: string;
+  archThickness: string;
+  archWidth: string;
   baseRadius: string;
   capRadius: string;
   crownPlants: string;
@@ -123,6 +130,9 @@ export interface FormationFields {
   crownTrees: string;
   faceCount: string;
   facetAmplitude: string;
+  gateHeight: string;
+  gateRoundness: string;
+  gateWidth: string;
   height: string;
   jointCount: string;
   kind: string;
@@ -130,8 +140,6 @@ export interface FormationFields {
   leanZ: string;
   middleRadius: string;
   passageAngle: string;
-  passageHalfWidth: string;
-  passageSpring: string;
   rockType: string;
   satellites: string;
   seed: string;
@@ -144,6 +152,8 @@ export interface FormationFields {
 /** A formation's values as its field texts (passage and terrace angles in degrees). */
 export const toFormationFields = (formation: FormationParams): FormationFields => ({
   angular: String(formation.angular),
+  archThickness: String(formation.archThickness),
+  archWidth: String(formation.archWidth),
   baseRadius: String(formation.baseRadius),
   capRadius: String(formation.capRadius),
   crownPlants: String(formation.crownPlants),
@@ -152,6 +162,9 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
   crownTrees: String(formation.crownTrees),
   faceCount: String(formation.faceCount),
   facetAmplitude: String(formation.facetAmplitude),
+  gateHeight: String(formation.gateHeight),
+  gateRoundness: String(formation.gateRoundness),
+  gateWidth: String(formation.gateWidth),
   height: String(formation.height),
   jointCount: String(formation.jointCount),
   kind: formation.kind,
@@ -159,8 +172,6 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
   leanZ: String(formation.leanZ),
   middleRadius: String(formation.middleRadius),
   passageAngle: String(toDegrees(formation.passageAngle)),
-  passageHalfWidth: String(formation.passageHalfWidth),
-  passageSpring: String(formation.passageSpring),
   rockType: formation.rockType,
   satellites: String(formation.satellites),
   seed: String(formation.seed),
@@ -177,6 +188,8 @@ export const toFormationFields = (formation: FormationParams): FormationFields =
 export const applyShapeFields = (formation: FormationParams, fields: FormationFields): FormationParams => ({
   ...formation,
   angular: toValueAsNumber(fields.angular),
+  archThickness: toValueAsNumber(fields.archThickness),
+  archWidth: toValueAsNumber(fields.archWidth),
   baseRadius: toValueAsNumber(fields.baseRadius),
   capRadius: toValueAsNumber(fields.capRadius),
   crownPlants: toValueAsNumber(fields.crownPlants),
@@ -185,6 +198,9 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   crownTrees: toValueAsNumber(fields.crownTrees),
   faceCount: toValueAsNumber(fields.faceCount),
   facetAmplitude: toValueAsNumber(fields.facetAmplitude),
+  gateHeight: toValueAsNumber(fields.gateHeight),
+  gateRoundness: toValueAsNumber(fields.gateRoundness),
+  gateWidth: toValueAsNumber(fields.gateWidth),
   height: toValueAsNumber(fields.height),
   jointCount: toValueAsNumber(fields.jointCount),
   kind: fields.kind as FormationKind,
@@ -192,8 +208,6 @@ export const applyShapeFields = (formation: FormationParams, fields: FormationFi
   leanZ: toValueAsNumber(fields.leanZ),
   middleRadius: toValueAsNumber(fields.middleRadius),
   passageAngle: toRadians(toValueAsNumber(fields.passageAngle)),
-  passageHalfWidth: toValueAsNumber(fields.passageHalfWidth),
-  passageSpring: toValueAsNumber(fields.passageSpring),
   rockType: fields.rockType as RockType,
   satellites: toValueAsNumber(fields.satellites),
   seed: toValueAsNumber(fields.seed),
@@ -233,10 +247,14 @@ export const applyCrownFields = (formation: FormationParams, fields: FormationFi
   };
 };
 
-/** Which kind-specific fields a kind uses (cap: hoodoo, satellites: pillar, passage: arch). */
+/**
+ * Which kind-specific fields a kind uses (cap: hoodoo, satellites: pillar, the arch's mass and gate: arch); an arch
+ * is a rock mass, so it has no column radii.
+ */
 export const getKindFieldVisibility = (kind: string) => ({
+  showArch: kind === "arch",
   showCap: kind === "hoodoo",
-  showPassage: kind === "arch",
+  showRadii: kind !== "arch",
   showSatellites: kind === "pillar"
 });
 

@@ -2019,6 +2019,14 @@ export const MAP_EDITOR_MESSAGES = {
       strength: msg({ id: "mapEditor.cliffs.fields.strength", message: "Auto strength" }),
       style: msg({ id: "mapEditor.cliffs.fields.style", message: "Wall style" })
     },
+    labels: {
+      levels: msg({ id: "mapEditor.cliffs.labels.levels", message: "Level step" }),
+      radius: msg({ id: "mapEditor.cliffs.labels.radius", message: "Size" }),
+      roughness: msg({ id: "mapEditor.cliffs.labels.roughness", message: "Roughness" }),
+      seed: msg({ id: "mapEditor.cliffs.labels.seed", message: "Seed" }),
+      strength: msg({ id: "mapEditor.cliffs.labels.strength", message: "Strength" }),
+      style: msg({ id: "mapEditor.cliffs.labels.style", message: "Wall" })
+    },
     styles: {
       boulders: msg({ id: "mapEditor.cliffs.styles.boulders", message: "Boulders" }),
       cliff: msg({ id: "mapEditor.cliffs.styles.cliff", message: "Cliff" })
@@ -2048,6 +2056,29 @@ export const MAP_EDITOR_MESSAGES = {
       unreachable: msg({
         id: "mapEditor.cliffs.hints.unreachable",
         message: "{count} buildable cells cannot be reached from the start ({added} changed by this stroke)."
+      })
+    },
+    tooltips: {
+      levels: msg({
+        id: "mapEditor.cliffs.tooltips.levels",
+        message: "Sheer: how many levels one stroke raises (+) or lowers (−) the ground, −8 … +8. Ctrl flips the direction."
+      }),
+      radius: msg({ id: "mapEditor.cliffs.tooltips.radius", message: "Brush radius in cells (1–16)." }),
+      roughness: msg({
+        id: "mapEditor.cliffs.tooltips.roughness",
+        message: "How ragged the wall's outline is along its edge (0–100 %)."
+      }),
+      seed: msg({
+        id: "mapEditor.cliffs.tooltips.seed",
+        message: "Seed of the wall's random edge; New seed rerolls it."
+      }),
+      strength: msg({
+        id: "mapEditor.cliffs.tooltips.strength",
+        message: "Auto cliff: how strongly each pass steepens the ground into a wall (0.05–0.5)."
+      }),
+      style: msg({
+        id: "mapEditor.cliffs.tooltips.style",
+        message: "Wall look: Cliff draws a jointed rock face, Boulders a slope of stacked rocks with a mossy foot."
       })
     }
   },
@@ -2087,11 +2118,11 @@ export const MAP_EDITOR_MESSAGES = {
       }),
       placeArchSpan: msg({
         id: "mapEditor.rocks.actions.placeArchSpan",
-        message: "Arch by pillars: click where the first pillar stands, then the second (Escape cancels)"
+        message: "Arch by its ends: click one outer end of the arch, then the other (Escape cancels)"
       }),
       placeArch: msg({
         id: "mapEditor.rocks.actions.placeArch",
-        message: "Place an arch: a rock bridge over a passage"
+        message: "Place an arch: a rock mass with a walkable gate through it"
       }),
       placeButte: msg({
         id: "mapEditor.rocks.actions.placeButte",
@@ -2110,7 +2141,7 @@ export const MAP_EDITOR_MESSAGES = {
     captions: {
       addTerrace: msg({ id: "mapEditor.rocks.captions.addTerrace", message: "Add terrace" }),
       apply: msg({ id: "mapEditor.rocks.captions.apply", message: "Apply" }),
-      archSpan: msg({ id: "mapEditor.rocks.captions.archSpan", message: "Arch by pillars" }),
+      archSpan: msg({ id: "mapEditor.rocks.captions.archSpan", message: "Arch by ends" }),
       carve: msg({ id: "mapEditor.rocks.captions.carve", message: "Carve" }),
       changeCrown: msg({ id: "mapEditor.rocks.captions.changeCrown", message: "Change" }),
       clearCuts: msg({ id: "mapEditor.rocks.captions.clearCuts", message: "Clear cuts" }),
@@ -2120,18 +2151,31 @@ export const MAP_EDITOR_MESSAGES = {
       removeTerrace: msg({ id: "mapEditor.rocks.captions.removeTerrace", message: "Remove" }),
       undoLastCut: msg({ id: "mapEditor.rocks.captions.undoLastCut", message: "Undo last cut" })
     },
+    carveShapes: {
+      gate: msg({ id: "mapEditor.rocks.carveShapes.gate", message: "Gate" }),
+      sphere: msg({ id: "mapEditor.rocks.carveShapes.sphere", message: "Sphere" })
+    },
     fields: {
       advanced: msg({ id: "mapEditor.rocks.fields.advanced", message: "Advanced" }),
       angular: msg({ id: "mapEditor.rocks.fields.angular", message: "Angular (0–1)" }),
+      archThickness: msg({ id: "mapEditor.rocks.fields.archThickness", message: "Arch thickness" }),
+      archWidth: msg({ id: "mapEditor.rocks.fields.archWidth", message: "Arch width" }),
       baseRadius: msg({ id: "mapEditor.rocks.fields.baseRadius", message: "Base radius" }),
       capRadius: msg({ id: "mapEditor.rocks.fields.capRadius", message: "Cap radius" }),
       carve: msg({ id: "mapEditor.rocks.fields.carve", message: "Carve" }),
+      carveGateHeight: msg({ id: "mapEditor.rocks.fields.carveGateHeight", message: "Carved gate height" }),
+      carveGateWidth: msg({ id: "mapEditor.rocks.fields.carveGateWidth", message: "Carved gate width" }),
       carveHeight: msg({ id: "mapEditor.rocks.fields.carveHeight", message: "Carve height above ground" }),
       carveRadius: msg({ id: "mapEditor.rocks.fields.carveRadius", message: "Carve radius" }),
+      carveShape: msg({ id: "mapEditor.rocks.fields.carveShape", message: "Carve shape" }),
       crownPlants: msg({ id: "mapEditor.rocks.fields.crownPlants", message: "Crown plants" }),
       crownRadius: msg({ id: "mapEditor.rocks.fields.crownRadius", message: "Crown radius" }),
       crownTile: msg({ id: "mapEditor.rocks.fields.crownTile", message: "Crown tile" }),
       crownTileNone: msg({ id: "mapEditor.rocks.fields.crownTileNone", message: "None – bare rock" }),
+      crownTileTooSmall: msg({
+        id: "mapEditor.rocks.fields.crownTileTooSmall",
+        message: "A crown of 1 or less is a bare rock tip: no tiles or plants (the chosen tile returns with a bigger crown)."
+      }),
       crownTrees: msg({ id: "mapEditor.rocks.fields.crownTrees", message: "Crown trees" }),
       cutCount: msg({
         id: "mapEditor.rocks.fields.cutCount",
@@ -2140,6 +2184,9 @@ export const MAP_EDITOR_MESSAGES = {
       defaultMaterial: msg({ id: "mapEditor.rocks.fields.defaultMaterial", message: "Default rock material" }),
       faces: msg({ id: "mapEditor.rocks.fields.faces", message: "Faces" }),
       facetAmount: msg({ id: "mapEditor.rocks.fields.facetAmount", message: "Facet amount (0–1)" }),
+      gateHeight: msg({ id: "mapEditor.rocks.fields.gateHeight", message: "Gate height" }),
+      gateRoundness: msg({ id: "mapEditor.rocks.fields.gateRoundness", message: "Gate roundness (0–1)" }),
+      gateWidth: msg({ id: "mapEditor.rocks.fields.gateWidth", message: "Gate width" }),
       height: msg({ id: "mapEditor.rocks.fields.height", message: "Height" }),
       joints: msg({ id: "mapEditor.rocks.fields.joints", message: "Joints" }),
       kind: msg({ id: "mapEditor.rocks.fields.kind", message: "Formation kind" }),
@@ -2148,8 +2195,6 @@ export const MAP_EDITOR_MESSAGES = {
       material: msg({ id: "mapEditor.rocks.fields.material", message: "Rock material" }),
       middleRadius: msg({ id: "mapEditor.rocks.fields.middleRadius", message: "Middle radius" }),
       passageAngle: msg({ id: "mapEditor.rocks.fields.passageAngle", message: "Passage angle (°)" }),
-      passageHalfWidth: msg({ id: "mapEditor.rocks.fields.passageHalfWidth", message: "Passage half width" }),
-      passageSpring: msg({ id: "mapEditor.rocks.fields.passageSpring", message: "Passage spring height" }),
       placed: msg({ id: "mapEditor.rocks.fields.placed", message: "Placed formations" }),
       satellites: msg({ id: "mapEditor.rocks.fields.satellites", message: "Satellite pillars" }),
       seed: msg({ id: "mapEditor.rocks.fields.seed", message: "Seed" }),
@@ -2165,22 +2210,26 @@ export const MAP_EDITOR_MESSAGES = {
     },
     hints: {
       applied: msg({ id: "mapEditor.rocks.hints.applied", message: "Formation updated." }),
-      archFirstPillar: msg({
-        id: "mapEditor.rocks.hints.archFirstPillar",
-        message: "Click where the arch's first pillar stands."
+      archFirstEnd: msg({
+        id: "mapEditor.rocks.hints.archFirstEnd",
+        message: "Click one outer end of the arch."
       }),
-      archPlaced: msg({ id: "mapEditor.rocks.hints.archPlaced", message: "Arch placed between the two pillars." }),
-      archSecondPillar: msg({
-        id: "mapEditor.rocks.hints.archSecondPillar",
-        message: "Click where the second pillar stands (Escape cancels)."
+      archFitted: msg({
+        id: "mapEditor.rocks.hints.archFitted",
+        message: "Arch fitted so 1.5 units of rock stay beside and above the gate: width {width}, height {height}, gate {gateWidth} × {gateHeight}."
+      }),
+      archPlaced: msg({ id: "mapEditor.rocks.hints.archPlaced", message: "Arch placed between the two ends." }),
+      archSecondEnd: msg({
+        id: "mapEditor.rocks.hints.archSecondEnd",
+        message: "Click the arch's other outer end (Escape cancels)."
       }),
       archSpanLong: msg({
         id: "mapEditor.rocks.hints.archSpanLong",
-        message: "The pillars were too far apart: the arch uses the widest passage ({width} units)."
+        message: "The ends were too far apart: the arch uses the widest arch ({width} units)."
       }),
       archSpanShort: msg({
         id: "mapEditor.rocks.hints.archSpanShort",
-        message: "The pillars were too close: the arch uses the narrowest passage ({width} units)."
+        message: "The ends were too close: the arch uses the narrowest arch ({width} units)."
       }),
       carveClick: msg({
         id: "mapEditor.rocks.hints.carveClick",
@@ -2189,7 +2238,7 @@ export const MAP_EDITOR_MESSAGES = {
       carved: msg({ id: "mapEditor.rocks.hints.carved", message: "Cut carved into the formation." }),
       carveInvalid: msg({
         id: "mapEditor.rocks.hints.carveInvalid",
-        message: "The carve radius must be 0.2–6 and the height 0–40."
+        message: "Check the carve fields: radius 0.2–6 and height 0–40, or gate width 3–12 and gate height 2.5 or more."
       }),
       carveLimit: msg({
         id: "mapEditor.rocks.hints.carveLimit",
@@ -2243,6 +2292,44 @@ export const MAP_EDITOR_MESSAGES = {
       hoodoo: msg({ id: "mapEditor.rocks.kinds.hoodoo", message: "Hoodoo" }),
       pillar: msg({ id: "mapEditor.rocks.kinds.pillar", message: "Pillar" })
     },
+    labels: {
+      angular: msg({ id: "mapEditor.rocks.labels.angular", message: "Angular" }),
+      archThickness: msg({ id: "mapEditor.rocks.labels.archThickness", message: "Thickness" }),
+      archWidth: msg({ id: "mapEditor.rocks.labels.archWidth", message: "Width" }),
+      baseRadius: msg({ id: "mapEditor.rocks.labels.baseRadius", message: "Base" }),
+      capRadius: msg({ id: "mapEditor.rocks.labels.capRadius", message: "Cap" }),
+      carveGateHeight: msg({ id: "mapEditor.rocks.labels.carveGateHeight", message: "Gate height" }),
+      carveGateWidth: msg({ id: "mapEditor.rocks.labels.carveGateWidth", message: "Gate width" }),
+      carveHeight: msg({ id: "mapEditor.rocks.labels.carveHeight", message: "Height" }),
+      carveRadius: msg({ id: "mapEditor.rocks.labels.carveRadius", message: "Radius" }),
+      carveShape: msg({ id: "mapEditor.rocks.labels.carveShape", message: "Shape" }),
+      crownPlants: msg({ id: "mapEditor.rocks.labels.crownPlants", message: "Plants" }),
+      crownRadius: msg({ id: "mapEditor.rocks.labels.crownRadius", message: "Crown" }),
+      crownTrees: msg({ id: "mapEditor.rocks.labels.crownTrees", message: "Trees" }),
+      defaultMaterial: msg({ id: "mapEditor.rocks.labels.defaultMaterial", message: "Map rock" }),
+      faces: msg({ id: "mapEditor.rocks.labels.faces", message: "Faces" }),
+      facetAmount: msg({ id: "mapEditor.rocks.labels.facetAmount", message: "Roughness" }),
+      gateHeight: msg({ id: "mapEditor.rocks.labels.gateHeight", message: "Gate height" }),
+      gateRoundness: msg({ id: "mapEditor.rocks.labels.gateRoundness", message: "Gate roundness" }),
+      gateWidth: msg({ id: "mapEditor.rocks.labels.gateWidth", message: "Gate width" }),
+      height: msg({ id: "mapEditor.rocks.labels.height", message: "Height" }),
+      joints: msg({ id: "mapEditor.rocks.labels.joints", message: "Joints" }),
+      kind: msg({ id: "mapEditor.rocks.labels.kind", message: "Kind" }),
+      leanX: msg({ id: "mapEditor.rocks.labels.leanX", message: "Lean X" }),
+      leanZ: msg({ id: "mapEditor.rocks.labels.leanZ", message: "Lean Z" }),
+      material: msg({ id: "mapEditor.rocks.labels.material", message: "Material" }),
+      middleRadius: msg({ id: "mapEditor.rocks.labels.middleRadius", message: "Middle" }),
+      passageAngle: msg({ id: "mapEditor.rocks.labels.passageAngle", message: "Angle (°)" }),
+      satellites: msg({ id: "mapEditor.rocks.labels.satellites", message: "Satellites" }),
+      seed: msg({ id: "mapEditor.rocks.labels.seed", message: "Seed" }),
+      summit: msg({ id: "mapEditor.rocks.labels.summit", message: "Summit" }),
+      terraceAngle: msg({ id: "mapEditor.rocks.labels.terraceAngle", message: "Facing (°)" }),
+      terraceHeightShare: msg({ id: "mapEditor.rocks.labels.terraceHeightShare", message: "Height (0–1)" }),
+      terraceReach: msg({ id: "mapEditor.rocks.labels.terraceReach", message: "Reach" }),
+      terraceWidth: msg({ id: "mapEditor.rocks.labels.terraceWidth", message: "Width" }),
+      x: msg({ id: "mapEditor.rocks.labels.x", message: "X" }),
+      z: msg({ id: "mapEditor.rocks.labels.z", message: "Z" })
+    },
     materials: {
       basalt: msg({ id: "mapEditor.rocks.materials.basalt", message: "Basalt" }),
       beddedRock: msg({ id: "mapEditor.rocks.materials.beddedRock", message: "Bedded rock" }),
@@ -2260,7 +2347,144 @@ export const MAP_EDITOR_MESSAGES = {
       pointed: msg({ id: "mapEditor.rocks.summits.pointed", message: "Pointed" })
     },
     orderOption: msg({ id: "mapEditor.rocks.orderOption", message: "{number}. {kind} — {material}" }),
-    section: msg({ id: "mapEditor.rocks.section", message: "Rock formations" })
+    section: msg({ id: "mapEditor.rocks.section", message: "Rock formations" }),
+    tooltips: {
+      angular: msg({
+        id: "mapEditor.rocks.tooltips.angular",
+        message: "Share of flat rock faces against round sides: 0 round, 1 angular."
+      }),
+      archThickness: msg({
+        id: "mapEditor.rocks.tooltips.archThickness",
+        message: "Arch: depth of the rock mass along the passage (2–10 units)."
+      }),
+      archWidth: msg({
+        id: "mapEditor.rocks.tooltips.archWidth",
+        message: "Arch: whole width of the rock mass across the passage (6–30). The gate is cut through its middle; at least 1.5 units of rock stay either side."
+      }),
+      baseRadius: msg({
+        id: "mapEditor.rocks.tooltips.baseRadius",
+        message: "Radius of the formation at its foot (units)."
+      }),
+      capRadius: msg({
+        id: "mapEditor.rocks.tooltips.capRadius",
+        message: "Hoodoo: radius of the cap rock on top of the neck."
+      }),
+      carveGateHeight: msg({
+        id: "mapEditor.rocks.tooltips.carveGateHeight",
+        message: "Gate carve: clear height of the gate above the ground (2.5 or more, so units walk through)."
+      }),
+      carveGateWidth: msg({
+        id: "mapEditor.rocks.tooltips.carveGateWidth",
+        message: "Gate carve: width of the walkable gate (3–12)."
+      }),
+      carveHeight: msg({
+        id: "mapEditor.rocks.tooltips.carveHeight",
+        message: "Sphere carve: height of the cut's centre above the ground."
+      }),
+      carveRadius: msg({
+        id: "mapEditor.rocks.tooltips.carveRadius",
+        message: "Sphere carve: radius of the rock removed per cut (0.2–6)."
+      }),
+      carveShape: msg({
+        id: "mapEditor.rocks.tooltips.carveShape",
+        message: "Sphere cuts niches, overhangs and caves; Gate cuts a walkable gate through the formation: click to run it through the centre, or drag to set its direction."
+      }),
+      crownPlants: msg({
+        id: "mapEditor.rocks.tooltips.crownPlants",
+        message: "Decorative grass and plants on the crown and terraces: 0 none, 1 dense. Never harvested."
+      }),
+      crownRadius: msg({
+        id: "mapEditor.rocks.tooltips.crownRadius",
+        message: "Radius of the formation at its top (units)."
+      }),
+      crownTrees: msg({
+        id: "mapEditor.rocks.tooltips.crownTrees",
+        message: "Decorative trees on the crown (render only, never felled)."
+      }),
+      defaultMaterial: msg({
+        id: "mapEditor.rocks.tooltips.defaultMaterial",
+        message: "Rock material of new formations on this map; the first entry keeps each kind's own material."
+      }),
+      faces: msg({ id: "mapEditor.rocks.tooltips.faces", message: "Number of flat faces around the column (3–12)." }),
+      facetAmount: msg({
+        id: "mapEditor.rocks.tooltips.facetAmount",
+        message: "Strength of the broad rock facets on the faces (0–1)."
+      }),
+      gateHeight: msg({
+        id: "mapEditor.rocks.tooltips.gateHeight",
+        message: "Arch: clear height of the gate's top above the ground. At least 2.5 so units walk through; 1.5 units of rock stay above it."
+      }),
+      gateRoundness: msg({
+        id: "mapEditor.rocks.tooltips.gateRoundness",
+        message: "Arch: how much of the gate's height its rounded top takes: 0 a flat top, 1 curved down to the floor."
+      }),
+      gateWidth: msg({ id: "mapEditor.rocks.tooltips.gateWidth", message: "Arch: width of the walkable gate (3–12)." }),
+      height: msg({
+        id: "mapEditor.rocks.tooltips.height",
+        message: "Whole height of the formation above its foot (an arch: the top of its rock mass)."
+      }),
+      joints: msg({
+        id: "mapEditor.rocks.tooltips.joints",
+        message: "Number of joint seams cut into the faces (0–12)."
+      }),
+      kind: msg({
+        id: "mapEditor.rocks.tooltips.kind",
+        message: "The formation kind: pillar, hoodoo, butte, crag or arch."
+      }),
+      leanX: msg({
+        id: "mapEditor.rocks.tooltips.leanX",
+        message: "How far the top leans along X, as a share of the height (−0.5–0.5)."
+      }),
+      leanZ: msg({
+        id: "mapEditor.rocks.tooltips.leanZ",
+        message: "How far the top leans along Z, as a share of the height (−0.5–0.5)."
+      }),
+      material: msg({
+        id: "mapEditor.rocks.tooltips.material",
+        message: "Photo rock material of the selected formation."
+      }),
+      middleRadius: msg({
+        id: "mapEditor.rocks.tooltips.middleRadius",
+        message: "Radius of the formation at half its height (units)."
+      }),
+      passageAngle: msg({
+        id: "mapEditor.rocks.tooltips.passageAngle",
+        message: "Arch: direction of the passage through the gate (a crag's cleft turns with it)."
+      }),
+      satellites: msg({
+        id: "mapEditor.rocks.tooltips.satellites",
+        message: "Smaller pillars grouped around the main pillar (0–6)."
+      }),
+      seed: msg({ id: "mapEditor.rocks.tooltips.seed", message: "Seed of the random shape; New seed rerolls it." }),
+      summit: msg({
+        id: "mapEditor.rocks.tooltips.summit",
+        message: "Shape of the top: plateau (level), irregular or pointed."
+      }),
+      terraceAngle: msg({
+        id: "mapEditor.rocks.tooltips.terraceAngle",
+        message: "Direction the terrace faces around the formation."
+      }),
+      terraceHeightShare: msg({
+        id: "mapEditor.rocks.tooltips.terraceHeightShare",
+        message: "Height of the terrace as a share of the formation's height."
+      }),
+      terraceReach: msg({
+        id: "mapEditor.rocks.tooltips.terraceReach",
+        message: "How far the terrace shelf reaches out of the rock."
+      }),
+      terraceWidth: msg({
+        id: "mapEditor.rocks.tooltips.terraceWidth",
+        message: "Half width of the terrace shelf along the face."
+      }),
+      x: msg({
+        id: "mapEditor.rocks.tooltips.x",
+        message: "Position of the formation's centre along X (Move applies it)."
+      }),
+      z: msg({
+        id: "mapEditor.rocks.tooltips.z",
+        message: "Position of the formation's centre along Z (Move applies it)."
+      })
+    }
   },
   sections: {
     animals: msg({ id: "mapEditor.sections.animals", message: "Animals" }),

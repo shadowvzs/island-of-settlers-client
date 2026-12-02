@@ -7,6 +7,7 @@ import { createRockFormationEditor } from "../src/app/map-editor/rock-formation-
 import { DEFAULT_MATERIAL_OPTIONS, ROCK_MATERIAL_OPTIONS } from "../src/app/map-editor/rock-formation-helpers";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
+import { createFormationFootprint } from "../src/shared/world/rock-formation-footprint";
 import {
   createFormationParams, type FormationParams, MAX_FORMATION_CUTS, MAX_ROCK_FORMATIONS, validRockFormations
 } from "../src/shared/world/rock-formations";
@@ -161,6 +162,24 @@ describe("rock formation editor", () => {
     expect(world.rockFormations![0]!.height).toBe(12.5);
   });
 
+  it("clamps an arch's gate in a lowered arch and grows the arch around a widened gate, with a hint", () => {
+    const { editor, store, world } = setup();
+    store.selectTool("rockFormation", 4);
+    editor.stamp({ x: 12, z: 12 });
+    editor.section.update({ height: "5" });
+    editor.apply();
+    expect(world.rockFormations![0]).toMatchObject({ gateHeight: 3.5, height: 5 });
+    expect(store.getState().hint).toMatchObject({ descriptor: M.rocks.hints.archFitted, values: { gateHeight: 3.5 } });
+    editor.section.update({ gateWidth: "9" });
+    editor.apply();
+    expect(world.rockFormations![0]).toMatchObject({ archWidth: 12, gateWidth: 9 });
+    expect(store.getState().hint).toMatchObject({ descriptor: M.rocks.hints.archFitted, values: { width: 12 } });
+    editor.section.update({ height: "3" });
+    editor.apply();
+    expectRefusal(store, M.rocks.hints.invalid);
+    expect(world.rockFormations![0]!.height).toBe(5);
+  });
+
   it("moves and deletes the selected formation, refusing the map edge and water", () => {
     const { editor, history, refreshed, store, world } = setup();
     store.selectTool("rockFormation", 2);
@@ -241,8 +260,8 @@ describe("rock formation editor", () => {
     history.endStroke();
     const ground = (x: number, z: number) => sampleSmooth(world, world.heights, x, z);
     const [cut] = world.rockFormations[1]!.cuts;
-    expect(cut).toMatchObject({ dx: -4, dz: 0, radius: 1.2 });
-    expect(cut!.dy).toBeCloseTo(ground(26, 20) + 1.5 - ground(30, 20), 1);
+    expect(cut).toMatchObject({ dx: -4, dz: 0, radius: 1.2, shape: "sphere" });
+    expect(cut!.shape === "sphere" && cut!.dy).toBeCloseTo(ground(26, 20) + 1.5 - ground(30, 20), 1);
     expect(editor.section.get()).toMatchObject({ cutCount: 1, selected: "1" });
     expect(refreshed).toEqual([[world.rockFormations[1]]]);
     editor.section.update({ carveHeight: "3", carveRadius: "2" });
@@ -261,7 +280,8 @@ describe("rock formation editor", () => {
     const { editor, store, world } = setup();
     editor.carve({ x: 40, z: 40 }, true);
     expectRefusal(store, M.rocks.hints.carveNoFormation);
-    const cuts = Array.from({ length: MAX_FORMATION_CUTS }, () => ({ dx: 0, dy: 1, dz: 0, radius: 1 }));
+    const cuts = Array.from({ length: MAX_FORMATION_CUTS },
+      () => ({ dx: 0, dy: 1, dz: 0, radius: 1, shape: "sphere" as const }));
     world.rockFormations = [{ ...createFormationParams("crag", 20, 20, 1), cuts }];
     editor.carve({ x: 20 + 3 + 1.4, z: 20 }, true);
     expect(store.getState().hintIsRefusal).toBe(true);
@@ -273,6 +293,32 @@ describe("rock formation editor", () => {
     editor.carve({ x: 21, z: 20 }, true);
     expectRefusal(store, M.rocks.hints.carveInvalid);
     expect(world.rockFormations[0]!.cuts).toHaveLength(0);
+  });
+
+  it("carves a walkable gate through a butte: a click runs it through the centre, a drag turns it", () => {
+    const { editor, history, store, world } = setup();
+    world.rockFormations = [{ ...createFormationParams("butte", 20, 20, 1), crownTile: "none" }];
+    world.formationFootprint = createFormationFootprint(world);
+    expect(world.formationFootprint![20 * world.cellsX + 20]).toBe(1);
+    editor.section.update({ carveGateHeight: "3.5", carveGateWidth: "4", carveShape: "gate" });
+    editor.pickCarve();
+    editor.carve({ x: 16, z: 20 }, true);
+    expect(world.rockFormations[0]!.cuts).toEqual([{ angle: 0, dx: -4, dz: 0, height: 3.5, shape: "gate", width: 4 }]);
+    editor.carve({ x: 16, z: 23 }, false);
+    history.endStroke();
+    expect(world.rockFormations[0]!.cuts).toHaveLength(1);
+    expect(world.rockFormations[0]!.cuts[0]).toMatchObject({ angle: 1.57, dx: -4, shape: "gate" });
+    history.undo();
+    expect(world.rockFormations[0]!.cuts).toHaveLength(0);
+    history.redo();
+    editor.section.update({ carveShape: "gate" });
+    editor.carve({ x: 24, z: 20 }, true);
+    history.endStroke();
+    world.formationFootprint = createFormationFootprint(world);
+    // the second gate runs through the centre along x: its cells are walkable again
+    for (let x = 14; x <= 26; x++) expect(world.formationFootprint![20 * world.cellsX + x], `x ${x}`).toBe(0);
+    expect(validRockFormations(world.rockFormations, world.cellsX, world.cellsZ)).toBe(true);
+    expect(store.getState().hintIsRefusal).toBe(false);
   });
 
   it("undoes the last cut and clears the cuts of the selected formation", () => {

@@ -34,6 +34,10 @@ interface ToolButtonProps {
   pressed?: boolean;
   onClick: () => void;
 }
+/** A field's hover tooltip in the active locale (none without one). */
+const resolveTooltip = (i18n: I18n, tooltip: EditorText | undefined) =>
+  (tooltip === undefined ? undefined : resolveEditorText(i18n, tooltip));
+
 /** The nations-typical-of text of an association (NATION-TERRAIN), "" when there is none. */
 const nationsTooltip = (nations: readonly string[] | undefined, i18n: I18n) => {
   if (!nations?.length) return "";
@@ -154,17 +158,19 @@ type NumberFieldProps = BoundFieldProps & {
   /** Input width by expected value length (default: a count of up to 7 characters). */
   size?: InputSize;
   step?: string;
+  /** The hover tooltip explaining the field (the label's title). */
+  tooltip?: EditorText;
   onBlur?: () => void;
 };
 /** A labelled number input sized to its values, the label beside it; the label repeats as `aria-label`. */
 export const NumberField = ({
-  ariaLabel, className, inputRef, label, max, min, required, size = "count", step, value, onBlur, onChange
+  ariaLabel, className, inputRef, label, max, min, required, size = "count", step, tooltip, value, onBlur, onChange
 }: NumberFieldProps) => {
   const { i18n } = useLingui();
   const resolvedLabel = resolveEditorText(i18n, label);
   const resolvedAria = resolveEditorText(i18n, ariaLabel ?? label);
   return (
-    <label className={joinClassNames("map-editor__number-field", className)}>
+    <label className={joinClassNames("map-editor__number-field", className)} title={resolveTooltip(i18n, tooltip)}>
       {resolvedLabel}
       <input
         aria-label={resolvedAria}
@@ -189,19 +195,26 @@ export const AuthoringControls = ({ children }: { children: ReactNode }) => (
 );
 
 type ChoiceFieldProps = BoundFieldProps & {
+  /** The accessible name when it differs from the visible label. */
+  ariaLabel?: EditorText;
   /** Class of the label (e.g. `map-editor__wide-field` to span the field grid). */
   className?: string;
   hidden?: boolean;
   label: EditorText;
   options: readonly FieldOption[];
+  /** The hover tooltip explaining the field (the label's title). */
+  tooltip?: EditorText;
 };
-/** A labelled select of text values; the label repeats as `aria-label`. */
-export const ChoiceField = ({ className, hidden, inputRef, label, options, value, onChange }: ChoiceFieldProps) => {
+/** A labelled select of text values; the label (or `ariaLabel`) repeats as `aria-label`. */
+export const ChoiceField = ({
+  ariaLabel, className, hidden, inputRef, label, options, tooltip, value, onChange
+}: ChoiceFieldProps) => {
   const { i18n } = useLingui();
   return (
-    <label className={className} hidden={hidden}>
+    <label className={className} hidden={hidden} title={resolveTooltip(i18n, tooltip)}>
       {resolveEditorText(i18n, label)}
-      <ListSelect inputRef={inputRef} label={label} options={options} value={value} onChange={onChange} />
+      <ListSelect inputRef={inputRef} label={ariaLabel ?? label} options={options} value={value}
+        onChange={onChange} />
     </label>
   );
 };

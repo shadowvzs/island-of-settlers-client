@@ -1118,6 +1118,9 @@
 }
 .map-editor__crown-tile > .map-editor__tools { grid-column: 1 / -1; }
 .map-editor__crown-tile > .map-editor__tools[hidden] { display: none; }
+/* A pillar crown too small for tiles: the field greys out and the hint spans the row. */
+.map-editor__crown-tile[aria-disabled="true"] > :is(img, span) { opacity: 0.5; }
+.map-editor__crown-tile > p { grid-column: 1 / -1; margin: 0; }
 .map-editor__authoring-controls label:has(> input[type="checkbox"]) {
   flex-direction: row;
   align-items: center;
