@@ -1,5 +1,5 @@
 import { createFacets } from "./sdf-facets";
-import { smoothstep, valueNoise2 } from "./sdf-math";
+import { smoothstep, valueNoise2, valueNoise3 } from "./sdf-math";
 
 /**
  * The large-scale character of a cliff wall's face (owner 2026-12-02: spontaneous walls in the geometry, not only the
@@ -15,8 +15,18 @@ const STYLE_FREQUENCY = 0.1;
 const BUTTRESS_FREQUENCY: readonly [number, number] = [0.32, 0.75];
 /** Buttress depth range (world units): calm walls .. deeply ribbed ones. */
 const BUTTRESS_DEPTH: readonly [number, number] = [0.06, 0.42];
+/**
+ * Ribs swell and fade along the wall and up it (owner 2026-12-02: no organ-pipe rows of equal ribs): the share of
+ * their depth kept at the calmest .. strongest, and the noise's frequency (per cell along, per unit up).
+ */
+const RIB_DEPTH_SHARE: readonly [number, number] = [0.25, 1];
+const RIB_VARIATION = Object.freeze({ along: 0.22, up: 0.32 } as const);
+/** Spread of the rib spacing between beds (each bed's ribs up to this share wider: never finer than the lattice). */
+const RIB_SPACING_SPREAD = 0.35;
 /** Recess depth (world units) under an overhanging ledge, at its strongest. */
 const LEDGE_RECESS = 0.32;
+/** Style noise over which a stretch of wall gets an overhanging ledge (an occasional horizontal break). */
+const LEDGE_STRENGTH: readonly [number, number] = [0.45, 0.72];
 /** Share of the wall's rise where ledges may run, and their half thickness (the overhang's crease). */
 const LEDGE_HEIGHT: readonly [number, number] = [0.3, 0.68];
 const LEDGE_CREASE = 0.035;
@@ -70,10 +80,17 @@ export const createWallCharacter = (seed: number): WallCharacter => {
     fracture: smoothstep(0.45, 0.8, valueNoise2(x * STYLE_FREQUENCY + 17.3, z * STYLE_FREQUENCY, seed + 22)),
     spacing: valueNoise2(x * STYLE_FREQUENCY, z * STYLE_FREQUENCY + 9.1, seed + 23)
   });
-  /** Ribs along the wall: their width and depth follow the style; they lean a little with height; `bed` shifts them. */
+  /**
+   * Ribs along the wall: their width and depth follow the style; they lean a little with height, swell and fade along
+   * the wall and up it; `bed` shifts them and sets their spacing.
+   */
   const buttressAt = (x: number, y: number, z: number, style: WallStyle, bed: number) => {
-    const frequency = BUTTRESS_FREQUENCY[1] - (BUTTRESS_FREQUENCY[1] - BUTTRESS_FREQUENCY[0]) * style.buttress;
-    const depth = BUTTRESS_DEPTH[0] + (BUTTRESS_DEPTH[1] - BUTTRESS_DEPTH[0]) * style.buttress;
+    const spacing = 1 - RIB_SPACING_SPREAD * valueNoise2(bed * 3.7, 0.5, seed + 29);
+    const frequency = (BUTTRESS_FREQUENCY[1] - (BUTTRESS_FREQUENCY[1] - BUTTRESS_FREQUENCY[0]) * style.buttress) *
+      spacing;
+    const swell = valueNoise3(x * RIB_VARIATION.along, y * RIB_VARIATION.up, z * RIB_VARIATION.along, seed + 30);
+    const depth = (BUTTRESS_DEPTH[0] + (BUTTRESS_DEPTH[1] - BUTTRESS_DEPTH[0]) * style.buttress) *
+      (RIB_DEPTH_SHARE[0] + (RIB_DEPTH_SHARE[1] - RIB_DEPTH_SHARE[0]) * swell);
     const lean = y * 0.06, shift = bed * 2.3;
     return (shapeRib(valueNoise2((x + lean + shift) * frequency, (z - lean) * frequency, seed + 24)) - 0.5) * depth;
   };
@@ -99,7 +116,7 @@ export const createWallCharacter = (seed: number): WallCharacter => {
   };
   /** An overhanging ledge on some stretches: the rock under its seeded height line stands back. */
   const ledgeAt = (x: number, z: number, rise: number, crease: number) => {
-    const strength = smoothstep(0.55, 0.8, valueNoise2(x * 0.16, z * 0.16, seed + 25));
+    const strength = smoothstep(LEDGE_STRENGTH[0], LEDGE_STRENGTH[1], valueNoise2(x * 0.16, z * 0.16, seed + 25));
     if (strength <= 0) return 0;
     const line = LEDGE_HEIGHT[0] + (LEDGE_HEIGHT[1] - LEDGE_HEIGHT[0]) * valueNoise2(x * 0.21, z * 0.21, seed + 26);
     return -LEDGE_RECESS * strength * (1 - smoothstep(line - crease, line + crease, rise));
