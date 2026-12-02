@@ -27,6 +27,8 @@ export const SKIRT_SINK = 0.045;
 export const SKIRT_TUCK = 0.12;
 /** Rounding radius range of the slab's top edge (the rounded shoulder of the lip, seeded along the edge). */
 const LIP_ROUNDING: readonly [number, number] = [0.25, 0.4];
+/** Width (cells) inside the break line where the terrain may be culled, so the slab's top there is never hidden. */
+const DRAWN_EDGE_OPEN = 0.15;
 /** Width (cells) inside the break line where the drawn top lies on the top level (cliff-upright.ts EDGE_REACH). */
 const DRAWN_EDGE_REACH = 1;
 /** Width (cells) outside the break line where the slab's top stays level before the shoulder rounds down. */
@@ -203,7 +205,8 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   /** The ground as drawn (cliff-upright.ts): the foot level outside the line, the top level along its inside. */
   const drawnGround = (x: number, z: number) => {
     const height = sampleSmooth(world, world.heights, x, z), breakDistance = at(grid.signedTop, x, z);
-    if (breakDistance > 0) return Math.min(height, at(grid.low, x, z));
+    // along the edge the terrain is culled (cliff-upright.ts): the slab's own top is what shows there
+    if (breakDistance > -DRAWN_EDGE_OPEN) return Math.min(height, at(grid.low, x, z));
     return breakDistance > -DRAWN_EDGE_REACH ? Math.max(height, at(grid.high, x, z)) : height;
   };
   const slab = (x: number, y: number, z: number, lite: boolean) => {
