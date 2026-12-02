@@ -1,14 +1,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
+import { type CliffSkirtField, createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
+import { sampleSkirtGrid } from "../src/render-common/formations/cliff-skirt-grid";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
 import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
 import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
 import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
-import { castRay, mergeScenes, sceneOf, upwardOf, type Vec3 } from "./helpers/ray-scene";
+import {
+  castRay, mergeScenes, sceneOf, showsHole, upwardOf, type Vec3, VIEW_DIRECTIONS
+} from "./helpers/ray-scene";
 
 const WHOLE = { maxX: 64, maxZ: 64, minX: 0, minZ: 0 };
 
@@ -88,11 +92,32 @@ const findStrayGrassRoots = (world: WorldData) => {
   return { roots, stray };
 };
 
+/** The highest drawn lip of any step at a point (the top a skirt vertex there may reach). */
+const highestLip = (field: CliffSkirtField, x: number, z: number) =>
+  Math.max(...field.grids.map(grid => sampleSkirtGrid(grid, grid.lip, x, z)));
+
 /**
- * Share of blade roots that may miss the drawn level ground: the ragged corners where a tier's edge zigzags between
- * merged and stepped walls within a vertex or two (a few blades sit a little off the ground there).
+ * View rays (every VIEW_DIRECTIONS tilt and yaw, from 30 units back) aimed at the ground around the terrace's stack
+ * that show the background or an interior (a ledge's foot, a slit along a seam between steps, a wall's end).
  */
-const STRAY_ROOT_SHARE = 0.004;
+const findHoles = (world: WorldData, set: "full" | "lite") => {
+  const scene = mergeScenes(sceneOf(collectTerrain(world)), sceneOf(collectSkirts(world)[set]));
+  const holes: string[] = [];
+  let rays = 0;
+  for (const direction of VIEW_DIRECTIONS) for (let x = 22; x <= 42; x += 0.23) for (let z = 22; z <= 42; z += 0.23) {
+    const y = sampleSmooth(world, world.heights, x, z);
+    rays += 1;
+    const origin: Vec3 = [x - direction[0] * 30, y - direction[1] * 30, z - direction[2] * 30];
+    if (showsHole(scene, origin, direction)) holes.push(`${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`);
+  }
+  return { holes, rays };
+};
+
+/**
+ * Share of view rays the detailed set may still show a hole on: a fold of its fitted relief where a one-cell sliver
+ * of a lower step stands against an upper wall's corner (a pixel or two; Minimal shows none).
+ */
+const FULL_HOLE_SHARE = 1e-4;
 
 beforeAll(() => formationMeshReady);
 
@@ -135,7 +160,28 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
     (_, createWorld) => {
       const { roots, stray } = findStrayGrassRoots(createWorld());
-      expect(stray.length, stray.slice(0, 12).join("  ")).toBeLessThanOrEqual(roots * STRAY_ROOT_SHARE);
+      expect(roots).toBeGreaterThan(5000);
+      expect(stray, stray.slice(0, 12).join("  ")).toEqual([]);
+    }, 120_000);
+
+  it.each(["full", "lite"] as const)(
+    "shows no hole at a ledge's foot and no slit along a seam between steps (%s set)", set => {
+      const { holes, rays } = findHoles(terraceWorld(), set);
+      const allowed = set === "lite" ? 0 : Math.floor(rays * FULL_HOLE_SHARE);
+      expect(holes.length, holes.slice(0, 8).join("  ")).toBeLessThanOrEqual(allowed);
+    }, 300_000);
+
+  it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(
+    "never stands a slab edge over the top it bounds (%s, both sets)", (_, createWorld) => {
+      const world = createWorld();
+      const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
+      const skirts = collectSkirts(world);
+      for (const { positions } of [...skirts.full, ...skirts.lite]) {
+        for (let vertex = 0; vertex < positions.length; vertex += 3) {
+          const x = positions[vertex]!, y = positions[vertex + 1]!, z = positions[vertex + 2]!;
+          expect(y, `over the top at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThanOrEqual(highestLip(field, x, z) + 0.02);
+        }
+      }
     }, 120_000);
 
   it.each(["full", "lite"] as const)("draws almost no steep terrain wall on the %s set", set => {

@@ -108,7 +108,10 @@ export interface CliffSkirtField {
   breakDistance: (x: number, z: number) => number;
   /** The ground facts the field reads, one grid per step of nested tiers (the chunk's upright terrain shares them). */
   grids: SkirtGrid[];
-  /** Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright). */
+  /**
+   * Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright); of
+   * nested tiers the lowest step's (a lower step's face under a narrow ledge is not buried by the upper foot).
+   */
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
   heightOnWall: (x: number, y: number, z: number) => number;
@@ -246,6 +249,12 @@ interface SkirtParts {
 const LEDGE_UNDER: readonly [number, number] = [-1.2, -0.6];
 /** Extra reach (cells) of a narrow ledge's slab inward of its tuck: up to and under the upper step's face. */
 const LEDGE_TUCK = 3;
+/**
+ * Ledge weights over which a narrow ledge's slab top turns level: wholly level by the weight from which the upright
+ * gives the ledge's ground to the upper foot (cliff-upright.ts), so the seam between snapped and kept ground always
+ * lies over level rock (no strip open between them).
+ */
+const LEDGE_LEVEL_WEIGHT: readonly [number, number] = [0.2, 0.5];
 
 /** How far a step's slab top runs level inward, 0..1: across a narrow ledge up to the next step's face. */
 type LedgeAt = (x: number, z: number) => number;
@@ -331,6 +340,35 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
 
 type SkirtLayer = ReturnType<typeof createSkirtLayer>;
 
+/**
+ * Fillet radius (field units) where two steps' slabs meet: their faces' relief leaves a crevice narrower than a
+ * lattice cell along the seam (a vertical slit through the rock), the smooth union fills it with rock.
+ */
+const STEP_WELD = 0.6;
+/** Depth under the lower lip (world units) over which the weld eases in: never a bulge over a top. */
+const STEP_WELD_DEPTH: readonly [number, number] = [0.15, 0.5];
+
+/**
+ * The union of the steps' slabs, welded along their seams (a quadratic smooth minimum of the two nearest, eased out
+ * toward the lip so no slab rises over the top it bounds).
+ */
+const createWeldedUnion = (layers: readonly SkirtLayer[]) => (x: number, y: number, z: number, lite: boolean) => {
+  let first = OUTSIDE_BAND, second = OUTSIDE_BAND;
+  let nearest: SkirtLayer | undefined, next: SkirtLayer | undefined;
+  for (const layer of layers) {
+    const value = layer.slab(x, y, z, lite);
+    if (value < first) [second, next, first, nearest] = [first, nearest, value, layer];
+    else if (value < second) [second, next] = [value, layer];
+  }
+  const gap = second - first;
+  if (!nearest || !next || gap >= STEP_WELD) return first;
+  const underLip = Math.min(nearest.at(nearest.grid.lip, x, z), next.at(next.grid.lip, x, z)) - y;
+  const radius = STEP_WELD * smoothstep(STEP_WELD_DEPTH[0], STEP_WELD_DEPTH[1], underLip);
+  if (gap >= radius) return first;
+  const blend = (radius - gap) / radius;
+  return first - (blend * blend * radius) / 4;
+};
+
 /** Bounds enclosing both (either may be missing). */
 const joinBounds = (a: SdfBounds | null, b: SdfBounds | null): SdfBounds | null => {
   if (!a || !b) return a ?? b;
@@ -378,13 +416,16 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   };
   const layers = grids.map((grid, index) => createSkirtLayer(world, grid, parts, (x, z) => {
     const ledge = grids.length > 1 ? findNarrowLedge(grids, index, x, z) : undefined;
-    return ledge ? ledge.weight * smoothstep(LEDGE_UNDER[0], LEDGE_UNDER[1], ledge.upperBreak) : 0;
+    if (!ledge) return 0;
+    return smoothstep(LEDGE_LEVEL_WEIGHT[0], LEDGE_LEVEL_WEIGHT[1], ledge.weight) *
+      smoothstep(LEDGE_UNDER[0], LEDGE_UNDER[1], ledge.upperBreak);
   }));
   const ownerAt = createSpaceOwner(layers);
   const stepAt = (x: number, z: number) => layers[pickNearestStep(grids, x, z)]!;
-  // nested tiers: the union of the steps' slabs
-  const union = (x: number, y: number, z: number, lite: boolean) => layers.reduce(
-    (nearest, layer) => Math.min(nearest, layer.slab(x, y, z, lite)), OUTSIDE_BAND);
+  const lowestGround = (x: number, z: number) => layers.reduce(
+    (lowest, layer) => Math.min(lowest, layer.drawnGround(x, z)), Infinity);
+  // nested tiers: the union of the steps' slabs, welded along their seams
+  const union = createWeldedUnion(layers);
   const distance: SignedDistance = (x, y, z) => union(x, y, z, false);
   return {
     bounds, breakDistance: (x, z) => {
@@ -395,7 +436,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
       const layer = ownerAt(x, y, z);
       return layer.at(layer.grid.lip, x, z) - y;
     },
-    distance, grids, ground: (x, z) => stepAt(x, z).drawnGround(x, z),
+    distance, grids, ground: lowestGround,
     heightOnWall: (x, y, z) => ownerAt(x, y, z).heightOnWall(x, y, z),
     liteSdf: (x, y, z) => union(x, y, z, true) * FIELD_SCALE, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
