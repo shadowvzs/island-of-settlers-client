@@ -45,12 +45,15 @@ export const economyColonyFixture = (group: typeof MATERIAL_TIER_GROUPS[number],
     expect(simulation.connectRoads(simulation.headquarters.access, building.access)).toBe(true);
     return building;
   };
-  if (renewable) place(20, 15, 17);
-  place(17, 22, 17);
+  // The merged Forester, Woodcutter and Quarry take the colony's tier on their own (former specialists).
+  const placeProducer = (type: number, x: number, z: number, tierWare: string) =>
+    expect(place(type, x, z).selectedOutput).toBe(tierWare);
+  if (renewable) placeProducer(20, 15, 17, group.logs);
+  placeProducer(17, 22, 17, group.logs);
   const sawmill = place(33, 27, 25);
   sawmill.workshopUpgrade = { level: group.tier };
   expect(simulation.setProductionMode(sawmill.uid, group.planks)).toBe(true);
-  place(19, 22, 34);
+  placeProducer(19, 22, 34, group.stone);
   // Explicit authored finite-resource fixture; real workers/roads/stock contacts process it.
   expect(simulation.loadState(simulation.saveState())).toEqual({ ok: true });
   return { place, simulation, world };

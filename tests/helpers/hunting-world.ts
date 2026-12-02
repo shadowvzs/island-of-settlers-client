@@ -1,4 +1,5 @@
 import { DEFAULT_WORLD_OPTIONS } from "../../src/shared/world/generation/generate-world";
+import { refreshTilePolicies } from "../../src/shared/world/tile-buildable";
 import { BLOCKING, BUILD, MATERIAL, MATERIAL_COUNT, PROP, type WorldData } from "../../src/shared/world/world-data";
 import { cachedWorld } from "./cached-worlds";
 
@@ -14,6 +15,9 @@ export const huntingWorld = (size = 64) => {
   world.props.count = 0;
   world.splat.fill(0);
   for (let i = 0; i < world.splat.length; i += MATERIAL_COUNT) world.splat[i + MATERIAL.grass] = 255;
+  // The catalog tile policy is derived from the splat: re-derive it, or the generated island's
+  // sand, rock and water cells stay unbuildable under the all-grass ground.
+  refreshTilePolicies(world);
   world.start = { x: 10, z: 10 };
   return world;
 };
