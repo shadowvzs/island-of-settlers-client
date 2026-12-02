@@ -24,6 +24,7 @@ import { createEditorInput } from "./editor-input";
 import { createEditorPanel } from "./editor-panel";
 import { createEditRefresher } from "./editor-refresh";
 import { type EditorTool, type EditorToolKind } from "./editor-store";
+import { refreshFormationChunks } from "./helpers";
 import { createHistoryRebuild } from "./history-rebuild";
 import { bindHistoryShortcuts } from "./history-shortcuts";
 import { createEditorFrameLoop, type EditorPointer } from "./map-editor-frame";
@@ -203,6 +204,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     isQueued: terrain.isQueued,
     rebuild: createHistoryRebuild({
       ...options,
+      refreshFormations: formations => refreshFormationChunks(world, renderer.mapEdit, formations),
       refreshGround: context.refreshGround,
       refresher,
       terrain

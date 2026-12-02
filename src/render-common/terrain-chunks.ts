@@ -107,6 +107,14 @@ export const listRegionChunks = (world: GridSize, cells: CellRegion): ChunkKey[]
   return chunks;
 };
 
+/** The distinct chunks owning these points (a point belongs to the chunk of its cell). */
+export const listPointChunks = (world: GridSize, points: readonly { x: number; z: number }[]): ChunkKey[] => {
+  const { chunksX, chunksZ } = getChunkCounts(world);
+  const toChunk = (value: number, count: number) => Math.min(count - 1, Math.max(0, Math.floor(value / CHUNK_CELLS)));
+  const ids = new Set(points.map(({ x, z }) => toChunk(z, chunksZ) * chunksX + toChunk(x, chunksX)));
+  return [...ids].map(id => ({ chunkX: id % chunksX, chunkZ: Math.floor(id / chunksX) }));
+};
+
 /**
  * Builds one chunk at render resolution; null for a water chunk without any wet quad. `preview`
  * skips the rock contact band (map editor: an instant look at new heights).

@@ -268,6 +268,8 @@ export interface RendererMapEdit {
    * the meadow stones of `rockCells` are rebuilt with it.
    */
   growProps?(sourceIndices: readonly number[], rockCells: CellRegion): void;
+  /** Rebuilds the rock formations owned by these chunks (map editor: placed, changed, moved or removed). */
+  refreshFormations(chunks: readonly ChunkKey[]): void;
   /** Regrows the field cover (grass, flowers, shells) on the cells' ground (after a stroke). */
   refreshFieldCover(cells: CellRegion): void;
   /** Remove newly covered procedural rocks, rebuilding only chunks that lost a rock. */

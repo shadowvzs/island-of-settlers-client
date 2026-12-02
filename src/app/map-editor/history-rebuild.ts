@@ -5,6 +5,7 @@ import {
   type WorldDiff
 } from "../../shared/world/editing/history/world-diff";
 import type { CellRegion } from "../../shared/world/grid-geometry";
+import type { FormationParams } from "../../shared/world/rock-formations";
 import type { HistoryStep } from "./editor-history";
 import type { EditRefresher } from "./editor-refresh";
 import type { TerrainTool } from "./terrain-tool";
@@ -20,6 +21,8 @@ export interface HistoryRebuildOptions {
    * terrain tool's ground again).
    */
   refreshGround: (cells: CellRegion) => void;
+  /** Rebuilds the meshes of the listed formations' chunks (the formations of both sides of a step). */
+  refreshFormations: (formations: readonly FormationParams[]) => void;
   refresher: EditRefresher;
   terrain: TerrainTool;
 }
@@ -30,6 +33,13 @@ const listReturnedStamps = (diff: WorldDiff | null, side: DiffSide) => {
   const other: DiffSide = side === "after" ? "before" : "after";
   const known = new Set(diff.terrain[other].stamps);
   return diff.terrain[side].stamps.filter((stamp) => !known.has(stamp));
+};
+
+/** The formations of both sides of a step that changed them (their chunks are rebuilt). */
+const listChangedFormations = (diff: WorldDiff | null): FormationParams[] => {
+  const sides = diff?.rockFormations;
+  if (!sides) return [];
+  return [...(sides.before ?? []), ...(sides.after ?? [])];
 };
 
 const isWaterChanged = (diff: WorldDiff | null) =>
@@ -54,6 +64,8 @@ export const createHistoryRebuild =
     if (restoredIds.length) options.onPropsRestored(restoredIds);
     if (moved.length) options.onPropsMoved?.(moved);
     const propsChanged = props.removed.length + props.restored.length > 0;
+    const formations = listChangedFormations(diff);
+    if (formations.length) options.refreshFormations(formations);
     if (hasLayerChange(diff, "heights")) {
       terrain.rebuildArea(area.cells, isWaterChanged(diff), listReturnedStamps(diff, side));
       refresher.afterTerrain({ cells: area.cells, propsChanged, removed: props.removed });

@@ -1,4 +1,5 @@
-import type { TerrainRenderer } from "../../render-common/renderer-contract";
+import type { RendererMapEdit, TerrainRenderer } from "../../render-common/renderer-contract";
+import { listPointChunks } from "../../render-common/terrain-chunks";
 import { MAP_FILE_EXTENSION } from "../../shared/world/save/map-format";
 import type { WorldData } from "../../shared/world/world-data";
 import { downloadBlob } from "../helpers";
@@ -100,4 +101,10 @@ export const runDeferredInspection = (
 /** Marks the world's build layers stale (scenario, ore or identity edits): build-space caches recompute. */
 export const bumpBuildRevision = (world: WorldData) => {
   world.buildRevision = (world.buildRevision ?? 0) + 1;
+};
+
+/** Rebuilds the formation meshes of every chunk owning one of the listed formations (before and after an edit). */
+export const refreshFormationChunks = (world: WorldData, mapEdit: Pick<RendererMapEdit, "refreshFormations">,
+  formations: readonly { x: number; z: number }[]) => {
+  if (formations.length) mapEdit.refreshFormations(listPointChunks(world, formations));
 };

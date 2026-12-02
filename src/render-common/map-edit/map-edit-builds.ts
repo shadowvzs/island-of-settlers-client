@@ -8,6 +8,7 @@ import { buildPropInstanceRange, type PropInstances } from "../props/prop-instan
 import type { RendererMapEdit } from "../renderer-contract";
 import { getIslandRocks,getKnownRocks } from "../rocks/island-rock-instances";
 import {
+  buildFormationMeshes,
   buildIslandRockBodies,
   buildStoneGroupMeshes,
   createRockMeshGround,
@@ -118,6 +119,12 @@ export const createRendererMapEdit = (
     const ids = chunks.map(({ chunkX, chunkZ }) => chunkZ * chunksX + chunkX);
     targets.replaceStones(group, ids, buildStoneGroupMeshes(world, rockGround, group, chunks));
   };
+  const refreshFormations = (chunks: readonly ChunkKey[]) => {
+    if (!chunks.length) return;
+    const { chunksX } = getChunkCounts(world);
+    const ids = [...new Set(chunks.map(({ chunkX, chunkZ }) => chunkZ * chunksX + chunkX))];
+    targets.replaceStones("formation", ids, buildFormationMeshes(world, getRockGround().terrain, chunks));
+  };
   /** New field cover of the cells' culling chunks (the exclusions are already updated). */
   const rebuildFieldCover = (cells: CellRegion) => {
     targets.patchCoverField?.(cells);
@@ -176,6 +183,7 @@ export const createRendererMapEdit = (
       targets.replaceRockChunks(ids, buildIslandRockBodies(world, getFog(), chunks).chunks);
     },
     refreshFieldCover: rebuildFieldCover,
+    refreshFormations,
     reserveRoadGround: (segments) => {
       excludeRoadFieldCover(world, segments);
       if (!segments.length) return;
