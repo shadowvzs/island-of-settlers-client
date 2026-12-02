@@ -1,7 +1,7 @@
 import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
-import type { PhotoRockType } from "../../shared/world/rock-formations";
+import type { RockType } from "../../shared/world/rock-formations";
 import { type GroundPaletteContext, type IslandRockWorld, resolveIslandRockType } from "../ground-palette";
 import {
   createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
@@ -66,7 +66,7 @@ const MIN_RISE = 0.3;
 /** Scale of the meshed field (block and facet relief make it change a little faster than a true distance). */
 const FIELD_SCALE = 0.8;
 /** Materials laid down in beds (plan Q6: bedding only for sedimentary rock). */
-const SEDIMENTARY: readonly PhotoRockType[] = ["beddedRock", "limestone", "redSandstone", "sandstone"];
+const SEDIMENTARY: readonly RockType[] = ["beddedRock", "limestone", "redSandstone", "sandstone"];
 /** Fixed bed sequence range, so every chunk sees the same beds. */
 const BED_RANGE: [number, number] = [-24, 64];
 
@@ -94,7 +94,7 @@ export interface CliffSkirtField {
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
   heightOnWall: (x: number, y: number, z: number) => number;
-  rockType: PhotoRockType;
+  rockType: RockType;
   /** The skirt solid at true scale (baked occlusion). */
   distance: SignedDistance;
   /** The meshed field (scaled, see FIELD_SCALE). */
@@ -186,7 +186,7 @@ const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, seed: number): Jo
 };
 
 /** Joint-bounded blocks: tall jointed columns in massive rock, thin uneven dipping beds in sedimentary rock. */
-const createSkirtBlocks = (rockType: PhotoRockType, seed: number) => {
+const createSkirtBlocks = (rockType: RockType, seed: number) => {
   const bedded = SEDIMENTARY.includes(rockType);
   return createBlockField({
     bedMax: bedded ? 1.5 : 6, bedMin: bedded ? 0.45 : 3, chamfer: 0.09, dipX: bedded ? 0.05 : 0,

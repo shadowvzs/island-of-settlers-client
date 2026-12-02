@@ -4,7 +4,7 @@ import type { Nation } from "../../../island-of-settlers-shared/src/nations";
 import type { ExpeditionTheme } from "../shared/settlement/island-discovery-policy";
 import { ISLAND_THEMES, type IslandTheme, THEME_COUNT } from "../shared/world/generation/island-themes";
 import type { GroundPalette, RockPaletteId, SandPaletteId, SoilPaletteId } from "../shared/world/ground-palette";
-import type { PhotoRockType, RockType } from "../shared/world/rock-formations";
+import type { RockType } from "../shared/world/rock-formations";
 
 /**
  * Ground palette tints (GROUND-PALETTE, owner 2026-11-17), shared by the GLSL grounds (full, lite) and the
@@ -52,7 +52,7 @@ export const SOIL_TINTS: Record<SoilPaletteId, readonly [number, number, number]
  * that palette. Cream limestone takes the pale grey boulder too: the `limestone` photo (marble_cliff_03) reads
  * orange-tan beside the cream ground rock; formations may still choose it.
  */
-interface RockTint { rgb: readonly [number, number, number]; lava: number; photo: PhotoRockType; }
+interface RockTint { rgb: readonly [number, number, number]; lava: number; photo: RockType; }
 
 export const ROCK_TINTS: Record<RockPaletteId, RockTint> = {
   grey: { rgb: [1, 1, 1], lava: 0, photo: "greyBoulder" },
@@ -144,7 +144,7 @@ export const getRockPropTint = (palettes: readonly ClimatePalette[], shares: rea
  * material (the one new formations take), else the photo of the rock palette with the largest theme share.
  */
 export const getIslandRockType = (palettes: readonly ClimatePalette[], shares: readonly number[],
-  rockMaterialDefault?: RockType): PhotoRockType => {
+  rockMaterialDefault?: RockType): RockType => {
   if (rockMaterialDefault) return rockMaterialDefault;
   let dominant = 0;
   shares.forEach((share, theme) => {

@@ -10,7 +10,7 @@ import {
   resolveThemePalettes
 } from "../../render-common/ground-palette";
 import type { GroundPalette } from "../../shared/world/ground-palette";
-import type { PhotoRockType } from "../../shared/world/rock-formations";
+import type { RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 
 type PaletteUniforms = Record<"uClimatePalette" | "uRockPalette" | "uSandPalette" | "uSoilPalette", IUniform<Matrix4>>
@@ -52,7 +52,7 @@ const samePalette = (a: GroundPalette | undefined, b: GroundPalette) =>
  * boulder rock material only when the choice changed.
  */
 export const createGroundPaletteSync = (uniforms: PaletteUniforms, world: WorldData,
-  context: GroundPaletteContext, onRockType: (rockType: PhotoRockType) => void = () => {}) => {
+  context: GroundPaletteContext, onRockType: (rockType: RockType) => void = () => {}) => {
   const seen: GroundPalette = { ...world.groundPalette };
   let seenDefault = world.rockMaterialDefault;
   return () => {

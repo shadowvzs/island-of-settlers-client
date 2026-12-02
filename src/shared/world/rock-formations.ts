@@ -12,13 +12,12 @@ import { MATERIAL, MATERIAL_COUNT } from "./world-data";
 
 export type FormationKind = "arch" | "butte" | "crag" | "hoodoo" | "pillar";
 export type Summit = "irregular" | "plateau" | "pointed";
-/** Rock material ids of `assets/textures/rocks/rock-materials.json` (owner Q19: selectable, map default). */
-export type RockType = "beddedRock" | "granite" | "limestone" | "mossyStone" | "redSandstone" | "sandstone";
 /**
- * Every photo rock material of the manifest: the selectable ones and the palette defaults only the island's own rock
- * takes (boulders, loose stones, cliff walls without an authored material).
+ * Photo rock material ids of `assets/textures/rocks/rock-materials.json` (owner Q19: selectable per formation and
+ * as the map default; the palette rock of the island's boulders, loose stones and unauthored cliff walls).
  */
-export type PhotoRockType = RockType | "basalt" | "greyBoulder";
+export type RockType = "basalt" | "beddedRock" | "granite" | "greyBoulder" | "limestone" | "mossyStone" |
+  "redSandstone" | "sandstone";
 
 export interface TerraceParams {
   /** Facing direction around the formation (radians). */
@@ -128,8 +127,8 @@ export const crownTileLayer = (tile: CrownTile): number => {
 };
 
 export const FORMATION_KINDS: readonly FormationKind[] = ["arch", "butte", "crag", "hoodoo", "pillar"];
-export const ROCK_TYPES: readonly RockType[] = ["beddedRock", "granite", "limestone", "mossyStone", "redSandstone",
-  "sandstone"];
+export const ROCK_TYPES: readonly RockType[] = ["basalt", "beddedRock", "granite", "greyBoulder", "limestone",
+  "mossyStone", "redSandstone", "sandstone"];
 export const SUMMITS: readonly Summit[] = ["irregular", "plateau", "pointed"];
 
 /** A known rock material id (map default and formation material checks). */

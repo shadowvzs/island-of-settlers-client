@@ -4,12 +4,16 @@ import { createEditorHistory } from "../src/app/map-editor/editor-history";
 import { createEditorStore } from "../src/app/map-editor/editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../src/app/map-editor/messages";
 import { createRockFormationEditor } from "../src/app/map-editor/rock-formation-editor";
+import { DEFAULT_MATERIAL_OPTIONS, ROCK_MATERIAL_OPTIONS } from "../src/app/map-editor/rock-formation-helpers";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import {
-  createFormationParams, type FormationParams, MAX_FORMATION_CUTS, MAX_ROCK_FORMATIONS
+  createFormationParams, type FormationParams, MAX_FORMATION_CUTS, MAX_ROCK_FORMATIONS, validRockFormations
 } from "../src/shared/world/rock-formations";
+import { readMapFile } from "../src/shared/world/save/map-reader";
+import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { BLOCKING } from "../src/shared/world/world-data";
+import { flatWorld } from "./helpers/cliff-world";
 import { huntingWorld } from "./helpers/hunting-world";
 
 const noop = () => undefined;
@@ -69,6 +73,29 @@ describe("rock formation editor", () => {
     history.undo();
     expect(world.rockMaterialDefault).toBe("mossyStone");
     expect(editor.section.get().defaultMaterial).toBe("mossyStone");
+  });
+
+  it("offers the grey boulder and basalt photo rocks as formation and map default materials", () => {
+    const photoRocks = [
+      { label: M.rocks.materials.basalt, value: "basalt" },
+      { label: M.rocks.materials.greyBoulder, value: "greyBoulder" }
+    ];
+    expect(ROCK_MATERIAL_OPTIONS).toEqual(expect.arrayContaining(photoRocks));
+    expect(DEFAULT_MATERIAL_OPTIONS).toEqual(expect.arrayContaining(photoRocks));
+    const { editor, world } = setup();
+    editor.setDefaultMaterial("greyBoulder");
+    expect(world.rockMaterialDefault).toBe("greyBoulder");
+  });
+
+  it("validates and round-trips the grey boulder and basalt materials in a saved map", async () => {
+    const world = flatWorld();
+    world.rockFormations = [{ ...createFormationParams("butte", 20, 20, 1), rockType: "basalt" }];
+    world.rockMaterialDefault = "greyBoulder";
+    expect(validRockFormations(world.rockFormations, world.cellsX, world.cellsZ)).toBe(true);
+    const input = { animals: [], name: "photo rocks", savedAt: 0, source: "test" };
+    const loaded = (await readMapFile(await writeMapFile(world, input, { profile: "map" }))).world;
+    expect(loaded.rockFormations![0]!.rockType).toBe("basalt");
+    expect(loaded.rockMaterialDefault).toBe("greyBoulder");
   });
 
   it("places the picked crown tile and applies a new one to the selected formation", () => {

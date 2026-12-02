@@ -2218,8 +2218,10 @@ export const MAP_EDITOR_MESSAGES = {
       pillar: msg({ id: "mapEditor.rocks.kinds.pillar", message: "Pillar" })
     },
     materials: {
+      basalt: msg({ id: "mapEditor.rocks.materials.basalt", message: "Basalt" }),
       beddedRock: msg({ id: "mapEditor.rocks.materials.beddedRock", message: "Bedded rock" }),
       granite: msg({ id: "mapEditor.rocks.materials.granite", message: "Granite" }),
+      greyBoulder: msg({ id: "mapEditor.rocks.materials.greyBoulder", message: "Grey boulder" }),
       kindDefault: msg({ id: "mapEditor.rocks.materials.kindDefault", message: "Each kind's own material" }),
       limestone: msg({ id: "mapEditor.rocks.materials.limestone", message: "Limestone" }),
       mossyStone: msg({ id: "mapEditor.rocks.materials.mossyStone", message: "Mossy stone" }),

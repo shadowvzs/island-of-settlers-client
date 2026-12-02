@@ -1,5 +1,5 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
-import { type PhotoRockType, rockFormations } from "../../shared/world/rock-formations";
+import { type RockType, rockFormations } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import { buildCliffSkirtMesh } from "../formations/cliff-skirt-mesh";
 import { buildFormationMesh, FORMATION_DETAIL } from "../formations/formation-mesh";
@@ -41,7 +41,7 @@ export interface IslandRockMesh {
    * Authored photo rock material (formations, cliff walls of a map default); unset: the island's own photo rock
    * (renderers resolve it with the palette context), or the sculpted rock for mine stones.
    */
-  rockMaterial?: PhotoRockType;
+  rockMaterial?: RockType;
   /**
    * Stones the map editor rebuilds per chunk (mine chips and meadow stones): their
    * own meshes; unset for the rest of the rock layer.

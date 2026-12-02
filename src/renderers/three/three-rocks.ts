@@ -38,7 +38,7 @@ import {
 } from "../../render-common/shaders/rock-glsl";
 import { ROCK_PHOTO_GLSL } from "../../render-common/shaders/rock-photo-glsl";
 import type { PaintedTexture } from "../../render-common/trees/atlas-canvas";
-import type { PhotoRockType } from "../../shared/world/rock-formations";
+import type { RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 import { createAtlasTexture } from "./three-materials";
 import type { RockPhotoLibrary, RockPhotoTextures } from "./three-rock-photo";
@@ -227,7 +227,7 @@ const noMacroNormals = createAtlasTexture(NO_MACRO_NORMAL_PIXELS, 1, 1);
 interface RockPhotoOptions {
   groundAlbedo: Texture;
   /** Photo material of the island's boulders and loose stones (resolveIslandRockType); unset: the sculpted rock. */
-  islandRock?: PhotoRockType;
+  islandRock?: RockType;
   library: RockPhotoLibrary;
 }
 
@@ -317,14 +317,14 @@ export const createThreeRocks = (
    * Photo meshes draw with the sculpted rock until their photo textures arrive, then swap (only to the material
    * last asked for: the island's material can change while a load is pending).
    */
-  const applyPhotoMaterial = (mesh: Mesh, id: PhotoRockType, library: RockPhotoLibrary) => {
+  const applyPhotoMaterial = (mesh: Mesh, id: RockType, library: RockPhotoLibrary) => {
     mesh.userData.rockPhoto = id;
     void library.load(id).then((textures) => {
       if (mesh.parent && mesh.userData.rockPhoto === id) mesh.material = photoMaterialOf(id, textures);
     });
   };
   /** The island's boulders and loose stones (and the stones growing back) take another photo rock material. */
-  const setIslandRockType = (id: PhotoRockType) => {
+  const setIslandRockType = (id: RockType) => {
     islandRock = id;
     if (!photos) return;
     islandStones.forEach((mesh) => applyPhotoMaterial(mesh, id, photos.library));
