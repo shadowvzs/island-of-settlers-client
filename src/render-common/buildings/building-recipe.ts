@@ -263,6 +263,8 @@ export interface BuildingPart {
     | "cylinder"
     | "sphere"
     | "rock"
+    /** Quarried granite ware block (granite-block-geometry.ts). */
+    | "granite-block"
     | "structural-rock"
     | "catapult-rock" | "catapult-deck" | "catapult-scoop" | "iron-ingot"
     | "arch-spandrel"

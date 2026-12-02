@@ -76,6 +76,7 @@ import { omitBuriedBoxFaces } from "./geometry-buried-box-faces";
 import { compactPrimitiveCaps } from "./geometry-compact-caps";
 import { removeEmptyTriangles } from "./geometry-empty-triangles";
 import { omitGroundBottom } from "./geometry-ground-bottom";
+import { createGraniteBlockGeometry } from "./granite-block-geometry";
 import { createGrapeBunchGeometry } from "./grape-bunch-geometry";
 import { getSwayMaterial, setSwayPivot, updateHangingDecorSway } from "./hanging-decor-sway";
 import { createIndigenousFloorHideGeometry } from "./indigenous-floor-hide-geometry";
@@ -433,6 +434,7 @@ const partGeometry = (part: BuildingPart, detailed: boolean) => {
   else if (part.shape === "structural-rock") geometry = createStructuralRockGeometry(detailed, part.decorVariant, part.rockFacets, part.rockBuriedBack);
   else if (part.shape === "catapult-scoop") geometry = createCatapultScoopGeometry(detailed);
   else if (part.shape === "iron-ingot") geometry = createIronIngotGeometry();
+  else if (part.shape === "granite-block") geometry = createGraniteBlockGeometry(detailed);
   else if (part.shape === "rock") {
     geometry = new IcosahedronGeometry(0.5, detailed ? 1 : 0);
     const vertices = geometry.getAttribute("position");

@@ -3,6 +3,7 @@ import type { Point3 } from "../buildings/building-recipe";
 import type { AddPart } from "../buildings/roman-resource-workshops";
 import { stoneWareAppearance, woodWareAppearance } from "./advanced-material-variants";
 import type { WareId } from "./ware-catalog";
+import { STONE_WARE_BLOCK } from "./ware-dimensions";
 import { addTimberLog } from "./ware-timber-recipe";
 
 const DARK_HEARTWOOD: Point3 = [.55, .35, .23];
@@ -109,14 +110,14 @@ const addLimestone = (part: AddPart, detailed: boolean, appearance: { body: read
     part("paint", [0, y, .123], [.25, .002, .002], 3, "box", undefined, [...appearance.seam] as Point3);
 };
 
-const addGranite = (part: AddPart, appearance: { body: readonly number[]; seam: readonly number[] }) => {
-  const chunks: [number, number, number, number, number, number][] = [
-    [-.065, -.015, -.025, .30, .28, .29], [.085, -.045, .065, .25, .22, .25]
-  ];
-  for (const [x, y, z, w, h, d] of chunks) {
-    part("paint", [x, y, z], [w, h, d], 3, "rock", [0, (x + z) * 2.3, 0],
-      [...appearance.body] as Point3);
-  }
+/**
+ * One quarried granite block in the stone ware's envelope and resting height (owner 2026-12-02): three fit side by
+ * side in the Quarry's stone bays, readable at gameplay distance; carried like stone.
+ */
+const addGranite = (part: AddPart, appearance: { body: readonly number[] }) => {
+  const { centreY, edge } = STONE_WARE_BLOCK, height = edge * .94;
+  part("paint", [0, centreY - (edge - height) / 2, 0], [edge * .98, height, edge * .96], 3, "granite-block",
+    undefined, [...appearance.body] as Point3);
 };
 
 const addBasalt = (part: AddPart, appearance: { body: readonly number[]; seam: readonly number[] }) => {

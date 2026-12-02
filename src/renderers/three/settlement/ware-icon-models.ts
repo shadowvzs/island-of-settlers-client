@@ -26,12 +26,9 @@ const ORE_ICON_LOOKS: Readonly<Record<OreIconWare, {
   ironOre: { stone: "#654b39", stoneRoughness: .9, vein: "#b0663b", veinMetalness: .12, veinRoughness: .6 }
 };
 
-/**
- * Ware models framed by their actual vertices: textile bundles, and the rounded granite chunks whose box corners
- * would leave the icon small inside its tile.
- */
+/** Textile bundles framed by their actual vertices; their box corners would leave the icon small inside its tile. */
 const TIGHT_FRAMED_WARE_ICONS: Readonly<Record<string, { framingMargin: number }>> = {
-  cloth: { framingMargin: 1.08 }, flax: { framingMargin: 1.08 }, granite: { framingMargin: 1.28 }
+  cloth: { framingMargin: 1.08 }, flax: { framingMargin: 1.08 }
 };
 
 const createHandcartIconModel = () => {

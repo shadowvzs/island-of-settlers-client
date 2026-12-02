@@ -60,5 +60,6 @@ export const CART_CARGO_LAYOUTS = {
   cedarLogs: BASE_CART_CARGO_LAYOUTS.hardwoodLogs, cedarPlanks: BASE_CART_CARGO_LAYOUTS.hardwoodPlanks,
   walnutLogs: BASE_CART_CARGO_LAYOUTS.hardwoodLogs, walnutPlanks: BASE_CART_CARGO_LAYOUTS.hardwoodPlanks,
   mahoganyLogs: BASE_CART_CARGO_LAYOUTS.hardwoodLogs, mahoganyPlanks: BASE_CART_CARGO_LAYOUTS.hardwoodPlanks,
-  limestone: BASE_CART_CARGO_LAYOUTS.marble, basalt: BASE_CART_CARGO_LAYOUTS.marble, granite: BASE_CART_CARGO_LAYOUTS.marble
+  limestone: BASE_CART_CARGO_LAYOUTS.marble, basalt: BASE_CART_CARGO_LAYOUTS.marble,
+  granite: BASE_CART_CARGO_LAYOUTS.stone
 };
