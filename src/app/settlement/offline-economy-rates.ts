@@ -293,7 +293,7 @@ export const estimateOfflineEconomyRates = (
     const bonus = buildingTalentBonus(building.typeId, talents, colony);
     const factor = workshopCycleFactor(building, bonus);
     let workSeconds = Math.max(...selected.map(ware =>
-      effectiveProductionSeconds(rule.seconds, building.typeId, ware) / factor));
+      effectiveProductionSeconds(rule.seconds, ware) / factor));
     let visits = batch, sourceWait = 0;
     let persistentCrop = false, ownedFieldGeometry = false;
     const crop = cropRecipe(building.typeId);
@@ -303,7 +303,7 @@ export const estimateOfflineEconomyRates = (
     if (building.typeId === 27) {
       // The live pile takes 12 building visits (6 logs), 6 uncovering visits and 6 coal visits.
       batch = 6; outputs.coal = 6; inputs.logs = 6; visits = 24;
-      workSeconds = effectiveProductionSeconds(rule.seconds * visits, building.typeId, "coal") / factor;
+      workSeconds = effectiveProductionSeconds(rule.seconds * visits, "coal") / factor;
       sourceWait = 60;
       notes.push("charcoal full pile serialized including burning; saved partial pile not credited");
     } else {
@@ -390,7 +390,7 @@ export const estimateOfflineEconomyRates = (
       HANDCART_LOGISTICS.itemSeconds * 2 * (inputUnits + carrierOutputUnits);
     let workerTravelSeconds = rule.outdoor ? 2 * resourceWorkRadius(rule.outdoor) / WORKER_WALK_SPEED * visits : 0;
     if (boatTrip) {
-      workSeconds = effectiveProductionSeconds(boatTrip.inPlaceSeconds, building.typeId, "fish") / factor;
+      workSeconds = effectiveProductionSeconds(boatTrip.inPlaceSeconds, "fish") / factor;
       workerTravelSeconds = boatTrip.travelSeconds;
       notes.push(`boat trip: saved launch slot, mean rowing route over the saved nets, ${FISHER_BOAT_CATCH} fish per trip`);
     }
@@ -430,9 +430,8 @@ export const estimateOfflineEconomyRates = (
     if (boatTrip) handlingUnits = WARE_TRANSFER_SECONDS;
     // Stock hand-offs and rest are in-place worker phases: the same level/talent cycle rate and
     // material time scale advance them as the work timer.
-    const handling = effectiveProductionSeconds(handlingUnits, building.typeId, selected[0]) / factor;
-    const restSeconds = effectiveProductionSeconds(WORKER_REST_SECONDS * visits,
-      building.typeId, selected[0]) / factor;
+    const handling = effectiveProductionSeconds(handlingUnits, selected[0]) / factor;
+    const restSeconds = effectiveProductionSeconds(WORKER_REST_SECONDS * visits, selected[0]) / factor;
     const serviceSeconds = workSeconds + workerTravelSeconds + restSeconds + handling;
     // Independent field sites grow concurrently while the worker visits the other sites. With
     // owned crop plots the harvest service time already exceeds one plot's amortized growth

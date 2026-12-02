@@ -55,7 +55,7 @@ export const productionCycleRate = (
 ) => {
   const factor = workshopCycleFactor(building, talentBonus, context);
   if (!hasLevelEffect(building.typeId, "workSpeed") || isNeutralSite(building, context)) return factor;
-  return factor / productionTimeScale(building.typeId, output);
+  return factor / productionTimeScale(output);
 };
 /** Tavern recruit training rate: its level plus the recruit training talent. */
 export const tavernTrainingFactor = (building: OwnedUpgradeBuilding, talentBonus = 0, context?: EconomyContext) => {
@@ -144,7 +144,7 @@ export const workerCycleRateDetail = (
   // Match `productionCycleRate`: only a type with the work-speed effect uses the material time
   // scale; other producers keep the plain talent/level factor.
   const materialScale = hasLevelEffect(building.typeId, "workSpeed") && !isNeutralSite(building, context)
-    ? productionTimeScale(building.typeId, actor.productionOutput) : 1;
+    ? productionTimeScale(actor.productionOutput) : 1;
   return { applies: true, levelShare, materialScale,
     rate: (1 + levelShare + talentShare) / materialScale, talentShare };
 };

@@ -75,7 +75,7 @@ export const remainingShipMaterials = (steps: number, cloth: number): Material[]
 const shipVisitTicks = (building: SettlementBuilding, site: SavedSite, material: Material,
   talentBonus: number, nation?: WorkerNation) => {
   const factor = workshopCycleFactor(building, talentBonus);
-  const work = effectiveProductionSeconds(3.5, building.typeId, "planks") / factor;
+  const work = effectiveProductionSeconds(3.5, "planks") / factor;
   const stock = offlineStockTripSeconds(building, "input", material, nation);
   const siteTrip = 2 * distance(building.access, site.land) / .9;
   return Math.max(1, Math.ceil((work + stock + siteTrip + 1) * TPS));

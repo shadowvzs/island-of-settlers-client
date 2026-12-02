@@ -12,12 +12,12 @@ export const productionMaterialTier = (output?: string) =>
 
 /**
  * Real time per authored rule second: halved production times, times the material tier's work time (balance
- * `materials.tiers[].workTime`; higher tiers plant, cut and quarry slower). The tier comes from `output` alone;
- * `typeId` stays in the signature for its many callers.
+ * `materials.tiers[].workTime`; higher tiers plant, cut and quarry slower). The tier comes from the cycle's
+ * `output` ware.
  */
-export const productionTimeScale = (_typeId: number, output?: string) =>
+export const productionTimeScale = (output?: string) =>
   MATERIAL_TIER_WORK_TIME[productionMaterialTier(output)]! / PRODUCTION_SPEED_FACTOR;
 
 /** Real seconds of a cycle authored as `seconds` (before upgrades and talents). */
-export const effectiveProductionSeconds = (seconds: number, typeId: number, output?: string) =>
-  seconds * productionTimeScale(typeId, output);
+export const effectiveProductionSeconds = (seconds: number, output?: string) =>
+  seconds * productionTimeScale(output);

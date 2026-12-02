@@ -439,15 +439,14 @@ const classify = (
     const outputs: Goods = { [outputWare]: 1 };
     const cycleFactor = Math.max(1e-9,
       workshopCycleFactor(building, productionTalentBonus(building, options.talents, colony)));
-    const workSeconds = effectiveProductionSeconds(rule!.seconds, building.typeId, outputWare) / cycleFactor;
+    const workSeconds = effectiveProductionSeconds(rule!.seconds, outputWare) / cycleFactor;
     const inputUnits = Object.values(inputs).reduce((sum, count) => sum + count, 0);
     const outputUnits = Object.values(outputs).reduce((sum, count) => sum + count, 0);
     // Rest and stock hand-offs are in-place phases, so the same production-time and worker-cycle
     // scales apply. The constants come from the live balance module and remain configurable.
     const workerOverheadSeconds = (
-      effectiveProductionSeconds(options.workerRestSeconds, building.typeId, outputWare) +
-      effectiveProductionSeconds(options.workerHandlingSeconds * (inputUnits + outputUnits),
-        building.typeId, outputWare)
+      effectiveProductionSeconds(options.workerRestSeconds, outputWare) +
+      effectiveProductionSeconds(options.workerHandlingSeconds * (inputUnits + outputUnits), outputWare)
     ) / cycleFactor;
     const carrierTripsPerCycle = Math.max(1,
       Math.ceil(inputUnits / options.carrierCapacity), Math.ceil(outputUnits / options.carrierCapacity));

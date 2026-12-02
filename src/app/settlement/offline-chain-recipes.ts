@@ -104,7 +104,7 @@ const chainRecipe = (
   const inputs = pooledInputs(perCycle(record.inputs, cycles), eatsAnyFood);
   // A material producer's tier choice sets its cycle time (the specialists got it from their type).
   const tierWare = isMaterialProducer(building.typeId) ? building.selectedOutput : undefined;
-  const cycleSeconds = effectiveProductionSeconds(rule.seconds, building.typeId, tierWare);
+  const cycleSeconds = effectiveProductionSeconds(rule.seconds, tierWare);
   const rates = chainRates(measured, cycleSeconds, span.seconds, span.waited(building.uid));
   const supplied = suppliedRate(inputs, pooledInputs(span.delivered(building.uid), eatsAnyFood), span.seconds);
   const rate = Math.min(rates.rate, supplied);

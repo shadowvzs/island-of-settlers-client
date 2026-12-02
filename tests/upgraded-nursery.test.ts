@@ -62,7 +62,7 @@ describe("upgraded nursery in-place work runs 10% faster (2026-10-19)", () => {
     const base = nurseryCycle(tierWare, false, true).phases;
     const upgraded = nurseryCycle(tierWare, true, true).phases;
     // Halved production times and the hardwood tier (BAL-01) scale both runs.
-    const scale = productionTimeScale(20, tierWare);
+    const scale = productionTimeScale(tierWare);
     expect(base.foresterPlant).toBeCloseTo(8 * scale, 1);
     expect(upgraded.foresterPlant).toBeCloseTo(8 * scale / 1.1, 1);
     expect(upgraded.foresterPickup).toBeCloseTo(scale / 1.1, 1);
@@ -72,7 +72,7 @@ describe("upgraded nursery in-place work runs 10% faster (2026-10-19)", () => {
   it("returns a failed sapling faster without creating another tree or losing its nursery stock", () => {
     const base = nurseryCycle(undefined, false, false).phases;
     const upgraded = nurseryCycle(undefined, true, false).phases;
-    const scale = productionTimeScale(20);
+    const scale = productionTimeScale();
     expect(base.foresterReturn).toBeCloseTo(scale, 1);
     expect(upgraded.foresterReturn).toBeCloseTo(scale / 1.1, 1);
     expect(upgraded.foresterReturnWalk).toBeCloseTo(base.foresterReturnWalk!, 2);

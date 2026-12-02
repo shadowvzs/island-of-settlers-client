@@ -179,7 +179,7 @@ type SawmillRecipe = (typeof SAWMILL_RECIPES)[number];
 
 /** Real cycle seconds of a recipe (before upgrades and talents), to one decimal. */
 const sawmillRecipeSeconds = (recipe: SawmillRecipe) => {
-  const seconds = effectiveProductionSeconds(PRODUCTION_RULES[SAWMILL_TYPE_ID]!.seconds, SAWMILL_TYPE_ID, recipe.output);
+  const seconds = effectiveProductionSeconds(PRODUCTION_RULES[SAWMILL_TYPE_ID]!.seconds, recipe.output);
   return Math.round(seconds * 10) / 10;
 };
 

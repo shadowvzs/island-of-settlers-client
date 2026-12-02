@@ -101,9 +101,8 @@ describe("a producer working its tier", () => {
 
   it("works and grows slower on higher tiers, by the balance data", () => {
     expect(MATERIAL_TIER_WORK_TIME).toEqual([1, 1.2, 1.4, 1.6, 1.8]);
-    const scale = (typeId: number, ware?: string) => productionTimeScale(typeId, ware);
-    expect(scale(WOODCUTTER, "mahoganyLogs") / scale(WOODCUTTER, "logs")).toBeCloseTo(1.8);
-    expect(scale(FORESTER, "hardwoodLogs") / scale(FORESTER)).toBeCloseTo(1.2);
+    expect(productionTimeScale("mahoganyLogs") / productionTimeScale("logs")).toBeCloseTo(1.8);
+    expect(productionTimeScale("hardwoodLogs") / productionTimeScale()).toBeCloseTo(1.2);
     expect(treeGrowthTime(PROP.cedarTree)).toBe(MATERIAL_TIER_GROWTH_TIME[2]);
     expect(treeGrowthTime(PROP.broadleafTree)).toBe(1);
   });
@@ -383,7 +382,7 @@ describe("a tier switch in the middle of a cycle", () => {
 
   it("fells a tier at the tier's own pace, as the offline model counts it", () => {
     const rate = (ware: string) => productionCycleRate({ typeId: WOODCUTTER }, 0, ware);
-    const offline = (ware: string) => effectiveProductionSeconds(6, WOODCUTTER, ware);
+    const offline = (ware: string) => effectiveProductionSeconds(6, ware);
     expect(rate("logs") / rate("mahoganyLogs")).toBeCloseTo(offline("mahoganyLogs") / offline("logs"));
     expect(rate("logs") / rate("mahoganyLogs")).toBeCloseTo(MATERIAL_TIER_WORK_TIME[4]!);
   });

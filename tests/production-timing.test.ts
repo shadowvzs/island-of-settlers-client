@@ -8,7 +8,7 @@ import { productionCycleRate } from "../src/shared/settlement/workshop-upgrades"
 
 describe("production timing (BAL-01)", () => {
   it("halves every production time", () => {
-    expect(effectiveProductionSeconds(PRODUCTION_RULES[32]!.seconds, 32)).toBe(7.5);
+    expect(effectiveProductionSeconds(PRODUCTION_RULES[32]!.seconds)).toBe(7.5);
     expect(productionCycleRate({ typeId: 32 })).toBe(2);
     expect(productionCycleRate({ typeId: 0 })).toBe(1);
   });
@@ -19,8 +19,8 @@ describe("production timing (BAL-01)", () => {
     expect(productionMaterialTier("hardwoodLogs")).toBe(1);
     expect(productionMaterialTier("bread")).toBe(0);
     const sawmill = PRODUCTION_RULES[33]!.seconds;
-    expect(effectiveProductionSeconds(sawmill, 33, "hardwoodPlanks")).toBeCloseTo(sawmill * 1.2 / 2);
-    expect(effectiveProductionSeconds(sawmill, 33, "mahoganyPlanks")).toBeCloseTo(sawmill * 1.8 / 2);
+    expect(effectiveProductionSeconds(sawmill, "hardwoodPlanks")).toBeCloseTo(sawmill * 1.2 / 2);
+    expect(effectiveProductionSeconds(sawmill, "mahoganyPlanks")).toBeCloseTo(sawmill * 1.8 / 2);
     expect(productionCycleRate({ typeId: 17 }, 0, "walnutLogs")).toBeCloseTo(2 / 1.6);
   });
 });

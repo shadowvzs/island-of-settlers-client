@@ -121,9 +121,9 @@ const actionSeconds = (building: SettlementBuilding, save: GameSaveV1, colony: b
   const rule = getBuildingProductionRule(building, save.settlement.playerNation ?? "roman");
   const factor = workshopCycleFactor(building,
     offlineProductionTalentBonus(building.typeId, talentModifiers(save.player?.talents), colony));
-  if (kind === "sow") return effectiveProductionSeconds(WHEAT_SOW_SECONDS, building.typeId, "flax") / factor;
-  const harvest = effectiveProductionSeconds(rule?.seconds ?? 12, building.typeId, "flax") / factor;
-  const rest = effectiveProductionSeconds(2, building.typeId, "flax") / factor;
+  if (kind === "sow") return effectiveProductionSeconds(WHEAT_SOW_SECONDS, "flax") / factor;
+  const harvest = effectiveProductionSeconds(rule?.seconds ?? 12, "flax") / factor;
+  const rest = effectiveProductionSeconds(2, "flax") / factor;
   return harvest + rest + (kind === "collect" ? offlineStockTripSeconds(building, "output", "flax", save.settlement.playerNation) : 0);
 };
 

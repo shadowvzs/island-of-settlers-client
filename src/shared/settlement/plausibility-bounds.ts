@@ -186,7 +186,7 @@ const addBuildingRates = (rates: Goods, building: SettlementBuilding, nation: Ga
   const factor = workshopCycleFactor(building,
     talentBonus + nationProductionShare(nation, building.typeId));
   for (const ware of rule.outputs)
-    rates[ware] = (rates[ware] ?? 0) + factor / (rule.seconds * productionTimeScale(building.typeId, ware));
+    rates[ware] = (rates[ware] ?? 0) + factor / (rule.seconds * productionTimeScale(ware));
 };
 
 /** Production capacity of every island of a game (ware per second; talents at their best case). */
@@ -277,7 +277,7 @@ const nonMineRate = (game: GameSaveV1, ware: string) => {
     if (!outputs) continue;
     rate += outputs * workshopCycleFactor(building,
       bonus + nationProductionShare(island.settlement.playerNation, building.typeId)) /
-      (rule.seconds * productionTimeScale(building.typeId, ware));
+      (rule.seconds * productionTimeScale(ware));
   }
   return rate;
 };
