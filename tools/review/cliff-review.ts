@@ -181,7 +181,9 @@ const openIsland = async (page: Page, url: string, quality: string, view = "") =
 /** Opens the map editor's Cliffs & Rocks tab (review only: the live start's stock would refuse terrain edits). */
 const openCliffBrush = async (page: Page) => {
   await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
-  await page.locator(".map-editor").getByRole("button", { name: /^Sheer:/ }).click();
+  const sheer = page.locator(".map-editor").getByRole("button", { name: /^Sheer:/ });
+  // picking the armed mode again puts the brush away (a spot without flattening keeps the last spot's Sheer)
+  if (await sheer.getAttribute("aria-pressed") !== "true") await sheer.click();
 };
 
 /** Opens the map editor (review only: the live start's stock would refuse terrain edits). */
@@ -366,8 +368,8 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
     await centreOn(page, x, z);
     if (!spot.hillside) await flattenSpot(page, x, z);
     await openCliffBrush(page);
-    // a meadow unless the spot names its tile (some open spots lie on mine gravel)
-    await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
+    // a meadow unless the spot names its tile (some open spots lie on mine gravel); the shore keeps its beach
+    if (!spot.coast) await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
     if (spot.refuse) await markBuildingGround(page, x + spot.refuse.dx, z + spot.refuse.dz, spot.refuse.size);
     if (spot.history) await keepTerrain(page, "__cliffReviewBefore");
     for (const wall of spot.walls) await paintWall(page, wall, x, z);
