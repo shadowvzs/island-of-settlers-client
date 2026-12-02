@@ -9,6 +9,7 @@ import type { RockMeshData } from "../src/render-common/rocks/rock-mesh";
 import { createWorldRockTerrain } from "../src/render-common/rocks/rock-terrain";
 import { buildChunk } from "../src/render-common/terrain-chunks";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
+import { sampleSmooth } from "../src/shared/world/grid-geometry";
 import type { WorldData } from "../src/shared/world/world-data";
 import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
 import {
@@ -123,6 +124,34 @@ describe("cliff wall skirt", () => {
       if (breakDistance < 0.05 || breakDistance > 0.3) continue;
       expect(field.distance(x, top - 0.3, z), `face at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThan(0);
     }
+  });
+
+  it("never stands over a dished top's own ground: no raised turf rim, no rock teeth along the lip", () => {
+    const world = plateauWorld(2);
+    const stride = world.cellsX + 1;
+    // the top sinks 0.8 toward its middle (an uneven top, settled ground under props)
+    for (let z = 0; z <= world.cellsZ; z += 1) for (let x = 0; x <= world.cellsX; x += 1) {
+      world.heights[z * stride + x] -= 0.8 * Math.max(0, 1 - Math.hypot(x - 32, z - 32) / 5);
+    }
+    const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
+    /** The top's own ground 1.1 cells inside the break line (past the moved edge rows), straight in from a point. */
+    const innerTop = (x: number, z: number) => {
+      const towardX = field.breakDistance(x - 0.25, z) - field.breakDistance(x + 0.25, z);
+      const towardZ = field.breakDistance(x, z - 0.25) - field.breakDistance(x, z + 0.25);
+      const reach = (field.breakDistance(x, z) + 1.1) / Math.hypot(towardX, towardZ);
+      return sampleSmooth(world, world.heights, x + towardX * reach, z + towardZ * reach);
+    };
+    const check = (positions: Float32Array | number[], edge: number) => {
+      for (let vertex = 0; vertex < positions.length; vertex += 3) {
+        const x = positions[vertex]!, y = positions[vertex + 1]!, z = positions[vertex + 2]!;
+        const breakDistance = field.breakDistance(x, z);
+        if (breakDistance < -1.5 || breakDistance > edge) continue;
+        expect(y, `over the top at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThanOrEqual(innerTop(x, z) + 0.03);
+      }
+    };
+    check(buildCliffSkirtMesh(world, terrainOf(world), WHOLE)!.data.positions, -0.05);
+    // the drawn top's moved edge rows run on level with it out to the lip
+    for (const chunk of collectTerrain(world)) check(chunk.positions, 0.6);
   });
 
   it("is deterministic and agrees across a chunk join", () => {

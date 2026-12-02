@@ -140,8 +140,47 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   };
   const levels = readWallLevels(world, grid, ground);
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
-  return { ...grid, ...smoothLevels(grid, levels), signedTop };
+  const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop };
+  return { ...shaped, high: capHighByTop(world, shaped) };
 };
+
+/** Cells inside the break line where the top's own ground sets the drawn lip level (past the moved edge rows). */
+const TOP_GROUND_DEPTH = 1.1;
+/** Break distance (cells) out to which the lip level is capped (the band of the skirt and its moved terrain). */
+const TOP_CAP_SPAN = 3;
+/** Projection steps onto the curve inside the break line. */
+const TOP_PROJECTION_STEPS = 3;
+
+/** A point moved along the break distance's gradient onto its level `target` (a few Newton steps). */
+const projectOnBreak = (grid: SkirtGrid, x: number, z: number, target: number) => {
+  let px = x, pz = z;
+  for (let step = 0; step < TOP_PROJECTION_STEPS; step += 1) {
+    const towardX = sampleSkirtGrid(grid, grid.signedTop, px - SKIRT_GRID_STEP, pz) -
+      sampleSkirtGrid(grid, grid.signedTop, px + SKIRT_GRID_STEP, pz);
+    const towardZ = sampleSkirtGrid(grid, grid.signedTop, px, pz - SKIRT_GRID_STEP) -
+      sampleSkirtGrid(grid, grid.signedTop, px, pz + SKIRT_GRID_STEP);
+    const length = Math.hypot(towardX, towardZ);
+    if (length < 1e-4) break;
+    const move = (sampleSkirtGrid(grid, grid.signedTop, px, pz) - target) / length;
+    px += towardX * move;
+    pz += towardZ * move;
+  }
+  return [px, pz] as const;
+};
+
+/**
+ * The lip level never stands over the top's own ground just inside the edge: a top lower than its face cells' highest
+ * corner (an uneven or dished top, a prop's settled ground) would otherwise get a raised turf rim along the lip with the
+ * slab's rock teeth along its inner side and a bowl inside it. The top then runs on, continuous, out to the lip.
+ */
+const capHighByTop = (world: CliffWorld, grid: SkirtGrid) => grid.high.map((high, index) => {
+  const breakDistance = grid.signedTop[index]!;
+  if (Math.abs(breakDistance) > TOP_CAP_SPAN || high - grid.low[index]! <= 0) return high;
+  const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+  const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+  const [topX, topZ] = projectOnBreak(grid, x, z, -TOP_GROUND_DEPTH);
+  return Math.min(high, sampleSmooth(world, world.heights, topX, topZ));
+});
 
 /** Grid steps the drawn lip and foot levels are averaged over (one cell). */
 const LEVEL_SMOOTHING = 4;
