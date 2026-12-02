@@ -1,6 +1,7 @@
 import type { TerrainRenderer } from "../../render-common/renderer-contract";
 import { GROUND_VARIANT_COUNT } from "../../shared/world/ground-variants";
 import type { WorldData } from "../../shared/world/world-data";
+import { createCliffBrushEditor } from "./cliff-brush-editor";
 import { createCoastReshapeEditor } from "./coast-reshape-editor";
 import { createDecorationEditor } from "./decoration-editor";
 import { createDecorationPaletteEditor } from "./decoration-palette-editor";
@@ -110,6 +111,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   });
   const scenarioRoads = createScenarioRoadEditor(world, store, history, onEdit, viewport, renderer, i18n);
   const marbleEditor = createMarbleEditor(world, store, history, onEdit);
+  const cliffBrush = createCliffBrushEditor(world, store, terrain);
   const rockFormations = createRockFormationEditor(world, store, history, onEdit,
     formations => refreshFormationChunks(world, renderer.mapEdit, formations));
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
@@ -143,6 +145,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   };
 
   return {
+    cliffBrush,
     coastReshape,
     decorationEditor,
     decorationPalette,

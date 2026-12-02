@@ -18,7 +18,8 @@ import type { MountainTemplate } from "../../shared/world/editing/terrain/mounta
 import {
   applyStampChanges,
   checkStampChange,
-  getTerrainApplyRegion
+  getTerrainApplyRegion,
+  type TerrainSculpt
 } from "../../shared/world/editing/terrain/terrain-apply";
 import type { TerrainBrushMode,TerrainBrushStroke } from "../../shared/world/editing/terrain/terrain-brush";
 import {
@@ -131,11 +132,14 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
   };
   let queue: StampChange[] = [];
   let resets: TerrainBrushStroke[] = [];
+  /** Other tools' sculpting jobs (Cliff brush dabs and its release), applied after the brushes. */
+  let sculpts: TerrainSculpt[] = [];
   let queuedState: { nextId: number; stamps: TerrainStamp[] } | undefined;
   const rememberState = () => {
     queuedState ??= { nextId: state.nextId, stamps: state.stamps.map(stamp => ({ ...stamp })) };
   };
   const canEdit = () => options.canEdit?.() !== false;
+  const hasQueued = () => queue.length > 0 || resets.length > 0 || sculpts.length > 0;
   let timer = 0;
   /** The fixed ground of the build layers, measured once and then around each edit. */
   let ground: EditGround | null = options.getGround?.() ?? null;
@@ -148,7 +152,7 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
   };
 
   const rebuildQueue = createTerrainRebuildQueue(options, stats, busy => {
-    stats.busy = busy || queue.length > 0 || resets.length > 0;
+    stats.busy = busy || hasQueued();
   });
 
   /**
@@ -171,21 +175,23 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
    * worker rebuild.
    */
   const applyQueue = () => {
-    if (queue.length === 0 && resets.length === 0) return;
+    if (!hasQueued()) return;
     if (!canEdit()) {
       if (queuedState) { state.nextId = queuedState.nextId; state.stamps = queuedState.stamps; }
-      queue = []; resets = []; queuedState = undefined; stats.busy = false;
+      queue = []; resets = []; sculpts = []; queuedState = undefined; stats.busy = false;
       options.onDiscarded?.();
       return;
     }
     const changes = queue;
     const flatten = resets;
+    const sculpted = sculpts;
     resets = [];
+    sculpts = [];
     queue = [];
     const started = performance.now();
     relocateUnits(changes.flatMap((change) => (change.after ? [change.after] : [])));
-    options.onBeforeApply?.(getTerrainApplyRegion(world, state, changes, flatten));
-    const applied = applyStampChanges(world, state, changes, ground, flatten);
+    options.onBeforeApply?.(getTerrainApplyRegion(world, state, changes, flatten, sculpted));
+    const applied = applyStampChanges(world, state, changes, ground, flatten, sculpted);
     queuedState = undefined;
     options.onTerrainEdited?.();
     ground = applied.ground;
@@ -197,7 +203,7 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
       removed: applied.removed
     });
     stats.applyMs = performance.now() - started;
-    stats.edits += changes.length + flatten.length;
+    stats.edits += changes.length + flatten.length + sculpted.length;
     void rebuildQueue.rebuild();
   };
 
@@ -209,13 +215,13 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
   /** Queues a checked change; returns why it was refused, else null. */
   const queueChange = (change: StampChange | null): EditRefusal | null => {
     if (!change) {
-      if (!queue.length && !resets.length) queuedState = undefined;
+      if (!hasQueued()) queuedState = undefined;
       return null;
     }
     const refusal = checkStampChange(world, state, change);
     if (refusal) {
       revertChange(state, change);
-      if (!queue.length && !resets.length) queuedState = undefined;
+      if (!hasQueued()) queuedState = undefined;
       return refusal;
     }
     queue.push(change);
@@ -246,6 +252,7 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
       window.clearTimeout(timer);
       queue.length = 0;
       resets.length = 0;
+      sculpts.length = 0;
       stats.busy = false;
     },
     /**
@@ -271,7 +278,7 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
     getGhost,
     refreshNavigation: rebuildQueue.refreshNavigation,
     retryRebuild: () => { void rebuildQueue.rebuild(); },
-    isQueued: () => queue.length > 0 || resets.length > 0,
+    isQueued: hasQueued,
     /**
      * An undo or redo restored the area (world and stamps): units in the footprints that came
      * back move out, the fixed ground is measured again and the area rebuilds as after an edit.
@@ -288,6 +295,14 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
       if (!canEdit()) return;
       rememberState();
       resets.push({ ...point, radius, mode, ...controls });
+      stats.busy = true;
+      schedule();
+    },
+    /** Queues another tool's sculpting job into the next batch (the Cliff brush). */
+    sculpt: (job: TerrainSculpt) => {
+      if (!canEdit()) return;
+      rememberState();
+      sculpts.push(job);
       stats.busy = true;
       schedule();
     },

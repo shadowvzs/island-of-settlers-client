@@ -7,6 +7,7 @@ import type { EditorPanelControllers } from "../editor-panel";
 import { MapRulesSection } from "../map-rules/map-rules-section";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import { ScriptSection } from "../script/script-section";
+import { CliffBrushSection } from "./cliff-brush-section";
 import { ContourTransformControls, GeneratedContourSection, OriginalFeatureSection } from "./contour-sections";
 import { DecorationPaletteSection } from "./decoration-palette-section";
 import { FishingSection, OreSection, StoneDepositSection } from "./deposit-sections";
@@ -43,8 +44,11 @@ const TerrainTab = ({ coast, generatedFeatures, generatedTransforms, originalFea
 );
 
 /** Cliffs & Rocks (owner Q18): its own tools; the Terrain tab stays unchanged. */
-const RocksTab = ({ rockFormations, store }: TabProps) => (
-  <RockFormationSection editor={rockFormations} store={store} />
+const RocksTab = ({ cliffBrush, rockFormations, store }: TabProps) => (
+  <>
+    <CliffBrushSection editor={cliffBrush} store={store} />
+    <RockFormationSection editor={rockFormations} store={store} />
+  </>
 );
 
 const TilesTab = ({ store }: TabProps) => (

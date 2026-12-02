@@ -6,6 +6,7 @@ import { createLazyReactContent } from "../components/lazy-react-content";
 import { registerSettlementWindowOrder } from "../settlement-ui/window-order";
 import { getWindowLayer, isolatePointer } from "../window-layer";
 import type { CatalogVersionWarning } from "./catalog-version/helpers";
+import type { CliffBrushEditor } from "./cliff-brush-editor";
 import type { CoastReshapeEditor } from "./coast-reshape-editor";
 import type { DecorationEditor } from "./decoration-editor";
 import type { DecorationPaletteEditor } from "./decoration-palette-editor";
@@ -38,6 +39,8 @@ export interface EditorPanelControllers {
   /** Shown once on top when the loaded map was authored with another content catalog version. */
   catalogWarning: CatalogVersionWarning | null;
   /** Leaves the editor (the development toggle mirrors the same visibility). */
+  /** The Cliff brush of the Cliffs & Rocks tab. */
+  cliffBrush: CliffBrushEditor;
   close: () => void;
   coast: CoastReshapeEditor;
   decorationPalette: DecorationPaletteEditor;

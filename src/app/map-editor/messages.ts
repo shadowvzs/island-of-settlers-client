@@ -1972,6 +1972,51 @@ export const MAP_EDITOR_MESSAGES = {
       message: "Loading needs browser storage, which is blocked here."
     })
   },
+  cliffs: {
+    help: msg({
+      id: "mapEditor.cliffs.help",
+      message: "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Buildings, roads and flags are never moved, and ground is never lowered below the sea."
+    }),
+    section: msg({ id: "mapEditor.cliffs.section", message: "Cliff brush" }),
+    actions: {
+      auto: msg({
+        id: "mapEditor.cliffs.actions.auto",
+        message: "Auto cliff: soft raise or lower; steep drops become walls on release"
+      }),
+      newSeed: msg({ id: "mapEditor.cliffs.actions.newSeed", message: "New seed: another edge outline" }),
+      sheer: msg({
+        id: "mapEditor.cliffs.actions.sheer",
+        message: "Sheer: raise or lower by whole levels with a cliff wall at the edge"
+      })
+    },
+    captions: {
+      auto: msg({ id: "mapEditor.cliffs.captions.auto", message: "Auto cliff" }),
+      newSeed: msg({ id: "mapEditor.cliffs.captions.newSeed", message: "New seed" }),
+      sheer: msg({ id: "mapEditor.cliffs.captions.sheer", message: "Sheer" })
+    },
+    fields: {
+      levels: msg({ id: "mapEditor.cliffs.fields.levels", message: "Sheer level step (−8 … +8)" }),
+      radius: msg({ id: "mapEditor.cliffs.fields.radius", message: "Size" }),
+      roughness: msg({ id: "mapEditor.cliffs.fields.roughness", message: "Edge roughness (%)" }),
+      seed: msg({ id: "mapEditor.cliffs.fields.seed", message: "Seed" }),
+      strength: msg({ id: "mapEditor.cliffs.fields.strength", message: "Auto strength" })
+    },
+    hints: {
+      applied: msg({ id: "mapEditor.cliffs.hints.applied", message: "Cliff applied." }),
+      click: msg({
+        id: "mapEditor.cliffs.hints.click",
+        message: "Paint on the map; release to finish the cliff. Ctrl flips the direction."
+      }),
+      invalid: msg({
+        id: "mapEditor.cliffs.hints.invalid",
+        message: "Check the Cliff brush fields: size 1–16, a whole level step other than 0, strength 0.05–0.5, roughness 0–100 and a whole seed."
+      }),
+      unreachable: msg({
+        id: "mapEditor.cliffs.hints.unreachable",
+        message: "{count} buildable cells cannot be reached from the start ({added} changed by this stroke)."
+      })
+    }
+  },
   rocks: {
     help: msg({
       id: "mapEditor.rocks.help",

@@ -124,8 +124,13 @@ const BRUSH_TOOLS: ReadonlySet<EditorToolKind> = new Set<EditorToolKind>([
 
 const isBrushTool = (tool: EditorTool | null) => tool !== null && BRUSH_TOOLS.has(tool.kind);
 
-const getRingRadius = (tool: EditorTool | null, brushSize: number) =>
-  isBrushTool(tool) ? brushSize : PLACE_RING;
+/** The ring under the cursor: the carve and Cliff brushes' own sizes, the shared brush size, else a point ring. */
+const getRingRadius = (tool: EditorTool | null, brushSize: number,
+  { cliffBrush, rockFormations }: Pick<ReturnType<typeof createEditorOverlays>, "cliffBrush" | "rockFormations">) => {
+  if (tool?.kind === "rockCarve") return rockFormations.getCarveRadius();
+  if (tool?.kind === "cliff") return cliffBrush.getRadius();
+  return isBrushTool(tool) ? brushSize : PLACE_RING;
+};
 
 /** The edit context: the fixed ground for the build layers is measured on the first edit. */
 const createContext = (world: WorldData, placeAnimal: MapEditorOptions["placeAnimal"]) => {
@@ -232,7 +237,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     world
   });
   const {
-    coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
+    cliffBrush, coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
     generatedFeatures, generatedTransforms, groundPalette, harbourSpotOverlay, marbleEditor, navigationOverlay,
     oreEditor, originalFeatures, patrolEditor, riverEditor, rockFormations, scenarioEditor, scenarioOverlay,
     scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, tileRuleOverlay, vegetationRegrowth
@@ -267,7 +272,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     stopHistoryShortcuts = bindHistoryShortcuts(history, () => enabled);
     return createEditorPanel(viewport, {
       catalogWarning: getCatalogVersionWarning(options.map.contentCatalogVersion, contentCatalogVersion()),
-      close: () => setEnabled(false),
+      cliffBrush, close: () => setEnabled(false),
       coast: coastReshape, decorationPalette, decorations: decorationEditor, environment: environmentDefaults,
       fishing: fishingWater,
       generatedFeatures, generatedTransforms, groundPalette, history, library, marble: marbleEditor,
@@ -296,6 +301,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   });
   const stampHandler = createEditorStampHandler({
     applyContext: context.get,
+    cliffBrush,
     decorationEditor,
     decorationPalette,
     history,
@@ -329,6 +335,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     onStrokeEnd: () => {
       riverEditor.finish();
       terrainStroke.finish(pointer.hover);
+      cliffBrush.finish();
       refresher.finishStroke();
       history.endStroke();
     },
@@ -336,6 +343,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     spacing: () => {
       const { brushSize, tool } = store.getState();
       if (tool?.kind === "rockCarve") return CARVE_SPACING;
+      if (tool?.kind === "cliff") return Math.max(0.5, cliffBrush.getRadius() * BRUSH_SPACING);
       return isBrushTool(tool) ? Math.max(0.5, brushSize * BRUSH_SPACING) : PLACE_SPACING;
     }
   });
@@ -345,8 +353,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     decorationHighlight,
     getEnabled: () => enabled,
     getRefused: () => refused,
-    getRingRadius: (tool, brushSize) =>
-      (tool?.kind === "rockCarve" ? rockFormations.getCarveRadius() : getRingRadius(tool, brushSize)),
+    getRingRadius: (tool, brushSize) => getRingRadius(tool, brushSize, overlays),
     input,
     isActive,
     isDisposed: () => disposed,

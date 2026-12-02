@@ -2,6 +2,7 @@ import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
 import { TERRAIN_BRUSH_MODES } from "../../shared/world/editing/terrain/terrain-brush";
 import { getCircleRegion, sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
+import type { CliffBrushEditor } from "./cliff-brush-editor";
 import type { DecorationEditor } from "./decoration-editor";
 import type { DecorationPaletteEditor } from "./decoration-palette-editor";
 import { applyEditorTool, type EditContext } from "./editor-apply";
@@ -16,7 +17,7 @@ import type { RockFormationEditor } from "./rock-formation-editor";
 import type { ScenarioEditor } from "./scenario-editor";
 import type { ScenarioRoadEditor } from "./scenario-road-editor";
 import type { ScriptWindow } from "./script/script-window";
-import { getStampKind } from "./terrain-stroke";
+import { getStampKind, isLowering } from "./terrain-stroke";
 import type { TerrainTool } from "./terrain-tool";
 
 /**
@@ -40,6 +41,7 @@ interface PendingReset {
 export interface EditorStampHandlerOptions {
   /** The current edit context (ground, seeds, placement) of the editor. */
   applyContext: () => EditContext;
+  cliffBrush: CliffBrushEditor;
   decorationEditor: DecorationEditor;
   decorationPalette: DecorationPaletteEditor;
   history: EditorHistory;
@@ -147,12 +149,16 @@ export const createEditorStampHandler = (options: EditorStampHandlerOptions) => 
       return;
     }
     if (!options.onEdit()) return;
-    if (tool.kind === "terrain" || tool.kind === "resetGround") {
+    if (tool.kind === "terrain" || tool.kind === "resetGround" || tool.kind === "cliff") {
       // The terrain stamps change before the queued batch (or the reset paint) reaches the
       // world: keep their pre-edit state now, capture the world layers just before applying.
       history.begin(undefined, { deferLayers: true });
     } else {
       history.begin(toolHistoryScope(world, point, brushSize));
+    }
+    if (tool.kind === "cliff") {
+      options.cliffBrush.stamp(point, press.first, isLowering(press.ctrl, store.getState().lowerMode));
+      return;
     }
     if (tool.kind === "terrain") {
       const mode = TERRAIN_BRUSH_MODES[tool.value];

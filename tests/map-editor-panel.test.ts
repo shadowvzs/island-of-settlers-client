@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createCliffBrushEditor } from "../src/app/map-editor/cliff-brush-editor";
 import { createCoastReshapeEditor } from "../src/app/map-editor/coast-reshape-editor";
 import { createDecorationEditor } from "../src/app/map-editor/decoration-editor";
 import { createDecorationPaletteEditor } from "../src/app/map-editor/decoration-palette-editor";
@@ -199,6 +200,7 @@ const createControllers = (): EditorPanelControllers => {
   const decorations = createDecorationEditor(world, store, history, refresher, () => 1, noop);
   return {
     catalogWarning: null,
+    cliffBrush: createCliffBrushEditor(world, store, terrain),
     close: noop,
     coast: createCoastReshapeEditor(world, viewport, renderer, terrain, history, store, noop, noop),
     decorationPalette: createDecorationPaletteEditor(world, store, history, decorations, noop),

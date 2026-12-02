@@ -10,6 +10,8 @@ import type { EditorText } from "./messages";
 export type EditorToolKind =
   | "scenarioRoad"
   | "biome"
+  /** Cliffs & Rocks: the Cliff brush; `value` is the mode's index (CLIFF_MODES: Sheer, Auto cliff). */
+  | "cliff"
   | "cover"
   | "decoration"
   | "decorationPalette"
