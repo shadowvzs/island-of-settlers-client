@@ -11,6 +11,7 @@ import {
   productionChoices, SAWMILL_HANDCART_CHOICE
 } from "./production-choices";
 import { selectedSawmillRecipe, unlockedSawmillRecipes } from "./sawmill-recipes";
+import { isOwnBuilding } from "./settlement-home";
 import { buildingNation } from "./settlement-nation";
 import { ownerOf, PLAYER_FACTION } from "./settlement-ownership";
 import { cancelQueuedAmmoTransfers } from "./settlement-transfer-orders";
@@ -137,13 +138,13 @@ export const isChoiceLocked = (context: SettlementContext, building: SettlementB
 };
 
 /**
- * The recorded tier command of a Forester, Woodcutter or Quarry: an offered, unlocked tier of its own; the base
+ * The recorded tier command of the player's own Forester, Woodcutter or Quarry: an offered, unlocked tier; the base
  * tier is stored as no choice. A committed cycle keeps its tier (as Sawmill recipes do).
  */
 export const setMaterialTier = (context: SettlementContext, building: SettlementBuilding, value: string) => {
   const choice = materialChoice(building.typeId, value);
-  if (!choice || isChoiceRefusedByMap(context, building, value) || isChoiceLocked(context, building, value))
-    return false;
+  if (!choice || !isOwnBuilding(building) || isChoiceRefusedByMap(context, building, value) ||
+    isChoiceLocked(context, building, value)) return false;
   building.selectedOutput = choice.tier === 0 ? undefined : value;
   return true;
 };

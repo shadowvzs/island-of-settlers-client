@@ -252,6 +252,7 @@ describe("computer factions", () => {
     const cutter = simulation.buildings().find(building => building.typeId === WOODCUTTER)!;
     expect(cutter.selectedOutput).toBeUndefined();
     expect(simulation.hiddenProductionChoices(cutter.uid)).toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
+    expect(simulation.setProductionMode(cutter.uid, "cedarLogs")).toBe(false); // not the player's building
     const computerColony = islandOf({ colonyTier: 2, computer: true, stones: ["limestone"] });
     expect(hiddenProductionChoices(undefined, QUARRY, "roman", computerColony))
       .toEqual(["stone", "marble", "basalt", "granite"]);

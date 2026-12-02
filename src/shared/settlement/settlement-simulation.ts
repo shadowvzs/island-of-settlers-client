@@ -478,7 +478,8 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     },
     setProductionMode: (uid: number, ware: string) => {
       const building = context.buildings.find((entry) => entry.uid === uid);
-      if (isChoiceRefusedByMap(context, building, ware)) return false;
+      // A player command: only the player's own buildings take it.
+      if (!building || !isOwnBuilding(building) || isChoiceRefusedByMap(context, building, ware)) return false;
       if (building && isMaterialProducer(building.typeId)) return setMaterialTier(context, building, ware);
       const outputs = building && (building.typeId === 33
         ? unlockedSawmillRecipes(building).map(recipe => recipe.output)
