@@ -188,29 +188,49 @@ export const forEachVertexNear = (
 const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number) =>
   p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
 
+/** Cells around a Cliff brush wall whose smooth surface keeps within its vertex values (no overshoot). */
+const CLIFF_FLAT_REACH = 2;
+
+/** A curve value limited to the range of the two vertices it lies between (when `flat`). */
+const limitBetween = (value: number, from: number, to: number, flat: boolean) =>
+  flat ? clamp(value, Math.min(from, to), Math.max(from, to)) : value;
+
 /** One row of the Catmull-Rom patch: the curve through four vertices along x at `fx`. */
 const sampleSmoothRow = (
   grid: GridSize,
   values: ArrayLike<number>,
   x1: number,
   vertexZ: number,
-  fx: number
+  fx: number,
+  flat: boolean
 ) => {
   const row = Math.min(Math.max(vertexZ, 0), grid.cellsZ) * (grid.cellsX + 1);
   const left = Math.max(0, x1 - 1), right = Math.min(grid.cellsX, x1 + 1),
     farRight = Math.min(grid.cellsX, x1 + 2);
-  return catmullRom(
-    values[row + left] ?? 0,
-    values[row + x1] ?? 0,
-    values[row + right] ?? 0,
-    values[row + farRight] ?? 0,
-    fx
-  );
+  const near = values[row + x1] ?? 0, next = values[row + right] ?? 0;
+  const curve = catmullRom(values[row + left] ?? 0, near, next, values[row + farRight] ?? 0, fx);
+  return limitBetween(curve, near, next, flat);
+};
+
+/**
+ * Whether a Cliff brush wall lies within CLIFF_FLAT_REACH cells of a cell (terrain tiers plan v2; owner 2026-12-02):
+ * there the heights keep within their vertices, so a plateau top stays flat to the edge and the foot has no dip.
+ */
+const isNearCliffWallCell = (grid: GridSize & { cliffWall?: Uint8Array }, cellX: number, cellZ: number) => {
+  const walls = grid.cliffWall;
+  if (!walls) return false;
+  for (let z = Math.max(0, cellZ - CLIFF_FLAT_REACH); z <= Math.min(grid.cellsZ - 1, cellZ + CLIFF_FLAT_REACH); z++) {
+    for (let x = Math.max(0, cellX - CLIFF_FLAT_REACH); x <= Math.min(grid.cellsX - 1, cellX + CLIFF_FLAT_REACH); x++) {
+      if (walls[z * grid.cellsX + x] === 1) return true;
+    }
+  }
+  return false;
 };
 
 /**
  * Smooth (Catmull-Rom) surface through the vertex values. The renderers draw the terrain on this
  * surface at a finer mesh than the gameplay grid; anything standing on the ground uses it too.
+ * Near Cliff brush walls the curve keeps within its vertices (no lip ridge, no foot dip); elsewhere it is unchanged.
  * No array per call: animals sample it every frame.
  */
 export const sampleSmooth = (grid: GridSize, values: ArrayLike<number>, x: number, z: number) => {
@@ -220,11 +240,10 @@ export const sampleSmooth = (grid: GridSize, values: ArrayLike<number>, x: numbe
   const z1 = Math.min(Math.floor(cz), grid.cellsZ - 1);
   const fx = cx - x1;
   const fz = cz - z1;
-  return catmullRom(
-    sampleSmoothRow(grid, values, x1, z1 - 1, fx),
-    sampleSmoothRow(grid, values, x1, z1, fx),
-    sampleSmoothRow(grid, values, x1, z1 + 1, fx),
-    sampleSmoothRow(grid, values, x1, z1 + 2, fx),
-    fz
-  );
+  const flat = isNearCliffWallCell(grid, x1, z1);
+  const near = sampleSmoothRow(grid, values, x1, z1, fx, flat);
+  const next = sampleSmoothRow(grid, values, x1, z1 + 1, fx, flat);
+  const curve = catmullRom(sampleSmoothRow(grid, values, x1, z1 - 1, fx, flat), near, next,
+    sampleSmoothRow(grid, values, x1, z1 + 2, fx, flat), fz);
+  return limitBetween(curve, near, next, flat);
 };
