@@ -63,10 +63,15 @@ export const pickSproutingTrees = (ids: readonly number[], seed: number, share: 
   return ids.filter(() => random() < share);
 };
 
+/**
+ * `growthTimeOf`: a tree's growth time factor (its species' material tier, `treeGrowthTime`); read once when the
+ * tree starts growing. Ages are kept in base growth seconds, so every stage rule stays on TREE_GROWTH_SECONDS.
+ */
 export const createTreeGrowth = (
   ids: Iterable<number>,
   seed: number,
-  canGrow: (id: number) => boolean
+  canGrow: (id: number) => boolean,
+  growthTimeOf: (id: number) => number = () => 1
 ) => {
   let trees = [...ids];
   const planted = new Map<number, number>();
@@ -84,8 +89,20 @@ export const createTreeGrowth = (
   let running = false;
   /** Growth seconds per real second: the player's tree growth talent (1 without it). */
   let speed = 1;
-  /** Growth age of a planted tree: real seconds since its start at the current speed. */
-  const ageOf = (startTime: number) => (now - startTime) * speed;
+  /** Growth time factor per planted tree, read when it starts growing. */
+  const growthTimes = new Map<number, number>();
+  /** Base growth seconds per real second of one tree: the speed over its species' growth time. */
+  const speedOf = (id: number) => {
+    let factor = growthTimes.get(id);
+    if (factor === undefined) growthTimes.set(id, factor = growthTimeOf(id));
+    return speed / factor;
+  };
+  /** Growth age of a planted tree in base growth seconds (real seconds since its start at its speed). */
+  const ageOf = (id: number, startTime: number) => (now - startTime) * speedOf(id);
+  const setPlanted = (id: number, startTime: number) => {
+    growthTimes.delete(id);
+    planted.set(id, startTime);
+  };
   /** Who hears a planted tree become mature (wildlife capacity follows forestry). */
   const grownListeners: ((id: number) => void)[] = [];
   /** Who hears a growing tree reach its next stage in `update` (map scripts, TRG3b). */
@@ -107,7 +124,7 @@ export const createTreeGrowth = (
       if (jobPlanted.has(id)) continue;
       const delay = random() * START_SPREAD_SECONDS;
       if (!canGrow(id)) continue;
-      planted.set(id, now + delay);
+      setPlanted(id, now + delay);
       grown.delete(id);
     }
     revision += 1;
@@ -128,7 +145,7 @@ export const createTreeGrowth = (
     current = swapped;
     current.clear();
     for (const [id, startTime] of planted) {
-      const state = getGrowthState(ageOf(startTime));
+      const state = getGrowthState(ageOf(id, startTime));
       const before = previous.get(id)?.stage;
       if (state) {
         current.set(id, { id, ...state });
@@ -136,6 +153,7 @@ export const createTreeGrowth = (
         continue;
       }
       planted.delete(id);
+      growthTimes.delete(id);
       markGrown(id);
       if (before !== undefined) announceStage(id, MATURE_STAGE);
       revision += 1;
@@ -157,8 +175,9 @@ export const createTreeGrowth = (
     trees = trees.filter((id) => !gone.has(id));
     for (const id of gone) {
       if (jobPlanted.has(id)) removedPlantedAges.set(id,
-        planted.has(id) ? Math.max(0, ageOf(planted.get(id)!)) : TREE_GROWTH_SECONDS);
+        planted.has(id) ? Math.max(0, ageOf(id, planted.get(id)!)) : TREE_GROWTH_SECONDS);
       planted.delete(id);
+      growthTimes.delete(id);
       current.delete(id);
       grown.delete(id);
       jobPlanted.delete(id);
@@ -183,7 +202,7 @@ export const createTreeGrowth = (
       }
       if (!running || !canGrow(id)) continue;
       if (wasGrown) grown.add(id);
-      else planted.set(id, now);
+      else setPlanted(id, now);
       revision += 1;
     }
   };
@@ -192,7 +211,8 @@ export const createTreeGrowth = (
     const age = Number.isFinite(ageSeconds) ? Math.max(0, Math.min(TREE_GROWTH_SECONDS, ageSeconds)) : 0;
     if (!trees.includes(id)) trees.push(id);
     jobPlanted.add(id);
-    planted.set(id, now - age / speed);
+    setPlanted(id, now);
+    planted.set(id, now - age / speedOf(id));
     grown.delete(id);
     const state = getGrowthState(age);
     if (state) current.set(id, { id, ...state });
@@ -205,20 +225,21 @@ export const createTreeGrowth = (
    */
   const setSpeed = (next: number) => {
     if (!(next > 0) || next === speed) return;
-    for (const [id, startTime] of planted) planted.set(id, now - ageOf(startTime) / next);
+    const ages = [...planted].map(([id, startTime]) => [id, ageOf(id, startTime)] as const);
     speed = next;
+    for (const [id, age] of ages) planted.set(id, now - age / speedOf(id));
   };
   /** The next absolute stage boundary across all planted trees, for the event core. */
   const nextBoundary = (time: number) => {
     let next = Infinity;
-    for (const startTime of planted.values()) {
-      const boundary = nextTreeGrowthTime(startTime, time, speed);
+    for (const [id, startTime] of planted) {
+      const boundary = nextTreeGrowthTime(startTime, time, speedOf(id));
       if (boundary !== null) { if (boundary < next) next = boundary; continue; }
       // `nextTreeGrowthTime` reports null at maturity, but the tree stays planted until `update`
       // moves it to grown. A mature tree that is still planted is due now: report `time` so the
       // caller runs the update on this tick instead of dropping the boundary (and the tree never
       // becoming harvestable if no other tree has a later boundary).
-      if ((time - startTime) * speed >= TREE_GROWTH_SECONDS && time < next) next = time;
+      if ((time - startTime) * speedOf(id) >= TREE_GROWTH_SECONDS && time < next) next = time;
     }
     return Number.isFinite(next) ? next : null;
   };
@@ -228,7 +249,7 @@ export const createTreeGrowth = (
     removed: [...removed], now, running, speed });
   const loadState = (saved: ReturnType<typeof saveState>) => {
     trees = [...saved.trees]; planted.clear(); grown.clear(); jobPlanted.clear(); removed.clear(); current.clear();
-    removedPlantedAges.clear();
+    removedPlantedAges.clear(); growthTimes.clear();
     for (const [id, time] of saved.planted) planted.set(id,time);
     for (const id of saved.grown) grown.add(id);
     for (const id of saved.jobPlanted) jobPlanted.add(id);

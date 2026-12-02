@@ -2,7 +2,7 @@ import type { I18n } from "@lingui/core";
 
 import { getNationBuildingDefinition } from "../../../render-common/buildings/nation-building-text";
 import { translateMessage } from "../../../shared/i18n/translate";
-import { isMaterialQuarry, materialBuildingGroup } from "../../../shared/settlement/advanced-material-production";
+import { buildingMaterialGroup, isMaterialQuarry } from "../../../shared/settlement/advanced-material-production";
 import {
   ARMORY_TYPE_ID, BuildingType, COMMANDER_LODGE_TYPE_ID, FARM_TYPE_ID, FISHERY_TYPE_ID, FLAX_FARM_TYPE_ID,
   HARBOUR_TYPE_ID, QUARRY_TYPE_ID, SHIPYARD_TYPE_ID
@@ -105,9 +105,10 @@ export const getWorkProgress = (building: SettlementBuildingSummary, i18n?: I18n
 
 /** Finite outcrop note of a marble/granite quarry; null for any other building. */
 export const getQuarryNote = (building: SettlementBuildingSummary, i18n?: I18n) => {
-  if (!isMaterialQuarry(building.type)) return null;
+  const site = { selectedOutput: building.selectedOutput, typeId: building.type };
+  if (!isMaterialQuarry(site)) return null;
   return translateMessage(i18n, M.details.quarryNote, {
-    count: building.marbleRemaining ?? 0, stone: materialBuildingGroup(building.type)!.stone
+    count: building.marbleRemaining ?? 0, stone: buildingMaterialGroup(site)!.stone
   });
 };
 

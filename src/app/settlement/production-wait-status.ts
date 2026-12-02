@@ -7,7 +7,9 @@ import {
   translateDomainMessage
 } from "../../shared/i18n/domain";
 import { DOMAIN_APP_MESSAGES } from "../../shared/i18n/domain-app-messages";
-import { isMaterialQuarry, isMaterialWoodcutter, materialBuildingGroup } from "../../shared/settlement/advanced-material-production";
+import {
+  buildingMaterialGroup, isMaterialQuarry, isMaterialWoodcutter
+} from "../../shared/settlement/advanced-material-production";
 import { getBuildingProductionRule } from "../../shared/settlement/production-rules";
 import {
   handcartCycleRule,
@@ -81,12 +83,12 @@ export const productionBlockageHint = (
   if (building.productionPaused)
     return translateDomainMessage(i18n, DOMAIN_APP_MESSAGES.hints.productionPaused);
   if (building.status === "Waiting for reachable resource") {
-    const materials = materialBuildingGroup(building.typeId);
-    if (materials && isMaterialQuarry(building.typeId))
+    const materials = buildingMaterialGroup(building);
+    if (materials && isMaterialQuarry(building))
       return translateDomainMessage(i18n, DOMAIN_APP_MESSAGES.hints.materialDeposit, {
         stone: displayMaterialName(materials.stone, i18n)
       });
-    if (materials && isMaterialWoodcutter(building.typeId))
+    if (materials && isMaterialWoodcutter(building))
       return translateDomainMessage(i18n, DOMAIN_APP_MESSAGES.hints.matureTree, {
         tree: displayMaterialName(materials.tree.replace("Tree", ""), i18n)
       });

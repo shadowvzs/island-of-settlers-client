@@ -3,7 +3,9 @@ import { createTreeGrowth } from "../../render-common/growth/tree-growth";
 import type { TerrainRenderer } from "../../render-common/renderer-contract";
 import { TREE_GROWTH_SECONDS } from "../../shared/balance/economy";
 import { MARBLE_DEPOSIT_QUANTITY, STONE_SOURCE_REST_SECONDS } from "../../shared/balance/resources";
-import { isMaterialQuarry, MATERIAL_BUILDING_GROUPS, materialBuildingGroup } from "../../shared/settlement/advanced-material-production";
+import {
+  buildingMaterialGroup, isMaterialQuarry, MATERIAL_BUILDING_GROUPS, materialBuildingGroup
+} from "../../shared/settlement/advanced-material-production";
 import type { GameSaveV1 } from "../../shared/settlement/game-save";
 import { FORESTER_PLANT_SECONDS } from "../../shared/settlement/outdoor-work-timing";
 import { createRoadNetwork } from "../../shared/settlement/road-network";
@@ -374,10 +376,11 @@ export const prepareOfflineEconomySources = (
         add(key, source, available, units => { amounts.set(source, left - units); });
       }
       notes.push(`${key}: only saved validated fishing sites; fresh-site searches and replenishment deferred.`);
-    } else if (building.typeId === 19 && world.colonyResourceTier === undefined && runtime) {
+    } else if (building.typeId === 19 && !isMaterialQuarry(building) && world.colonyResourceTier === undefined &&
+      runtime) {
       notes.push(`${key}: shared physical stone identities; extraction completion starts each source's five-minute rest.`);
-    } else if (isMaterialQuarry(building.typeId)) {
-      const material = materialBuildingGroup(building.typeId)!.stone;
+    } else if (isMaterialQuarry(building)) {
+      const material = buildingMaterialGroup(building)!.stone;
       for (const deposit of state.marbleDeposits ?? []) {
         const target: ResourceTarget = { id: -3_000_000 - deposit.id, kind: "stone", x: deposit.x, z: deposit.z };
         if ((deposit.material ?? "marble") !== material ||

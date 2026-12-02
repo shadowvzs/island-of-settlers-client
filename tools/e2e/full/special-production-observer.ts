@@ -1,5 +1,5 @@
 import { HANDCART_LOGISTICS } from "../../../src/shared/balance/economy";
-import { isMaterialForester } from "../../../src/shared/settlement/advanced-material-production";
+import { isForester } from "../../../src/shared/settlement/advanced-material-production";
 import { TREE_PROPS } from "../../../src/shared/world/editing/prop-removal";
 
 type Live = { world: any; settlement: any };
@@ -124,7 +124,7 @@ const shipObserver = (live: Live, uid: number) => {
 
 /** Test-only sampler; all mutations are confined to its own bounded evidence buffers. */
 const chooseObserver = (live: Live, uid: number, typeId: number, mode: string) => {
-  if (typeId === 20 || isMaterialForester(typeId)) return forestryObserver(live, uid);
+  if (isForester(typeId)) return forestryObserver(live, uid);
   if (mode === "boats") return boatObserver(uid);
   if (mode === "handcart") return cartObserver(live, uid);
   return shipObserver(live, uid);

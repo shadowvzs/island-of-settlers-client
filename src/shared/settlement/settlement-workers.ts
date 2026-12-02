@@ -6,8 +6,9 @@ import {
   emitBuildingOccupied, emitConstructionCompleted, emitWareProduced
 } from "../script-world/script-building-events";
 import { emitJobAssigned, emitToolReceived } from "../script-world/script-unit-events";
-import { isMaterialForester, isMaterialQuarry, isMaterialWoodcutter, materialBuildingGroup, materialMineOutput,
-  materialPlantingSpecies } from "./advanced-material-production";
+import {
+  isForester, isMaterialProducerSite, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
+} from "./advanced-material-production";
 import { completeArmoryOrder, nextArmoryOutput } from "./armory-orders";
 import { bridgeSiteBuilderLimit, bridgeStageStatus } from "./bridge-construction";
 import { contextBuildingAvailability } from "./building-availability-rules";
@@ -222,7 +223,7 @@ const startPreparedProduction = (context: SettlementContext, actor: SettlementAc
     return;
   }
   if (building.typeId === 35) { approachWellWorkstation(context, actor, building); return; }
-  if ((building.typeId === 20 || isMaterialForester(building.typeId)) && actor.preparedTarget) {
+  if (isForester(building.typeId) && actor.preparedTarget) {
     startForesterPickup(context, actor, building); return;
   }
   if (isExpansionDrinkMaker(building, nation)) approachDrinkWorkstation(context, actor, building);
@@ -256,6 +257,15 @@ const beginInputFetch = (context: SettlementContext, actor: SettlementActor, bui
   else {actor.phase="inputFetchBlocked";actor.action="idle";actor.timer=1;building.status="Waiting for input access";}
 };
 /** Output a production order dictates: a hand cart, the armory's next order, or none (free rule). */
+/**
+ * The ware a material producer or Sawmill commits to at cycle start: its choice, else its rule's product (a
+ * Forester's choice is its tier's logs: it times the planting and names the species, it makes no ware).
+ */
+const committedCycleOutput = (context: SettlementContext, building: SettlementBuilding, rule: ProductionRule) => {
+  if (building.selectedOutput !== undefined || !rule.outputs.length) return building.selectedOutput;
+  return mixedCycleOutput(building, mixedOutputs(context, rule));
+};
+
 /** A mixed cycle makes only the products the map allows (MAP-AWARE PRODUCTION CHOICES). */
 const mixedOutputs = (context: SettlementContext, rule: ProductionRule) =>
   allowedOutputs(contextBuildingAvailability(context), rule.outputs);
@@ -266,8 +276,8 @@ const getOrderedOutput = (building: SettlementBuilding, craftingCart: boolean) =
 };
 
 const getProductionAction = (typeId: number) => {
-  if (typeId === 17 || isMaterialWoodcutter(typeId)) return "chop";
-  return typeId === 20 || isMaterialForester(typeId) ? "plant" : "work";
+  if (isWoodcutter(typeId)) return "chop";
+  return isForester(typeId) ? "plant" : "work";
 };
 
 const beginProduction = (context: SettlementContext, actor: SettlementActor, building: SettlementBuilding) => {
@@ -317,8 +327,8 @@ const beginProduction = (context: SettlementContext, actor: SettlementActor, bui
   }
   const cycleRule = cycleRuleFor(building, rule, carcass, fieldWork);
   if (!consumeInputs(context, building, cycleRule, actor)) { building.status = "Waiting for inputs"; return; }
-  actor.productionOutput = orderedOutput ?? (([17, 19, 33].includes(building.typeId) || !!materialBuildingGroup(building.typeId))
-    ? building.selectedOutput ?? mixedCycleOutput(building, mixedOutputs(context, rule)) : undefined);
+  actor.productionOutput = orderedOutput ?? (building.typeId === 33 || isMaterialProducerSite(building)
+    ? committedCycleOutput(context, building, rule) : undefined);
   if (building.typeId === 10)
     actor.productionOutput = materialMineOutput(context, building, actor.productionOutput ?? "stone");
   actor.productionSeconds = cycleRule.seconds;
@@ -326,8 +336,9 @@ const beginProduction = (context: SettlementContext, actor: SettlementActor, bui
   actor.sowingBatch = fieldWork?.batch;
   for (const target of actor.sowingBatch ?? []) context.reservations.add(targetKey(target));
   if (work) {
-    actor.preparedTarget=materialPlantingSpecies(building.typeId)
-      ? { ...work.target, treeSpecies: materialPlantingSpecies(building.typeId) } : work.target;actor.productionPath=work.path;
+    const species = materialPlantingSpecies(building);
+    actor.preparedTarget = species ? { ...work.target, treeSpecies: species } : work.target;
+    actor.productionPath = work.path;
     context.reservations.add(targetKey(work.target));
   }
   beginInputFetch(context,actor,building);
@@ -398,7 +409,7 @@ const finishProduction = (context: SettlementContext, actor: SettlementActor, bu
 /** An editor-erased finite source cancels its job through the normal refund/return path. */
 const recoverRemovedMarbleWork = (context: SettlementContext, actor: SettlementActor,
   building: SettlementBuilding) => {
-  if (!isMaterialQuarry(building.typeId) || !actor.target || !["outbound", "work"].includes(actor.phase) ||
+  if (!isMaterialQuarry(building) || !actor.target || !["outbound", "work"].includes(actor.phase) ||
     hasMarbleTarget(context, actor.target)) return false;
   finishProduction(context, actor, building);
   return true;
@@ -547,7 +558,7 @@ export const updateWorker = (context: SettlementContext, actor: SettlementActor,
       actor.ware=null;actor.wareScale=undefined;actor.visible=!building.hasDoor;actor.productionInputs?.shift();beginInputFetch(context,actor,building);return;
     }
     if (actor.phase === "outbound") {
-      if ((building.typeId === 17 || isMaterialWoodcutter(building.typeId)) && actor.target && context.options.getFelledTreePhase) {
+      if (isWoodcutter(building.typeId) && actor.target && context.options.getFelledTreePhase) {
         actor.treeFellingStarted = consumeWorkTarget(context, actor.target, building, actor);
         if (actor.treeFellingStarted) {
           actor.phase = "waitTreeFall";

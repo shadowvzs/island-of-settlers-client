@@ -5,7 +5,9 @@ import { sampleSmooth } from "../world/grid-geometry";
 import { explainWorldNavigationChange, propTileRect } from "../world/navigation-change-log";
 import { createStatefulRandom, deriveSeed, shuffle } from "../world/rng";
 import { BLOCKING, PROP, PROP_REMOVED } from "../world/world-data";
-import { isMaterialQuarry, materialBuildingGroup, materialPlantingSpecies, materialTargetAllowed } from "./advanced-material-production";
+import {
+  buildingMaterialGroup, isMaterialQuarry, materialPlantingSpecies, materialTargetAllowed
+} from "./advanced-material-production";
 import {
   describeTargetProp, emitStonePickedUp, emitTreeCut, emitTreePlanted, retireBoulder
 } from "../script-world/nature/nature-events";
@@ -82,11 +84,11 @@ export const findWorkTarget = (
   kind: ResourceTarget["kind"]
 ) => {
   const { resourceTargets, world } = context.options;
-  if (kind === "stone" && world.colonyResourceTier && !isMaterialQuarry(building.typeId)) return null;
+  if (kind === "stone" && world.colonyResourceTier && !isMaterialQuarry(building)) return null;
   const range = resourceWorkRadius(kind);
   const origin = kind === "stone" ? building.access : building;
-  const custom = isMaterialQuarry(building.typeId) && kind === "stone"
-    ? marbleTargets(context, materialBuildingGroup(building.typeId)?.stone) : resourceTargets?.(kind, origin, range);
+  const custom = isMaterialQuarry(building) && kind === "stone"
+    ? marbleTargets(context, buildingMaterialGroup(building)?.stone) : resourceTargets?.(kind, origin, range);
   let targets: ResourceTarget[] = custom ? [...custom] : [];
   if (!custom && (kind === "tree" || kind === "stone")) {
     for (let index = 0; index < world.props.count; index++) {
@@ -191,9 +193,10 @@ const fellingRate = (context: SettlementContext, building: SettlementBuilding) =
     undefined, context);
 const consumeTarget = (context: SettlementContext, target: ResourceTarget, building?: SettlementBuilding) => {
   if (target.kind === "stone" && context.options.world.colonyResourceTier &&
-    (!building || !isMaterialQuarry(building.typeId))) return false;
+    (!building || !isMaterialQuarry(building))) return false;
   if (building && !materialTargetAllowed(context, building, target)) return false;
-  if (target.kind === "stone" && building && isMaterialQuarry(building.typeId)) return consumeMarble(context, target, materialBuildingGroup(building.typeId)?.stone);
+  if (target.kind === "stone" && building && isMaterialQuarry(building))
+    return consumeMarble(context, target, buildingMaterialGroup(building)?.stone);
   if (target.kind === "stone" && building?.typeId === 19 && !stoneTargetAllowed(context, building, target)) return false;
   const { options } = context;
   if (target.kind === "tree" && options.canHarvestTree?.(target.id) === false) return false;
@@ -221,8 +224,8 @@ const consumeTarget = (context: SettlementContext, target: ResourceTarget, build
   if (target.kind === "plant") {
     if (!options.onPlantTree) return false;
     // Old in-progress forester saves used the broadleaf marker; their next planting gains real hardwood identity.
-    const planting = building && materialPlantingSpecies(building.typeId)
-      ? { ...target, treeSpecies: materialPlantingSpecies(building.typeId) } : target;
+    const species = building && materialPlantingSpecies(building);
+    const planting = species ? { ...target, treeSpecies: species } : target;
     return options.onPlantTree(planting) !== false;
   }
   if (target.kind === "field") return true;

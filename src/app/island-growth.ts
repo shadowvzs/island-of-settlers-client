@@ -1,5 +1,6 @@
 import { collectChoppableTrees } from "../render-common/felling/felling-trees";
 import { createTreeGrowth, pickSproutingTrees } from "../render-common/growth/tree-growth";
+import { treeGrowthTime } from "../shared/balance/tree-growth-time";
 import { deriveSeed } from "../shared/world/rng";
 import type { WorldData } from "../shared/world/world-data";
 
@@ -14,7 +15,8 @@ export const createIslandGrowth = (world: WorldData, canGrow: (id: number) => bo
   const trees = collectChoppableTrees(world).map(([id]) => id);
   const sproutSeed = deriveSeed(world.seed, "sprouting-trees");
   const ids = pickSproutingTrees(trees, sproutSeed, SPROUTING_SHARE);
-  const growth = createTreeGrowth(ids, deriveSeed(world.seed, "growth"), canGrow);
+  const growth = createTreeGrowth(ids, deriveSeed(world.seed, "growth"), canGrow,
+    id => treeGrowthTime(world.props.types[id]!));
 
   // The standing-tree predicate depends on felling, constructed immediately after growth.
   let started = false;

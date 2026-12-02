@@ -3,6 +3,7 @@ import { buildingsWithRules } from "@shared/catalog/building-data/rules";
 
 import { NATIONS } from "../../../../island-of-settlers-shared/src/nations";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
+import { materialProductionRule } from "./advanced-material-production";
 import { sawmillProductionRule } from "./sawmill-recipes";
 import type { Goods, ProductionRule, SettlementBuilding } from "./settlement-types";
 
@@ -40,7 +41,7 @@ export const getProductionRule = (typeId: number, nation: WorkerNation = "roman"
 /** Recipe choice affects new cycles and delivery demand, never an already committed worker. */
 export const getBuildingProductionRule = (building: SettlementBuilding, nation: WorkerNation = "roman") => {
   const base = getProductionRule(building.typeId, nation);
-  return base && sawmillProductionRule(building, base);
+  return base && materialProductionRule(building, sawmillProductionRule(building, base));
 };
 /** Every rule of every nation, for ware and tool lists that must know all chains. */
 export const ALL_PRODUCTION_RULES: readonly ProductionRule[] = [

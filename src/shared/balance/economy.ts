@@ -24,12 +24,6 @@ export const PRODUCTION_OUTPUT_CAPACITY = 6;
  * Rule seconds stay authored at rate 1; `production-timing.ts` turns them into real seconds.
  */
 export const PRODUCTION_SPEED_FACTOR = 2;
-/**
- * Building-material tiers (owner BAL-01): a tier-N material (RESOURCE_TIERS: 0 softwood/stone,
- * 1 hardwood/marble, 2 cedar/limestone, 3 walnut/basalt, 4 mahogany/granite) takes
- * 1 + this × N times its base building's cycle (+20% per tier).
- */
-export const MATERIAL_TIER_TIME_STEP = 0.2;
 /** Storage capacity per storage building type before its upgrade (rules sidecar `storage.capacity`). */
 export const STORAGE_BASE_CAPACITY: Readonly<Record<number, number>> = Object.freeze(Object.fromEntries(
   buildingsWithRules().flatMap(({ entry, rules }) => rules.storage ? [[entry.code, rules.storage.capacity]] : [])));

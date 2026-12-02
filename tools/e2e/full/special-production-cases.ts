@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 
 import { HANDCART_LOGISTICS } from "../../../src/shared/balance/economy";
-import { isMaterialForester, MATERIAL_BUILDING_GROUPS } from "../../../src/shared/settlement/advanced-material-production";
+import { isForester, MATERIAL_BUILDING_GROUPS } from "../../../src/shared/settlement/advanced-material-production";
 import { MissingPrerequisite } from "./report";
 
 export const isSpecialProductionMode = (typeId: number, mode: string) =>
-  typeId === 20 || isMaterialForester(typeId) || ["handcart", "ships", "boats"].includes(mode);
+  isForester(typeId) || ["handcart", "ships", "boats"].includes(mode);
 
 const prerequisites = (page: Page, uid: number, mode: string, cartLimit: number) =>
   page.evaluate(({ cartLimit, cartLogs, foresters, mode, uid }) => {
@@ -78,7 +78,7 @@ export const observeSpecialProduction = async (page: Page, uid: number, typeId: 
     await page.evaluate(() => (window as any).__specialProduction?.stop());
   }
   const after = await prerequisites(page, uid, mode, HANDCART_LOGISTICS.storageLimit);
-  if (((typeId === 20 || isMaterialForester(typeId)) && after.status === "Waiting for reachable resource") ||
+  if ((isForester(typeId) && after.status === "Waiting for reachable resource") ||
     (mode === "ships" && after.status.startsWith("No reachable ship work site")))
     throw new MissingPrerequisite(`Working planting/coastal fixture remains unproven: ${after.status}; ` +
       JSON.stringify(evidence));

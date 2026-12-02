@@ -55,4 +55,4 @@ export const fellableTrees = (
 
 /** Whether a shrinking forest is felled only by woodcutters a skip can stand in for. */
 export const hasOnlyPlainWoodcutters = (buildings: readonly SettlementBuilding[]) =>
-  !buildings.some(building => building.construction === 1 && isMaterialWoodcutter(building.typeId));
+  !buildings.some(building => building.construction === 1 && isMaterialWoodcutter(building));

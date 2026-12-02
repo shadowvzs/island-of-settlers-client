@@ -14,7 +14,7 @@ import { hasMonumentBonus } from "../../shared/progression/monument-bonus";
 import {
   effectivePlayerLevel, type ProgressionRules, type ProgressionVisibility, progressionVisibility, talentsEnabled
 } from "../../shared/progression/progression-rules";
-import { isMaterialQuarry, materialBuildingGroup } from "../../shared/settlement/advanced-material-production";
+import { buildingMaterialGroup, isMaterialQuarry } from "../../shared/settlement/advanced-material-production";
 import { FARM_TYPE_ID, FLAX_FARM_TYPE_ID, SAWMILL_TYPE_ID } from "../../shared/settlement/building-type-ids";
 import { isIdleExpeditionShip } from "../../shared/settlement/expedition-launch-rules";
 import { featureStates } from "../../shared/settlement/feature-rules";
@@ -221,9 +221,9 @@ export const getSettlementUiSnapshot = (
       canDemolish: building.typeId !== 0 && !isDemolitionProtected(building),
       stoneArea: building.typeId === 19 ? simulation.stoneArea(building.uid) : undefined,
       stoneOutput: building.typeId === 19 ? (building.output.stone ?? 0) : undefined,
-      marbleRemaining: isMaterialQuarry(building.typeId)
+      marbleRemaining: isMaterialQuarry(building)
         ? simulation.marbleDeposits().filter(deposit => (deposit.material ?? "marble") ===
-          materialBuildingGroup(building.typeId)?.stone).reduce((sum, deposit) => sum + deposit.remaining, 0)
+          buildingMaterialGroup(building)?.stone).reduce((sum, deposit) => sum + deposit.remaining, 0)
         : undefined,
       farmArea: building.typeId === FARM_TYPE_ID || building.typeId === FLAX_FARM_TYPE_ID
         ? simulation.farmArea(building.uid) : undefined,
