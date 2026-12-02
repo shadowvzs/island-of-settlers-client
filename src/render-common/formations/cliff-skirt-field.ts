@@ -23,6 +23,8 @@ import { bevelMax, clamp, hash3, smoothstep } from "./sdf-math";
 export const SKIRT_MARGIN = 0.24;
 /** How far under the lip level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
 export const SKIRT_SINK = 0.1;
+/** How far under the top level the slab's top lies past the break line (no ground over it there). */
+const SKIRT_FLUSH_GAP = 0.02;
 /** How far (world units) the slab reaches inward under the top, past the break line. */
 export const SKIRT_TUCK = 0.12;
 /** Rounding radius of the slab's top edge (the rounded break of the lip). */
@@ -203,9 +205,12 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const breakDistance = at(grid.signedTop, x, z);
     const face = faceOffset(x, y, z, rise, clamp((y - low) / rise, 0, 1), lite);
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
-    // under the break level (the lowest top ground); the top sinks with the band, so a fading slab goes under the
-    // ground instead of ending in a cut
-    const top = high - rise * BREAK_SHARE - SKIRT_SINK - (1 - band) * (rise + SKIRT_SINK);
+    // under the break level (the lowest top ground) where it tucks under the top; the top sinks with the band, so a
+    // fading slab goes under the ground instead of ending in a cut
+    const sunk = high - rise * BREAK_SHARE - SKIRT_SINK;
+    // past the break line the terrain stands upright (no top ground there): the slab's top is flush with the top
+    const flush = high - SKIRT_FLUSH_GAP;
+    const top = sunk + (flush - sunk) * smoothstep(-0.04, 0.06, breakDistance) - (1 - band) * (rise + SKIRT_SINK);
     const body = bevelMax(horizontal, y - top, LIP_ROUNDING);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
