@@ -3728,12 +3728,12 @@ msgstr "Arch"
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2144
 msgid "mapEditor.rocks.captions.archSpan"
-msgstr "Arch by pillars"
+msgstr "Arch by ends"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2119
 msgid "mapEditor.rocks.actions.placeArchSpan"
-msgstr "Arch by pillars: click where the first pillar stands, then the second (Escape cancels)"
+msgstr "Arch by its ends: click one outer end of the arch, then the other (Escape cancels)"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2217
@@ -3743,7 +3743,7 @@ msgstr "Arch fitted so 1.5 units of rock stay beside and above the gate: width {
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2221
 msgid "mapEditor.rocks.hints.archPlaced"
-msgstr "Arch placed between the two pillars."
+msgstr "Arch placed between the two ends."
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2161
@@ -6310,7 +6310,7 @@ msgstr "Check supplies, settlers and shore access."
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2239
 msgid "mapEditor.rocks.hints.carveInvalid"
-msgstr "The carve radius must be 0.2–6 and the height 0–40."
+msgstr "Check the carve fields: radius 0.2–6 and height 0–40, or gate width 3–12 and gate height 2.5 or more."
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2040
@@ -18672,7 +18672,7 @@ msgstr "Place a valid headquarters on buildable ground before publishing the sta
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2123
 msgid "mapEditor.rocks.actions.placeArch"
-msgstr "Place an arch: a rock bridge over a passage"
+msgstr "Place an arch: a rock mass with a walkable gate through it"
 
 #. js-lingui-explicit-id
 #: src/shared/i18n/quest-catalog-messages.ts:682
@@ -25692,12 +25692,12 @@ msgstr "The display name must be {min}-{max} characters long."
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2230
 msgid "mapEditor.rocks.hints.archSpanShort"
-msgstr "The pillars were too close: the arch uses the narrowest passage ({width} units)."
+msgstr "The ends were too close: the arch uses the narrowest arch ({width} units)."
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:2226
 msgid "mapEditor.rocks.hints.archSpanLong"
-msgstr "The pillars were too far apart: the arch uses the widest passage ({width} units)."
+msgstr "The ends were too far apart: the arch uses the widest arch ({width} units)."
 
 #. js-lingui-explicit-id
 #: src/shared/i18n/domain-app-messages.ts:380
