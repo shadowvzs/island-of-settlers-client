@@ -87,7 +87,7 @@ export interface CliffSkirtField {
   breakDistance: (x: number, z: number) => number;
   /** Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright). */
   ground: (x: number, z: number) => number;
-  /** 0 at the wall's foot .. 1 at its lip. */
+  /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
   heightOnWall: (x: number, y: number, z: number) => number;
   rockType: RockType;
   /** The skirt solid at true scale (baked occlusion). */
@@ -100,6 +100,9 @@ export interface CliffSkirtField {
   toneAt: (x: number, y: number, z: number) => number;
 }
 
+/** The rise the wall's ends are shaped by: the wall's own, at most a reference wall's (tall walls keep its ends). */
+const getShapeRise = (rise: number) => clamp(rise, MIN_RISE, FULL_RELIEF_RISE);
+
 /** 0 up to 0, then a quadratic start over `width` and a slope of 1 (a ramp without a kink). */
 const easeRamp = (value: number, width: number) => {
   if (value <= 0) return 0;
@@ -109,39 +112,58 @@ const easeRamp = (value: number, width: number) => {
 /** Vertical joints (seams cutting into the face) of the face cells around a point, from per-cell hashes. */
 type JointField = ReturnType<typeof createJointField>;
 
+/** Height (world units) of wall per stacked joint slot: a tall wall gets a seam per slot, not one stretched seam. */
+const JOINT_SLOT = 4.4;
+/** Slots of a wall cell, at most (the cache key's room per cell). */
+const MAX_JOINT_SLOTS = 64;
+
 const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, seed: number): JointField => {
-  const byCell = new Map<number, JointField>();
-  const jointOf = (cellX: number, cellZ: number): Joint | null => {
-    if (hash3(cellX, cellZ, 1, seed) > 0.5) return null;
-    const x = cellX + 0.2 + 0.6 * hash3(cellX, cellZ, 2, seed), z = cellZ + 0.2 + 0.6 * hash3(cellX, cellZ, 3, seed);
+  const byKey = new Map<number, JointField>();
+  const levelsAt = (x: number, z: number) => {
+    const low = sampleSkirtGrid(grid, grid.low, x, z), rise = sampleSkirtGrid(grid, grid.high, x, z) - low;
+    return { low, rise, slots: Math.min(MAX_JOINT_SLOTS, Math.max(1, Math.round(rise / JOINT_SLOT))) };
+  };
+  /** The joint of a face cell's slot of the wall (hashes per cell and slot; slot 0 of a low wall: the whole rise). */
+  const jointOf = (cellX: number, cellZ: number, slot: number): Joint | null => {
+    const salt = slot * 16;
+    if (hash3(cellX, cellZ, 1 + salt, seed) > 0.5) return null;
+    const x = cellX + 0.2 + 0.6 * hash3(cellX, cellZ, 2 + salt, seed);
+    const z = cellZ + 0.2 + 0.6 * hash3(cellX, cellZ, 3 + salt, seed);
+    const { low, rise, slots } = levelsAt(x, z);
+    if (slot >= slots) return null;
     const gx = sampleSkirtGrid(grid, grid.gradientX, x, z), gz = sampleSkirtGrid(grid, grid.gradientZ, x, z);
     const slope = Math.hypot(gx, gz) || 1;
-    const low = sampleSkirtGrid(grid, grid.low, x, z), high = sampleSkirtGrid(grid, grid.high, x, z);
+    const span = rise / slots;
     return {
-      depth: 0.2 + 0.2 * hash3(cellX, cellZ, 4, seed),
-      extent: (high - low) * (0.3 + 0.25 * hash3(cellX, cellZ, 5, seed)),
-      nx: -gz / slope, nz: gx / slope, reach: 1.6, tilt: (hash3(cellX, cellZ, 6, seed) - 0.5) * 0.3,
-      width: 0.06 + 0.06 * hash3(cellX, cellZ, 7, seed), x,
-      y: low + (high - low) * (0.35 + 0.3 * hash3(cellX, cellZ, 8, seed)), z
+      depth: 0.2 + 0.2 * hash3(cellX, cellZ, 4 + salt, seed),
+      extent: span * (0.3 + 0.25 * hash3(cellX, cellZ, 5 + salt, seed)),
+      nx: -gz / slope, nz: gx / slope, reach: 1.6, tilt: (hash3(cellX, cellZ, 6 + salt, seed) - 0.5) * 0.3,
+      width: 0.12 + 0.06 * hash3(cellX, cellZ, 7 + salt, seed), x,
+      y: low + span * (slot + 0.35 + 0.3 * hash3(cellX, cellZ, 8 + salt, seed)), z
     };
   };
-  const jointsNear = (cellX: number, cellZ: number) => {
+  /** The joints of the face cells around a cell, in a slot and its neighbours (a seam stays within its slot). */
+  const jointsNear = (cellX: number, cellZ: number, slot: number) => {
     const joints: Joint[] = [];
     for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
       const x = cellX + dx, z = cellZ + dz;
       const inside = x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ;
       if (!inside || !isCliffFaceCell(world, z * world.cellsX + x)) continue;
-      const joint = jointOf(x, z);
-      if (joint) joints.push(joint);
+      for (let near = Math.max(0, slot - 1); near <= slot + 1; near += 1) {
+        const joint = jointOf(x, z, near);
+        if (joint) joints.push(joint);
+      }
     }
     return createJointField(joints);
   };
   return (x: number, y: number, z: number) => {
-    const cellX = Math.floor(x), cellZ = Math.floor(z), key = cellZ * world.cellsX + cellX;
-    let field = byCell.get(key);
+    const cellX = Math.floor(x), cellZ = Math.floor(z), { low, rise, slots } = levelsAt(x, z);
+    const slot = clamp(Math.floor(((y - low) / Math.max(rise, MIN_RISE)) * slots), 0, slots - 1);
+    const key = (cellZ * world.cellsX + cellX) * MAX_JOINT_SLOTS + slot;
+    let field = byKey.get(key);
     if (!field) {
-      field = jointsNear(cellX, cellZ);
-      byCell.set(key, field);
+      field = jointsNear(cellX, cellZ, slot);
+      byKey.set(key, field);
     }
     return field(x, y, z);
   };
@@ -199,17 +221,18 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
   const heightOnWall = (x: number, y: number, z: number) => {
     const low = at(grid.low, x, z);
-    return clamp((y - low) / Math.max(MIN_RISE, at(grid.high, x, z) - low), 0, 1);
+    return clamp((y - low) / getShapeRise(at(grid.high, x, z) - low), 0, 1);
   };
   /**
    * How far the face stands outside the break line at a height (never under the margin): crisp jointed relief that
-   * calms toward the lip (a thin rim under the top tile) and a small flare at the foot.
+   * calms toward the lip (a thin rim under the top tile) and a small flare at the foot. `foot` and `lip` are the
+   * heights over the foot and under the lip in shape rises (a tall wall keeps a low wall's ends, relief between).
    */
-  const faceOffset = (x: number, y: number, z: number, rise: number, height: number, lite: boolean) => {
-    const flare = 0.18 * (1 - smoothstep(0, 0.3, height));
+  const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, lite: boolean) => {
+    const flare = 0.18 * (1 - smoothstep(0, 0.3, foot));
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
     // calm at the lip (a thin rim under the top tile) and right above the foot (no ledge just over the ground)
-    const calm = (1 - smoothstep(0.6, 0.95, height)) * smoothstep(0.02, 0.18, height);
+    const calm = smoothstep(0.05, 0.4, lip) * smoothstep(0.02, 0.18, foot);
     if (lite) return SKIRT_MARGIN + scale * (flare + LITE_RELIEF * calm);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
@@ -231,7 +254,9 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     if (rise < MIN_RISE) return OUTSIDE_BAND;
     const band = 1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], wall);
     const breakDistance = at(grid.signedTop, x, z);
-    const face = faceOffset(x, y, z, rise, clamp((y - low) / rise, 0, 1), lite);
+    const shapeRise = getShapeRise(rise);
+    const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((high - y) / shapeRise, 0, 1),
+      lite);
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut

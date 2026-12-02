@@ -168,7 +168,9 @@ const measureFaceBudget = (world: WorldData, rect: SkirtRect) => {
     if (!isCliffFaceCell(world, z * world.cellsX + x)) continue;
     const corners = [z * stride + x, z * stride + x + 1, (z + 1) * stride + x, (z + 1) * stride + x + 1]
       .map((vertex) => world.heights[vertex]!);
-    weight += clamp((Math.max(...corners) - Math.min(...corners)) / BUDGET_RISE, 0.6, 2);
+    // up to 4 levels linear, then by the square root (a 70-unit wall keeps its triangles near square, in budget)
+    const rise = (Math.max(...corners) - Math.min(...corners)) / BUDGET_RISE;
+    weight += Math.max(clamp(rise, 0.6, 2), Math.sqrt(rise));
   }
   return weight;
 };

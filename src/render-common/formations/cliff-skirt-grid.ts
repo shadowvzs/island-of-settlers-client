@@ -260,11 +260,21 @@ const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array
   return { high, low };
 };
 
-/** Bilinear value of a grid layer at a world point (clamped to the grid). */
+/**
+ * Lattice cell and fraction of a world coordinate on a grid axis (clamped to the grid). The fraction comes from the
+ * world coordinate alone and the origin is a whole index, so every chunk's grid reads a point bit for bit alike.
+ */
+const toLattice = (value: number, origin: number, size: number) => {
+  const steps = value / SKIRT_GRID_STEP, whole = Math.floor(steps);
+  const cell = whole - Math.round(origin / SKIRT_GRID_STEP);
+  if (cell < 0) return [0, 0] as const;
+  if (cell >= size - 1) return [size - 2, 1] as const;
+  return [cell, steps - whole] as const;
+};
+
+/** Bilinear value of a grid layer at a world point (clamped to the grid; seamless across chunks, see toLattice). */
 export const sampleSkirtGrid = (grid: SkirtGrid, values: Float32Array, x: number, z: number) => {
-  const u = Math.min(grid.columns - 1.0001, Math.max(0, (x - grid.x0) / SKIRT_GRID_STEP));
-  const v = Math.min(grid.rows - 1.0001, Math.max(0, (z - grid.z0) / SKIRT_GRID_STEP));
-  const column = Math.floor(u), row = Math.floor(v), fu = u - column, fv = v - row;
+  const [column, fu] = toLattice(x, grid.x0, grid.columns), [row, fv] = toLattice(z, grid.z0, grid.rows);
   const index = row * grid.columns + column;
   const top = values[index]! + (values[index + 1]! - values[index]!) * fu;
   const below = index + grid.columns;
