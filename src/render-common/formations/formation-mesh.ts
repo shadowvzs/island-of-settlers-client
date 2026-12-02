@@ -86,7 +86,8 @@ const bakeMasks = (solid: FormationSolid, mesh: SdfMesh, terrain: RockTerrain, c
     const cover = crownLayer < 0 ? 0 : solid.coverAt(x, y, z, n[1]);
     const cavity = Math.max(occlusion, edge * 0.8, contact * 0.55, getOverhang(n[1]) * 0.6);
     const moisture = terrain.moisture(x, z);
-    const moss = clamp(cover + occlusion * upward * 0.35 + moisture * upward * 0.15, 0, 1);
+    // with a crown tile the cover mask lays that tile: only the crown and wide ledges carry it (no patch in a nook)
+    const moss = crownLayer < 0 ? clamp(cover + occlusion * upward * 0.35 + moisture * upward * 0.15, 0, 1) : cover;
     const tint = 0.35 + 0.4 * solid.toneAt(x, y, z);
     mask.set([packTintByte(tint, false), toByte(moss), toByte(getLooseCover(contact, upward * 0.35)),
       toByte(cavity)], v * 4);

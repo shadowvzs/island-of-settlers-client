@@ -224,9 +224,15 @@ const smoothSummitHeight = (summit: Summit, top: number, height: number, radial:
   return top - height * 0.18 * smoothstep(0, 1.1, radial) + 0.3 * relief.broad + swell;
 };
 
+/** How far a terrace shelf's anchor sits inside the wall (units): the shelf sticks out its reach minus this. */
+export const TERRACE_INSET = 0.35;
+/** Least ledge size (protrusion and full width, units) that carries crown cover: smaller ledges stay bare rock. */
+const COVERED_LEDGE_MIN = 1.5;
+
 const terraceCover = (terraces: readonly ShelfOptions[], x: number, y: number, z: number, normalY: number) => {
   let cover = 0;
   for (const terrace of terraces) {
+    if (Math.min(terrace.reach - TERRACE_INSET, terrace.width * 2) < COVERED_LEDGE_MIN) continue;
     const distance = Math.hypot(x - (terrace.ax + terrace.nx * terrace.reach * 0.5),
       z - (terrace.az + terrace.nz * terrace.reach * 0.5));
     cover = Math.max(cover, smoothstep(0.5, 0.85, normalY) *

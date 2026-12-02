@@ -1,13 +1,15 @@
 import {
-  type FormationKind, type FormationParams, hasCrownTile, isCaprockPillar
+  type FormationKind, type FormationParams, hasCrownTile, isBareTipPillar, isCaprockPillar
 } from "../../shared/world/rock-formations";
 import {
-  createColumn, insideBounds, padBounds, type ColumnSettings, type FormationSolid, type GroundHeight
+  createColumn, insideBounds, padBounds, TERRACE_INSET, type ColumnSettings, type FormationSolid,
+  type GroundHeight
 } from "./column-recipe";
 import { createArch } from "./formation-arch";
 import { createCarvedGate } from "./formation-arch-gate";
 import { createCaprock } from "./formation-caprock";
 import { createHoodoo, HOODOO_CAP_SHARE } from "./formation-hoodoo";
+import { toNeedleParams, toNeedleSettings } from "./formation-needle";
 import type { ShelfOptions } from "./rock-features";
 import type { SignedDistance } from "./sdf-field";
 import { clamp, createRandom, smoothMax, smoothMin, smoothstep, valueNoise2 } from "./sdf-math";
@@ -41,11 +43,14 @@ const columnSettings = (params: FormationParams, ground: GroundHeight): ColumnSe
 
 const terraceShelves = (params: FormationParams, foot: number): ShelfOptions[] =>
   params.terraces.map((terrace, index) => ({
-    ax: params.x + Math.cos(terrace.angle) * (params.middleRadius - 0.35),
-    az: params.z + Math.sin(terrace.angle) * (params.middleRadius - 0.35),
+    ax: params.x + Math.cos(terrace.angle) * (params.middleRadius - TERRACE_INSET),
+    az: params.z + Math.sin(terrace.angle) * (params.middleRadius - TERRACE_INSET),
     nx: Math.cos(terrace.angle), nz: Math.sin(terrace.angle), reach: terrace.reach, seed: params.seed + index * 7,
     top: foot + params.height * terrace.heightShare, width: terrace.width
   }));
+
+/** Blend of a satellite into the main body (units): a fillet like the caprock's neck, no glued-on lump. */
+const SATELLITE_FILLET = 1.2;
 
 /** Satellite pillars spread around the main body: smaller, irregular tops, merged at the foot. */
 const satelliteSolids = (params: FormationParams, ground: GroundHeight): FormationSolid[] => {
@@ -65,6 +70,9 @@ const satelliteSolids = (params: FormationParams, ground: GroundHeight): Formati
   });
 };
 
+/** Thickness of a pillar caprock at its rim (units); it thickens toward the neck (owner 2026-12-02). */
+const PILLAR_CAP_RIM = 0.75;
+
 /**
  * The caprock of a pillar whose crown overhangs its neck (owner 2026-12-02): the hoodoo's hard caprock over the
  * leaning column's top, the neck below it keeping the middle radius (no thin funnel up to a wide crown).
@@ -72,13 +80,17 @@ const satelliteSolids = (params: FormationParams, ground: GroundHeight): Formati
 const pillarCaprock = (params: FormationParams, settings: ColumnSettings, foot: number) => createCaprock({
   bottom: foot + params.height * HOODOO_CAP_SHARE + 0.15, centerX: params.x + params.leanX * params.height,
   centerZ: params.z + params.leanZ * params.height, neckTop: params.middleRadius, radius: params.crownRadius,
-  seed: params.seed, smoothCrown: settings.smoothCrown, top: foot + params.height + 0.05, wide: 1
+  rimThickness: PILLAR_CAP_RIM, seed: params.seed, smoothCrown: settings.smoothCrown, top: foot + params.height + 0.05,
+  wide: 1
 });
 
-const pillar = (params: FormationParams, ground: GroundHeight): FormationSolid => {
+/** Pillar: a column; a bare tip (crown 0–1) is a slim needle, a crown over the neck carries a caprock. */
+const pillar = (saved: FormationParams, ground: GroundHeight): FormationSolid => {
+  const bareTip = isBareTipPillar(saved);
+  const params = bareTip ? toNeedleParams(saved) : saved;
   const satellites = satelliteSolids(params, ground);
   const foot = ground(params.x, params.z);
-  const settings = columnSettings(params, ground);
+  const settings = bareTip ? toNeedleSettings(columnSettings(params, ground)) : columnSettings(params, ground);
   const cap = isCaprockPillar(params) ? pillarCaprock(params, settings, foot) : null;
   const capBottom = foot + params.height * HOODOO_CAP_SHARE;
   const solid = createColumn({
@@ -88,8 +100,8 @@ const pillar = (params: FormationParams, ground: GroundHeight): FormationSolid =
       let union = distance;
       for (const satellite of satellites) {
         // a satellite only matters inside its own bounds (+ blend radius): skip the far ones (meshing time)
-        if (!insideBounds(satellite, x, y, z, 0.6)) continue;
-        union = smoothMin(union, satellite.sdf(x, y, z), 0.45);
+        if (!insideBounds(satellite, x, y, z, SATELLITE_FILLET)) continue;
+        union = smoothMin(union, satellite.sdf(x, y, z), SATELLITE_FILLET);
       }
       if (!cap) return union;
       return smoothMin(Math.max(union, y - capBottom - 0.4), cap.sdf(x, y, z), cap.fillet);

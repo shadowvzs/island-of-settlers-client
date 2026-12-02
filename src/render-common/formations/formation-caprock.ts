@@ -15,6 +15,14 @@ const CAPROCK = {
   chips: { count: 11, depth: [0.2, 0.75], slope: [0.45, 1.05] },
   tone: 0.6
 } as const;
+/**
+ * A domed underside (pillar caprocks, owner 2026-12-02): it rises from the neck to `rimThickness` under the top at
+ * the rim (`curve` > 1 keeps it thick over the neck), lumpy by `lumps` units, with `drips.count` seeded lobes hanging
+ * up to `drips.depth` below the rim over `drips.width` radians each.
+ */
+const DOMED_UNDERSIDE = {
+  curve: 1.5, drips: { count: 7, depth: [0.25, 0.6], width: 0.3 }, lumps: 0.28
+} as const;
 
 export interface CaprockOptions {
   /** Height of the cap's underside over the neck. */
@@ -24,6 +32,8 @@ export interface CaprockOptions {
   /** Radius of the neck's top (where the underside starts rising toward a wide rim). */
   neckTop: number;
   radius: number;
+  /** Set: a domed, lumpy underside with drips, this thick at the rim (else a flat underside lifting a little). */
+  rimThickness?: number;
   seed: number;
   /** The cap carries a crown tile: a smooth, gently undulating top instead of facets. */
   smoothCrown: boolean;
@@ -68,6 +78,31 @@ const createChips = (seed: number, rimRadius: RimRadius, top: number) => {
   };
 };
 
+/**
+ * Height of a domed underside over the cap's base at (dx, dz): rising toward the rim along the dome, lumpy, lowered
+ * where a drip hangs from the rim.
+ */
+const createDomedLift = (cap: CaprockOptions, rimThickness: number) => {
+  const random = createRandom(cap.seed + 43);
+  const { depth, width } = DOMED_UNDERSIDE.drips;
+  const drips = Array.from({ length: DOMED_UNDERSIDE.drips.count }, (_, index) => ({
+    angle: ((index + random()) / DOMED_UNDERSIDE.drips.count) * Math.PI * 2,
+    depth: depth[0] + (depth[1] - depth[0]) * random()
+  }));
+  const rise = Math.max(0, cap.top - rimThickness - cap.bottom);
+  return (dx: number, dz: number, radial: number, rim: number) => {
+    const share = smoothstep(cap.neckTop * 0.8, rim, radial);
+    const angle = Math.atan2(dz, dx);
+    let drip = 0;
+    for (const hanging of drips) {
+      const apart = Math.abs(Math.atan2(Math.sin(angle - hanging.angle), Math.cos(angle - hanging.angle)));
+      drip = Math.max(drip, hanging.depth * smoothstep(width, 0, apart));
+    }
+    const lumps = DOMED_UNDERSIDE.lumps * (valueNoise2(dx * 0.7, dz * 0.7, cap.seed + 41) - 0.5) * 2;
+    return rise * share ** DOMED_UNDERSIDE.curve + lumps * share - drip * smoothstep(0.55, 0.95, share);
+  };
+};
+
 /** Ten seeded face planes around the cap (its polygonal outline). */
 const createCapPlanes = (seed: number) => {
   const random = createRandom(seed + 9);
@@ -87,6 +122,7 @@ export const createCaprock = (cap: CaprockOptions) => {
   const capPlanes = createCapPlanes(seed);
   const thickness = topY - bottom;
   const rimRadius = createRimRadius(cap);
+  const domedLift = cap.rimThickness === undefined ? null : createDomedLift(cap, cap.rimThickness);
   const chips = wide > 0 ? createChips(seed + 12, rimRadius, topY) : null;
   const beds = wide > 0 ? createBlockField({
     ...CAPROCK.beds, dipX: 0.02, dipZ: -0.015, seed: seed + 31, y0: bottom - 1, y1: topY + 1
@@ -106,7 +142,9 @@ export const createCaprock = (cap: CaprockOptions) => {
     const layered = beds ? wide * beds(x, y, z).displacement : 0;
     const side = 0.55 * (face - rim) + 0.45 * (radial - rim) + 0.3 * capFacets(x, y, z) - layered;
     const droop = 0.22 * (1 - wide) * Math.max(0, face - rim * 0.6);
-    const lift = wide * WIDE_CAP.lift * thickness * smoothstep(neckTop, rim, radial);
+    const lift = domedLift
+      ? domedLift(dx, dz, radial, rim)
+      : wide * WIDE_CAP.lift * thickness * smoothstep(neckTop, rim, radial);
     const under = bottom + tilt + lift - y - droop + 0.12 * capFacets(x, y - 2, z);
     const top = bevelMax(side, y - topY - tilt - topRelief(x, z), bevel);
     const chipped = chips ? Math.max(top, chips(dx, y - tilt, dz)) : top;
