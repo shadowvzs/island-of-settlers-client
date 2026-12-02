@@ -26,6 +26,14 @@ const ORE_ICON_LOOKS: Readonly<Record<OreIconWare, {
   ironOre: { stone: "#654b39", stoneRoughness: .9, vein: "#b0663b", veinMetalness: .12, veinRoughness: .6 }
 };
 
+/**
+ * Ware models framed by their actual vertices: textile bundles, and the rounded granite chunks whose box corners
+ * would leave the icon small inside its tile.
+ */
+const TIGHT_FRAMED_WARE_ICONS: Readonly<Record<string, { framingMargin: number }>> = {
+  cloth: { framingMargin: 1.08 }, flax: { framingMargin: 1.08 }, granite: { framingMargin: 1.28 }
+};
+
 const createHandcartIconModel = () => {
   const cart = createRomanHandcart(true);
   cart.root.rotation.y = 2.4;
@@ -42,9 +50,9 @@ export const createWareIconModel = (id: string, materials: ReturnType<typeof cre
   if (id === HANDCART_OUTPUT) return createHandcartIconModel();
   if (id === "crucible") return createHotCrucibleIconModel();
   if (ICON_TOOL_WARES.has(id)) return createToolIconModel(id);
-  if (id === "flax" || id === "cloth")
-    return { ...createWareModel(id, true, materials),
-      recipe: { framingMargin: 1.08, tightFraming: true, tool: false } };
+  const framing = TIGHT_FRAMED_WARE_ICONS[id];
+  if (framing)
+    return { ...createWareModel(id, true, materials), recipe: { ...framing, tightFraming: true, tool: false } };
   if (!["goldOre", "ironOre", "coal", "hides", "leather", "armor"].includes(id))
     return createWareModel(id, true, materials);
   const root = new Group(); root.name = `ware_icon_${id}`;
