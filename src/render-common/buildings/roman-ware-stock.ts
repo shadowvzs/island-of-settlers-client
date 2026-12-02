@@ -5,6 +5,7 @@ import { WATER_WARE_SCALE } from "../wares/water-bucket-dimensions";
 import { WORKER_SCALE } from "../workers/worker-dimensions";
 import type { BuildingPart, BuildingRecipe, Point3 } from "./building-recipe";
 import { getRomanPartBounds } from "./building-recipe-fit";
+import { isMaterialTierBay, materialTierStockFit } from "./material-tier-stock-recipes";
 import { packBuildingStockBays } from "./stock-bay-packing";
 import { seatTanneryTableStock } from "./tannery-table-contact";
 
@@ -90,18 +91,25 @@ export const getRomanWareStockSlots = (recipe: BuildingRecipe, scale?: number): 
   return packed;
 };
 
-/** The simulation's transfer target is the same canonical model transform used by the renderer. */
 /** What seating reads of a slot (also satisfied by the stored navigation slot placements). */
 export interface RomanWareStockPlacementSlot {
   bottom: number;
   center: readonly [number, number, number];
   horizontalSpan: readonly [number, number];
+  /** The bay's authored ware: a material tier bay fits its larger tier wares to it (`materialTierStockFit`). */
+  stock?: Pick<NonNullable<BuildingPart["stock"]>, "kind" | "ware" | "wares">;
   support?: RomanWareStockPlacementSlot;
   yaw: number;
 }
-export const romanWareStockPlacement = (slot: RomanWareStockPlacementSlot, ware: string, scale: number): {
+interface RomanWareStockPlacement {
+  /** Height of the recipe box's underside: the slot floor or the top of the ware below. */
+  bottom: number;
   ratio: number; dimensions: Point3; yaw: number; center: Point3; position: Point3;
-} => {
+}
+
+/** `fit`: the bay's uniform tier fit, shared by the whole supporting column. */
+const placeWareStock = (slot: RomanWareStockPlacementSlot, ware: string, scale: number, fit: number):
+  RomanWareStockPlacement => {
   const parts = createWareRecipe(ware, true).parts;
   const bounds = parts.map(part => getRomanPartBounds(part));
   const minimum = [0, 1, 2].map(axis => Math.min(...bounds.map(bound => bound.min[axis]!)));
@@ -117,20 +125,30 @@ export const romanWareStockPlacement = (slot: RomanWareStockPlacementSlot, ware:
     Math.max(slot.horizontalSpan[0], slot.horizontalSpan[1]) * .1;
   if (ware !== "water" && directional && (slot.horizontalSpan[0] > slot.horizontalSpan[1]) !==
     (orientedX > orientedZ)) yaw += Math.PI / 2;
-  const ratio = WORKER_SCALE / scale, cosine = DMath.cos(yaw), sine = DMath.sin(yaw);
+  const ratio = WORKER_SCALE / scale * fit, cosine = DMath.cos(yaw), sine = DMath.sin(yaw);
   const dimensions: Point3 = ware === "water"
     ? [WATER_WARE_SCALE.x / scale, WATER_WARE_SCALE.y / scale, WATER_WARE_SCALE.z / scale]
     : [ratio, ratio, ratio];
   const centerX = (minimum[0]! + maximum[0]!) * dimensions[0] / 2;
   const centerZ = (minimum[2]! + maximum[2]!) * dimensions[2] / 2;
   const height = (maximum[1]! - minimum[1]!) * dimensions[1];
-  const support = slot.support ? romanWareStockPlacement(slot.support, ware, scale) : undefined;
+  const support = slot.support ? placeWareStock(slot.support, ware, scale, fit) : undefined;
   const bottom = support ? support.center[1] + height / 2 : slot.bottom;
-  return { ratio, dimensions, yaw,
+  return { bottom, ratio, dimensions, yaw,
     center: [slot.center[0], bottom + (maximum[1]! - minimum[1]!) * dimensions[1] / 2,
       slot.center[2]] as Point3,
     position: [slot.center[0] - centerX * cosine - centerZ * sine,
     bottom - minimum[1]! * dimensions[1], slot.center[2] + centerX * sine - centerZ * cosine] as Point3 };
+};
+
+/**
+ * The simulation's transfer target is the same canonical model transform used by the renderer. A tier bay's base
+ * ware keeps its authored resting height; the bay's column supports serve its fitted (smaller) tier wares.
+ */
+export const romanWareStockPlacement = (slot: RomanWareStockPlacementSlot, ware: string, scale: number) => {
+  const baseWare = isMaterialTierBay(slot.stock) && ware === slot.stock!.ware;
+  const fit = materialTierStockFit(slot.stock, ware, scale, slot.yaw, slot.horizontalSpan);
+  return placeWareStock(baseWare ? { ...slot, support: undefined } : slot, ware, scale, fit);
 };
 
 /** The ware model's parts seated at a canonical slot (shared by the renderer and the navigation sidecars). */

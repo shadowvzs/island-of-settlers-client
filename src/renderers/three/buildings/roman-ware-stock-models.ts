@@ -9,6 +9,7 @@ import { createWareRecipe } from "../../../render-common/wares/ware-recipe";
 import type { WorkerNation } from "../../../render-common/workers/worker-nation";
 import { createWareModel, mergeWareShapeMeshes } from "../settlement/ware-models";
 import { createRomanWaterStock } from "./roman-water-stock";
+import { seatTierStockColumns, type TierStockResident } from "./tier-stock-seating";
 
 const canonicalBounds = new Map<string, Box3>();
 
@@ -26,7 +27,8 @@ export const createRomanWareStockModels = (
       (candidate.stock.kind ?? "output") === (slot.stock.kind ?? "output") && candidate.stock.ware === slot.stock.ware);
     return reference ? { ...reference, stock: slot.stock } : slot;
   });
-  const residents = slots.map(slot => ({ slot, ware: "", model: undefined as ReturnType<typeof createWareModel> | undefined }));
+  const residents: Array<TierStockResident & { model?: ReturnType<typeof createWareModel> }> =
+    slots.map(slot => ({ slot, ware: "" }));
   const replace = (resident: typeof residents[number], ware: string) => {
     resident.model?.dispose();
     const compact = ware === "water" ? undefined : createWareRecipe(ware, detailed, true, ware === "grain" && recipe.parts.some(part=>part.shape === "pig-residents") ? .35 : 1);
@@ -56,6 +58,8 @@ export const createRomanWareStockModels = (
     const placement = romanWareStockPlacement(resident.slot, ware, scale);
     model.root.position.set(...placement.position); model.root.rotation.y = placement.yaw;
     model.root.scale.setScalar(ware === "water" ? 1 / scale : placement.ratio);
+    resident.seat = { bottom: placement.bottom, meshBottom: reference.min.y, meshTop: reference.max.y,
+      ratio: placement.ratio };
     if (ware === "granite" && isIndigenousGraniteQuarry(recipe)) {
       // The irregular rock primitive is inset from its analytic recipe box. Seat its actual
       // lowest vertex on the authored rack, rather than leaving air beneath the displayed goods.
@@ -71,15 +75,18 @@ export const createRomanWareStockModels = (
     parent.add(model.root); resident.model = model; resident.ware = ware;
   };
   const update = (input: Record<string, number> | undefined, output: Record<string, number> | undefined) => {
+    let changed = false;
     for (const resident of residents) {
       const inventory = resident.slot.stock.kind === "input" ? input : output;
       const ware = romanWareStockSlotWare(resident.slot, inventory);
-      if (ware && resident.ware !== ware) replace(resident, ware);
+      if (ware && resident.ware !== ware) { replace(resident, ware); changed = true; }
+      if (resident.model && resident.model.root.visible !== Boolean(ware)) changed = true;
       if (resident.model) {
         resident.model.root.visible = Boolean(ware);
         resident.model.root.traverse(object => { object.visible = Boolean(ware); });
       }
     }
+    if (changed) seatTierStockColumns(residents);
   };
   update(undefined, undefined);
   const dispose = () => { for (const resident of residents) resident.model?.dispose(); };

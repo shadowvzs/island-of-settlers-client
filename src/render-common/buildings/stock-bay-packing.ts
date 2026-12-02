@@ -31,6 +31,20 @@ const containsFoot = (support: Bounds, stock: Bounds) => [0, 2].every(axis =>
   Math.min(support.max[axis]!, stock.max[axis]!) - Math.max(support.min[axis]!, stock.min[axis]!) >=
     (stock.max[axis]! - stock.min[axis]!) * .9 - EPSILON);
 
+/**
+ * A material tier log column keeps its authored heights, which already rest on the log below; the explicit support
+ * lets a smaller (fitted) tier bundle rest on the bundle below instead of the base log's height.
+ */
+const linkTierTimberColumn = (
+  column: readonly RomanWareStockSlot[], sizes: ReadonlyMap<RomanWareStockSlot, Point3>
+) => {
+  if (!isMaterialTierBay(column[0]!.stock)) return;
+  for (let index = 1; index < column.length; index++) {
+    const slot = column[index]!, below = column[index - 1]!;
+    if (Math.abs(slot.bottom - below.bottom - sizes.get(below)![1]) < EPSILON) slot.support = below;
+  }
+};
+
 /** Cold recipe cache only: never called from an actor/frame update. No capacity or inventory changes. */
 export const packBuildingStockBays = (recipe: BuildingRecipe, original: readonly RomanWareStockSlot[], scale: number) => {
   const copies: RomanWareStockSlot[] = original.map(slot => ({ ...slot, center: [...slot.center] as Point3,
@@ -75,7 +89,10 @@ export const packBuildingStockBays = (recipe: BuildingRecipe, original: readonly
   for (const column of columns.values()) {
     column.sort((a, b) => a.bottom - b.bottom);
     // Timber recipes already measure their real cut-face geometry, including radial tessellation.
-    if (["logs", "hardwoodLogs"].includes(column[0]!.stock.ware)) continue;
+    if (["logs", "hardwoodLogs"].includes(column[0]!.stock.ware)) {
+      linkTierTimberColumn(column, sizes);
+      continue;
+    }
     const previous = column.map(slot => ({ bottom: slot.bottom, support: slot.support }));
     for (let index = 1; index < column.length; index++) {
       const slot = column[index]!, below = column[index - 1]!;
