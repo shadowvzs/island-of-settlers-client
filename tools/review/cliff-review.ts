@@ -72,15 +72,15 @@ const ALL_SPOTS: readonly Spot[] = [
   { tile: TILE.sand, walls: [sheer("sand-2", 2)] },
   { tile: DRY_TOP, walls: [sheer("dry-2", 2)] },
   { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] },
-  // stacked +8 strokes up to the 40 cap (owner: a 40-unit sample)
-  { walls: Array.from({ length: 5 }, () => sheer("tall-40", 8, 3)) }
+  // stacked +8 strokes up to the 70 cap (owner: a 70-unit sample)
+  { walls: Array.from({ length: 9 }, () => sheer("tall-70", 8, 3)) }
 ];
 /** `CLIFF_SPOTS=cliff-2,gravel-2` captures only those spots (an island has room for a few prop-free plateaus). */
 const SPOT_NAMES = process.env.CLIFF_SPOTS?.split(",");
 const SPOTS = ALL_SPOTS.filter(spot => !SPOT_NAMES || SPOT_NAMES.includes(spot.walls[0]!.name));
 /** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
 const VIEWS = [
-  ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["overview", 0.45, 0, 0]
+  ["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35], ["overview", 0.3, 0, 0]
 ] as const;
 
 /** Open, level meadow spots near the island centre, far enough apart for their walls. */
@@ -241,7 +241,8 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
     await centreOn(page, x, z);
     if (!spot.hillside) await flattenSpot(page, x, z);
     await openCliffBrush(page);
-    if (spot.tile !== undefined) await paintTile(page, [x, z], spot.tile, false);
+    // a meadow unless the spot names its tile (some open spots lie on mine gravel)
+    await paintTile(page, [x, z], spot.tile ?? TILE.grass, false);
     for (const wall of spot.walls) await paintWall(page, wall, x, z);
   }
   for (const [index, spot] of SPOTS.entries()) {
@@ -283,7 +284,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
       const name = SPOTS[index]!.walls[0]!.name;
       for (const [view, zoom, yaw, tilt] of VIEWS) {
         if (view === "oblique" && index !== 0) continue;
-        if (view === "overview" && name !== "tall-40") continue;
+        if (view === "overview" && name !== "tall-70") continue;
         await captureView(page, `${prefix}-${name}-${view}.png`, { centerX: x, centerZ: z, tilt, yaw, zoom });
       }
     }
