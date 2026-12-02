@@ -54,7 +54,7 @@ describe("authored initial economy diagnostics", () => {
 
   it("does not substitute advanced colony logs for base sawmill inputs", () => {
     const f = fixture([42, 33]); f.scenario.stock.axe = 1; f.scenario.stock.saw = 1;
-    f.space.workspaces = [{ typeId: 42, kind: "tree", outcome: "witness", points: [], searches: 1, detail: "Hardwood" }];
+    f.space.workspaces = [{ typeId: 17, kind: "tree", outcome: "witness", points: [], searches: 1, detail: "Hardwood" }];
     const result = f.inspect().find(row => row.name === "Startup production dependencies")!;
     expect(result.outcome).toBe("unknown"); expect(result.detail).toContain("33 needs logs");
     const before = structuredClone(f.world);

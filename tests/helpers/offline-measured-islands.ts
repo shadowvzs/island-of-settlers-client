@@ -1,5 +1,5 @@
 import { getBuildingDefinition } from "../../src/render-common/buildings/building-catalog";
-import { MATERIAL_BUILDING_GROUPS } from "../../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../../src/shared/settlement/advanced-material-production";
 import { travelTo } from "../../src/shared/settlement/archipelago";
 import { createGameSave, type GameSaveV1 } from "../../src/shared/settlement/game-save";
 import { createRoadNetwork } from "../../src/shared/settlement/road-network";
@@ -81,7 +81,7 @@ export const populationBoundarySave = () => islandSave("Population limit inside 
 export const colonyDrawSource = async () => {
   const home = await islandSave("Supply home", [[33, 30, 18]], 8,
     { fish: 60, hammer: 2, logs: 12, meat: 60, bread: 60, planks: 30, saw: 1, stone: 30 });
-  const group = MATERIAL_BUILDING_GROUPS[0]!;
+  const group = MATERIAL_TIER_GROUPS[0]!;
   const { simulation, world } = economyColonyFixture(group);
   // The colony fixture's roads leave little room: find the first free plot inside its territory.
   let mine: ReturnType<typeof simulation.placeBuilding>["building"];

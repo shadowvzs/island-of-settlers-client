@@ -412,10 +412,6 @@ const translateRefusalPattern = (text: string, i18n?: I18n): string | undefined 
   if (match) return translateDomainMessage(i18n, REFUSAL_PATTERNS.quarryStoneDeposit, {
     stone: displayWareName(match[1]!, i18n)
   });
-  match = /^This colony requires producers for its (.+) and (.+) resource pair$/.exec(text);
-  if (match) return translateDomainMessage(i18n, REFUSAL_PATTERNS.colonyMaterialProducers, {
-    stone: displayMaterialName(match[2]!, i18n), wood: displayMaterialName(match[1]!, i18n)
-  });
   match = /^Talent (.+) requires level (\d+)$/.exec(text);
   if (match) return translateDomainMessage(i18n, REFUSAL_PATTERNS.talentRequiresLevel, {
     id: match[1], level: match[2]

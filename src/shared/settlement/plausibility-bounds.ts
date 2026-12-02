@@ -3,7 +3,7 @@ import { STONE_TIER_WARES } from "@shared/catalog/balance";
 import { HANDCART_LOGISTICS } from "../balance/economy";
 import { POPULATION_GROWTH_SECONDS } from "../balance/population";
 import { talentModifiers } from "../progression/talents";
-import { MATERIAL_BUILDING_GROUPS } from "./advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "./advanced-material-production";
 import { catapultGroundGoods } from "./catapult-ammo-kinds";
 import type { GameSaveV1 } from "./game-save";
 import { activeSaveKey } from "./game-save-rows";
@@ -251,7 +251,7 @@ const boundSeconds = (input: PlausibilityInput) =>
 
 /** Wares a tree species yields: ordinary trees give logs, a colony's specialist trees their own logs. */
 const LOG_WARES: ReadonlySet<string> = new Set([
-  "logs", ...MATERIAL_BUILDING_GROUPS.map(group => group.logs)
+  "logs", ...MATERIAL_TIER_GROUPS.map(group => group.logs)
 ]);
 /** Ores whose world source is a surveyed mine; non-mine production (coal from charburners) is added separately. */
 const ORE_WARES: ReadonlySet<string> = new Set(["coal", "ironOre", "goldOre"]);

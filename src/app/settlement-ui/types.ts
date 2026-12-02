@@ -298,10 +298,6 @@ export interface SettlementUiSnapshot {
   builtBuildings?: string;
   /** Offered buildings the player's level still locks, as "type:level" pairs joined by commas. */
   lockedBuildings?: string;
-  /** Offered buildings the map's tier cap blocks, as "type:tier" pairs (the tier each needs). */
-  tierBlockedBuildings?: string;
-  /** The map's highest building/material tier (1..5) on this island. */
-  buildingTierCap?: number;
   /** Home island only: whether the home sandbox unlock is on; absent on every other island. */
   homeSandbox?: boolean;
   /** Newly unlocked building types the level-up's Build button highlights, joined by commas. */

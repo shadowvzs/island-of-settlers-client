@@ -188,7 +188,7 @@ const scenarioSpaceSteps = function* (
         "Authored harbour reservation has no proven legal placement and road approach."
       );
   }
-  for (const definition of scenarioSpaceStages(world)) {
+  for (const definition of scenarioSpaceStages()) {
     const stage: ScenarioSpaceStage = { ...definition, found: [], unknown: [] };
     for (const typeId of stage.required) {
       let found = false,

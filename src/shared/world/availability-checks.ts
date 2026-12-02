@@ -1,11 +1,11 @@
 import { buildingEntry } from "@shared/catalog";
 
 import {
-  availabilityTier, type BuildingAvailability, isBuildingBanned, isResourceTierAllowed, isWareBanned
+  availabilityTier, type BuildingAvailability, isBuildingBanned, isWareBanned
 } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { BUILDING_CATALOG } from "../../render-common/buildings/building-catalog";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
-import { MATERIAL_BUILDING_GROUPS, materialBuildingGroup } from "../settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../settlement/advanced-material-production";
 import { getConstructionCost } from "../settlement/construction-costs";
 import { hasNoAllowedProduction } from "../settlement/production-choices";
 import { getProductionRule } from "../settlement/production-rules";
@@ -35,9 +35,7 @@ const placeableTypes = () => BUILDING_CATALOG.map(entry => entry.id)
   .filter(id => buildingEntry(id)?.building.placeable === true);
 
 const inPlay = (rules: BuildingAvailability | undefined, id: number, nation: WorkerNation) => {
-  if (isBuildingBanned(rules, id) || hasNoAllowedProduction(rules, id, nation)) return false;
-  const group = materialBuildingGroup(id);
-  return !group || isResourceTierAllowed(rules, group.tier);
+  return !isBuildingBanned(rules, id) && !hasNoAllowedProduction(rules, id, nation);
 };
 
 /** The wares the buildings make, without the banned wares. */
@@ -96,7 +94,7 @@ const hasProp = (types: ArrayLike<number>, type: number) => {
 export const availabilityMaterialIssues = ({ deposits, propTypes, rules }: MaterialSourceInput) => {
   if (rules?.tier === undefined) return [];
   const tier = availabilityTier(rules);
-  return MATERIAL_BUILDING_GROUPS.filter(group => group.tier < tier).flatMap((group): AvailabilityIssue[] => {
+  return MATERIAL_TIER_GROUPS.filter(group => group.tier < tier).flatMap((group): AvailabilityIssue[] => {
     const stone = deposits.some(deposit => (deposit.material ?? "marble") === group.stone);
     if (stone || hasProp(propTypes, PROP[group.tree])) return [];
     return [{ kind: "noMaterialSource", severity: "warning", stone: group.stone, tier: group.tier + 1,

@@ -4,7 +4,6 @@ import { activeFactionAi } from "../world/scenario-faction-ai";
 import {
   type ScenarioStartTroop, startTroopRecruits, validScenarioStartTroops
 } from "../world/scenario-start-troops";
-import { isBaseProducer } from "./advanced-material-production";
 import { factionAvailabilityRefusal } from "./building-availability-rules";
 import { HEADQUARTERS_TYPE_ID } from "./building-type-ids";
 import type { ConstructionStockLookup } from "./construction-stock-reason";
@@ -132,11 +131,9 @@ export const createFactionPlacement = (context: SettlementContext, systems: Fact
     if (buildingEntry(typeId)?.building.placeable === true) return true;
     return finished && typeId === HEADQUARTERS_TYPE_ID && !findFactionHome(context, faction);
   };
-  /** The material rules: the base producers on every map (a colony refuses them to the player only). */
-  const allowsMaterial = (typeId: number) => isBaseProducer(typeId) || placement.allowsMaterial(typeId);
   /** Why the faction may not build this type now: never offered, its material, or its build limit. */
   const typeReason = (faction: number, typeId: number, finished: boolean) => {
-    if (!offersType(faction, typeId, finished) || !allowsMaterial(typeId)) return NOT_BUILDABLE;
+    if (!offersType(faction, typeId, finished) || !placement.allowsMaterial(typeId, faction)) return NOT_BUILDABLE;
     // The map's bans and tier cap bind computer factions too (Easy one tier lower); the player's level never does.
     return factionAvailabilityRefusal(context, faction, typeId) ?? placement.countLimitReason(typeId, faction);
   };

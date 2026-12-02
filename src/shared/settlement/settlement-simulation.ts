@@ -116,9 +116,7 @@ import { createSimulationGameRules } from "./sim-rules";
 import { type AuditedRandom, createRandomAudit } from "./simulation-random";
 import { canStoreGoods } from "./storage-capacity";
 import { workerPhaseSpec } from "./worker-phase-spec";
-import {
-  buildingTierBlock, contextBuildingAvailability, setHomeBuildingRules
-} from "./building-availability-rules";
+import { contextBuildingAvailability, setHomeBuildingRules } from "./building-availability-rules";
 import { cancelWorkshopUpgrade, requestWorkshopUpgrade, workshopUpgradeAvailability } from "./workshop-upgrades";
 
 export type { SettlementActor, SettlementBuilding, SettlementOptions } from "./settlement-types";
@@ -538,8 +536,6 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     /** The building rules this island plays with now (map, campaign blacklist or the home override). */
     buildingAvailability: () => contextBuildingAvailability(context),
     homeBuildingRules: () => context.homeBuildingRules,
-    /** The map tier a material producer still needs above the cap; null when allowed (the menu greys it). */
-    buildingTierBlock: (typeId: number) => buildingTierBlock(context, typeId),
     /** The player's applied talent ranks (journalled); false when invalid or talents are switched off. */
     setTalentRanks: (ranks: unknown) => setContextTalentRanks(context, ranks),
     talentModifiers: () => contextTalents(context),

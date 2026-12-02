@@ -28,9 +28,9 @@ it("routes every catalog nation/building icon through actual PNG files and the r
         expect(markup).not.toContain('data-icon="build"');
       }
     }
-    expect(codes).toHaveLength(57);
+    expect(codes).toHaveLength(45);
     expect(unique.size).toBe(nations.length * codes.length);
-    expect(unique.size).toBe(456);
+    expect(unique.size).toBe(360);
     expect(getNationBuildingIconSource(9999,"maya")).toBeUndefined();
   } finally { setSettlementBuildingIconNation("roman");vi.unstubAllGlobals(); }
 });

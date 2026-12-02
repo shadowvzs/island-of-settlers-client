@@ -179,9 +179,7 @@ export const selectBuildingPicker = (snapshot: SettlementUiSnapshot) => ({
   level: snapshot.player?.level ?? 1,
   locked: snapshot.lockedBuildings ?? "",
   nation: snapshot.playerNation,
-  selected: snapshot.selectedBuilding ?? null,
-  tierBlocked: snapshot.tierBlockedBuildings ?? "",
-  tierCap: snapshot.buildingTierCap ?? 5
+  selected: snapshot.selectedBuilding ?? null
 });
 
 export type BuildingPickerState = ReturnType<typeof selectBuildingPicker>;
@@ -221,18 +219,11 @@ export const parseLockedBuildings = (locked: string) => new Map(locked.split(","
 export const getBuildingLockText = (unlockLevel: number, level: number, i18n?: I18n) =>
   translateMessage(i18n, M.build.requiresLevel, { level: unlockLevel, levelNow: level });
 
-type CardLockSource = Pick<BuildingPickerState, "built" | "level" | "locked" | "tierBlocked" | "tierCap">;
+type CardLockSource = Pick<BuildingPickerState, "built" | "level" | "locked">;
 
-/**
- * Why a card is disabled: a built one-off building, the map's tier cap, else the level it still needs; null
- * when free (MAP BUILDING AVAILABILITY: blocked items stay visible, greyed with the reason).
- */
-const getCardLockReason = (
-  { built, level, locked, tierBlocked, tierCap }: CardLockSource, id: number, i18n?: I18n
-) => {
+/** Why a card is disabled: a built one-off building, else the level it still needs; null when free. */
+const getCardLockReason = ({ built, level, locked }: CardLockSource, id: number, i18n?: I18n) => {
   if (parseBuildingTypes(built).includes(id)) return translateMessage(i18n, M.build.alreadyBuilt);
-  const tier = parseLockedBuildings(tierBlocked).get(id);
-  if (tier !== undefined) return translateMessage(i18n, M.build.requiresTier, { cap: tierCap, tier });
   const lockLevel = parseLockedBuildings(locked).get(id);
   return lockLevel === undefined ? null : getBuildingLockText(lockLevel, level, i18n);
 };
@@ -241,12 +232,9 @@ const getCardLockReason = (
 export const getCardLockNotice = (picker: BuildingPickerState, id: number | null, i18n?: I18n) =>
   id === null ? null : getCardLockReason(picker, id, i18n);
 
-/** The short badge of a disabled card: "Already built", "Tier N" or "Lv N"; null when free. */
-const getCardBadge = (
-  built: boolean, lockLevel: number | undefined, tier: number | undefined, i18n?: I18n
-) => {
+/** The short badge of a disabled card: "Already built" or "Lv N"; null when free. */
+const getCardBadge = (built: boolean, lockLevel: number | undefined, i18n?: I18n) => {
   if (built) return translateMessage(i18n, M.build.alreadyBuilt);
-  if (tier !== undefined) return translateMessage(i18n, M.build.tierBadge, { tier });
   return lockLevel === undefined ? null : translateMessage(i18n, M.common.levelBadge, { level: lockLevel });
 };
 
@@ -257,12 +245,11 @@ const getCardTitle = (name: string, role: string, reason: string | null, i18n?: 
 
 /** Cards per category; slots 5-7 carry the nation's names, colonies hide types they do not offer. */
 export const getBuildingCardGroups = (picker: BuildingPickerState, i18n?: I18n) => {
-  const { allowed, built, highlight, locked, nation, selected, tierBlocked } = picker;
+  const { allowed, built, highlight, locked, nation, selected } = picker;
   const allowedTypes = parseAllowed(allowed);
   const builtTypes = new Set(parseBuildingTypes(built));
   const highlighted = new Set(parseBuildingTypes(highlight));
   const lockedTypes = parseLockedBuildings(locked);
-  const tierTypes = parseLockedBuildings(tierBlocked);
   return BUILDING_PICKER_GROUPS.map(group => ({
     id: group.id,
     name: getBuildingCategoryName(group.id, i18n),
@@ -271,15 +258,14 @@ export const getBuildingCardGroups = (picker: BuildingPickerState, i18n?: I18n) 
       const description = displayBuildingRole(id, nation, i18n);
       const lockLevel = lockedTypes.get(id);
       const isBuilt = builtTypes.has(id);
-      const tier = tierTypes.get(id);
-      const isLocked = isBuilt || lockLevel !== undefined || tier !== undefined;
+      const isLocked = isBuilt || lockLevel !== undefined;
       return {
         className: joinClassNames("settlement-ui__card", isLocked && "settlement-ui__card--locked",
           highlighted.has(id) && "settlement-ui__card--new"),
         description,
         hidden: Boolean(allowedTypes) && !allowedTypes!.has(id),
         id,
-        lockText: getCardBadge(isBuilt, lockLevel, tier, i18n),
+        lockText: getCardBadge(isBuilt, lockLevel, i18n),
         locked: isLocked,
         materials: Object.entries(getConstructionCost(id, isWorkerNation(nation) ? nation : undefined))
           .filter(([, count]) => count > 0)

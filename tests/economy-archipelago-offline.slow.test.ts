@@ -4,7 +4,7 @@ import { stageGameSession } from "../src/app/settlement/game-session";
 import type { OfflineIslandMetrics } from "../src/app/settlement/offline-island-replay";
 import { advanceOfflineGame, chronologyPolicy } from "../src/app/settlement/offline-progress";
 import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
-import { MATERIAL_BUILDING_GROUPS } from "../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../src/shared/settlement/advanced-material-production";
 import { travelTo } from "../src/shared/settlement/archipelago";
 import { COLONY_FOODS } from "../src/shared/settlement/colony-economy";
 import { valueStateKey } from "../src/shared/settlement/event-core/value-state";
@@ -59,7 +59,7 @@ const stateSummary = (save: GameSaveV1) => states(save).map(state => ({
 const multiIslandSource = async () => {
   const source = await homeSave();
   const colonies = [];
-  for (const [index, group] of [MATERIAL_BUILDING_GROUPS[0]!, MATERIAL_BUILDING_GROUPS[1]!].entries()) {
+  for (const [index, group] of [MATERIAL_TIER_GROUPS[0]!, MATERIAL_TIER_GROUPS[1]!].entries()) {
     const { simulation, world } = economyColonyFixture(group);
     const colony = await createGameSave(world, simulation.saveState(), {
       name: `Parity colony ${index + 1}`, source: "generated", savedAt: START, animals: []
@@ -74,7 +74,7 @@ const multiIslandSource = async () => {
 /** A home save with one archived conquered colony filed at START (first material tier). */
 const homeWithArchivedColony = async (name: string) => {
   const source = await homeSave();
-  const { simulation, world } = economyColonyFixture(MATERIAL_BUILDING_GROUPS[0]!);
+  const { simulation, world } = economyColonyFixture(MATERIAL_TIER_GROUPS[0]!);
   const colony = await createGameSave(world, simulation.saveState(), {
     name, source: "generated", savedAt: START, animals: []
   });
@@ -128,7 +128,7 @@ it("picks chronology by lane and honours the sequential opt-out", () => {
     expect(chronologyPolicy(multiple, lane)).toBe("coordinated");
 });
 
-it.each(MATERIAL_BUILDING_GROUPS)("continues finite home plus archived $logs colony through offline/reload/travel", async group => {
+it.each(MATERIAL_TIER_GROUPS)("continues finite home plus archived $logs colony through offline/reload/travel", async group => {
   const source = await homeSave();
   const { simulation, world } = economyColonyFixture(group);
   const colony = await createGameSave(world, simulation.saveState(), {
@@ -257,7 +257,7 @@ it("keeps the three-island 1 h exact result, player and resume equal to the sequ
   await expect(stageGameSession(resumedCoordinated)).resolves.toBeDefined();
 }, 120_000);
 
-it.each(MATERIAL_BUILDING_GROUPS)("sustains $logs nursery/growth/felling/sawmill cycles through real offline resource controllers", async group => {
+it.each(MATERIAL_TIER_GROUPS)("sustains $logs nursery/growth/felling/sawmill cycles through real offline resource controllers", async group => {
   const { simulation, world } = economyColonyFixture(group, true);
   const source = await createGameSave(world, simulation.saveState(), {
     name: `Renewable ${group.logs} chain`, source: "generated", savedAt: START, animals: []
@@ -280,7 +280,7 @@ it.each(MATERIAL_BUILDING_GROUPS)("sustains $logs nursery/growth/felling/sawmill
   expect(loaded.map.world.props.count).toBeGreaterThan(1);
   for (let id = 1; id < loaded.map.world.props.count; id++)
     expect([PROP[group.tree], PROP_REMOVED]).toContain(loaded.map.world.props.types[id]);
-  for (const other of MATERIAL_BUILDING_GROUPS.filter(candidate => candidate.tier !== group.tier))
+  for (const other of MATERIAL_TIER_GROUPS.filter(candidate => candidate.tier !== group.tier))
     expect(goods(result.settlement, other.logs) + goods(result.settlement, other.planks)).toBe(0);
   expect(peopleMinusBirths(result.settlement)).toBe(12);
 }, 30000);

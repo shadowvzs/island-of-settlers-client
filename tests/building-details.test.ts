@@ -532,7 +532,8 @@ describe("building details markup", () => {
   it("renders farm, stonemason and quarry notes", () => {
     expect(render(building({ farmGrowing: 2, type: 37 }))).toContain('data-farm-uid="7"');
     expect(render(building({ type: 19 }))).toContain('data-stone-uid="7"');
-    expect(render(building({ marbleRemaining: 9, type: 43 }))).toContain("9 blocks remaining on this island.");
+    expect(render(building({ marbleRemaining: 9, selectedOutput: "marble", type: 19 })))
+      .toContain("9 blocks remaining on this island.");
   });
 
   it("renders the garrison, soldier roster and Tavern sections", () => {

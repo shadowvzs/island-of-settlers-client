@@ -1,8 +1,6 @@
 import type { I18n } from "@lingui/core";
 import { levelProgress } from "@shared/catalog/balance";
 
-import { availabilityTier } from
-  "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { BUILDING_CATALOG } from "../../render-common/buildings/building-catalog";
 import { getNationBuildingDefinition } from "../../render-common/buildings/nation-building-text";
 import { GARRISON_ARCHER_POSTS } from "../../shared/balance/military";
@@ -88,12 +86,6 @@ const getLockedBuildings = (simulation: SettlementSimulation) => BUILDING_CATALO
   return level === null ? [] : [`${entry.id}:${level}`];
 }).join(",");
 
-/** "type:tier" of each offered building the map's tier cap blocks (the menu greys it with the reason). */
-const getTierBlockedBuildings = (simulation: SettlementSimulation) => BUILDING_CATALOG.flatMap(entry => {
-  const tier = simulation.buildingTierBlock(entry.id);
-  return tier === null ? [] : [`${entry.id}:${tier}`];
-}).join(",");
-
 /** The home sandbox switch exists only on the home island. */
 const homeSandboxState = (simulation: SettlementSimulation) =>
   simulation.islandRole() === "home" ? { homeSandbox: !!simulation.homeBuildingRules()?.unlockAll } : {};
@@ -157,8 +149,6 @@ export const getSettlementUiSnapshot = (
     islandRole: simulation.islandRole(),
     buildableTypes: BUILDING_CATALOG.filter(entry => simulation.offersBuilding(entry.id)).map(entry => entry.id),
     lockedBuildings: getLockedBuildings(simulation),
-    tierBlockedBuildings: getTierBlockedBuildings(simulation),
-    buildingTierCap: availabilityTier(simulation.buildingAvailability()),
     ...homeSandboxState(simulation),
     builtBuildings: BUILDING_CATALOG.filter(entry => entry.buildLimit?.max === 1 &&
       simulation.singleBuildingBuilt(entry.id)).map(entry => entry.id).join(","),

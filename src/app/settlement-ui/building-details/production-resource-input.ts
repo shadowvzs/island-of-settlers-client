@@ -2,7 +2,7 @@ import type { I18n } from "@lingui/core";
 
 import type { WorkerNation } from "../../../render-common/workers/worker-unit";
 import { translateMessage } from "../../../shared/i18n/translate";
-import { materialBuildingGroup } from "../../../shared/settlement/advanced-material-production";
+import { buildingMaterialGroup } from "../../../shared/settlement/advanced-material-production";
 import { nationDrinkChain } from "../../../shared/settlement/nation-drinks";
 import { SETTLEMENT_MESSAGES as M } from "../messages";
 
@@ -20,15 +20,15 @@ const preview = (file: string, label: string) => {
 
 /** Context only: these source images never add stored goods, demand or quantities. */
 export const getProductionResourceInput = (
-  type: number, nation: WorkerNation = "roman", i18n?: I18n
+  type: number, nation: WorkerNation = "roman", i18n?: I18n, selectedOutput?: string
 ) => {
   const label = (descriptor: Parameters<typeof translateMessage>[1]) => translateMessage(i18n, descriptor);
-  const material = materialBuildingGroup(type);
-  if (material?.quarry === type) return preview(`${material.stone}-deposit.png`, label(M.details.production.deposit));
+  // A material tier's own source: its stone deposit or its tree species.
+  const material = buildingMaterialGroup({ selectedOutput, typeId: type });
+  if (type === 19 && material) return preview(`${material.stone}-deposit.png`, label(M.details.production.deposit));
   if (type === 19) return preview("doodad-large-stone@2x.webp", label(M.details.production.deposit));
-  if (type === 20 || material?.forester === type)
-    return preview("tree-sapling@2x.webp", label(M.details.production.seedlings));
-  if (material?.woodcutter === type)
+  if (type === 20) return preview("tree-sapling@2x.webp", label(M.details.production.seedlings));
+  if (type === 17 && material)
     return preview(`tree-${material.tree.replace("Tree", "")}@2x.webp`, label(M.details.production.trees));
   if (type === 17) return preview("tree-oak@2x.webp", label(M.details.production.trees));
   if (type === 18) return preview("fish.png", label(M.details.production.fishingGround));

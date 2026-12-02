@@ -36,6 +36,7 @@ import { fitRomanSawmillTimber } from "./roman-sawmill-timber";
 import { addRomanSecondBatchDetails } from "./roman-second-batch";
 import { addRomanThirdBatch, ROMAN_THIRD_BATCH_IDS } from "./roman-third-batch";
 import { fitRomanWoodcutterTimber } from "./roman-woodcutter-timber";
+import { withMaterialTierStockRecipes } from "./material-tier-stock-recipes";
 import { withSawmillStockRecipes } from "./sawmill-stock-recipes";
 import { STORAGE_DOUBLE_DOOR, usesStorageDoubleDoor } from "./storage-door-profile";
 import { authorWorkyardAssembly } from "./workyard-assembly";
@@ -652,7 +653,8 @@ export const createRomanBuildingRecipe = (
   }
   const cleared = definition.id === HARBOUR_TYPE_ID
     ? { ...recipe, parts: withHarbourTowerRoofOpenings(recipe.parts) } : recipe;
-  return definition.id === 33 ? withSawmillStockRecipes(cleared) : cleared;
+  if (definition.id === 33) return withSawmillStockRecipes(cleared);
+  return withMaterialTierStockRecipes(cleared, definition.id);
 };
 
 const addRomanDefaultStructure = (

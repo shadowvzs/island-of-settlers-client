@@ -27,7 +27,7 @@ it("keeps functional navigation independent of physical sizes", () => {
 
 it("accounts for every retained building identity once", () => {
   const retained = Array.from({ length: 63 }, (_, id) => id)
-    .filter(id => ![30, 38, 44, 48, 52, 56].includes(id));
+    .filter(id => ![30, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56].includes(id));
   expect(BUILDING_MENU.flatMap(group => group.buildings.map(building => building.id))
     .sort((a, b) => a - b)).toEqual(retained);
 });

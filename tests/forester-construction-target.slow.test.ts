@@ -1,22 +1,23 @@
 import { expect, it } from "vitest";
 
 import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
-import { MATERIAL_BUILDING_GROUPS } from "../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../src/shared/settlement/advanced-material-production";
 import { colonyIslandOffers } from "../src/shared/settlement/colony-expedition-rules";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { ResourceTarget } from "../src/shared/settlement/settlement-types";
 import { huntingWorld } from "./helpers/hunting-world";
 
-const cases = [{ forester: 20, tier: 0 as const, tree: "broadleafTree" as const }, ...MATERIAL_BUILDING_GROUPS]
+const forester = 20;
+const cases = [{ tier: 0 as const, tree: "broadleafTree" as const }, ...MATERIAL_TIER_GROUPS]
   .flatMap(group => [false, true].map(reload => ({ ...group, reload })));
 
-it.each(cases)("returns the real seedling when construction replaces the in-flight tier$tier target (reload=$reload)", ({ forester, reload, tier, tree }) => {
+it.each(cases)("returns the real seedling when construction replaces the in-flight tier$tier target (reload=$reload)", ({ reload, tier, tree }) => {
   const world = huntingWorld();
   world.colonyResourceTier = tier === 0 ? undefined : tier;
   world.start = { x: 10, z: 31 };
   if (tier) {
-    world.colonyStoneDeposits = [{ id: 0, x: 60, z: 2, remaining: 2, material: MATERIAL_BUILDING_GROUPS.find(group => group.tier === tier)!.stone }];
+    world.colonyStoneDeposits = [{ id: 0, x: 60, z: 2, remaining: 2, material: MATERIAL_TIER_GROUPS.find(group => group.tier === tier)!.stone }];
     world.seaLevel = .5;
     for (let z = 40; z <= 64; z++) for (let x = 0; x <= 64; x++) world.heights[z * 65 + x] = -1;
     for (let z = 40; z < 64; z++) for (let x = 0; x < 64; x++) {

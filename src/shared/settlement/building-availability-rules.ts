@@ -1,10 +1,7 @@
 import {
   availabilityTier, type BuildingAvailability, buildingLevelLimit, type HomeBuildingRules, isBuildingBanned,
-  isHomeBuildingRules, isResourceTierAllowed, MAX_BUILDING_TIER, narrowBuildingAvailability
+  isHomeBuildingRules, MAX_BUILDING_TIER, narrowBuildingAvailability
 } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
-import { aiBuildingTier } from "../balance/enemy-scaling";
-import { materialBuildingGroup } from "./advanced-material-production";
-import { commanderPaceOf } from "./commander/commander-profile-source";
 import { contextIslandRole } from "./island-role";
 import { hasNoAllowedProduction } from "./production-choices";
 import { nationOf } from "./settlement-nation";
@@ -72,43 +69,13 @@ const isRuledOut = (context: SettlementContext, rules: BuildingAvailability | un
 export const availabilityBanReason = (context: SettlementContext, typeId: number) =>
   isRuledOut(context, contextBuildingAvailability(context), typeId) ? NOT_ON_THIS_MAP : null;
 
-/** The map tier a material producer needs (its material tier + 1); null for every other type. */
-export const buildingRequiredTier = (typeId: number) => {
-  const group = materialBuildingGroup(typeId);
-  return group ? group.tier + 1 : null;
-};
-
-/** The tier a type still needs above the map cap, or null when the cap allows it. */
-export const buildingTierBlock = (context: SettlementContext, typeId: number) => {
-  const required = buildingRequiredTier(typeId);
-  if (required === null) return null;
-  return isResourceTierAllowed(contextBuildingAvailability(context), required - 1) ? null : required;
-};
-
-export const tierBlockReason = (required: number, cap: number) =>
-  `Needs material tier ${required}; this map allows tier ${cap} at most`;
-
-/** Why the cap refuses a new building of this type (bans first, then its material tier). */
-export const availabilityRefusal = (context: SettlementContext, typeId: number) => {
-  const banned = availabilityBanReason(context, typeId);
-  if (banned) return banned;
-  const required = buildingTierBlock(context, typeId);
-  if (required === null) return null;
-  return tierBlockReason(required, availabilityTier(contextBuildingAvailability(context)));
-};
-
 /**
- * Why the map refuses a computer faction's new building: its bans, then its material tier against the faction's
- * tier (the map tier, lowered on Easy by `aiBuildingTier`). Islands without rules refuse nothing, as before.
+ * Why the map refuses a computer faction's new building (its bans and banned products). The material tier is a
+ * choice of the producer now (`production-choices`), never a building requirement.
  */
 export const factionAvailabilityRefusal = (context: SettlementContext, faction: number, typeId: number) => {
   const rules = contextBuildingAvailability(context);
-  if (!rules) return null;
-  if (isRuledOut(context, rules, typeId, faction)) return NOT_ON_THIS_MAP;
-  const required = buildingRequiredTier(typeId);
-  if (required === null) return null;
-  const cap = aiBuildingTier(availabilityTier(rules), commanderPaceOf(context, faction));
-  return required <= cap ? null : tierBlockReason(required, cap);
+  return rules && isRuledOut(context, rules, typeId, faction) ? NOT_ON_THIS_MAP : null;
 };
 
 /** Why the next level (saved `savedLevel` + 1, shown + 2) is beyond this map's cap; null when allowed. */

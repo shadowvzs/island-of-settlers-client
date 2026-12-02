@@ -91,18 +91,3 @@ export const DEVELOP_LEVEL_SCALING: Readonly<Record<CommanderPace, DevelopLevelS
   hard: Object.freeze({ soldierCap: FULL_CAP, startSoldiers: troops(3, 2, 1) }),
   veryHard: Object.freeze({ soldierCap: FULL_CAP, startSoldiers: troops(4, 2, 1) })
 });
-
-/**
- * Map building tiers a computer faction loses per level it plays at (owner 2026-11-17: "the difficulty table may
- * lower the AI tier on easy"). Applied only on islands with building availability rules, so every map without
- * them plays exactly as before.
- */
-export const AI_BUILDING_TIER_OFFSET: Readonly<Record<CommanderPace, number>> = Object.freeze({
-  easy: -1, hard: 0, medium: 0, veryHard: 0
-});
-
-const LOWEST_BUILDING_TIER = 1;
-
-/** The highest map tier a computer faction playing at `pace` may build under the map's `mapTier` (never below 1). */
-export const aiBuildingTier = (mapTier: number, pace: CommanderPace) =>
-  Math.max(LOWEST_BUILDING_TIER, mapTier + AI_BUILDING_TIER_OFFSET[pace]);

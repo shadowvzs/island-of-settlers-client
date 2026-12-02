@@ -1,6 +1,7 @@
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
-import { isMaterialProducerSite, isWoodcutter } from "../../shared/settlement/advanced-material-production";
+import { isWoodcutter } from "../../shared/settlement/advanced-material-production";
 import { COLONY_FOODS } from "../../shared/settlement/colony-economy";
+import { isMaterialProducer } from "../../shared/settlement/production-choices";
 import { getBuildingProductionRule } from "../../shared/settlement/production-rules";
 import { effectiveProductionSeconds } from "../../shared/settlement/production-timing";
 import { isMineType } from "../../shared/settlement/settlement-placement";
@@ -103,7 +104,7 @@ const chainRecipe = (
   const cycles = record.times.length, eatsAnyFood = !!rule.alternativeFood;
   const inputs = pooledInputs(perCycle(record.inputs, cycles), eatsAnyFood);
   // A material producer's tier choice sets its cycle time (the specialists got it from their type).
-  const tierWare = isMaterialProducerSite(building) ? building.selectedOutput : undefined;
+  const tierWare = isMaterialProducer(building.typeId) ? building.selectedOutput : undefined;
   const cycleSeconds = effectiveProductionSeconds(rule.seconds, building.typeId, tierWare);
   const rates = chainRates(measured, cycleSeconds, span.seconds, span.waited(building.uid));
   const supplied = suppliedRate(inputs, pooledInputs(span.delivered(building.uid), eatsAnyFood), span.seconds);

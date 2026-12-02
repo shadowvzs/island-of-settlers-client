@@ -7,11 +7,10 @@ import {
 import {
   applyAvailability, withBanToggled, withTier
 } from "../src/app/map-editor/building-availability/helpers";
-import { getBuildingCardGroups, selectBuildingPicker } from "../src/app/settlement-ui/main-panel/build-helpers";
-import { aiBuildingTier } from "../src/shared/balance/enemy-scaling";
 import { generateDailyQuests } from "../src/shared/progression/daily-quests";
 import { campaignRunWorld } from "../src/shared/campaign/campaign-start";
 import { NOT_ON_THIS_MAP } from "../src/shared/settlement/building-availability-rules";
+import { hiddenProductionChoices } from "../src/shared/settlement/production-choices";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import { generateMerchantMarket } from "../src/shared/trade/merchant-offers";
@@ -81,11 +80,9 @@ describe("building availability in the simulation", () => {
       a - b));
   });
 
-  it("reports the tier a material producer needs above the cap", () => {
-    expect(island({ availability: { tier: 1 } }).buildingTierBlock(42)).toBe(2);
-    expect(island({ availability: { tier: 2 } }).buildingTierBlock(42)).toBeNull();
-    expect(island({ availability: { tier: 4 } }).buildingTierBlock(54)).toBe(5);
-    expect(island({ availability: { tier: 1 } }).buildingTierBlock(WOODCUTTER)).toBeNull();
+  it("hides the material tiers above the map tier from the producers' choice", () => {
+    expect(hiddenProductionChoices({ tier: 2 }, BuildingType.Quarry)).toEqual(["limestone", "basalt", "granite"]);
+    expect(hiddenProductionChoices({ tier: 5 }, WOODCUTTER)).toBeUndefined();
   });
 
   it("blocks new upgrades above the tier; existing levels stay", () => {
@@ -118,17 +115,6 @@ describe("building availability in the simulation", () => {
     const run = campaignRunWorld(world, { commanderAllowed: false, disabledBuildings: [
       { buildingType: 33, maxLevel: 2 }, { buildingType: WOODCUTTER, maxLevel: null }], lodgeAllowed: false });
     expect(run.scenario?.availability).toEqual({ levelCaps: [{ level: 2, type: 33 }], tier: 4 });
-  });
-});
-
-describe("build menu", () => {
-  it("greys a tier-blocked card with the tier badge and the reason", () => {
-    const picker = selectBuildingPicker({ buildableTypes: [42, WOODCUTTER], buildingTierCap: 1, resources: {},
-      tierBlockedBuildings: "42:2" });
-    const cards = getBuildingCardGroups(picker).flatMap(group => group.cards);
-    expect(cards.find(card => card.id === 42)).toMatchObject({ hidden: false, lockText: "Tier 2", locked: true });
-    expect(cards.find(card => card.id === 42)?.title).toContain("this map allows tier 1 at most");
-    expect(cards.find(card => card.id === WOODCUTTER)).toMatchObject({ locked: false });
   });
 });
 
@@ -180,29 +166,5 @@ describe("computer factions", () => {
     expect(depot.ok, depot.reason).toBe(true);
     expect(simulation.aiPlace(2, { typeId: WOODCUTTER, x: 52, z: 46 })).toMatchObject({
       ok: false, reason: NOT_ON_THIS_MAP });
-  });
-
-  const tierIsland = (level: "easy" | "medium") => {
-    const world = huntingWorld();
-    world.colonyResourceTier = 1;
-    const scenario = economyCampaignScenario([2], "maintain", "colony");
-    world.scenario = { ...scenario, availability: { tier: 2 },
-      factionAi: scenario.factionAi!.map(entry => ({ ...entry, level })) };
-    const simulation = createSettlementSimulation({ world, roads: createRoadNetwork(world), initialSettlers: 8,
-      homeBuilding: 0, canWorkerEnterPlot: () => true });
-    simulation.aiPlace(2, { typeId: 0, x: 47, z: 46 }, { settlers: 4,
-      stock: { axe: 1, hammer: 2, logs: 12, planks: 12, stone: 12 } });
-    return simulation;
-  };
-
-  it("play one tier lower on Easy, never below tier 1; other levels keep the map tier", () => {
-    expect(aiBuildingTier(5, "easy")).toBe(4);
-    expect(aiBuildingTier(1, "easy")).toBe(1);
-    for (const pace of ["medium", "hard", "veryHard"] as const) expect(aiBuildingTier(3, pace)).toBe(3);
-    const hardwood = 41;
-    expect(tierIsland("easy").aiPlace(2, { typeId: hardwood, x: 52, z: 46 })).toMatchObject({
-      ok: false, reason: "Needs material tier 2; this map allows tier 1 at most" });
-    expect(tierIsland("medium").aiPlace(2, { typeId: hardwood, x: 52, z: 46 }).reason ?? "")
-      .not.toMatch(/material tier/);
   });
 });

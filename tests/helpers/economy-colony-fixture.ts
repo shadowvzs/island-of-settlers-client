@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 
 import { getBuildingDefinition } from "../../src/render-common/buildings/building-catalog";
-import { MATERIAL_BUILDING_GROUPS } from "../../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../../src/shared/settlement/advanced-material-production";
 import { colonyIslandOffers } from "../../src/shared/settlement/colony-expedition-rules";
 import { createRoadNetwork } from "../../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../../src/shared/settlement/settlement-simulation";
@@ -9,7 +9,7 @@ import { PROP } from "../../src/shared/world/world-data";
 import { fakeColonyConquest } from "./fake-colony-conquest";
 import { huntingWorld } from "./hunting-world";
 
-export const economyColonyFixture = (group: typeof MATERIAL_BUILDING_GROUPS[number], renewable = false) => {
+export const economyColonyFixture = (group: typeof MATERIAL_TIER_GROUPS[number], renewable = false) => {
   const world = huntingWorld();
   world.colonyResourceTier = group.tier;
   world.colonyStoneDeposits = [{ id: 0, x: 14, z: 20, remaining: 2, material: group.stone }];
@@ -45,12 +45,12 @@ export const economyColonyFixture = (group: typeof MATERIAL_BUILDING_GROUPS[numb
     expect(simulation.connectRoads(simulation.headquarters.access, building.access)).toBe(true);
     return building;
   };
-  if (renewable) place(group.forester, 15, 17);
-  place(group.woodcutter, 22, 17);
+  if (renewable) place(20, 15, 17);
+  place(17, 22, 17);
   const sawmill = place(33, 27, 25);
   sawmill.workshopUpgrade = { level: group.tier };
   expect(simulation.setProductionMode(sawmill.uid, group.planks)).toBe(true);
-  place(group.quarry, 22, 34);
+  place(19, 22, 34);
   // Explicit authored finite-resource fixture; real workers/roads/stock contacts process it.
   expect(simulation.loadState(simulation.saveState())).toEqual({ ok: true });
   return { place, simulation, world };

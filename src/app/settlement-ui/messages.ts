@@ -155,11 +155,6 @@ export const SETTLEMENT_MESSAGES = {
     cardTitle: msg({ id: "settlement.build.cardTitle", message: "{name} · {role}" }),
     cardLockedTitle: msg({ id: "settlement.build.cardLockedTitle", message: "{name} · {reason}" }),
     alreadyBuilt: msg({ id: "settlement.build.alreadyBuilt", message: "Already built" }),
-    requiresTier: msg({
-      id: "settlement.build.requiresTier",
-      message: "Needs material tier {tier}; this map allows tier {cap} at most"
-    }),
-    tierBadge: msg({ id: "settlement.build.tierBadge", message: "Tier {tier}" }),
     homeSandbox: msg({ id: "settlement.build.homeSandbox", message: "Home sandbox" }),
     homeSandboxOffTitle: msg({
       id: "settlement.build.homeSandboxOffTitle",

@@ -78,7 +78,7 @@ const total = (simulation: ReturnType<typeof createSettlementSimulation>, ware: 
 describe("dedicated advanced material chain", () => {
   it("requires distinct hardwood identity and preserves the committed cycle across reload", () => {
     expect([PROP.broadleafTree, PROP.birchTree, PROP.coniferTree, PROP.palmTree]).not.toContain(PROP.hardwoodTree);
-    const { advance, simulation, world } = fixture(42);
+    const { advance, simulation, world } = fixture(17);
     expect(advance(() => simulation.frames().some(actor => actor.phase === "work" && actor.target?.kind === "tree")))
       .toBe(true);
     const worker = simulation.frames().find(actor => actor.job === "Woodcutter")!;
@@ -91,7 +91,7 @@ describe("dedicated advanced material chain", () => {
   });
 
   it("plants explicit hardwood seedlings in its own nursery workflow", () => {
-    const { advance, planted } = fixture(41);
+    const { advance, planted } = fixture(20);
     expect(advance(() => planted.length > 0)).toBe(true);
     expect(planted[0]?.treeSpecies).toBe("hardwoodTree");
   });
@@ -104,12 +104,13 @@ describe("dedicated advanced material chain", () => {
     expect(total(simulation, "hardwoodLogs") + total(simulation, "hardwoodPlanks")).toBe(5);
   });
 
-  it("enforces colony gathering and shared sawmill placement while hiding legacy specialists", () => {
-    const home = fixture(33).simulation, colony = fixture(42).simulation;
+  it("works the colony pair with the base producers and the shared sawmill; retired specialists stay hidden", () => {
+    const { building, simulation: colony } = fixture(17), home = fixture(33).simulation;
+    expect(building.selectedOutput).toBe("hardwoodLogs");
     for (const id of [41, 42, 43]) {
       expect(home.allowsBuilding(id)).toBe(false);
       expect(home.placeBuilding(id, 35, 35).ok).toBe(false);
-      expect(colony.allowsBuilding(id)).toBe(true);
+      expect(colony.allowsBuilding(id)).toBe(false);
     }
     expect(home.allowsBuilding(33)).toBe(true);
     expect(colony.allowsBuilding(33)).toBe(true);
@@ -119,7 +120,7 @@ describe("dedicated advanced material chain", () => {
   });
 
   it("consumes only finite marble deposits and preserves remaining quantities across reloads", () => {
-    const { advance, simulation } = fixture(43);
+    const { advance, simulation } = fixture(19);
     const before = simulation.marbleDeposits().reduce((sum, source) => sum + source.remaining, 0);
     expect(before).toBeGreaterThan(0);
     expect(advance(() => total(simulation, "marble") > 0)).toBe(true);
@@ -136,7 +137,7 @@ describe("dedicated advanced material chain", () => {
   });
 
   it("keeps advanced input/output contacts connected in every rotation", () => {
-    for (const [id, kind, ware] of [[42, "output", "hardwoodLogs"], [43, "output", "marble"],
+    for (const [id, kind, ware] of [[17, "output", "hardwoodLogs"], [19, "output", "marble"],
       [33, "input", "logs"], [33, "output", "planks"]] as const)
       for (let rotation = 0; rotation < 4; rotation++) {
         const contact = getBuildingStockContact(id, kind, ware, 0, 40, 50, rotation, 2);
@@ -147,7 +148,7 @@ describe("dedicated advanced material chain", () => {
 });
 
 it("migrates a legacy colony non-destructively; exhausted marble vanishes and grows back at its spot", () => {
-  const { simulation, world } = fixture(42);
+  const { simulation, world } = fixture(17);
   const original = simulation.saveState();
   const legacy = structuredClone(original);
   editSavedOccupancy(legacy, grid => {

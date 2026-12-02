@@ -1,6 +1,6 @@
 import { DMath } from "../../shared/math/deterministic-math";
 import {
-  buildingMaterialGroup, isForester, isMaterialWoodcutter, isWoodcutter, MATERIAL_BUILDING_GROUPS
+  buildingMaterialGroup, isForester, isMaterialWoodcutter, isWoodcutter, MATERIAL_TIER_GROUPS
 } from "../../shared/settlement/advanced-material-production";
 import { TREE_TYPES } from "../../shared/settlement/settlement-resources";
 import type { SettlementActor, SettlementBuilding } from "../../shared/settlement/settlement-types";
@@ -16,7 +16,7 @@ export const forestryTier = (building: Pick<SettlementBuilding, "selectedOutput"
 
 /** The tree props a woodcutter of this tier fells: its species, or every ordinary tree. */
 const treesFelledBy = (tier: number): ReadonlySet<number> => {
-  const group = MATERIAL_BUILDING_GROUPS.find(entry => entry.tier === tier);
+  const group = MATERIAL_TIER_GROUPS.find(entry => entry.tier === tier);
   return group ? new Set([PROP[group.tree]]) : TREE_TYPES;
 };
 

@@ -60,8 +60,8 @@ const COLONY_MILITARY_BUILDINGS: readonly number[] = colonyTypes(rule => rule ==
 /**
  * After the conquest (`always` and `conquered`): the military plots again, the mines, the miners' food chain
  * (Fishery, Hunter, Farm, Mill, Bakery, Well, Pig farm, Slaughterhouse; the drink buildings stay at home), the
- * Sawmill, the advanced-material specialists and the residences (owner 2026-10-20). The colony harbour is the
- * store; materials and soldiers arrive by ship from home.
+ * Sawmill, the Forester, Woodcutter and Quarry (working the colony pair) and the residences (owner
+ * 2026-10-20). The colony harbour is the store; materials and soldiers arrive by ship from home.
  */
 export const COLONY_ECONOMY_BUILDINGS: readonly number[] = colonyTypes(() => true);
 

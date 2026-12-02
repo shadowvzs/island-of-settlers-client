@@ -1,20 +1,16 @@
 import { BUILDING_MENU } from "../../render-common/buildings/building-menu";
 import type { WorldData } from "../world/world-data";
-import { MATERIAL_BUILDING_GROUPS } from "./advanced-material-production";
 
-/** Only the current island's usable occupations; legacy compatibility models are not build obligations. */
-export const scenarioSpaceStages = (world: WorldData) => {
-  const material = MATERIAL_BUILDING_GROUPS.find(group => group.tier === world.colonyResourceTier);
+/** The usable occupations, the same on every island (the material producers work the island's own tier). */
+export const scenarioSpaceStages = () => {
   const stages = [
-    { name: "Construction supply", mandatory: true, required: [material?.woodcutter ?? 17, 33, material?.quarry ?? 19, material?.forester ?? 20] },
+    { name: "Construction supply", mandatory: true, required: [17, 33, 19, 20] },
     { name: "Renewable food", mandatory: true, required: [35, 37, 31, 32, 18] },
     { name: "Tools and recruitment", mandatory: false, required: [27, 12, 26, 25, 24, 40, 1] }
   ];
   const assigned = new Set([0, 39, ...stages.flatMap(stage => stage.required)]);
-  const materialIds = new Set<number>(MATERIAL_BUILDING_GROUPS.flatMap(group => [group.forester, group.woodcutter, group.quarry]));
-  const selected = new Set<number>(material ? [material.forester, material.woodcutter, material.quarry] : []);
   const remaining = BUILDING_MENU.flatMap(group => group.buildings).filter(definition =>
-    !assigned.has(definition.id) && (!materialIds.has(definition.id) || selected.has(definition.id)));
+    !assigned.has(definition.id));
   stages.push({ name: "Optional remaining economy and military plots", mandatory: false, required: remaining.map(definition => definition.id) });
   return stages;
 };

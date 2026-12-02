@@ -26,8 +26,7 @@ const flatWorld = () => ({
 const PLAN: Readonly<Record<number, readonly number[]>> = {
   1:[0,17,20,29,57],2:[19,33],3:[18,35],4:[22,37],5:[31,60],6:[32,61],7:[28],8:[3,21],9:[8],
   10:[5,58],11:[6,23],12:[11,12,27],13:[10,26],14:[25],15:[15,24],16:[1,40],17:[2,14],
-  18:[36,39,41,42,43],19:[13],20:[59],21:[34],22:[4,45,46,47],23:[62],24:[16],25:[9],
-  26:[49,50,51],28:[53,54,55],30:[7]
+  18:[36,39],19:[13],20:[59],21:[34],22:[4],23:[62],24:[16],25:[9],30:[7]
 };
 const EXEMPT = new Set([38,44,48,52,56]);
 
@@ -37,7 +36,6 @@ describe("building unlock levels", () => {
       expect([...buildingsUnlockedAt(Number(level))].sort((a, b) => a - b)).toEqual(types);
     for (const { id } of BUILDING_CATALOG)
       expect(EXEMPT.has(id) !== (buildingRules(id)?.unlockLevel !== undefined), `type ${id}`).toBe(true);
-    expect(buildingUnlockLevel(42)).toBe(18);
   });
 
   it("gates each type from its level on; no level means no gate", () => {

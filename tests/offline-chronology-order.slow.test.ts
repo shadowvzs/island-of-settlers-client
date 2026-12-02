@@ -4,7 +4,7 @@ import { stageGameSession } from "../src/app/settlement/game-session";
 import { createOfflineIslandSession } from "../src/app/settlement/offline-island-replay";
 import { advanceOfflineGame } from "../src/app/settlement/offline-progress";
 import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
-import { MATERIAL_BUILDING_GROUPS } from "../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../src/shared/settlement/advanced-material-production";
 import { createGameSave, type GameSaveV1 } from "../src/shared/settlement/game-save";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import type { SettlementSaveV1 } from "../src/shared/settlement/settlement-save-state";
@@ -47,7 +47,7 @@ const producingHome = async () => {
 
 /** A conquered colony with no planks or stone, so its first supply requests are non-empty. */
 const demandingColony = async () => {
-  const { simulation, world } = economyColonyFixture(MATERIAL_BUILDING_GROUPS[0]!);
+  const { simulation, world } = economyColonyFixture(MATERIAL_TIER_GROUPS[0]!);
   for (const building of simulation.buildings())
     for (const ware of ["planks", "stone"]) building.inventory[ware] = 0;
   const colony = await createGameSave(world, simulation.saveState(), {

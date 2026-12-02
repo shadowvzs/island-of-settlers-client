@@ -1,6 +1,6 @@
 import { COLONY_ORE_PER_MINE_HOUR, COLONY_ORE_SHIP_MS } from "../../shared/balance/colonies";
 import { MARBLE_DEPOSIT_QUANTITY, STONE_SOURCE_REST_SECONDS } from "../../shared/balance/resources";
-import { MATERIAL_BUILDING_GROUPS } from "../../shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../../shared/settlement/advanced-material-production";
 import { colonyOreWare } from "../../shared/settlement/colony-island-rules";
 import { readGameSave } from "../../shared/settlement/game-save";
 import type { PlausibilityResourceDelta } from "../../shared/settlement/plausibility-bounds";
@@ -16,7 +16,7 @@ const LOG_WARE_BY_TREE: ReadonlyMap<number, string> = new Map([
   [PROP.coniferTree, "logs"],
   [PROP.palmTree, "logs"],
   [PROP.birchTree, "logs"],
-  ...MATERIAL_BUILDING_GROUPS.map(group => [PROP[group.tree], group.logs] as const)
+  ...MATERIAL_TIER_GROUPS.map(group => [PROP[group.tree], group.logs] as const)
 ]);
 const LOG_WARES = [...new Set(LOG_WARE_BY_TREE.values())];
 /** Ores with a mine ware; granite's stone still has quarry sources, so it is recorded but not capped here. */

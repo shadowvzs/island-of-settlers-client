@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { stageGameSession } from "../../src/app/settlement/game-session";
 import { getBuildingDefinition } from "../../src/render-common/buildings/building-catalog";
 import { getPlacedBuildingLogistics } from "../../src/render-common/buildings/building-grid-metrics";
-import { MATERIAL_BUILDING_GROUPS } from "../../src/shared/settlement/advanced-material-production";
+import { MATERIAL_TIER_GROUPS } from "../../src/shared/settlement/advanced-material-production";
 import { adventureOffers } from "../../src/shared/settlement/adventure-rules";
 import type { ColonyRecord } from "../../src/shared/settlement/archipelago";
 import { colonyIslandOffers } from "../../src/shared/settlement/colony-expedition-rules";
@@ -48,7 +48,7 @@ const flatCoastalWorld = (seed: number) => {
 };
 
 const colony = async (index: number): Promise<ColonyRecord> => {
-  const group = MATERIAL_BUILDING_GROUPS[index]!;
+  const group = MATERIAL_TIER_GROUPS[index]!;
   const world = flatCoastalWorld(1234 + index);
   world.colonyResourceTier = group.tier;
   world.colonyStoneDeposits = [{ id: 0, x: 14, z: 20 + shift, remaining: 48, material: group.stone }];
@@ -77,11 +77,11 @@ const colony = async (index: number): Promise<ColonyRecord> => {
     assert(simulation.connectRoads(simulation.headquarters.access, placed.building.access));
     return placed.building;
   };
-  place(group.forester, 15, 17); place(group.woodcutter, 22, 17);
+  place(20, 15, 17); place(17, 22, 17);
   const sawmill = place(33, 27, 25);
   sawmill.workshopUpgrade = { level: group.tier };
   assert(simulation.setProductionMode(sawmill.uid, group.planks));
-  place(group.quarry, 22, 34);
+  place(19, 22, 34);
   if (developed) {
     const complete = (building: ReturnType<typeof simulation.placeBuilding>["building"]) => {
       assert(building);

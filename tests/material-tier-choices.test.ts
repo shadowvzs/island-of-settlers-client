@@ -1,29 +1,30 @@
 import {
-  MATERIAL_TIER_GROWTH_TIME, MATERIAL_TIER_WORK_TIME, RESOURCE_TIER_MINIMUM_LEVEL
+  MATERIAL_TIER_GROWTH_TIME, MATERIAL_TIER_WORK_TIME, RESOURCE_TIER_MINIMUM_LEVEL, STARTER_STOCK
 } from "@shared/catalog/balance";
-import { STARTER_STOCK } from "@shared/catalog/balance";
 import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
-import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
+import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
 import { createTreeGrowth } from "../src/render-common/growth/tree-growth";
 import { TREE_GROWTH_SECONDS } from "../src/shared/balance/economy";
 import { treeGrowthSeconds, treeGrowthTime } from "../src/shared/balance/tree-growth-time";
 import {
   buildingMaterialGroup, materialPlantingSpecies, materialTargetAllowed
 } from "../src/shared/settlement/advanced-material-production";
+import { colonyIslandOffers } from "../src/shared/settlement/colony-expedition-rules";
 import {
   type ChoiceIsland, choiceUnlockLevel, hiddenProductionChoices, isChoiceUnlocked, materialChoice, productionChoices
 } from "../src/shared/settlement/production-choices";
 import { getBuildingProductionRule } from "../src/shared/settlement/production-rules";
 import { productionTimeScale } from "../src/shared/settlement/production-timing";
-import { colonyIslandOffers } from "../src/shared/settlement/colony-expedition-rules";
 import { createRoadNetwork } from "../src/shared/settlement/road-network";
 import { createSettlementSimulation } from "../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding, SettlementContext } from "../src/shared/settlement/settlement-types";
+import { createMapScenario } from "../src/shared/world/map-scenario";
 import { BLOCKING, PROP } from "../src/shared/world/world-data";
+import { convertTierSpecialists } from "../tools/catalog/convert-tier-specialists";
 import { economyCampaignScenario } from "./helpers/economy-factions";
 import { fakeColonyConquest } from "./helpers/fake-colony-conquest";
 import { huntingWorld } from "./helpers/hunting-world";
@@ -227,5 +228,19 @@ describe("offline forestry by tier", () => {
     expect(plantedFor(site(FORESTER))).toBe(0);
     expect(plantedFor(site(WOODCUTTER))).toBeUndefined();
     expect(treeGrowthSeconds(PROP.walnutTree)).toBeCloseTo(TREE_GROWTH_SECONDS * MATERIAL_TIER_GROWTH_TIME[3]!);
+  });
+});
+
+describe("map conversion of the retired specialists", () => {
+  it("turns authored specialists into their base producer and drops their bans and caps", () => {
+    const building = { defenders: 0, faction: 1, id: 1, rotation: 0, type: 46, x: 10, z: 10 };
+    const scenario = { ...createMapScenario(), availability: { banned: [3, 42], levelCaps: [{ level: 2, type: 51 }] },
+      buildings: [building], disabledBuildings: [43, 7] };
+    const converted = convertTierSpecialists(scenario);
+    expect(converted.buildings[0]!.type).toBe(WOODCUTTER);
+    expect(converted.availability).toEqual({ banned: [3], levelCaps: [] });
+    expect(converted.disabledBuildings).toEqual([7]);
+    const plain = createMapScenario();
+    expect(convertTierSpecialists(plain)).toBe(plain);
   });
 });

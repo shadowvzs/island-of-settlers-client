@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MATERIAL_BUILDING_GROUPS } from "../src/shared/settlement/advanced-material-production";
 import { PROP } from "../src/shared/world/world-data";
 import { createSpecialProductionObserver } from "../tools/e2e/full/special-production-observer";
 
@@ -18,7 +17,7 @@ describe("forestry evidence for colony species", () => {
           { building: 7, target: { kind: "plant", x: 4, z: 5 } }
         ] }, growth: { isGrowing: () => !grown, isGrown: () => grown }
       } };
-      const observer = createSpecialProductionObserver(live, 7, MATERIAL_BUILDING_GROUPS[0]!.forester, "");
+      const observer = createSpecialProductionObserver(live, 7, 20, "");
       props.count = 1; nextFrame!();
       expect(observer.read().completed).toBe(0);
       grown = true; nextFrame!();

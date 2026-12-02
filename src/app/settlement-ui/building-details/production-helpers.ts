@@ -82,7 +82,8 @@ export const getProductionWares = (
   if (!recipe || recipe.service) return null;
   const resolvedNation = isWorkerNation(nation) ? nation : "roman";
   const resourceInput = recipe.inputs.length
-    ? null : getProductionResourceInput(building.type, resolvedNation, i18n);
+    ? null : getProductionResourceInput(building.type, resolvedNation, i18n,
+      building.selectedOutput);
   const input = getWareGroup(
     translateMessage(i18n, M.details.production.input),
     translateMessage(i18n, M.details.production.inputWares),

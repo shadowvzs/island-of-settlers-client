@@ -7,7 +7,7 @@ import { TREE_GROWTH_SECONDS } from "../../shared/balance/economy";
 import { MARBLE_DEPOSIT_QUANTITY, STONE_SOURCE_REST_SECONDS } from "../../shared/balance/resources";
 import { treeGrowthSeconds, treeGrowthTime } from "../../shared/balance/tree-growth-time";
 import {
-  buildingMaterialGroup, isForester, isMaterialQuarry, isWoodcutter, MATERIAL_BUILDING_GROUPS
+  buildingMaterialGroup, isForester, isMaterialQuarry, isWoodcutter, MATERIAL_TIER_GROUPS
 } from "../../shared/settlement/advanced-material-production";
 import type { GameSaveV1 } from "../../shared/settlement/game-save";
 import { FORESTER_PLANT_SECONDS } from "../../shared/settlement/outdoor-work-timing";
@@ -339,14 +339,14 @@ export const prepareOfflineEconomySources = (
       continue;
     }
     if (key.startsWith("~tree:")) {
-      const tier = Number(key.slice(6)), group = MATERIAL_BUILDING_GROUPS.find(entry => entry.tier === tier);
+      const tier = Number(key.slice(6)), group = MATERIAL_TIER_GROUPS.find(entry => entry.tier === tier);
       const cutters = state.buildings.filter(building => isWoodcutter(building.typeId) &&
         forestryTier(building) === tier && building.construction === 1 && building.worker !== undefined &&
         !building.productionPaused);
       for (let id = 0; id < world.props.count; id++) {
         const type = world.props.types[id]!;
         const species = group ? type === PROP[group.tree]
-          : TREE_TYPES.has(type) && !MATERIAL_BUILDING_GROUPS.some(entry => type === PROP[entry.tree]);
+          : TREE_TYPES.has(type) && !MATERIAL_TIER_GROUPS.some(entry => type === PROP[entry.tree]);
         if (!species || world.props.scale[id]! < .7 || falling.has(id) ||
           reserved.has(`tree:${id}`)) continue;
         const target: ResourceTarget = { id, kind: "tree", x: world.props.x[id]!, z: world.props.z[id]! };

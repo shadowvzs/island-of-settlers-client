@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 
 import { HANDCART_LOGISTICS } from "../../../src/shared/balance/economy";
-import { isForester, MATERIAL_BUILDING_GROUPS } from "../../../src/shared/settlement/advanced-material-production";
+import { isForester } from "../../../src/shared/settlement/advanced-material-production";
 import { MissingPrerequisite } from "./report";
 
 export const isSpecialProductionMode = (typeId: number, mode: string) =>
   isForester(typeId) || ["handcart", "ships", "boats"].includes(mode);
 
 const prerequisites = (page: Page, uid: number, mode: string, cartLimit: number) =>
-  page.evaluate(({ cartLimit, cartLogs, foresters, mode, uid }) => {
+  page.evaluate(({ cartLimit, cartLogs, mode, uid }) => {
     const live = (window as any).__settlement, sim = live.simulation;
     const buildings = sim.buildings(), building = buildings.find((b: any) => b.uid === uid);
     const stores = buildings.filter((b: any) => b.construction === 1 && [0, 29, 39].includes(b.typeId));
@@ -17,7 +17,7 @@ const prerequisites = (page: Page, uid: number, mode: string, cartLimit: number)
     for (const storage of stores) for (const [ware, amount] of Object.entries(storage.inventory))
       supplies[ware] = (supplies[ware] ?? 0) + Number(amount);
     const reasons: string[] = [];
-    if (building.typeId === 20 || foresters.includes(building.typeId)) {
+    if (building.typeId === 20) {
       if (!(window as any).__fullE2E?.world || !live.growth)
         reasons.push("World prop and shared growth observations unavailable");
     }
@@ -46,7 +46,7 @@ const prerequisites = (page: Page, uid: number, mode: string, cartLimit: number)
         reasons.push("Other fleet-building yards must be in boats mode for unambiguous launch ownership");
     }
     return { reasons, supplies, status: building.status };
-  }, { uid, mode, cartLimit, foresters: MATERIAL_BUILDING_GROUPS.map(group => group.forester), cartLogs: HANDCART_LOGISTICS.cost.logs ?? 4 });
+  }, { uid, mode, cartLimit, cartLogs: HANDCART_LOGISTICS.cost.logs ?? 4 });
 
 /** Real lifecycle proofs supplement goods production, without issuing game commands or advancing simulation. */
 export const observeSpecialProduction = async (page: Page, uid: number, typeId: number, mode: string) => {

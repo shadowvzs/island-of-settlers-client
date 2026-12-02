@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { MATERIAL_BUILDING_GROUPS } from "../src/shared/settlement/advanced-material-production";
 import { scenarioSpaceCandidates, scenarioSpaceStages } from "../src/shared/settlement/scenario-space-plan";
 import { inspectScenarioSpaceAsync } from "../src/shared/settlement/settlement-scenario-space";
 import { createMapScenario } from "../src/shared/world/map-scenario";
@@ -11,17 +10,9 @@ const inspectScenarioSpace = (world: WorldData, options: { maxMilliseconds?: num
   inspectScenarioSpaceAsync(world, { ...options, yieldControl: async () => {} });
 
 describe("authored starting-space obligations", () => {
-  it("keeps home startup separate from hidden legacy and colony-only occupations", () => {
-    const stages = scenarioSpaceStages({} as WorldData);
+  it("asks every island for the same construction professions (they work the island's own tier)", () => {
+    const stages = scenarioSpaceStages();
     expect(stages.filter(stage => stage.mandatory).flatMap(stage => stage.required)).toEqual([17, 33, 19, 20, 35, 37, 31, 32, 18]);
-    const material = MATERIAL_BUILDING_GROUPS.flatMap(group => [group.forester, group.woodcutter, group.quarry]);
-    expect(stages.flatMap(stage => stage.required).some(type => material.includes(type as typeof material[number]))).toBe(false);
-  });
-  it("selects current colony construction professions but keeps one ordinary levelled sawmill", () => {
-    const stages = scenarioSpaceStages({ colonyResourceTier: 3 } as WorldData);
-    expect(stages[0]!.required).toEqual([50, 33, 51, 49]);
-    expect(stages.flatMap(stage => stage.required)).not.toContain(52);
-    expect(stages.flatMap(stage => stage.required)).not.toContain(42);
   });
   it("enumerates bounded owned origins without duplicates even on a large map", () => {
     const size = 512, owned = new Uint8Array(size * size).fill(1);

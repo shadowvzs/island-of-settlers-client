@@ -401,9 +401,6 @@ export const DOMAIN_REFUSAL_MESSAGES = {
     "This quest is already done": msg({
       id: "domain.refusal.questDone", message: "This quest is already done"
     }),
-    "This specialist requires a colony with its matching resource pair": msg({
-      id: "domain.refusal.specialistColony", message: "This specialist requires a colony with its matching resource pair"
-    }),
     "This talent is at its highest rank": msg({
       id: "domain.refusal.talentMaxRank", message: "This talent is at its highest rank"
     }),
@@ -467,10 +464,6 @@ export const DOMAIN_REFUSAL_MESSAGES = {
     }),
     adventureWon: msg({ id: "domain.refusal.adventureWon", message: "{island}: adventure won!" }),
     colonyConquered: msg({ id: "domain.refusal.colonyConquered", message: "{island} is conquered!" }),
-    colonyMaterialProducers: msg({
-      id: "domain.refusal.colonyMaterialProducers",
-      message: "This colony requires producers for its {wood} and {stone} resource pair"
-    }),
     enemyOutpost: msg({ id: "domain.refusal.enemyOutpost", message: "Enemy outpost {number}" }),
     enemyOutpostStock: msg({
       id: "domain.refusal.enemyOutpostStock",

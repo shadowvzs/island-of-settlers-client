@@ -7,7 +7,7 @@ import {
 } from "../script-world/script-building-events";
 import { emitJobAssigned, emitToolReceived } from "../script-world/script-unit-events";
 import {
-  isForester, isMaterialProducerSite, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
+  isForester, isMaterialQuarry, isWoodcutter, materialMineOutput, materialPlantingSpecies
 } from "./advanced-material-production";
 import { completeArmoryOrder, nextArmoryOutput } from "./armory-orders";
 import { bridgeSiteBuilderLimit, bridgeStageStatus } from "./bridge-construction";
@@ -45,7 +45,7 @@ import {
 } from "./settlement-worker-stock-paths";
 const builderSides = new WeakMap<SettlementActor, { edge: number; side: number }>();
 import { HANDCART_OUTPUT } from "../../render-common/logistics/handcart-rules";
-import { allowedOutputs } from "./production-choices";
+import { allowedOutputs, isMaterialProducer } from "./production-choices";
 import { addGood, countGoods, getBuildingProductionRule, STORAGE_IDS } from "./production-rules";
 import { RESIDENCE_IDS } from "./residences";
 import { hasRoadRoute } from "./road-route-helpers";
@@ -327,7 +327,7 @@ const beginProduction = (context: SettlementContext, actor: SettlementActor, bui
   }
   const cycleRule = cycleRuleFor(building, rule, carcass, fieldWork);
   if (!consumeInputs(context, building, cycleRule, actor)) { building.status = "Waiting for inputs"; return; }
-  actor.productionOutput = orderedOutput ?? (building.typeId === 33 || isMaterialProducerSite(building)
+  actor.productionOutput = orderedOutput ?? (building.typeId === 33 || isMaterialProducer(building.typeId)
     ? committedCycleOutput(context, building, rule) : undefined);
   if (building.typeId === 10)
     actor.productionOutput = materialMineOutput(context, building, actor.productionOutput ?? "stone");
