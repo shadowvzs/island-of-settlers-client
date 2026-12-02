@@ -50,8 +50,27 @@ export const CLIFF_WALL_MARGIN = 3;
  */
 export const WALL_PROP_CLEARANCE = 0.35;
 
+/**
+ * Upper bound of a rock prop's horizontal reach per unit of scale (main stone, companions and their shells, about
+ * 1.4 measured): props farther than this from every wall skip the exact footprint measurement.
+ */
+export const ROCK_FOOTPRINT_BOUND = 2;
+
+/** Props whose whole stone footprint (not only their centre) must keep clear of a wall and its break line. */
+export const ROCK_FOOTPRINT_PROPS: ReadonlySet<number> =
+  new Set<number>([PROP.smallRock, PROP.largeRock, PROP.pebbles]);
+
+/**
+ * Most a quarry rock's new cell may differ in Cliff brush lift (mean of its corners) from its own cell when the rock
+ * only overhangs the break line: a rock on the top moves inward on the top, one at the foot stays at the foot.
+ */
+export const ROCK_SIDE_LIFT_TOLERANCE = 0.55;
+
 /** How far (cells, square reach) a quarry rock standing in a new wall may move to free ground. */
 export const ROCK_MOVE_REACH = CLIFF_WALL_MARGIN;
+
+/** Rank of a cell a quarry rock's footprint does not keep clear (plus its shortfall): after every clear cell. */
+export const UNCLEAR_ROCK_CELL_RANK = (2 * ROCK_MOVE_REACH + 1) ** 2;
 
 /**
  * Release passes that give a stuck quarry rock's cell back to its ground: each pass may turn neighbouring cells

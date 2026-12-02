@@ -1,9 +1,14 @@
+import { isAnyCliffWallCell, measureCliffDistance } from "../../cliff-relief";
 import { type CellRegion, isInRegion } from "../../grid-geometry";
 import { invalidatePropCellIndex } from "../../prop-cell-index";
 import { BLOCKING, PROP, type WorldData } from "../../world-data";
 import { removePropsWhere } from "../prop-removal";
+import { nativeFeatureStoneRadius } from "../terrain/generated-feature-prop-bounds";
 import { isCliffProtectedVertex } from "./cliff-protection";
-import { ROCK_MOVE_REACH, WALL_PROP_CLEARANCE } from "./constants";
+import {
+  ROCK_FOOTPRINT_BOUND, ROCK_FOOTPRINT_PROPS, ROCK_MOVE_REACH, ROCK_SIDE_LIFT_TOLERANCE, UNCLEAR_ROCK_CELL_RANK,
+  WALL_PROP_CLEARANCE
+} from "./constants";
 
 /** Where the quarry rocks standing in a wall go: their new cells, and the rocks without a free cell. */
 export interface QuarryRockPlan {
@@ -18,31 +23,48 @@ export interface CliffWallPropChanges {
   stuck: number[];
 }
 
-const isWallCell = (world: WorldData, x: number, z: number) =>
-  x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ && world.cliffWall?.[z * world.cellsX + x] === 1;
+/** Distance (cells) from (x, z) to the nearest wall cell, `reach` when none lies closer. */
+const getWallDistance = (world: WorldData, x: number, z: number, reach: number) =>
+  measureCliffDistance(world, x, z, reach, isAnyCliffWallCell);
 
 /**
- * Whether a prop at (x, z) stands in a wall cell or closer than the clearance to one: the wall's rock face would
- * swallow it (the wall skirt fills its cells from the foot to the lip).
+ * Whether a prop at (x, z) whose footprint reaches `footprint` cells from its centre crosses a wall cell or comes
+ * closer than the clearance to one: the wall's rock face would swallow it, or it would hang over the break line
+ * (the wall skirt fills its cells from the foot to the lip).
  */
-export const isInCliffWallZone = (world: WorldData, x: number, z: number) => {
-  const cellX = Math.floor(x), cellZ = Math.floor(z);
-  const reach = WALL_PROP_CLEARANCE * WALL_PROP_CLEARANCE;
-  for (let neighbourZ = cellZ - 1; neighbourZ <= cellZ + 1; neighbourZ += 1) {
-    for (let neighbourX = cellX - 1; neighbourX <= cellX + 1; neighbourX += 1) {
-      if (!isWallCell(world, neighbourX, neighbourZ)) continue;
-      const gapX = Math.max(neighbourX - x, 0, x - neighbourX - 1);
-      const gapZ = Math.max(neighbourZ - z, 0, z - neighbourZ - 1);
-      if (gapX * gapX + gapZ * gapZ < reach) return true;
-    }
-  }
-  return false;
+export const isInCliffWallZone = (world: WorldData, x: number, z: number, footprint = 0) => {
+  const reach = footprint + WALL_PROP_CLEARANCE;
+  return getWallDistance(world, x, z, reach) < reach;
 };
 
-/** Whether the live prop stands inside the region and in a wall's zone. */
-const isWallZoneProp = (world: WorldData, cells: CellRegion, index: number) => {
+/**
+ * The horizontal footprint radius of a prop (owner 2026-12-02 review): rock props measure their stones (the
+ * renderer's own recipe; position-independent), other props count from their trunk or stem point. Memoised per
+ * prop for one release.
+ */
+const createFootprintReader = (world: WorldData) => {
+  const radii = new Map<number, number>();
+  return (index: number) => {
+    if (!ROCK_FOOTPRINT_PROPS.has(world.props.types[index]!)) return 0;
+    let radius = radii.get(index);
+    if (radius === undefined) {
+      radius = nativeFeatureStoneRadius(world, index);
+      radii.set(index, radius);
+    }
+    return radius;
+  };
+};
+
+type FootprintReader = ReturnType<typeof createFootprintReader>;
+
+/** Whether the live prop stands inside the region and its footprint in a wall's zone (cheap bound first). */
+const isWallZoneProp = (world: WorldData, cells: CellRegion, footprintOf: FootprintReader, index: number) => {
   const x = world.props.x[index]!, z = world.props.z[index]!;
-  return isInRegion(cells, Math.floor(x), Math.floor(z)) && isInCliffWallZone(world, x, z);
+  if (!isInRegion(cells, Math.floor(x), Math.floor(z))) return false;
+  if (isInCliffWallZone(world, x, z)) return true;
+  if (!ROCK_FOOTPRINT_PROPS.has(world.props.types[index]!)) return false;
+  if (!isInCliffWallZone(world, x, z, ROCK_FOOTPRINT_BOUND * world.props.scale[index]!)) return false;
+  return isInCliffWallZone(world, x, z, footprintOf(index));
 };
 
 const isQuarryRock = (world: WorldData, index: number) => world.props.types[index] === PROP.largeRock;
@@ -76,36 +98,93 @@ const canTakeQuarryRock = (world: WorldData, protectedVertices: ReadonlySet<numb
   return true;
 };
 
-/** The nearest cell (by its centre, then row-major) within reach and the region a quarry rock may move to, or -1. */
-const findQuarryRockCell = (world: WorldData, protectedVertices: ReadonlySet<number>, cells: CellRegion,
-  index: number, reserved: ReadonlySet<number>) => {
-  const x = world.props.x[index]!, z = world.props.z[index]!;
-  const cellX = Math.floor(x), cellZ = Math.floor(z);
-  let best = -1, bestDistance = Infinity;
+/** Mean Cliff brush lift of a cell's corners: which side of a wall (top or foot) the cell is on. */
+const getCellLift = (world: WorldData, x: number, z: number) => {
+  if (!world.cliffLift) return 0;
+  const stride = world.cellsX + 1, corner = z * stride + x;
+  const corners = [corner, corner + 1, corner + stride, corner + stride + 1];
+  return corners.reduce((sum, vertex) => sum + world.cliffLift![vertex]!, 0) / corners.length;
+};
+
+/** Where a quarry rock looks for a new cell, and how much room from the walls its footprint needs. */
+interface RockSearch {
+  cells: CellRegion;
+  index: number;
+  protectedVertices: ReadonlySet<number>;
+  reach: number;
+  reserved: ReadonlySet<number>;
+  /** The lift of the rock's own side, or null when it stands in the face (then the foot or the top will do). */
+  side: number | null;
+}
+
+/** Ranks a candidate cell: clear of the walls by its nearness, else after every clear cell by its shortfall. */
+const rankRockCell = (world: WorldData, search: RockSearch, candidateX: number, candidateZ: number) => {
+  const x = candidateX + 0.5, z = candidateZ + 0.5;
+  const shortfall = search.reach - getWallDistance(world, x, z, search.reach);
+  if (shortfall <= 0) return (x - world.props.x[search.index]!) ** 2 + (z - world.props.z[search.index]!) ** 2;
+  return UNCLEAR_ROCK_CELL_RANK + shortfall;
+};
+
+const isOnRockSide = (world: WorldData, search: RockSearch, candidateX: number, candidateZ: number) =>
+  search.side === null ||
+  Math.abs(getCellLift(world, candidateX, candidateZ) - search.side) <= ROCK_SIDE_LIFT_TOLERANCE;
+
+/**
+ * The best cell within reach and the region a quarry rock may move to (by `rankRockCell`, then row-major), or -1;
+ * `clear` tells whether its footprint keeps the clearance there.
+ */
+const findQuarryRockCell = (world: WorldData, search: RockSearch) => {
+  const cellX = Math.floor(world.props.x[search.index]!), cellZ = Math.floor(world.props.z[search.index]!);
+  let cell = -1, bestRank = Infinity;
   for (let candidateZ = cellZ - ROCK_MOVE_REACH; candidateZ <= cellZ + ROCK_MOVE_REACH; candidateZ += 1) {
     for (let candidateX = cellX - ROCK_MOVE_REACH; candidateX <= cellX + ROCK_MOVE_REACH; candidateX += 1) {
-      if (!isInRegion(cells, candidateX, candidateZ)) continue;
-      const distance = (candidateX + 0.5 - x) ** 2 + (candidateZ + 0.5 - z) ** 2;
-      if (distance >= bestDistance) continue;
-      if (!canTakeQuarryRock(world, protectedVertices, candidateX, candidateZ, reserved)) continue;
-      best = candidateZ * world.cellsX + candidateX;
-      bestDistance = distance;
+      if (!isInRegion(search.cells, candidateX, candidateZ)) continue;
+      if (!isOnRockSide(world, search, candidateX, candidateZ)) continue;
+      const rank = rankRockCell(world, search, candidateX, candidateZ);
+      if (rank >= bestRank) continue;
+      if (!canTakeQuarryRock(world, search.protectedVertices, candidateX, candidateZ, search.reserved)) continue;
+      cell = candidateZ * world.cellsX + candidateX;
+      bestRank = rank;
     }
   }
-  return best;
+  return { cell, clear: bestRank < UNCLEAR_ROCK_CELL_RANK, rank: bestRank };
+};
+
+/** How far the rock's footprint falls short of the clearance where it stands now (0 when clear). */
+const getRockShortfall = (world: WorldData, index: number, reach: number) => {
+  const x = world.props.x[index]!, z = world.props.z[index]!;
+  return Math.max(0, reach - getWallDistance(world, x, z, reach));
 };
 
 /**
- * Where every quarry rock in a wall's zone inside the region goes (prop order, deterministic): the nearest free
- * foot or top cell within reach; rocks without one are stuck.
+ * Where one quarry rock goes: a rock in the face takes the best free cell on either side or is stuck (-1); a rock
+ * that only overhangs the break line moves inward on its own side, and stays when no cell there improves on it.
+ */
+const planQuarryRock = (world: WorldData, protectedVertices: ReadonlySet<number>, cells: CellRegion,
+  footprintOf: FootprintReader, index: number, reserved: ReadonlySet<number>) => {
+  const x = world.props.x[index]!, z = world.props.z[index]!;
+  const inFace = isInCliffWallZone(world, x, z);
+  const reach = footprintOf(index) + WALL_PROP_CLEARANCE;
+  const side = inFace ? null : getCellLift(world, Math.floor(x), Math.floor(z));
+  const found = findQuarryRockCell(world, { cells, index, protectedVertices, reach, reserved, side });
+  if (inFace || found.clear || found.cell < 0) return found.cell;
+  const improves = found.rank - UNCLEAR_ROCK_CELL_RANK < getRockShortfall(world, index, reach);
+  return improves ? found.cell : null;
+};
+
+/**
+ * Where every quarry rock whose footprint is in a wall's zone inside the region goes (prop order, deterministic):
+ * the nearest cell its footprint keeps clear of the walls (inward on its own side when it only overhangs the break
+ * line). Rocks in the face without a free cell are stuck; overhanging rocks without a better cell stay.
  */
 export const planQuarryRockMoves = (world: WorldData, protectedVertices: ReadonlySet<number>,
-  cells: CellRegion): QuarryRockPlan => {
+  cells: CellRegion, footprintOf = createFootprintReader(world)): QuarryRockPlan => {
   const plan: QuarryRockPlan = { moves: [], stuck: [] };
   const reserved = new Set<number>();
   for (let index = 0; index < world.props.count; index += 1) {
-    if (!isQuarryRock(world, index) || !isWallZoneProp(world, cells, index)) continue;
-    const cell = findQuarryRockCell(world, protectedVertices, cells, index, reserved);
+    if (!isQuarryRock(world, index) || !isWallZoneProp(world, cells, footprintOf, index)) continue;
+    const cell = planQuarryRock(world, protectedVertices, cells, footprintOf, index, reserved);
+    if (cell === null) continue;
     if (cell < 0) {
       plan.stuck.push(index);
       continue;
@@ -127,16 +206,19 @@ const moveQuarryRocks = (world: WorldData, moves: QuarryRockPlan["moves"]) => {
 };
 
 /**
- * The props a Cliff brush wall would swallow, inside the region (owner 2026-12-02): quarry rocks are a resource,
- * so they move to the nearest free foot or top cell; every other prop there (small stones, pebbles, trees, plants,
- * decorations) is removed, as a mountain stamp clears its footprint. Rocks without a free cell stay (stuck).
+ * The props a Cliff brush wall would swallow or leave hanging over its break line, inside the region (owner
+ * 2026-12-02): quarry rocks are a resource, so they move to the nearest cell their footprint keeps clear of the
+ * walls; every other prop there (small stones, pebbles, trees, plants, decorations) is removed, as a mountain stamp
+ * clears its footprint. Rock props count their whole stone footprint. Rocks in the face without a free cell stay
+ * (stuck).
  */
 export const clearCliffWallProps = (world: WorldData, protectedVertices: ReadonlySet<number>,
   cells: CellRegion): CliffWallPropChanges => {
-  const { moves, stuck } = planQuarryRockMoves(world, protectedVertices, cells);
+  const footprintOf = createFootprintReader(world);
+  const { moves, stuck } = planQuarryRockMoves(world, protectedVertices, cells, footprintOf);
   moveQuarryRocks(world, moves);
   const { removed } = removePropsWhere(world,
     index => !isQuarryRock(world, index),
-    index => isWallZoneProp(world, cells, index));
+    index => isWallZoneProp(world, cells, footprintOf, index));
   return { moved: moves.map(move => move.index), removed, stuck };
 };

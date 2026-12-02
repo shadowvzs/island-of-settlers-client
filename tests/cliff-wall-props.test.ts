@@ -10,6 +10,9 @@ import { isInCliffWallZone } from "../src/shared/world/editing/cliffs/cliff-wall
 import { ROCK_MOVE_REACH } from "../src/shared/world/editing/cliffs/constants";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
 import { placeProp } from "../src/shared/world/editing/prop-placement";
+import {
+  nativeFeatureStoneRadius
+} from "../src/shared/world/editing/terrain/generated-feature-prop-bounds";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { createTerrainEditState, type TerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { BLOCKING, PROP, PROP_REMOVED, type WorldData } from "../src/shared/world/world-data";
@@ -30,6 +33,24 @@ const findWallCell = (world: WorldData, step = 1) => {
     if (probe.cliffWall![row * probe.cellsX + x] === 1) return { x, z: row };
   }
   throw new Error("the stroke made no wall on its centre row");
+};
+
+/** The wall cell's row east of the centre: the last top cell before the wall and the first foot cell after it. */
+const findWallSides = (world: WorldData) => {
+  const probe = structuredClone(world);
+  brushStroke(probe, createTerrainEditState(), SETTINGS, [CENTRE]);
+  const wall = findWallCell(world);
+  let footX = wall.x;
+  while (probe.cliffWall![wall.z * probe.cellsX + footX] === 1) footX += 1;
+  return { footX, topX: wall.x - 1, z: wall.z };
+};
+
+/** Mean Cliff brush lift of the cell under the prop. */
+const readPropCellLift = (world: WorldData, index: number) => {
+  const stride = world.cellsX + 1;
+  const corner = Math.floor(world.props.z[index]!) * stride + Math.floor(world.props.x[index]!);
+  const lift = world.cliffLift!;
+  return (lift[corner]! + lift[corner + 1]! + lift[corner + stride]! + lift[corner + stride + 1]!) / 4;
 };
 
 const place = (world: WorldData, kind: number, x: number, z: number) => {
@@ -58,6 +79,36 @@ describe("cliff brush: props in new walls", () => {
     for (const index of kept) expect(world.props.types[index]).not.toBe(PROP_REMOVED);
   });
 
+  it("moves a quarry rock whose stones overhang the top's break line inward onto the top", () => {
+    const world = flatWorld();
+    const { topX, z } = findWallSides(world);
+    const rock = place(world, PROP.largeRock, topX + 0.5, z + 0.5);
+    expect(isInCliffWallZone(world, topX + 0.5, z + 0.5)).toBe(false);
+    const stroke = brushStroke(world, createTerrainEditState(), SETTINGS, [CENTRE]);
+    expect(stroke.refusal).toBeNull();
+    expect(world.props.types[rock]).toBe(PROP.largeRock);
+    const x = world.props.x[rock]!;
+    expect(x).toBeLessThan(topX + 0.5);
+    expect(isInCliffWallZone(world, x, world.props.z[rock]!, nativeFeatureStoneRadius(world, rock))).toBe(false);
+    expect(readPropCellLift(world, rock)).toBeCloseTo(SETTINGS.levels * 1.1, 1);
+  });
+
+  it("removes small stones overhanging the top's edge or reaching into the face from the foot", () => {
+    const world = flatWorld();
+    const { footX, topX, z } = findWallSides(world);
+    const stones = [
+      place(world, PROP.smallRock, topX + 0.45, z + 0.5),
+      place(world, PROP.smallRock, footX + 0.55, z + 0.5)
+    ];
+    const tree = place(world, PROP.coniferTree, footX + 0.6, z - 0.5);
+    for (const stone of stones) {
+      expect(isInCliffWallZone(world, world.props.x[stone]!, world.props.z[stone]!)).toBe(false);
+    }
+    brushStroke(world, createTerrainEditState(), SETTINGS, [CENTRE]);
+    for (const stone of stones) expect(world.props.types[stone]).toBe(PROP_REMOVED);
+    expect(world.props.types[tree]).toBe(PROP.coniferTree);
+  });
+
   it("moves a quarry rock off the wall to the nearest free cell and keeps it a resource", () => {
     const world = flatWorld();
     const wall = findWallCell(world);
@@ -67,8 +118,9 @@ describe("cliff brush: props in new walls", () => {
     expect(world.props.types[rock]).toBe(PROP.largeRock);
     const x = world.props.x[rock]!, z = world.props.z[rock]!;
     const cell = Math.floor(z) * world.cellsX + Math.floor(x);
-    expect(isInCliffWallZone(world, x, z)).toBe(false);
-    expect(Math.max(Math.abs(Math.floor(x) - wall.x), Math.abs(Math.floor(z) - wall.z))).toBeLessThanOrEqual(1);
+    expect(isInCliffWallZone(world, x, z, nativeFeatureStoneRadius(world, rock))).toBe(false);
+    expect(Math.max(Math.abs(Math.floor(x) - wall.x), Math.abs(Math.floor(z) - wall.z)))
+      .toBeLessThanOrEqual(ROCK_MOVE_REACH);
     expect(world.blocking[cell]).toBe(BLOCKING.prop);
     expect(world.props.y[rock]).toBeCloseTo(world.heights[Math.floor(z) * (world.cellsX + 1) + Math.floor(x)]!, 0);
   });
