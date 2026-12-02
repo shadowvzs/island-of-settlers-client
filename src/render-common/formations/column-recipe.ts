@@ -98,6 +98,12 @@ export const threePointRadius = (base: number, middle: number, crown: number, el
     ? base + (middle - base) * smoothstep(0, 0.5, elevation)
     : middle + (crown - middle) * smoothstep(0.5, 1, elevation);
 
+/** A solid's bounds grown sideways by `pad` (and up by a third of it): room for parts beyond the column. */
+export const padBounds = (solid: FormationSolid, pad: number) => ({
+  max: [solid.bounds.max[0] + pad, solid.bounds.max[1] + pad * 0.3, solid.bounds.max[2] + pad] as const,
+  min: [solid.bounds.min[0] - pad, solid.bounds.min[1], solid.bounds.min[2] - pad] as const
+});
+
 export const createColumn = (settings: ColumnSettings): FormationSolid => {
   const { centerX, centerZ, ground, height, seed } = settings;
   const foot = ground(centerX, centerZ);

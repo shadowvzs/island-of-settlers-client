@@ -44,6 +44,21 @@ describe("formation recipes", () => {
     expect(solid.sdf(0, solid.foot + params.height - 1, 0)).toBeLessThan(0);
   });
 
+  it("gives a wide mushroom cap a thick caprock rim and leaves a default hoodoo's cap as it was", () => {
+    const params = { ...createFormationParams("hoodoo", 0, 0, 4101), baseRadius: 3.5, capRadius: 7.5, height: 11,
+      middleRadius: 4 };
+    const solid = createFormationSolid(params, flatGround);
+    /** Solid height of the cap at a radius toward +x (count of 0.1 steps inside the rock above the neck's top). */
+    const solidSpan = (radius: number) => {
+      let inside = 0;
+      for (let y = solid.foot + 6; y < solid.top + 1; y += 0.1) if (solid.sdf(radius, y, 0.2) < 0) inside++;
+      return inside / 10;
+    };
+    expect(solidSpan(params.capRadius - 1.5)).toBeGreaterThan(1.8);
+    const plain = createFormationSolid(createFormationParams("hoodoo", 0, 0, 4101), flatGround);
+    expect(plain.sdf(0, plain.top - 0.5, 0)).toBeLessThan(0);
+  });
+
   it("is deterministic per seed and differs between seeds", () => {
     const a = createFormationSolid(createFormationParams("pillar", 0, 0, 7), flatGround);
     const b = createFormationSolid(createFormationParams("pillar", 0, 0, 7), flatGround);
