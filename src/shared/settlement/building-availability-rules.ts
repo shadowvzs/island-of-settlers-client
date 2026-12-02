@@ -10,6 +10,7 @@ import { hasNoAllowedProduction } from "./production-choices";
 import { nationOf } from "./settlement-nation";
 import { PLAYER_FACTION } from "./settlement-ownership";
 import type { SettlementContext } from "./settlement-types";
+import { contextPlayerLevel } from "./sim-rules";
 
 /**
  * MAP BUILDING AVAILABILITY at runtime (owner 2026-11-17). The island's rules are the map file's
@@ -48,6 +49,17 @@ const homeOverride = (context: SettlementContext) =>
 
 /** The home sandbox unlock: the player's level no longer gates buildings on the home island. */
 export const homeUnlocksAll = (context: SettlementContext) => !!homeOverride(context)?.unlockAll;
+
+/**
+ * The player level that gates buildings and material tiers on this island; undefined when nothing gates them
+ * (development unlock, a map that unlocks every building, the home sandbox).
+ */
+export const buildingGateLevel = (context: SettlementContext) => {
+  const { options } = context;
+  if (options.unlockAllBuildings || options.world.scenario?.buildingUnlocks === "all" || homeUnlocksAll(context))
+    return undefined;
+  return contextPlayerLevel(context);
+};
 
 /**
  * A type the map rules out: banned itself, or every product (or every choice) of it is a refused ware. `owner` picks

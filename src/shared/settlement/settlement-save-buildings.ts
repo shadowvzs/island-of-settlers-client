@@ -20,6 +20,7 @@ import { fisherBoatSaveProblem } from "./fisher-boat-save";
 import { CATAPULT, CATAPULT_PHASE_SECONDS } from "./military-catapult";
 import { CATAPULT_ROOF_CAPACITY, catapultAmmoError } from "./military-catapult-ammo";
 import { catapultSupplyError } from "./military-catapult-resupply";
+import { isMaterialProducer, materialChoice } from "./production-choices";
 import { STORAGE_IDS } from "./production-rules";
 import { validResidenceTimer } from "./residences";
 import { roadVergeSiteProblem } from "./road-verge-planting";
@@ -206,6 +207,9 @@ export const validateSavedBuildings = (
     if (building.typeId === 33 && building.selectedOutput !== undefined &&
       !unlockedSawmillRecipes(building as unknown as SettlementBuilding)
         .some(recipe => recipe.output === building.selectedOutput)) return "Invalid or locked sawmill recipe";
+    const typeId = building.typeId as number;
+    if (isMaterialProducer(typeId) && building.selectedOutput !== undefined &&
+      !materialChoice(typeId, building.selectedOutput as string)) return "Invalid material tier";
     if (building.shipReserve !== undefined && !isSaveGoods(building.shipReserve)) return "Invalid ship reserve";
     if (building.bridgeSite !== undefined) {
       const bridgeProblem = bridgeSiteProblem(building.bridgeSite);

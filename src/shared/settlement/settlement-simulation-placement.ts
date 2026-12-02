@@ -5,7 +5,7 @@ import { GARRISON_CAPACITIES } from "../balance/military";
 import { buildingLockReason, buildingUnlockLevel, isBuildingUnlocked } from "../progression/building-unlocks";
 import { allowsMaterialBuilding, materialBuildingRefusal } from "./advanced-material-production";
 import {
-  availabilityBanReason, availabilityRefusal, buildingTierBlock, homeUnlocksAll
+  availabilityBanReason, availabilityRefusal, buildingGateLevel, buildingTierBlock
 } from "./building-availability-rules";
 import { hasStoneDeposit, marblePlotBlocked } from "./colony-marble-deposits";
 import {
@@ -26,7 +26,6 @@ import type { createSettlementTavern } from "./settlement-tavern";
 import { territoryPlacementReason } from "./settlement-territory";
 import type { createTerritoryRoadControls } from "./settlement-territory-roads";
 import type { SettlementBuilding, SettlementContext, SettlementPoint } from "./settlement-types";
-import { contextPlayerLevel } from "./sim-rules";
 
 interface SimulationPlacementSystems {
   adventure: ReturnType<typeof createSettlementAdventure>;
@@ -96,11 +95,7 @@ export const placeOwnedDraft = (
 export const createSimulationPlacement = (context: SettlementContext, systems: SimulationPlacementSystems) => {
   const { adventure, authored, colony, freeStock, military, naval, tavern, territoryRoads } = systems;
   /** The level the unlock gate checks; none without a player or in an unlock-all authored scenario. */
-  const gateLevel = () => {
-    if (context.options.unlockAllBuildings || authored?.buildingUnlocks === "all" || homeUnlocksAll(context))
-      return undefined;
-    return contextPlayerLevel(context);
-  };
+  const gateLevel = () => buildingGateLevel(context);
   /** The level a building still needs, or null when the gate allows it (the menu greys locked cards). */
   const buildingLockLevel = (typeId: number) =>
     isBuildingUnlocked(typeId, gateLevel()) ? null : buildingUnlockLevel(typeId);

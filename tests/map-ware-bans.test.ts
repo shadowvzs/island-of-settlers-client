@@ -84,7 +84,9 @@ describe("the shared choice helper", () => {
     expect(hiddenProductionChoices({ bannedWares: [...allButAxe].sort() }, METALWORKS_TYPE))
       .toEqual([RANDOM_TOOLS, ...allButAxe]);
     expect(hasNoAllowedProduction({ bannedWares: [...outputs].sort() }, METALWORKS_TYPE)).toBe(true);
-    expect(hasNoAllowedProduction({ bannedWares: ["logs"] }, BuildingType.Woodcutter)).toBe(true);
+    expect(hasNoAllowedProduction({ bannedWares: ["logs"] }, BuildingType.Woodcutter)).toBe(false);
+    const everyLog = ["cedarLogs", "hardwoodLogs", "logs", "mahoganyLogs", "walnutLogs"];
+    expect(hasNoAllowedProduction({ bannedWares: everyLog }, BuildingType.Woodcutter)).toBe(true);
     expect(hasNoAllowedProduction({ bannedWares: ["logs"] }, BuildingType.Sawmill)).toBe(false);
     expect(hasNoAllowedProduction({ bannedWares: ["basalt", "granite", "limestone", "marble", "stone"] }, CATAPULT))
       .toBe(true);
@@ -140,9 +142,9 @@ describe("choices in the simulation", () => {
 
   it("makes a type whose every product is banned unavailable", () => {
     const { simulation } = workshopUpgradeFixture(METALWORKS_TYPE, {});
-    expect(simulation.setHomeBuildingRules({ bannedWares: ["logs"] })).toBe(true);
-    expect(simulation.placeBuilding(BuildingType.Woodcutter, 40, 30)).toEqual({ ok: false, reason: NOT_ON_THIS_MAP });
-    expect(simulation.offersBuilding(BuildingType.Woodcutter)).toBe(false);
+    expect(simulation.setHomeBuildingRules({ bannedWares: ["fish"] })).toBe(true);
+    expect(simulation.placeBuilding(BuildingType.Fishery, 40, 30)).toEqual({ ok: false, reason: NOT_ON_THIS_MAP });
+    expect(simulation.offersBuilding(BuildingType.Fishery)).toBe(false);
   });
 });
 
