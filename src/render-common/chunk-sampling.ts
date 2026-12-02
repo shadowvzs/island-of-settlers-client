@@ -54,7 +54,10 @@ export interface VertexAttributes {
    * mountain foot, dune zone); terrain surface only.
    */
   litter: Uint8Array;
-  /** signed water depth (negative on land, so the shoreline interpolates), coast, flow x, z. */
+  /**
+   * Signed water depth (negative on land, so the shoreline interpolates), the Cliff brush's lift of the ground (the
+   * ground shaders' altitude rules read the height without it: a raised top stays ordinary land), flow x, z.
+   */
   water: Float32Array;
 }
 
@@ -381,7 +384,7 @@ export const createVertexSampler = (
     attributes.shading[local * 4 + 2] = Math.round(mixValue(fog, bilinear) * 255);
     attributes.shading[local * 4 + 3] = Math.round(mixValue(canopy, bilinear) * 255);
     attributes.water[local * 4] = water - ground;
-    attributes.water[local * 4 + 1] = mixValue(world.coastDistance, bilinear);
+    attributes.water[local * 4 + 1] = world.cliffLift ? mixValue(world.cliffLift, bilinear) : 0;
     attributes.water[local * 4 + 2] = mixValue(world.flow, bilinear, 2, 0);
     attributes.water[local * 4 + 3] = mixValue(world.flow, bilinear, 2, 1);
   };

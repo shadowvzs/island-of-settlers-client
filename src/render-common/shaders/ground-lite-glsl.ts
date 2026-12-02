@@ -63,7 +63,7 @@ const LAYER_TINTS: Partial<Record<number, string>> = {
   [MATERIAL.grass]: "meadow",
   [MATERIAL.lushGrass]: "meadow",
   [MATERIAL.forestFloor]: "forest",
-  [MATERIAL.snow]: "tintSummitSnow(LITE_SNOW_TONE, world)"
+  [MATERIAL.snow]: "tintSummitSnow(LITE_SNOW_TONE, reliefWorld)"
 };
 
 const getLayerTint = (layer: number) => LAYER_TINTS[layer] ?? "vec3(1.0)";
@@ -195,7 +195,8 @@ void addLiteRockLayer(
 ${liteMicroCellGlsl}
 
 GroundSample sampleGround(
-  vec3 world, vec4 weightsA, vec4 weightsB, vec4 weightsC, vec3 geometryNormal, float canopy, float dry
+  vec3 world, vec4 weightsA, vec4 weightsB, vec4 weightsC, vec3 geometryNormal, float canopy, float dry,
+  vec3 reliefWorld
 ) {
   vec2 xz = world.xz;
   vec4 weightA = weightsA;
@@ -246,10 +247,10 @@ ${MATERIAL_TILE_UNITS.map(createLayerCall).join("\n")}
   // Lite drops the winter forest tint, so the explicit snow layer is its snow coverage. Splat
   // weights are already normalized (0..1); total here is the softmax share sum, not a weight sum.
   float snowCover = clamp(weightB.z, 0.0, 1.0);
-  float summitSnow = snowCover * getSummitSnowShare(world.y);
+  float summitSnow = snowCover * getSummitSnowShare(reliefWorld.y);
   // Summit snow is not walked: wear patches of the ground below never show through it.
   float wear = sampleLiteTrafficWear(xz, macro.breakup.x, snowCover) * (1.0 - summitSnow);
-  vec3 cleanSnow = tintSummitSnow(SUMMIT_SNOW_CLEAN_TONE * LITE_SNOW_TONE, world);
+  vec3 cleanSnow = tintSummitSnow(SUMMIT_SNOW_CLEAN_TONE * LITE_SNOW_TONE, reliefWorld);
   albedo = mix(albedo, cleanSnow, summitSnow * SUMMIT_SNOW_CLEAN);
   applySummitSnowLayer(albedo, surface, summitSnow, 0.0);
   albedo = applyTrafficWear(albedo, wear, snowCover);

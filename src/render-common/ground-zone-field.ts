@@ -1,3 +1,4 @@
+import { getReliefHeight } from "../shared/world/cliff-relief";
 import { computeDistanceField } from "../shared/world/generation/distance-field";
 import type { CellRegion } from "../shared/world/grid-geometry";
 import { smoothstep } from "../shared/world/noise";
@@ -114,8 +115,8 @@ const zone = GROUND_VARIANT_TUNING;
  * ground-variant-layers-glsl.ts): [alpine meadow, lichen grass] 0..1, for the grass cover tufts.
  */
 export const getAlpineZoneAt = (world: WorldData, vertex: number): readonly [number, number] => {
-  // World height, like the shader's vWorld.y.
-  const height = world.heights[vertex]!;
+  // The height without the cliff lift, like the shader's relief height (a raised top stays ordinary land).
+  const height = getReliefHeight(world, vertex);
   const foot = getGroundZoneField(world)[vertex * GROUND_ZONE_CHANNELS + GROUND_ZONE.mountainFoot]!;
   const near = foot * smoothstep(zone.footHeight[0], zone.footHeight[1], height);
   return [

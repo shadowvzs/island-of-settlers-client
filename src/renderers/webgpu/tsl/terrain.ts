@@ -196,8 +196,11 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   };
 
   const canopy = (attribute("shading", "vec4") as TslNode).w as TslNode;
+  const water = attribute("water", "vec4") as TslNode;
+  // GLSL relief: the altitude rules (summit snow, alpine grass, heather, rock moss) read the height without the lift
+  const relief = vec3(world.x, world.y.sub(water.y), world.z) as TslNode;
   const snow = snowTint(macro, xz, normalGeometry) as TslNode;
-  const summitShare = smoothstep(SUMMIT_SNOW_FLOOR, SUMMIT_SNOW_FLOOR + 1.5, world.y) as TslNode;
+  const summitShare = smoothstep(SUMMIT_SNOW_FLOOR, SUMMIT_SNOW_FLOOR + 1.5, relief.y) as TslNode;
   const snowDrift = valueNoise(xz.mul(0.42).add(21.7)) as TslNode;
   const snowRidges = sin(dot(xz, SNOW_WIND).mul(3.4).add(snowDrift.mul(7))).mul(0.5).add(0.5) as TslNode;
   const snowTone = float(1.02).add(snowDrift.sub(0.5).mul(0.06)).sub(snowRidges.mul(0.02)) as TslNode;
@@ -222,7 +225,6 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const splatB = attribute("splatB", "vec4") as TslNode;
   const splatC = attribute("splatC", "vec4") as TslNode;
   const surfaceMask = attribute("surface", "vec4") as TslNode;
-  const water = attribute("water", "vec4") as TslNode;
   const cliff = getCliffShare(normalGeometry) as TslNode;
   const shed = shedOntoCliffs(splatA, splatB, splatC, normalGeometry);
   // GROUND-PALETTE: island sand/soil/rock palette and climate by theme weights, sunny-slope dryness, grey apron.
@@ -232,7 +234,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   });
   const meadow = meadowTint(macro, canopy, bindScalar(bindings, "uRain"), context.dry,
     bindVector(bindings, "uSeasonMeadow", 4)) as TslNode;
-  const summit = shapeSummitSnow(shed, world, normalGeometry, (attribute("shading", "vec4") as TslNode).y,
+  const summit = shapeSummitSnow(shed, relief, normalGeometry, (attribute("shading", "vec4") as TslNode).y,
     valueNoise) as SplatSet;
   const river = shapeRiverBed(summit.a, summit.b, water, xz, valueNoise);
   // T1: the global season's GPU snow (compiled only while the season can snow, like the GLSL SEASON_SNOW).
@@ -393,10 +395,10 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
   const litter = attribute("litter", "vec4") as TslNode;
   const themeWeights = getThemeWeights(attribute("theme", "vec4") as TslNode);
   const height = signedDepth.negate() as TslNode;
-  albedo = applyTslAlpineGrass(albedo, splats, world, litter.z);
+  albedo = applyTslAlpineGrass(albedo, splats, relief, litter.z);
   // Step 5 climate detail (ground-climate-glsl.ts): heather, dune grass, tidal silt flats, basalt, wrack line.
   albedo = applyTslHeather(albedo, clamp(splats[0]!.x.add(splats[0]!.y), 0, 1), context.heather, surfaceMask.w,
-    world) as TslNode;
+    relief) as TslNode;
   albedo = applyTslDuneGrass(albedo, litter.w, splats[1]!.x, height, xz) as TslNode;
   // Crop plots' cultivated soil (cover field G): tilled soil under the crops.
   const fieldSoil = (coverField ? texture(coverField, xz.div(safeWorldSize)).g : float(0)) as TslNode;
@@ -410,7 +412,7 @@ export const createTslTerrainMaterial = (sourceMaterial: Material): Material | n
     basalt, canopy, context, cover: coverAcceptance, fieldRows: fieldSoil, litter, normal: normalGeometry,
     paint: attribute("variant", "vec4") as TslNode, seasonCover, seasonLitter: bindVector(bindings, "uSeasonLitter", 4),
     signedDepth, splats, surface: surfaceMask, themeWeights,
-    tilled: max((attribute("theme", "vec4") as TslNode).w, fieldSoil), world
+    tilled: max((attribute("theme", "vec4") as TslNode).w, fieldSoil), world: relief
   };
   albedo = applyTslGroundVariants(albedo, albedoTexture, xz, variantInputs) as TslNode;
   // GROUND_VARIANT_NORMALS (the full ground; Minimal's lite ground lays the albedo only, as on WebGL).

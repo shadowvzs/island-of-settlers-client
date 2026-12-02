@@ -164,11 +164,13 @@ void main() {
   // slide off walls (ground-cliff-glsl.ts). Render-only weights preserve deposits, navigation and
   // saved-world material data.
   vec3 groundNormal = normalize(vNormal);
+  // the altitude rules (summit snow, alpine grass, heather, rock moss) read the height without the cliff lift
+  vec3 relief = vec3(vWorld.x, vWorld.y - vWater.y, vWorld.z);
   vec4 mountainSplatA = vSplatA;
   vec4 mountainSplatB = vSplatB;
   vec4 mountainSplatC = vSplatC;
   float apron = shedOntoCliffs(mountainSplatA, mountainSplatB, mountainSplatC, groundNormal);
-  shapeSummitSnow(mountainSplatA, mountainSplatB, mountainSplatC, vWorld, groundNormal, vShading.y);
+  shapeSummitSnow(mountainSplatA, mountainSplatB, mountainSplatC, relief, groundNormal, vShading.y);
   shapeRiverBed(mountainSplatA, mountainSplatB, vWater.zw, vWater.x, xz);
   // T1: the global season's snow cover (the loose ground, and rock and mine ground where the slope holds it, move
   // to snow); the detail layers keep to the bare share.
@@ -181,7 +183,7 @@ void main() {
   vec4 field = sampleWaterField(xz);
 ${shore.splat}  float signedDepth = ${shore.waterlineDepth};
   GroundSample ground = sampleGround(vWorld, mountainSplatA, mountainSplatB, mountainSplatC,
-    groundNormal, vShading.w, getGroundDryness(vTheme, vSurface));
+    groundNormal, vShading.w, getGroundDryness(vTheme, vSurface), relief);
   // GROUND-PALETTE: island sand/soil palette, clover, quarry/apron tint and the sand's wet factor, then the
   // render-only variant tiles (stony shore and scree, moss, swamp mud, cracked earth / salt flat).
   GroundContext groundContext = getGroundContext(vTheme, apron, vWater.x);
@@ -192,16 +194,16 @@ ${shore.splat}  float signedDepth = ${shore.waterlineDepth};
   // The masks read the raw splat varyings: keeping the shaped splat live across sampleGround's layer loops
   // raised the register pressure (+0.4 ms High, lane/ground-palette TOOL-4).
   float grass = clamp(vSplatA.x + vSplatA.y, 0.0, 1.0) * seasonBare;
-  vec2 alpineZone = getAlpineZone(vWorld, vLitter.z);
+  vec2 alpineZone = getAlpineZone(relief, vLitter.z);
   applyAlpineGrass(ground, grass, alpineZone);
   // Step 5 climate detail: heather moorland, dune grass behind the beach, tidal silt flats.
-  applyHeather(ground, getHeatherMask(grass, groundContext.heather, vSurface.w, vWorld), xz);
+  applyHeather(ground, getHeatherMask(grass, groundContext.heather, vSurface.w, relief), xz);
   applyDuneGrass(ground, vLitter.w * seasonBare, vSplatB.x, -signedDepth, xz);
   float tidal = getTidalFlat(vSurface.y, vSplatB.x, -signedDepth, groundNormal, xz, getThemeWeights(vTheme).w);
   // Painted tilled soil (theme.w) and the crop plots' cultivated soil, furrowed along the field rows.
   float fieldSoil = sampleFieldSoil(xz);
   GroundDetail detail = getGroundDetail(vSplatA, vSplatB, vSplatC, vSurface, getThemeWeights(vTheme), vVariant,
-    max(vTheme.w, fieldSoil) * seasonBare, vShading.w, signedDepth, groundContext.swamp, groundNormal, vWorld,
+    max(vTheme.w, fieldSoil) * seasonBare, vShading.w, signedDepth, groundContext.swamp, groundNormal, relief,
     alpineZone);
   detail.variants *= seasonBare;
   detail.fieldRows = fieldSoil;

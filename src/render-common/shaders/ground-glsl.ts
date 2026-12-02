@@ -261,7 +261,8 @@ ${GROUND_PARALLAX_GLSL}
 ${microCellGlsl}
 
 GroundSample sampleGround(
-  vec3 world, vec4 weightsA, vec4 weightsB, vec4 weightsC, vec3 geometryNormal, float canopy, float dry
+  vec3 world, vec4 weightsA, vec4 weightsB, vec4 weightsC, vec3 geometryNormal, float canopy, float dry,
+  vec3 reliefWorld
 ) {
   vec2 xz = world.xz;
   highp float weights[LAYER_COUNT];
@@ -307,7 +308,7 @@ GroundSample sampleGround(
     wallBlend = getPlanarBlend(geometryNormal);
     wallGravel = sampleWallGravel(world, wallBlend, worldDx, worldDy);
   }
-  float summit = getSummitSnowShare(world.y);
+  float summit = getSummitSnowShare(reliefWorld.y);
   highp vec4 texels[LAYER_COUNT];
   highp float scores[LAYER_COUNT];
   float best = -1.0;
@@ -339,7 +340,7 @@ GroundSample sampleGround(
 #ifdef SNOW_DISTRIBUTION
   meadow = mix(meadow, vec3(1.25, 1.08, 0.66), (1.0 - snowKeep) * 0.6 * distributionShare);
 #endif
-  vec3 snow = tintSummitSnow(snowTint(macro, xz, geometryNormal), world);
+  vec3 snow = tintSummitSnow(snowTint(macro, xz, geometryNormal), reliefWorld);
   float winter = weights[FOREST_LAYER] > 0.004 ? getSnowMap(xz) : 0.0;
 #ifdef SNOW_DISTRIBUTION
   winter *= snowKeep;
