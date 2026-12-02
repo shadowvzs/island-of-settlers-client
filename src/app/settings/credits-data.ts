@@ -325,7 +325,9 @@ const ROCK_TEXTURES: readonly CreditEntry[] = [
     sourceUrl: `${POLY_HAVEN}/mossy_rock`, title: "Mossy Rock", usedFor: "Mossy grey stone formations and cliffs" },
   { author: "Amal Kumar", changes: ROCK_TEXTURE_CHANGES, licence: "cc0-1.0",
     sourceUrl: `${POLY_HAVEN}/dry_riverbed_rock`, title: "Dry Riverbed Rock",
-    usedFor: "Layered bare rock formations and cliffs" }
+    usedFor: "Layered bare rock formations and cliffs" },
+  { author: "Lennart Demes (ambientCG)", changes: "graded in linear light, compressed to KTX2", licence: "cc0-1.0",
+    sourceUrl: "https://ambientcg.com/view?id=Granite006B", title: "Granite 006 B", usedFor: "Quarried granite blocks" }
 ];
 
 const TERRAIN: readonly CreditEntry[] = [

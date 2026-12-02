@@ -1,10 +1,9 @@
 import type { MeshStandardMaterial } from "three";
 
 import type { ColonyStone } from "../../../shared/world/colony-resource-tiers";
-import { GRANITE_GRAIN_FUNCTIONS, graniteGrainBody } from "./granite-grain-glsl";
 
 /** UV-bound mineral structure: static shader work, one existing material and draw pass. */
-export const applyStoneMaterialDetail = (material: MeshStandardMaterial, family: string, detailed: boolean) => {
+export const applyStoneMaterialDetail = (material: MeshStandardMaterial, family: string) => {
   const details: Record<string, string> = {
     marble: `
       float vein = pow(.5 + .5*sin(vMapUv.x*22.0 + vMapUv.y*9.0 + sin(vMapUv.y*15.0)*1.8), 24.0);
@@ -18,18 +17,14 @@ export const applyStoneMaterialDetail = (material: MeshStandardMaterial, family:
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse, .52);
       float fracture = pow(.5+.5*sin(vMapUv.x*19.0+vMapUv.y*13.0+sin(vMapUv.y*11.0)),32.0);
       diffuseColor.rgb *= mix(vec3(.84,.89,.96),vec3(1.12,1.14,1.18),fracture*.38);
-      diffuseColor.rgb *= .94+.06*sin(vMapUv.x*9.0-vMapUv.y*7.0);`,
-    granite: graniteGrainBody(detailed)
+      diffuseColor.rgb *= .94+.06*sin(vMapUv.x*9.0-vMapUv.y*7.0);`
   };
   const detail = details[family]; if (!detail) return;
-  const functions = family === "granite" ? GRANITE_GRAIN_FUNCTIONS : "";
-  // Granite blocks carry a vertex tone (lighter break faces); the other stone wares keep the flat material colour.
-  material.vertexColors = family === "granite";
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${functions}`)
+    shader.fragmentShader = shader.fragmentShader
       .replace("#include <map_fragment>", `#include <map_fragment>\n${detail}`);
   };
-  material.customProgramCacheKey = () => `stone-mineral-v6:${family}:${detailed}`;
+  material.customProgramCacheKey = () => `stone-mineral-v7:${family}`;
 };
 
 /**

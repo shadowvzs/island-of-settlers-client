@@ -91,6 +91,7 @@ import { getRendererContextOptions } from "./renderer-context-options";
 import { trackRendererSharedListeners } from "./renderer-shared-listeners";
 import { createSeasonUniformWriter } from "./season-uniforms";
 import { waitForAdvancedMaterialTextures } from "./settlement/advanced-material-assets";
+import { bindWarePhotoLoader } from "./settlement/granite-ware-photo";
 import { createThreeDepositSigns } from "./settlement/three-deposit-signs";
 import { createThreeStoneDeposits } from "./settlement/three-stone-deposits";
 import { acquireWareMaterials } from "./settlement/ware-material-cache";
@@ -285,6 +286,7 @@ const createThreeRendererWithOptions = async (input: RendererInput,
   renderer.setOpaqueSort(aoExcludedLastOpaqueSort);
   const releaseSharedListeners = trackRendererSharedListeners(renderer);
   const workerTextures = createWorkerTextureLoader(renderer);
+  bindWarePhotoLoader(workerTextures);
   let latestWorkerFrame: Pick<FrameState, "workers" | "environment" | "exploration"> | undefined;
   /** C11: whether the last frame used the exploration camera (the first possessed frame resets). */
   let exploringView = false;

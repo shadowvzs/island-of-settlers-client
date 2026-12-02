@@ -3,6 +3,7 @@ import { BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, RepeatWra
 
 import { ADVANCED_MATERIAL_SOURCE_DATA } from "../../../render-common/wares/advanced-material-source-data";
 import { stoneWareAppearance, woodWareAppearance } from "../../../render-common/wares/advanced-material-variants";
+import { applyGranitePhoto } from "./granite-ware-photo";
 import { applyStoneMaterialDetail } from "./stone-material-detail";
 
 export type AdvancedAssetKind = keyof typeof ADVANCED_MATERIAL_SOURCE_DATA;
@@ -35,41 +36,63 @@ const acquireTexture = (name: string) => {
   entry.refs++;
   return entry.texture;
 };
-const packs = new Map<string, { refs: number; materials: MeshStandardMaterial[]; textures: string[] }>();
+interface MaterialPack { materials: MeshStandardMaterial[]; refs: number; release: () => void }
+const packs = new Map<string, MaterialPack>();
+const photoReady = new Set<Promise<void>>();
+
+/** Granite wears its CC0 photo (granite-ware-photo.ts); the other wares tint the shared approved textures. */
+const createGranitePack = (detailed: boolean): MaterialPack => {
+  const material = new MeshStandardMaterial({ metalness: 0 });
+  const photo = applyGranitePhoto(material, detailed);
+  photoReady.add(photo.ready);
+  void photo.ready.catch(() => undefined);
+  return { materials: [material], refs: 0, release: () => {
+    photoReady.delete(photo.ready); photo.release(); material.dispose();
+  } };
+};
+
+const createTexturedPack = (kind: AdvancedAssetKind, detailed: boolean, variant: string): MaterialPack => {
+  const names: string[] = [];
+  const wood = woodWareAppearance(variant), stone = stoneWareAppearance(variant);
+  const appearance = wood ?? stone;
+  const materials = ADVANCED_MATERIAL_SOURCE_DATA[kind].materials.map((source, index) => {
+    names.push(source.texture);
+    const material = new MeshStandardMaterial({ map: acquireTexture(source.texture),
+      roughness: source.roughness, metalness: 0 });
+    const tint = appearance && (!wood || index < (kind === "logs" ? 2 : 1)) ? appearance.tint : [1, 1, 1];
+    material.color.setRGB(source.color[0]! * tint[0]!, source.color[1]! * tint[1]!, source.color[2]! * tint[2]!);
+    if (stone) material.roughness = stone.roughness;
+    if (wood?.roughness !== undefined && index < (kind === "logs" ? 2 : 1))
+      material.roughness = wood.roughness;
+    if (stone) applyStoneMaterialDetail(material, variant);
+    return material;
+  });
+  return { materials, refs: 0, release: () => {
+    materials.forEach(material => material.dispose());
+    for (const name of names) {
+      const entry = textures.get(name)!;
+      if (--entry.refs === 0) { entry.texture.dispose(); textures.delete(name); }
+    }
+  } };
+};
+
 export const acquireAdvancedMaterials = (kind: AdvancedAssetKind, detailed: boolean, variant = "") => {
   const key = `${kind}:${detailed}:${variant}`;
-  const appearance = woodWareAppearance(variant) ?? stoneWareAppearance(variant);
   let pack = packs.get(key);
   if (!pack) {
-    const names: string[] = [];
-    const materials = ADVANCED_MATERIAL_SOURCE_DATA[kind].materials.map((source, index) => {
-      names.push(source.texture);
-      const material = new MeshStandardMaterial({ map: acquireTexture(source.texture),
-        roughness: source.roughness, metalness: 0 });
-      const wood = woodWareAppearance(variant), stone = stoneWareAppearance(variant);
-      const tint = appearance && (!wood || index < (kind === "logs" ? 2 : 1)) ? appearance.tint : [1, 1, 1];
-      material.color.setRGB(source.color[0]! * tint[0]!, source.color[1]! * tint[1]!, source.color[2]! * tint[2]!);
-      if (stone) material.roughness = stone.roughness;
-      if (wood?.roughness !== undefined && index < (kind === "logs" ? 2 : 1))
-        material.roughness = wood.roughness;
-      if (stone) applyStoneMaterialDetail(material, variant, detailed);
-      return material;
-    });
-    pack = { refs: 0, materials, textures: names }; packs.set(key, pack);
+    pack = variant === "granite" ? createGranitePack(detailed) : createTexturedPack(kind, detailed, variant);
+    packs.set(key, pack);
   }
   pack.refs++; let released = false;
   return { materials: pack.materials, release: () => {
     if (released) return; released = true;
     if (--pack!.refs > 0) return;
-    pack!.materials.forEach(material => material.dispose());
-    for (const name of pack!.textures) {
-      const entry = textures.get(name)!;
-      if (--entry.refs === 0) { entry.texture.dispose(); textures.delete(name); }
-    }
+    pack!.release();
     packs.delete(key);
   } };
 };
-export const waitForAdvancedMaterialTextures = () => Promise.all([...textures.values()].map(entry => entry.ready));
+export const waitForAdvancedMaterialTextures = () =>
+  Promise.all([...[...textures.values()].map(entry => entry.ready), ...photoReady]);
 
 /** Unindexed source pieces merge into one draw per material, with flat angular fracture normals. */
 export const advancedAssetGeometry = (chunks: readonly AdvancedAssetChunk[], detailed: boolean,

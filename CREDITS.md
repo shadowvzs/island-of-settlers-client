@@ -71,6 +71,7 @@ Only processed geometry derived from these ships.
 | Rock Face | Greg Zaal, Dario Barresi | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/rock_face | Red sandstone rock formations and cliffs |
 | Mossy Rock | Rob Tuytel | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/mossy_rock | Mossy grey stone formations and cliffs |
 | Dry Riverbed Rock | Amal Kumar | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/dry_riverbed_rock | Layered bare rock formations and cliffs |
+| Granite 006 B | Lennart Demes (ambientCG) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://ambientcg.com/view?id=Granite006B | Quarried granite blocks |
 
 Required attributions:
 

@@ -17,7 +17,12 @@ export const setupWareIconRenderer = async () => {
     /* @vite-ignore */ String("/src/renderers/three/buildings/roman-materials.ts"));
   const { createWareIconModel } = await import(
     /* @vite-ignore */ String("/src/renderers/three/settlement/ware-icon-models.ts"));
+  const { KTX2Loader } = await import(/* @vite-ignore */ String("/@id/three/examples/jsm/loaders/KTX2Loader.js"));
+  const { bindWarePhotoLoader } = await import(
+    /* @vite-ignore */ String("/src/renderers/three/settlement/granite-ware-photo.ts"));
   const renderer = new three.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  bindWarePhotoLoader(new KTX2Loader().setTranscoderPath(new URL("workers/basis/", location.href).href)
+    .detectSupport(renderer));
   renderer.setSize(384, 384); renderer.setClearColor(0, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = three.PCFSoftShadowMap;
   renderer.toneMapping = three.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.72;
