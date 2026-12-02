@@ -22,7 +22,7 @@ import type { VertexRegion } from "./face-upright";
  */
 export const CLIFF_RENDER_REACH = 8;
 /** Distance (cells) past the break line over which vertices still move (the wall and the foot of the step). */
-const UPRIGHT_REACH: readonly [number, number] = [1.1, 1.5];
+export const UPRIGHT_REACH: readonly [number, number] = [1.1, 1.5];
 /** Where the moved wall sheet stands outside the curve (cells): inside the slab. */
 const SHEET_OFFSET = 0.06;
 /** Height over the foot level (world units) of the ground that runs level into the rock. */
@@ -32,7 +32,7 @@ const FOOT_SHARE = 0.35;
 /** Where foot ground under the face stands outside the curve (cells): inside the slab's thinnest foot. */
 const FOOT_OFFSET = 0.18;
 /** Where the top's ground near the edge stands outside the curve (cells), at the top's own height: near the lip. */
-const TOP_OFFSET = LIP_OFFSET - 0.2;
+export const TOP_OFFSET = LIP_OFFSET - 0.2;
 /**
  * Where the top's outermost row stands (cells), EDGE_DIP under the top: just inside the slab's lip, so the top tile
  * runs to the thin rounded rock edge and the terrain's open edge always lies in the rock.
@@ -42,7 +42,7 @@ const RIM_OFFSET = LIP_OFFSET - 0.08;
  * Top ground this close inside the curve (cells, a render quad) moves to it too, so the top stays flat to the edge: a
  * top vertex left inside would slope its last quad down into the rock (a tray look).
  */
-const EDGE_REACH = 1;
+export const EDGE_REACH = 1;
 /** Depth (cells) inside the curve from which lower ground is filled up to the top (a bridged pit). */
 const FILL_DEPTH = 0.1;
 /** Projection steps onto the curve (it is smooth: three land within a few hundredths). */

@@ -1,5 +1,6 @@
 import { tileMaterialEntries } from "@shared/catalog";
 
+import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import type { ThemeCover } from "../../shared/world/generation/island-themes";
 import { createThemeSampler } from "../../shared/world/generation/theme-field";
 import {
@@ -15,6 +16,7 @@ import { listTileMaterials, tileMaterialCode } from "../../shared/world/tile-mat
 import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/world/world-data";
 import { getAlpineZoneAt } from "../ground-zone-field";
 import { QUALITY_PRESETS } from "../quality";
+import { createCliffDrawnGround } from "../rocks/cliff-drawn-ground";
 import { getRockContact } from "../rocks/rock-contact";
 import { GROUND_VARIANT_TUNING } from "../shaders/ground-variant-layers-glsl";
 import {
@@ -239,10 +241,16 @@ export const coverGroundWeight = (world: WorldData, x: number, z: number) => {
   return COVER_GROUNDS.reduce((total, material) => total + world.splat[base + material]!, 0) / 255;
 };
 
-const isCoverSpot = (world: WorldData, x: number, z: number) =>
-  sampleBilinear(world, world.waterDepth, x, z) <= 0 &&
-  sampleBilinear(world, world.coastDistance, x, z) >= 1.2 &&
-  world.slopeClass[Math.floor(z) * world.cellsX + Math.floor(x)]! < SLOPE.steep;
+/**
+ * Dry, off the coast and not steep; a Cliff brush face cell counts as its top (owner 2026-12-02: cover runs to the lip;
+ * the instances skip what the wall skirt hides, getCoverRootY).
+ */
+const isCoverSpot = (world: WorldData, x: number, z: number) => {
+  const cell = Math.floor(z) * world.cellsX + Math.floor(x);
+  return sampleBilinear(world, world.waterDepth, x, z) <= 0 &&
+    sampleBilinear(world, world.coastDistance, x, z) >= 1.2 &&
+    (world.slopeClass[cell]! < SLOPE.steep || isCliffFaceCell(world, cell));
+};
 
 /** Ecological patch fields: where clover, flowers, dry grass grow (irregular, not circles). */
 export interface CoverPatches {
@@ -294,15 +302,15 @@ export const getPaintedCoverSamples = (cover: PaintedCover, density: number, sam
 
 /** Authored grass of a map-editor painted cell; the per-cell density controls the tufts. */
 const appendPaintedCover = (
-  world: WorldData,
+  context: FieldCoverContext,
   cell: number,
   cellX: number,
   cellZ: number,
   macro: MeadowMacro,
-  theme: ReturnType<typeof createThemeSampler>,
   raw: RawInstance[],
   samplesPerCell: number
 ) => {
+  const { theme, world } = context;
   const cover = getPaintedCover(world, cell);
   if (cover === null) return;
   const samples = getPaintedCoverSamples(cover, getPaintedCoverDensity(world, cell), samplesPerCell);
@@ -314,6 +322,8 @@ const appendPaintedCover = (
     const kind = mixed ? pickPaintedCoverKind(cover, random()) : cover.kinds[0]!;
     if (!isPaintedCoverSpot(world, x, z)) continue;
     if (roadsideCoverWeight(world, x, z) === null) continue;
+    const y = context.rootY(x, z);
+    if (y === null) continue;
     const ground = readGround(world, theme.at(x, z).cover, x, z, macro);
     const variant = Math.floor(random() * getVariantCount(kind));
     raw.push({
@@ -325,7 +335,7 @@ const appendPaintedCover = (
       stretch: 0.9 + random() * 0.25,
       tint: getCoverTint(kind, ground, 0.9 + random() * 0.2),
       x,
-      y: sampleSmooth(world, world.heights, x, z),
+      y,
       z
     });
   }
@@ -494,9 +504,21 @@ export interface FieldCoverContext {
   favored: ReadonlySet<number> | undefined;
   macro: (x: number, z: number) => MeadowMacro;
   patches: CoverPatches;
+  /** Root height of cover at a point: the drawn ground (cliff tops level to the lip), null where the skirt hides it. */
+  rootY: (x: number, z: number) => number | null;
   theme: ReturnType<typeof createThemeSampler>;
   world: WorldData;
 }
+
+/** Root height of cover: the heightfield, the drawn top near a cliff face wall, null hidden in the wall skirt. */
+const createCoverRoot = (world: WorldData) => {
+  const drawnGround = createCliffDrawnGround(world);
+  return (x: number, z: number) => {
+    const drawn = drawnGround(x, z);
+    if (!drawn) return sampleSmooth(world, world.heights, x, z);
+    return drawn.grows ? drawn.topLevel : null;
+  };
+};
 
 /** Build the per-region cover inputs once; both the instances and the cover field read them. */
 export const createFieldCoverContext = (world: WorldData, region: CellRegion): FieldCoverContext => {
@@ -510,6 +532,7 @@ export const createFieldCoverContext = (world: WorldData, region: CellRegion): F
     favored: favoredCoverKinds(getWorldNationAffinity(world)),
     macro: (x, z) => sampleMeadowMacro(Math.floor(x) + 0.5, Math.floor(z) + 0.5),
     patches: createPatches(world.seed),
+    rootY: createCoverRoot(world),
     theme: createThemeSampler(world, world.themeWeights),
     world
   };
@@ -569,6 +592,8 @@ export const buildFieldCoverInstances = (
       const density = ground.density * (0.35 + clump * 0.75) * cover.density;
       if (roll > density || !isCoverSpot(world, x, z)) continue;
       if (roll > density * getInsideFactor(world, coverGround, x, z)) continue;
+      const y = context.rootY(x, z);
+      if (y === null) continue;
       const selectedKind = chooseCoverKind(world, ground, patches, cover, { x, z }, random, context.favored);
       // Expedition scenery keeps foliage but replaces blooms; home meadows keep the original mix.
       const kind = world.expeditionKind && FLOWERING_COVER.has(selectedKind) ? COVER.shortGrass : selectedKind;
@@ -583,11 +608,11 @@ export const buildFieldCoverInstances = (
         stretch: 0.86 + random() * 0.3,
         tint: getCoverTint(kind, ground, 0.88 + random() * 0.24),
         x,
-        y: sampleSmooth(world, world.heights, x, z),
+        y,
         z
       });
     }
-    appendPaintedCover(world, cell, cellX, cellZ, macro, theme, raw, samplesPerCell);
+    appendPaintedCover(context, cell, cellX, cellZ, macro, raw, samplesPerCell);
   });
   // Construction and roads apply last, so an edit never reshuffles the cell streams of other tufts.
   const grown: RawInstance[] = [];

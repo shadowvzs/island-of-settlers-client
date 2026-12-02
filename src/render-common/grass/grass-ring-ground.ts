@@ -2,6 +2,7 @@ import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import { createCoverTintSampler, getZoneCoverKeepAt } from "../props/field-cover";
 import { roadsideCoverWeight } from "../props/field-cover-exclusions";
+import { createCliffDrawnGround } from "../rocks/cliff-drawn-ground";
 import { GRASS_RING_SAMPLE_SPACING, GRASS_RING_TILE, GRASS_RING_TINT_RANGE } from "./grass-ring-layout";
 
 /**
@@ -74,20 +75,30 @@ export const fillGrassRingGround = (
 };
 
 /**
- * Terrain height (the terrain mesh's own vertex sampling), the field-cover grass tint, the
+ * Zone keep of a sample hidden in a cliff wall's skirt: far under zero, so the bilinear keep between it and a top sample
+ * crosses zero within a quarter of the spacing (blades run to the lip, none stand out over it or from the face).
+ */
+const CLIFF_HIDDEN_KEEP = -3;
+
+/**
+ * Terrain height (the terrain mesh's own vertex sampling; near a Cliff brush face wall the drawn top, level to the
+ * lip, cliff-drawn-ground.ts), the field-cover grass tint, the
  * point-accurate roadside weight the tufts use (the corridor value on the road, the verge falloff):
  * the cell-sized cover field alone would let blades onto the edge of a paved road, and the alpine
  * and lichen zones' cover keep (the tufts' thinning there).
  */
 export const createGrassRingGroundSampler = (world: WorldData): GrassRingGroundSampler => {
   const tint = createCoverTintSampler(world);
+  const drawnGround = createCliffDrawnGround(world);
   return (x, z, target, offset) => {
     const clampedX = Math.min(world.cellsX - 1e-3, Math.max(0, x));
     const clampedZ = Math.min(world.cellsZ - 1e-3, Math.max(0, z));
     const [red, green, blue] = tint(clampedX, clampedZ);
-    target[offset] = sampleSmooth(world, world.heights, x, z);
+    const drawn = drawnGround(clampedX, clampedZ);
+    // a hidden sample keeps the top's level: the blades fading toward it stay on the top, never down the face
+    target[offset] = drawn ? drawn.topLevel : sampleSmooth(world, world.heights, x, z);
     target[offset + 1] = packGrassRingTint(red, green, blue);
     target[offset + 2] = roadsideCoverWeight(world, clampedX, clampedZ) ?? GRASS_RING_ROAD_CORRIDOR;
-    target[offset + 3] = getZoneCoverKeepAt(world, clampedX, clampedZ);
+    target[offset + 3] = drawn?.grows === false ? CLIFF_HIDDEN_KEEP : getZoneCoverKeepAt(world, clampedX, clampedZ);
   };
 };

@@ -1,4 +1,4 @@
-import { type CellRegion, forEachRegionCell, sampleSmooth } from "../../shared/world/grid-geometry";
+import { type CellRegion, forEachRegionCell } from "../../shared/world/grid-geometry";
 import { smoothstep } from "../../shared/world/noise";
 import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rng";
 import type { WorldData } from "../../shared/world/world-data";
@@ -50,12 +50,14 @@ interface FlowerSpot {
   patch: number;
   roll: number;
   x: number;
+  /** Root height (the drawn ground: cliff tops level to the lip). */
+  y: number;
   z: number;
 }
 
 /** One accepted cover spot: a flower instance when the open meadow there grows one, else undefined. */
 const createSpringFlower = (context: FieldCoverContext, spot: FlowerSpot, random: Random) => {
-  const { patch, roll, x, z } = spot;
+  const { patch, roll, x, y, z } = spot;
   const ground = readCoverGround(context, x, z);
   const open = (1 - ground.trodden) * (ground.shaded > 0.5 ? 0 : 1) * ground.cover.flowers;
   const chance = (SPRING_FLOWERS.scatterChance + patch * SPRING_FLOWERS.patchChance) * open;
@@ -72,7 +74,7 @@ const createSpringFlower = (context: FieldCoverContext, spot: FlowerSpot, random
     stretch: 0.9 + random() * 0.25,
     tint: getCoverTint(kind, ground, 0.9 + random() * 0.2),
     x,
-    y: sampleSmooth(context.world, context.world.heights, x, z),
+    y,
     z
   };
   return instance;
@@ -104,7 +106,10 @@ export const buildSpringFlowerInstances = (
       // The cheap patch test first: most spots can never grow a flower.
       if (roll >= SPRING_FLOWERS.scatterChance + patch * SPRING_FLOWERS.patchChance) continue;
       if (accept >= getCoverAcceptance(context, x, z)) continue;
-      const flower = createSpringFlower(context, { patch, roll, x, z }, random);
+      // nothing grows where the cliff wall skirt hides the ground
+      const y = context.rootY(x, z);
+      if (y === null) continue;
+      const flower = createSpringFlower(context, { patch, roll, x, y, z }, random);
       const fitted = flower && fitRoadsideCover(world, flower);
       if (fitted) raw.push(fitted);
     }

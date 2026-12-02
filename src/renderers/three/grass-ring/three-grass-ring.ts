@@ -92,7 +92,7 @@ export const createThreeGrassRing = (
   if (!settings) return null;
   const reach = getGrassRingTileReach(settings);
   const ground = createGrassRingGround(getGrassRingWindowSamples(settings));
-  const sampleGround = createGrassRingGroundSampler(world);
+  let sampleGround = createGrassRingGroundSampler(world);
   const sampleBiome = createBiomeGrassRingSampler(world);
   const groundTexture = createGroundTexture(ground);
   const material = createGrassRingMaterial({ ground: groundTexture, uniforms });
@@ -154,6 +154,8 @@ export const createThreeGrassRing = (
   /** Terrain or ground edits: refill the window around the current centre on the next frame. */
   const invalidate = () => {
     invalidateGrassRingGround(ground);
+    // the sampler caches the drawn cliff ground (its skirt grids) of the world as it was
+    sampleGround = createGrassRingGroundSampler(world);
     centreX = Number.NaN;
     centreZ = Number.NaN;
   };
