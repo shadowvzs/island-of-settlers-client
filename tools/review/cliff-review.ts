@@ -15,7 +15,7 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * island-of-settlers-client:
  *
  *   OUTPUT_DIR=<dir> [CLIFF_QUALITIES=high,minimal] [CLIFF_RENDERER=webgl] [CLIFF_SPOTS=cliff-2,gravel-2] \
- *     [CLIFF_DUMP=1] npx tsx tools/review/cliff-review.ts   (CLIFF_RENDERER=webgpu needs WEBGPU=1)
+ *     [CLIFF_DUMP=1] [CLIFF_SCENE=dusk] npx tsx tools/review/cliff-review.ts   (CLIFF_RENDERER=webgpu needs WEBGPU=1)
  *
  * CLIFF_DUMP=1 also writes the painted world (`<quality>-world.json`: every typed array as a plain list) and the spot
  * centres, so the real outlines can be meshed and probed outside the browser.
@@ -23,6 +23,8 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "cliffs"));
 const QUALITIES = (process.env.CLIFF_QUALITIES ?? "high,minimal").split(",");
 const RENDERER = process.env.CLIFF_RENDERER ?? "webgl";
+/** Pinned light: day, dawn, dusk, night or an hour (low sun: the long shadows of tall walls). */
+const SCENE = process.env.CLIFF_SCENE ?? "day";
 
 interface Wall {
   /** Offset (cells) from the spot of the dab. */
@@ -322,7 +324,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
     await paintSpots(page, url, quality, spots);
     if (process.env.CLIFF_DUMP) writeFileSync(join(OUT, `${quality}-world.json`), await dumpWorld(page, spots));
     await page.addStyleTag({ content: HIDE_UI });
-    await pinScene(page, "day", true);
+    await pinScene(page, SCENE, true);
     const prefix = RENDERER === "webgl" ? quality : `${RENDERER}-${quality}`;
     for (const [index, [x, z]] of spots.entries()) {
       const name = SPOTS[index]!.walls[0]!.name;
