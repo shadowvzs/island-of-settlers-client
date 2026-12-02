@@ -16,6 +16,11 @@ import type { VertexRegion } from "./face-upright";
  * building and saves keep the heightfield. A pure function of the world (the skirt's grid): chunk seams stay whole.
  */
 
+/**
+ * Cells around a terrain chunk whose Cliff brush walls shape its drawn terrain and skirt (wall search, break search
+ * and smoothing, the band and the meshed overlap): edits this close rebuild the chunk.
+ */
+export const CLIFF_RENDER_REACH = 8;
 /** Distance (cells) past the break line over which vertices still move (the wall and the foot of the step). */
 const UPRIGHT_REACH: readonly [number, number] = [1.1, 1.5];
 /** Where the moved wall sheet stands outside the curve (cells): inside the slab. */

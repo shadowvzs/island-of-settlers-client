@@ -10,7 +10,7 @@ import type {
 import { refreshMineVertexField } from "../../render-common/mine-field";
 import type { RendererMapEdit } from "../../render-common/renderer-contract";
 import type { RockInstance } from "../../render-common/rocks/rock-instances";
-import { listRegionChunks } from "../../render-common/terrain-chunks";
+import { listEditedChunks } from "../../render-common/terrain-chunks";
 import type { NavWorld } from "../../render-common/wildlife/nav/nav-query";
 import { type EditGround,refreshEditGround } from "../../shared/world/editing/build-refresh";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
@@ -164,7 +164,7 @@ export const createTerrainTool = (options: TerrainToolOptions) => {
     refreshCanopyField(world, cells);
     refreshGroundZoneField(world, cells);
     const previewStarted = performance.now();
-    options.mapEdit.previewRegion(listRegionChunks(world, cells));
+    options.mapEdit.previewRegion(listEditedChunks(world, cells));
     stats.previewMs = performance.now() - previewStarted;
     rebuildQueue.addTerrain(cells, waterField);
   };

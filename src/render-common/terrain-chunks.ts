@@ -1,4 +1,4 @@
-import { type CellRegion, type GridSize,isRegionEmpty } from "../shared/world/grid-geometry";
+import { type CellRegion, expandRegion, type GridSize, isRegionEmpty } from "../shared/world/grid-geometry";
 import type { WorldData } from "../shared/world/world-data";
 import {
   createVertexAttributes,
@@ -7,7 +7,7 @@ import {
   type SurfaceMode,
   type VertexAttributes
 } from "./chunk-sampling";
-import { createChunkCliffField, createCliffSlabCull } from "./rocks/cliff-upright";
+import { CLIFF_RENDER_REACH, createChunkCliffField, createCliffSlabCull } from "./rocks/cliff-upright";
 import {
   appendStepVertices,
   createWaterStepSplitter,
@@ -98,6 +98,15 @@ export interface ChunkKey {
   chunkX: number;
   chunkZ: number;
 }
+
+/**
+ * Chunks a terrain edit of the region changes (map editor previews and rebuilds): on a map with Cliff brush walls a
+ * chunk's upright wall, cull and skirt read the walls CLIFF_RENDER_REACH cells around it, so the chunks next to an
+ * edit near a chunk join are built again too (else they keep the old wall: a stale lump where a Remove stroke meets
+ * the old wall).
+ */
+export const listEditedChunks = (world: GridSize & Pick<WorldData, "cliffWall">, cells: CellRegion) =>
+  listRegionChunks(world, world.cliffWall ? expandRegion(world, cells, CLIFF_RENDER_REACH) : cells);
 
 /**
  * Chunks whose render vertices read the region's cells (map editor rebuilds): a chunk's last

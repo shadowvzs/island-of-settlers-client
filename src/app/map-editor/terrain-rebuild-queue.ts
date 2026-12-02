@@ -5,7 +5,7 @@ import {
 } from "../../render-common/map-edit/edit-revision";
 import { getKnownRocks, rememberIslandRocks } from "../../render-common/rocks/island-rock-instances";
 import { forgetRockContact } from "../../render-common/rocks/rock-contact";
-import { listRegionChunks } from "../../render-common/terrain-chunks";
+import { listEditedChunks } from "../../render-common/terrain-chunks";
 import { type CellRegion,EMPTY_REGION, isRegionEmpty, unionRegions } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import { errorMessage } from "../helpers";
@@ -50,7 +50,7 @@ export const createTerrainRebuildQueue = (
       let rocks = getKnownRocks(world);
       if (!isRegionEmpty(work.cells)) {
         const result = await options.builders.editRegion({
-          cells: work.cells, chunks: listRegionChunks(world, work.cells),
+          cells: work.cells, chunks: listEditedChunks(world, work.cells),
           modes: options.mapEdit.surfaceModes, placed: rocks, revision, waterField: work.waterField
         });
         // The payload was cloned when the worker started. A delayed dispatch or a newer edit
