@@ -2,9 +2,10 @@ import { wareEntries } from "@shared/catalog";
 import { RESOURCE_TIER_MINIMUM_LEVEL, RESOURCE_TIERS, SAWMILL_RECIPES } from "@shared/catalog/balance";
 
 import {
-  type BuildingAvailability, isWareAllowed
+  type BuildingAvailability, isDepositBanned, isWareAllowed
 } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
+import { stoneDepositKey } from "../world/deposit-kinds";
 import {
   ARMORY_TYPE_ID, BuildingType, FISHERY_TYPE_ID, FORESTER_TYPE_ID, QUARRY_TYPE_ID, SAWMILL_TYPE_ID, SHIPYARD_TYPE_ID,
   WOODCUTTER_TYPE_ID
@@ -40,7 +41,8 @@ export interface ProductionChoice {
 export interface ChoiceIsland {
   colonyTier?: number;
   computer?: boolean;
-  depositStones: ReadonlySet<string>;
+  /** Whether the island holds a deposit of this stone; read only for quarry tiers (lazy, pure). */
+  hasDeposit: (stone: string) => boolean;
   playerLevel?: number;
 }
 
@@ -95,7 +97,7 @@ export const isChoiceOnIsland = (choice: ProductionChoice, island: ChoiceIsland 
   if (tier === undefined || !island) return true;
   if (tier === 0) return island.colonyTier === undefined || !!island.computer;
   if (island.colonyTier !== undefined && island.colonyTier !== tier) return false;
-  if (choice.deposit) return island.depositStones.has(choice.deposit);
+  if (choice.deposit) return island.hasDeposit(choice.deposit);
   return island.colonyTier === tier;
 };
 
@@ -107,11 +109,15 @@ export const choiceUnlockLevel = (choice: ProductionChoice) =>
 export const isChoiceUnlocked = (choice: ProductionChoice, island?: ChoiceIsland) =>
   island?.playerLevel === undefined || island.playerLevel >= choiceUnlockLevel(choice);
 
-/** The map (bans + tier) and, for material tiers, the island allow the choice. */
+/**
+ * The map (ware bans + tier, and a quarry tier's banned deposit kind) and, for material tiers, the island allow
+ * the choice.
+ */
 export const isChoiceAllowed = (
   rules: BuildingAvailability | undefined, choice: ProductionChoice, island?: ChoiceIsland
 ) => {
   if (!isChoiceOnIsland(choice, island)) return false;
+  if (choice.deposit && isDepositBanned(rules, stoneDepositKey(choice.deposit))) return false;
   if (!rules || choice.minimumAllowed === 0) return true;
   let allowed = 0;
   for (const ware of choice.wares) if (isWareAllowed(rules, ware)) allowed++;

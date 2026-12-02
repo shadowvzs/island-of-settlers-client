@@ -55,6 +55,12 @@ describe("material tier choices (the merged specialists)", () => {
       .toEqual(["limestone", "basalt", "granite"]);
   });
 
+  it("refuse a quarry tier whose deposit kind the map bans", () => {
+    const stones = islandOf({ stones: ["marble", "basalt"] });
+    expect(hiddenProductionChoices({ bannedDeposits: ["marbleDeposit"] }, QUARRY, "roman", stones))
+      .toEqual(["marble", "limestone", "granite"]);
+  });
+
   it("offer a colony only its own pair; a computer town keeps the base tier", () => {
     const colony = islandOf({ colonyTier: 2, stones: ["limestone", "marble"] });
     expect(hiddenProductionChoices(undefined, FORESTER, "roman", colony))
