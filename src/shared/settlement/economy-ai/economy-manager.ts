@@ -1,3 +1,5 @@
+import { contextBuildingAvailability } from "../building-availability-rules";
+import { allowedOutputs } from "../production-choices";
 import { getProductionRule } from "../production-rules";
 import { pauseBuildingProduction } from "../settlement-building-policies";
 import { buildingNation } from "../settlement-nation";
@@ -80,7 +82,8 @@ export const runEconomyDecision = (
     const rule = steerableRule(context, building, faction);
     if (!rule) continue;
     steer(context, building, productionChoice(stock, rule, develop.fortify));
-    steerToolOutput(stock, building, rule.outputs, postureTargets(stock, develop.fortify));
+    const outputs = allowedOutputs(contextBuildingAvailability(context), rule.outputs);
+    steerToolOutput(stock, building, outputs, postureTargets(stock, develop.fortify));
     if (++examined < MAX_EXAMINED_BUILDINGS) continue;
     develop.cursor = building.uid + 1;
     return;

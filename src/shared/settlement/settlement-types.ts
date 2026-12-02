@@ -641,6 +641,9 @@ export interface SettlementContext {
     forgetPerson?: (uid: number) => void;
     /** Shipyard input demand for the selected mode: sea ships add cloth beyond the boat recipe. */
     shipyardDemand?: (uid: number) => Readonly<Goods>;
+    /** A shipyard's boats/ships mode, and its setter (the map-choice fallback switches a refused mode). */
+    shipyardMode?: (uid: number) => import("./shipyard-recipes").ShipyardMode;
+    setShipyardMode?: (uid: number, mode: import("./shipyard-recipes").ShipyardMode) => boolean;
     /** Durable destination supply demand: outstanding, covered and blocked reasons (ISLAND-06). */
     localBoatClaims?: (uid: number) => number;
     /** A building is gone (a fall too): voyages, reserves and ship sites of it are released, as on demolition. */

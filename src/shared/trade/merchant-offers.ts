@@ -3,7 +3,7 @@ import {
   TRADE_MERCHANT_OFFER_COUNT
 } from "@shared/catalog/balance";
 
-import { isWareAllowedByTier } from
+import { isWareAllowed } from
   "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { lerp } from "../world/noise";
 import { createRandom, deriveSeed, pickFrom, type Random } from "../world/rng";
@@ -37,15 +37,18 @@ const draftOffer = (random: Random, wares: readonly string[]) => {
 /**
  * The island's merchant offers for one market day: seeded by the island seed and the day, limited to wares
  * the player's level unlocks (`isMaterialAvailable`) and the island's nation trades, every ask inside
- * TRADE_MERCHANT_ASK_BAND. `tierCap`: the map's highest material tier (MAP BUILDING AVAILABILITY).
+ * TRADE_MERCHANT_ASK_BAND. `tierCap` and `bannedWares`: the map's highest material tier and its banned wares
+ * (MAP BUILDING AVAILABILITY).
  */
 export const generateMerchantMarket = (
-  seed: number, day: number, playerLevel: number, nation = "roman", tierCap?: number
+  seed: number, day: number, playerLevel: number, nation = "roman", tierCap?: number,
+  bannedWares?: readonly string[]
 ): TradeMarket => {
+  const wareRules = { bannedWares: bannedWares?.slice(), tier: tierCap };
   const random = createRandom(deriveSeed(seed, `trade-market-${day}`));
   const wares = TRADABLE_WARES
     .filter(ware => isMaterialAvailable(ware, playerLevel) && isNationTradable(ware, nation) &&
-      isWareAllowedByTier({ tier: tierCap }, ware));
+      isWareAllowed(wareRules, ware));
   const offers: MerchantOffer[] = [];
   for (let index = 0; index < TRADE_MERCHANT_OFFER_COUNT; index++) {
     const merchant = pickFrom(random, TRADE_MERCHANTS);

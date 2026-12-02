@@ -40,5 +40,7 @@ export const validMarbleDeposits = (value: unknown, width: number, depth: number
  * (`colonyStoneDeposits`). A plain home map therefore takes explicit deposits without becoming an
  * authored scenario, and a scenario added later keeps showing them.
  */
-export const getAuthoredDeposits = (world: WorldData): readonly MarbleDeposit[] =>
+export const getAuthoredDeposits = (
+  world: Pick<WorldData, "colonyStoneDeposits" | "scenario">
+): readonly MarbleDeposit[] =>
   world.scenario?.marbleDeposits ?? world.colonyStoneDeposits ?? [];

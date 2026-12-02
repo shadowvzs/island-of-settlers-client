@@ -14,6 +14,7 @@ import { BLOCKING, BUILD, ORE, PROP_REMOVED, SLOPE, type WorldData } from "../wo
 import { BuildingType, HARBOUR_TYPE_ID } from "./building-type-ids";
 import { getConstructionCost } from "./construction-costs";
 import { boatJettyPlacementReason } from "./harbour-boat-reservations";
+import { fallBackToAllowedChoice } from "./production-choice-fallback";
 import { entranceClearancePlacementReason } from "./settlement-building-entrance-clearance";
 import { indexBuilding } from "./settlement-building-index";
 import { clearEntranceRoadProps, entranceRoadCells } from "./settlement-entrance-road-clearance";
@@ -233,6 +234,7 @@ export const claimBuilding = (context: SettlementContext, building: SettlementBu
   bumpBuildRevision(world, null);
   finishFoundationChange(world, change);
   context.options.onBuildingPlanned?.(building, removed);
+  fallBackToAllowedChoice(context, building);
   if (context.script) emitConstructionPlaced(context, building);
 };
 /**

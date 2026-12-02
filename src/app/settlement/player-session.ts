@@ -10,6 +10,7 @@ import { getBuildingDefinition } from "../../render-common/buildings/building-ca
 import { TOOL_WARES } from "../../render-common/wares/ware-catalog";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
 import { type BattleMessage,createBattleMessage } from "../../shared/progression/battle-messages";
+import { questWareRules } from "../../shared/progression/daily-quests";
 import { GEM_SHOP_CAMPAIGN_CLOSED, grantGems, purchaseGemOffer } from "../../shared/progression/gem-shop";
 import { addInboxMails } from "../../shared/progression/inbox-mails";
 import {
@@ -127,13 +128,13 @@ export const createPlayerSession = (options: PlayerSessionOptions) => {
   const playerLevel = () => effectivePlayerLevel(rules(), levelForExperience(progress.experience));
   /** The ranks that count on this island: none while its rules switch talents off. */
   const activeTalents = (): TalentRanks => (talentsEnabled(rules()) ? progress.talents : {});
-  /** Relief capability and, on the home island, its material tier cap (quest pools follow the map rules). */
+  /** Relief capability and, on the home island, its tier cap and ware bans (quest pools follow the map rules). */
   const questContext = () => {
     const base = relief?.context() ?? { reliefAvailable: false };
     // Optional calls: lightweight session stubs carry only part of the simulation.
     const home = simulation?.islandRole?.() === "home";
-    const tierCap = home ? simulation?.buildingAvailability?.()?.tier : undefined;
-    return tierCap === undefined ? base : { ...base, tierCap };
+    const rules = home ? simulation?.buildingAvailability?.() : undefined;
+    return { ...base, ...questWareRules(rules) };
   };
   const refresh = (): PlayerProgress => {
     if (options.store) progress = options.store.get() ?? progress;

@@ -1,12 +1,13 @@
 import { buildingEntry } from "@shared/catalog";
 
 import {
-  availabilityTier, type BuildingAvailability, isBuildingBanned, isResourceTierAllowed
+  availabilityTier, type BuildingAvailability, isBuildingBanned, isResourceTierAllowed, isWareBanned
 } from "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import { BUILDING_CATALOG } from "../../render-common/buildings/building-catalog";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
 import { MATERIAL_BUILDING_GROUPS, materialBuildingGroup } from "../settlement/advanced-material-production";
 import { getConstructionCost } from "../settlement/construction-costs";
+import { hasNoAllowedProduction } from "../settlement/production-choices";
 import { getProductionRule } from "../settlement/production-rules";
 import type { MarbleDeposit } from "./marble-deposit";
 import { PROP } from "./world-data";
@@ -18,7 +19,11 @@ import { PROP } from "./world-data";
  * the bans cause are reported: wares the unbanned catalog produces but the narrowed one does not.
  */
 export type AvailabilityIssue =
-  | { kind: "chain"; severity: "error" | "warning"; banned: number[]; neededBy: number[]; ware: string }
+  | {
+    kind: "chain"; severity: "error" | "warning"; banned: number[]; neededBy: number[]; ware: string;
+    /** The ware itself is banned (`bannedWares`), not only its producers. */
+    wareBanned?: true;
+  }
   | { kind: "noMaterialSource"; severity: "warning"; stone: string; tier: number; wood: string };
 
 interface ChainInput {
@@ -29,14 +34,15 @@ interface ChainInput {
 const placeableTypes = () => BUILDING_CATALOG.map(entry => entry.id)
   .filter(id => buildingEntry(id)?.building.placeable === true);
 
-const inPlay = (rules: BuildingAvailability | undefined, id: number) => {
-  if (isBuildingBanned(rules, id)) return false;
+const inPlay = (rules: BuildingAvailability | undefined, id: number, nation: WorkerNation) => {
+  if (isBuildingBanned(rules, id) || hasNoAllowedProduction(rules, id, nation)) return false;
   const group = materialBuildingGroup(id);
   return !group || isResourceTierAllowed(rules, group.tier);
 };
 
-const outputsOf = (ids: readonly number[], nation: WorkerNation) =>
-  new Set(ids.flatMap(id => getProductionRule(id, nation)?.outputs ?? []));
+/** The wares the buildings make, without the banned wares. */
+const outputsOf = (ids: readonly number[], nation: WorkerNation, rules?: BuildingAvailability) =>
+  new Set(ids.flatMap(id => getProductionRule(id, nation)?.outputs ?? []).filter(ware => !isWareBanned(rules, ware)));
 
 const constructionWares = (id: number, nation: WorkerNation) =>
   Object.entries(getConstructionCost(id, nation)).filter(([, count]) => count > 0).map(([ware]) => ware);
@@ -52,18 +58,23 @@ const consumers = (ids: readonly number[], ware: string, nation: WorkerNation) =
 const bannedProducers = (rules: BuildingAvailability | undefined, ware: string, nation: WorkerNation) =>
   (rules?.banned ?? []).filter(id => getProductionRule(id, nation)?.outputs.includes(ware));
 
-/** Production chain breaks the bans cause (e.g. "Sawmill banned → no planks → Carpenter, … unbuildable"). */
+/**
+ * Production chain breaks the bans cause (e.g. "Sawmill banned → no planks → Carpenter, … unbuildable", or
+ * "planks banned → …").
+ */
 export const availabilityChainIssues = ({ nation, rules }: ChainInput): AvailabilityIssue[] => {
-  if (!rules?.banned?.length) return [];
-  const all = placeableTypes(), allowed = all.filter(id => inPlay(rules, id));
-  const producedByAll = outputsOf(all.filter(id => inPlay({ ...rules, banned: [] }, id)), nation);
-  const producedNow = outputsOf(allowed, nation);
+  if (!rules?.banned?.length && !rules?.bannedWares?.length) return [];
+  const all = placeableTypes(), allowed = all.filter(id => inPlay(rules, id, nation));
+  const unbanned = { ...rules, banned: [], bannedWares: [] };
+  const producedByAll = outputsOf(all.filter(id => inPlay(unbanned, id, nation)), nation);
+  const producedNow = outputsOf(allowed, nation, rules);
   return [...producedByAll].filter(ware => !producedNow.has(ware)).sort().flatMap(ware => {
-    const banned = bannedProducers(rules, ware, nation);
+    const banned = bannedProducers(rules, ware, nation), wareBanned = isWareBanned(rules, ware);
     const { built, worked } = consumers(allowed, ware, nation);
-    if (!banned.length || (!built.length && !worked.length)) return [];
+    if ((!banned.length && !wareBanned) || (!built.length && !worked.length)) return [];
     const severity = built.length ? "error" as const : "warning" as const;
-    return [{ banned, kind: "chain" as const, neededBy: [...built, ...worked], severity, ware }];
+    return [{ banned, kind: "chain" as const, neededBy: [...built, ...worked], severity, ware,
+      ...(wareBanned ? { wareBanned: true as const } : {}) }];
   });
 };
 

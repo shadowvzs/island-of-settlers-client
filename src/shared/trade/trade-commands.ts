@@ -174,7 +174,8 @@ export const updateTrade = (
   state.elapsed += step;
   if (state.npcTraders) state.buyerClock += step;
   const day = marketDay(state.elapsed);
-  if (state.market?.day !== day) state.market = generateMerchantMarket(port.seed, day, port.playerLevel, port.nation, port.tierCap);
+  if (state.market?.day !== day) state.market = generateMerchantMarket(port.seed, day, port.playerLevel, port.nation,
+    port.tierCap, port.bannedWares);
   const due = state.offers.filter(offer => offer.fillAt !== null && offer.fillAt <= state.buyerClock)
     .sort((a, b) => a.fillAt! - b.fillAt! || a.placedAt - b.placedAt);
   for (const offer of due) {

@@ -136,6 +136,8 @@ export interface TradeIslandView {
   playerLevel: number;
   /** The island's highest material tier (MAP BUILDING AVAILABILITY); absent = every tier. */
   tierCap?: number;
+  /** The island's banned wares (MAP BUILDING AVAILABILITY); absent = none. */
+  bannedWares?: readonly string[];
   /** The island already stores at least its storage limit of the ware (stock alone, owner rule). */
   storageFull(ware: string): boolean;
 }

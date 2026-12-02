@@ -1,6 +1,7 @@
 import { banditSiteRef, isOpenArcherTower, placedBanditCamp } from "../../render-common/buildings/bandit-camp-plan";
 import { GARRISON_CAPACITIES } from "../balance/military";
 import { DMath } from "../math/deterministic-math";
+import { bannedDepositsPresent } from "../world/deposit-kinds";
 import { mapDecorations } from "../world/map-decorations";
 import type { MapScenario, ScenarioBuilding } from "../world/map-scenario";
 import { isMapScenario } from "../world/map-scenario";
@@ -120,11 +121,16 @@ const invalidScenarioMessages = (scenario: MapScenario) => {
   const messages = [...scenarioMapRulesMessages(scenario), ...factionAiErrorMessages(scenario, { scope: "shape" })];
   return messages.length ? messages : ["Invalid scenario definition"];
 };
+/** A map may not hold a deposit kind it bans (owner 2026-12-02): Play and Save refuse until it is removed. */
+const bannedDepositMessages = (world: WorldData) => bannedDepositsPresent(world, world.scenario?.availability)
+  .map(({ count, key }) => `Deposit ${key} is banned on this map: remove its ${count} source(s)`);
+
 export const validateMapScenario = (world: WorldData) => {
   const scenario = world.scenario;
   if (!scenario) return [];
   if (!isMapScenario(scenario, world.cellsX, world.cellsZ)) return invalidScenarioMessages(scenario);
-  const errors = [...missingFoundations(scenario), ...factionAiErrorMessages(scenario, world)];
+  const errors = [...missingFoundations(scenario), ...bannedDepositMessages(world),
+    ...factionAiErrorMessages(scenario, world)];
   const context = scratchContext(world);
   const definitions = scenario.buildings.map(entry => ({ ...entry, typeId: entry.type }));
   if (scenario.headquarters) definitions.unshift({ ...scenario.headquarters, id: 0, type: 0, typeId: 0,

@@ -32,6 +32,7 @@ import { createGameClock } from "./game-clock";
 import { applyGameRuleEffects } from "./game-rule-effects";
 import { mixedProductionChoice } from "./mixed-output";
 import { withHarvestProgress } from "./plantation-harvest";
+import { fallBackAllChoices, hiddenBuildingChoices, isChoiceRefusedByMap } from "./production-choice-fallback";
 import { addGood, getProductionRule } from "./production-rules";
 import { type RoadUpgradeTier } from "./road-types";
 import { createRoadVergeCommands } from "./road-verge-planting";
@@ -283,6 +284,8 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
   const tickListeners: (() => void)[] = [];
   // The fresh island's fog already shows its start (territory, start troops): a reload derives the same.
   rebuildSettlementVision(context);
+  // Authored and start buildings take the first choice the map allows (MAP-AWARE PRODUCTION CHOICES).
+  fallBackAllChoices(context);
   const persistence = createSettlementPersistence(context, headquarters, naval, military, tavern);
   const { loadState, saveState } = persistence;
   const afterLoad = <Result extends { ok: boolean }>(result: Result) => {
@@ -294,6 +297,7 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     context.options.onBuildingsRestored?.(context.buildings);
     military.combat.afterLoad();
     rebuildSettlementVision(context);
+    fallBackAllChoices(context);
     return result;
   };
   const debugExpeditions = createDebugExpeditions(context,
@@ -473,6 +477,7 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     },
     setProductionMode: (uid: number, ware: string) => {
       const building = context.buildings.find((entry) => entry.uid === uid);
+      if (isChoiceRefusedByMap(context, building, ware)) return false;
       const outputs = building && (building.typeId === 33
         ? unlockedSawmillRecipes(building).map(recipe => recipe.output)
         : getProductionRule(building.typeId, buildingNation(context, building))?.outputs);
@@ -517,7 +522,13 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
       return adopted;
     },
     /** Recorded: the player's home-island building rules (MAP BUILDING AVAILABILITY); a string refuses. */
-    setHomeBuildingRules: (rules: unknown) => setHomeBuildingRules(context, rules),
+    setHomeBuildingRules: (rules: unknown) => {
+      const result = setHomeBuildingRules(context, rules);
+      if (result === true) fallBackAllChoices(context);
+      return result;
+    },
+    /** The choice values the map hides on this building's panel (MAP-AWARE PRODUCTION CHOICES). */
+    hiddenProductionChoices: (uid: number) => hiddenBuildingChoices(context, findBuilding(context, uid)),
     /** The building rules this island plays with now (map, campaign blacklist or the home override). */
     buildingAvailability: () => contextBuildingAvailability(context),
     homeBuildingRules: () => context.homeBuildingRules,
@@ -555,6 +566,7 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
     setCatapultAmmo: (uid: number, kind: CatapultAmmoKind) => {
       const building = findBuilding(context, uid);
       const previous = building ? catapultAmmoChoice(building) : undefined;
+      if (isChoiceRefusedByMap(context, building, kind)) return false;
       const changed = setCatapultAmmo(building, kind);
       if (changed && building && previous !== kind) cancelQueuedAmmoTransfers(context, building.uid, kind);
       return changed;
@@ -564,13 +576,21 @@ export const createSettlementSimulation = (options: SettlementOptions) => {
       return building?.typeId === 16 ? catapultAmmoChoice(building) : undefined;
     },
     /** Sawmill production: planks, or hand carts for the nearest storage with room. */
-    setSawmillMode: (uid: number, mode: SawmillMode) => setSawmillMode(findBuilding(context, uid), mode),
+    setSawmillMode: (uid: number, mode: SawmillMode) => {
+      const building = findBuilding(context, uid);
+      // "planks" is the recipe mode (the recipe is chosen by `setProductionMode`); only hand carts are a ware choice.
+      if (mode === "handcart" && isChoiceRefusedByMap(context, building, mode)) return false;
+      return setSawmillMode(building, mode);
+    },
     sawmillMode: (uid: number): SawmillMode => {
       const building = findBuilding(context, uid);
       return building ? sawmillMode(building) : "planks";
     },
     /** Fishery rod or boat fishing; boat needs a sea/lake shore and a spare island boat (FISHER-BOAT). */
-    setFisherMode: (uid: number, mode: FisherMode) => setFisherMode(context, findBuilding(context, uid), mode),
+    setFisherMode: (uid: number, mode: FisherMode) => {
+      const building = findBuilding(context, uid);
+      return !isChoiceRefusedByMap(context, building, mode) && setFisherMode(context, building, mode);
+    },
     fisherBoatStatus: (uid: number) => fisherBoatStatus(context, findBuilding(context, uid)),
     /** Soldiers this island's military buildings still miss beyond its stored and incoming ones. */
     garrisonShortfall: () => garrisonShortfall(military.snapshot(),

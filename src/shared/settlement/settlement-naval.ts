@@ -5,6 +5,7 @@ import { isIdleExpeditionShip } from "./expedition-launch-rules";
 import { isFeatureOn } from "./feature-rules";
 import { harbourHelperSupply } from "./harbour-helper-supply";
 import { cancelScoutlessExplorations, dropNavalPerson } from "./naval-person-release";
+import { isChoiceRefusedByMap } from "./production-choice-fallback";
 import { addGood } from "./production-rules";
 import { createColonyExpeditions } from "./settlement-colony-expeditions";
 import { canEnterDoor, entrancePath, exitPath } from "./settlement-entrance";
@@ -341,9 +342,13 @@ export const createSettlementNaval = (context: SettlementContext,
     shippingDemands: shipping.demands,
     tradeShips: createTradeShipPort(fleet), reliefShips: createReliefShipPort(fleet) };
   const setShipyardMode = (uid: number, mode: ShipyardMode) => {
-    if (!context.buildings.some((b) => b.uid === uid && b.typeId === 36) || !["boats", "ships"].includes(mode)) return false;
+    const yard = context.buildings.find(building => building.uid === uid && building.typeId === 36);
+    if (!yard || !["boats", "ships"].includes(mode) || isChoiceRefusedByMap(context, yard, mode)) return false;
     modes.set(uid, mode); return true;
   };
+  const shipyardMode = (uid: number): ShipyardMode => modes.get(uid) ?? "boats";
+  context.naval.shipyardMode = shipyardMode;
+  context.naval.setShipyardMode = setShipyardMode;
   const updateShipwright = createShipwrightWork({ active, boats, context, fleet, modes,
     nextSite: () => nextSite++, sites });
   /** The shipyard's own shipwright walks to the hull and removes one refund unit per hammer step. */
@@ -620,7 +625,7 @@ export const createSettlementNaval = (context: SettlementContext,
     harbourShuttleStatus: fleet.harbourShuttleStatus,
     cancelHarbourShuttle: fleet.cancelHarbourShuttle,
     shuttleFrames: fleet.shuttleFrames,
-    shipyardMode: (uid: number): ShipyardMode => modes.get(uid) ?? "boats",
+    shipyardMode,
     shipyardSite: (uid: number) => {
       const site = sites.get(uid);
       return site ? { cloth: site.cloth, planks: site.steps } : null;

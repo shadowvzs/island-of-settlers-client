@@ -167,6 +167,7 @@ export const settlementTradePort = (context: SettlementContext, state: Settlemen
     /** Read only when a check needs it: the level hook is journalled by recordings. */
     get playerLevel() { return contextPlayerLevel(context) ?? 1; },
     get tierCap() { return availabilityTier(contextBuildingAvailability(context)); },
+    get bannedWares() { return contextBuildingAvailability(context)?.bannedWares; },
     get offerLimit() { return TRADE_MAX_ACTIVE_OFFERS + contextTalents(context).tradeOfferSlots; },
     release: (held, custody) => releaseHeld(context, held, custody),
     refund: reservation => refundReservation(context, reservation),

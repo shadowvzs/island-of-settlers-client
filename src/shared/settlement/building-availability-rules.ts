@@ -6,6 +6,9 @@ import { aiBuildingTier } from "../balance/enemy-scaling";
 import { materialBuildingGroup } from "./advanced-material-production";
 import { commanderPaceOf } from "./commander/commander-profile-source";
 import { contextIslandRole } from "./island-role";
+import { hasNoAllowedProduction } from "./production-choices";
+import { nationOf } from "./settlement-nation";
+import { PLAYER_FACTION } from "./settlement-ownership";
 import type { SettlementContext } from "./settlement-types";
 
 /**
@@ -46,8 +49,16 @@ const homeOverride = (context: SettlementContext) =>
 /** The home sandbox unlock: the player's level no longer gates buildings on the home island. */
 export const homeUnlocksAll = (context: SettlementContext) => !!homeOverride(context)?.unlockAll;
 
+/**
+ * A type the map rules out: banned itself, or every product (or every choice) of it is a refused ware. `owner` picks
+ * the nation whose production rules count (the player by default).
+ */
+const isRuledOut = (context: SettlementContext, rules: BuildingAvailability | undefined, typeId: number,
+  owner = PLAYER_FACTION) =>
+  isBuildingBanned(rules, typeId) || hasNoAllowedProduction(rules, typeId, nationOf(context, owner));
+
 export const availabilityBanReason = (context: SettlementContext, typeId: number) =>
-  isBuildingBanned(contextBuildingAvailability(context), typeId) ? NOT_ON_THIS_MAP : null;
+  isRuledOut(context, contextBuildingAvailability(context), typeId) ? NOT_ON_THIS_MAP : null;
 
 /** The map tier a material producer needs (its material tier + 1); null for every other type. */
 export const buildingRequiredTier = (typeId: number) => {
@@ -81,7 +92,7 @@ export const availabilityRefusal = (context: SettlementContext, typeId: number) 
 export const factionAvailabilityRefusal = (context: SettlementContext, faction: number, typeId: number) => {
   const rules = contextBuildingAvailability(context);
   if (!rules) return null;
-  if (isBuildingBanned(rules, typeId)) return NOT_ON_THIS_MAP;
+  if (isRuledOut(context, rules, typeId, faction)) return NOT_ON_THIS_MAP;
   const required = buildingRequiredTier(typeId);
   if (required === null) return null;
   const cap = aiBuildingTier(availabilityTier(rules), commanderPaceOf(context, faction));
@@ -110,6 +121,8 @@ const normalizedHomeRules = (rules: HomeBuildingRules): HomeBuildingRules | unde
   const next: HomeBuildingRules = {};
   if (rules.unlockAll) next.unlockAll = true;
   if (rules.banned?.length) next.banned = [...rules.banned];
+  if (rules.bannedDeposits?.length) next.bannedDeposits = [...rules.bannedDeposits];
+  if (rules.bannedWares?.length) next.bannedWares = [...rules.bannedWares];
   if (rules.levelCaps?.length) next.levelCaps = rules.levelCaps.map(cap => ({ ...cap }));
   if (rules.tier !== undefined && rules.tier < MAX_BUILDING_TIER) next.tier = rules.tier;
   return Object.keys(next).length ? next : undefined;

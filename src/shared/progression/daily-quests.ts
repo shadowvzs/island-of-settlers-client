@@ -4,7 +4,7 @@ import {
   QUEST_TOOL_BATCH, QUEST_WARE_BATCH, questWaresForLevel
 } from "@shared/catalog/balance";
 
-import { isWareAllowedByTier } from
+import { type BuildingAvailability, isWareAllowed } from
   "../../../../island-of-settlers-shared/src/game-settings/building-availability";
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
 
@@ -23,11 +23,19 @@ export interface DailyQuest {
 }
 
 export interface DailyQuestCapabilities {
+  /** The home island's banned wares (MAP BUILDING AVAILABILITY); absent = none. */
+  bannedWares?: readonly string[];
   /** Runtime supplies actual owned, completed harbour availability; omitted by legacy pure callers. */
   reliefAvailable: boolean;
   /** The home island's highest material tier (MAP BUILDING AVAILABILITY); absent = every tier. */
   tierCap?: number;
 }
+
+/** The quest capability fields of a map's rules: its tier cap and banned wares (absent parts omitted). */
+export const questWareRules = (rules: BuildingAvailability | undefined) => ({
+  ...(rules?.bannedWares?.length ? { bannedWares: rules.bannedWares } : {}),
+  ...(rules?.tier === undefined ? {} : { tierCap: rules.tier })
+});
 
 /** Cached per player level: quest refreshes run on every produced ware. */
 const deliverableSets = new Map<number, ReadonlySet<string>>();
@@ -82,8 +90,8 @@ export const generateDailyQuests = (
 ): DailyQuest[] => {
   let state = hash(`${day}:${seed}:${level}`);
   const roll = (range: number) => { state = Math.imul(state ^ (state >>> 13), 1274126177) >>> 0; return state % range; };
-  const tierRules = { tier: capabilities?.tierCap };
-  const wares = questWaresForLevel(level).filter(ware => isWareAllowedByTier(tierRules, ware));
+  const wareRules = { bannedWares: capabilities?.bannedWares?.slice(), tier: capabilities?.tierCap };
+  const wares = questWaresForLevel(level).filter(ware => isWareAllowed(wareRules, ware));
   const deliverable = new Set(deliveryWaresForLevel(level, capabilities?.reliefAvailable));
   const kinds = Array.from({ length: DAILY_QUEST_COUNT }, () => dailyQuestKind(deliverable.size > 0, roll(2) === 1));
   const pickWare = (kind: QuestKind) => {

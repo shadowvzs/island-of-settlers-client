@@ -10,6 +10,7 @@ import { isMaterialForester, isMaterialQuarry, isMaterialWoodcutter, materialBui
   materialPlantingSpecies } from "./advanced-material-production";
 import { completeArmoryOrder, nextArmoryOutput } from "./armory-orders";
 import { bridgeSiteBuilderLimit, bridgeStageStatus } from "./bridge-construction";
+import { contextBuildingAvailability } from "./building-availability-rules";
 import { COMMANDER_LODGE_TYPE_ID } from "./building-type-ids";
 import { hasMarbleTarget } from "./colony-marble-deposits";
 import { startFisherBoatTrip, updateFisherBoatTrip } from "./fisher-boat-trip";
@@ -43,6 +44,7 @@ import {
 } from "./settlement-worker-stock-paths";
 const builderSides = new WeakMap<SettlementActor, { edge: number; side: number }>();
 import { HANDCART_OUTPUT } from "../../render-common/logistics/handcart-rules";
+import { allowedOutputs } from "./production-choices";
 import { addGood, countGoods, getBuildingProductionRule, STORAGE_IDS } from "./production-rules";
 import { RESIDENCE_IDS } from "./residences";
 import { hasRoadRoute } from "./road-route-helpers";
@@ -254,6 +256,10 @@ const beginInputFetch = (context: SettlementContext, actor: SettlementActor, bui
   else {actor.phase="inputFetchBlocked";actor.action="idle";actor.timer=1;building.status="Waiting for input access";}
 };
 /** Output a production order dictates: a hand cart, the armory's next order, or none (free rule). */
+/** A mixed cycle makes only the products the map allows (MAP-AWARE PRODUCTION CHOICES). */
+const mixedOutputs = (context: SettlementContext, rule: ProductionRule) =>
+  allowedOutputs(contextBuildingAvailability(context), rule.outputs);
+
 const getOrderedOutput = (building: SettlementBuilding, craftingCart: boolean) => {
   if (craftingCart) return HANDCART_OUTPUT;
   return building.typeId === 24 ? nextArmoryOutput(building) : undefined;
@@ -312,7 +318,7 @@ const beginProduction = (context: SettlementContext, actor: SettlementActor, bui
   const cycleRule = cycleRuleFor(building, rule, carcass, fieldWork);
   if (!consumeInputs(context, building, cycleRule, actor)) { building.status = "Waiting for inputs"; return; }
   actor.productionOutput = orderedOutput ?? (([17, 19, 33].includes(building.typeId) || !!materialBuildingGroup(building.typeId))
-    ? building.selectedOutput ?? mixedCycleOutput(building, rule.outputs) : undefined);
+    ? building.selectedOutput ?? mixedCycleOutput(building, mixedOutputs(context, rule)) : undefined);
   if (building.typeId === 10)
     actor.productionOutput = materialMineOutput(context, building, actor.productionOutput ?? "stone");
   actor.productionSeconds = cycleRule.seconds;
@@ -365,7 +371,7 @@ const finishProduction = (context: SettlementContext, actor: SettlementActor, bu
     completeArmoryOrder(building, actor.ware);
   } else if (success && !fieldCycle && rule.outputs.length) {
     actor.ware = materialMineOutput(context, building,
-      actor.productionOutput ?? building.selectedOutput ?? mixedCycleOutput(building, rule.outputs));
+      actor.productionOutput ?? building.selectedOutput ?? mixedCycleOutput(building, mixedOutputs(context, rule)));
     building.cycle++;
   }
   actor.productionOutput = undefined;

@@ -6,6 +6,7 @@ import { OFFLINE_CATCH_UP_CAP_SECONDS } from "../../shared/balance/offline";
 import {
   COLONY_POPULATION_BASE_LIMIT, POPULATION_BASE_LIMIT, POPULATION_GROWTH_SECONDS
 } from "../../shared/balance/population";
+import { questWareRules } from "../../shared/progression/daily-quests";
 import {
   createPlayerProgress, questDayKey, recordProduction, refreshQuests
 } from "../../shared/progression/player-progress";
@@ -726,7 +727,7 @@ export const advanceOfflineEconomyGame = async (
   player = refreshQuests(player, questDayKey(now), TOOL_WARES, source.settlement.playerNation, {
     reliefAvailable: islands.some(island => island.save.settlement.buildings.some(building =>
       building.typeId === 39 && building.construction === 1 && isOwnBuilding(building))),
-    ...(homeRules?.tier === undefined ? {} : { tierCap: homeRules.tier })
+    ...questWareRules(homeRules)
   });
   const homeShips = islands.find(island => island.id === "home")?.ships.built() ?? 0;
   if (homeShips && player.questBook)
