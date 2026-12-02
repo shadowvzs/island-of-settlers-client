@@ -1,7 +1,6 @@
-import { banditCampPlan } from "../../../../render-common/buildings/bandit-camp-plan";
-import { getBuildingDefinition } from "../../../../render-common/buildings/building-catalog";
 import type { CellRegion } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
+import { forEachScenarioFootprint } from "./scenario-footprints";
 import type { TerrainEditState } from "./terrain-edit-state";
 import { getStampBounds } from "./terrain-stamps";
 
@@ -15,17 +14,9 @@ export const seedRestoreProtectedVertices = (world: WorldData, state: TerrainEdi
       for (let x = Math.max(0, Math.floor(left - halo)); x <= Math.min(world.cellsX, Math.ceil(right + halo)); x++)
         protectedVertices.add(z * stride + x);
   };
-  const plot = (entry: { x: number; z: number; rotation: number }, cells: readonly number[]) => {
-    const width = cells[entry.rotation % 2 ? 1 : 0]!, depth = cells[entry.rotation % 2 ? 0 : 1]!;
-    rectangle(entry.x - width / 2, entry.z - depth / 2, entry.x + width / 2, entry.z + depth / 2, 4);
-  };
   const scenario = world.scenario;
-  if (scenario?.headquarters) plot(scenario.headquarters, getBuildingDefinition(0).gridFootprint);
-  if (scenario?.harbourPlot) plot(scenario.harbourPlot, getBuildingDefinition(39).gridFootprint);
-  for (const building of scenario?.buildings ?? []) plot(building, building.bandit === undefined ?
-    getBuildingDefinition(building.type).gridFootprint : banditCampPlan(building.bandit).cells);
-  for (const road of scenario?.roads ?? []) rectangle(Math.min(road.start.x, road.end.x),
-    Math.min(road.start.z, road.end.z), Math.max(road.start.x, road.end.x), Math.max(road.start.z, road.end.z));
+  forEachScenarioFootprint(scenario, ({ bottom, left, right, top }, kind) =>
+    rectangle(left, top, right, bottom, kind === "plot" ? 4 : 3));
   for (const unit of scenario?.units ?? []) for (const point of [unit, ...unit.patrol ?? []])
     rectangle(point.x, point.z, point.x, point.z);
   for (const source of [...world.colonyStoneDeposits ?? [], ...scenario?.marbleDeposits ?? []])

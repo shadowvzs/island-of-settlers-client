@@ -1,0 +1,40 @@
+/** The Cliff brush's edge modes (terrain tiers plan v2, 2.4 B-mode; owner Q18). */
+export const CLIFF_MODES = ["sheer", "auto"] as const;
+
+/** The Cliff brush fields: bounds and defaults. */
+export const CLIFF_BRUSH_LIMITS = Object.freeze({
+  levels: { fallback: 1, max: 8, min: -8 },
+  radius: { fallback: 4, max: 16, min: 1 },
+  roughness: { fallback: 0.4, max: 1, min: 0 },
+  strength: { fallback: 0.2, max: 0.5, min: 0.05 }
+} as const);
+
+/** Height the existing raise brush adds per dab at strength 1 (terrain-brush.ts): Auto strength scales it. */
+export const RAISE_BRUSH_STEP = 0.2;
+
+/**
+ * Seeded outline noise of a Sheer dab: the radius varies by up to `amplitude` x roughness, sampled at world
+ * positions (`frequency` per cell) so neighbouring dabs share one coherent, non-circular outline.
+ */
+export const CLIFF_EDGE_NOISE = Object.freeze({ amplitude: 0.45, frequency: 0.3 } as const);
+
+/** Corner rise (height units) of wall cells: Sheer marks from `sheer`, Auto from `auto`, walls stay above `keep`. */
+export const CLIFF_WALL_RISE = Object.freeze({ auto: 1.2, keep: 0.9, sheer: 1 } as const);
+
+/** Least drop (height units) across `reach` cells around a cell that Auto cliff turns into a wall. */
+export const CLIFF_MIN_DROP = Object.freeze({ coast: 1.1, inland: 2.2, reach: 2 } as const);
+
+/** Heights above sea level: below `coast` a cell is coastal, below `beach` it is beach (never converted). */
+export const CLIFF_SHORE_HEIGHT = Object.freeze({ beach: 0.6, coast: 1 } as const);
+
+/** Cells around a stroke whose wall state is derived again on release. */
+export const CLIFF_WALL_MARGIN = 3;
+
+/** A lowered vertex must stay this far above sea level (Q3: no basins below the sea in v1). */
+export const CLIFF_SEA_CLEARANCE = 0.05;
+
+/** Vertices around an authored building or road footprint the Cliff brush keeps. */
+export const CLIFF_PROTECTED_HALO = 1;
+
+/** Water depth change (height units) below which a lifted vertex counts as unchanged water. */
+export const WATER_DEPTH_EPSILON = 0.00001;

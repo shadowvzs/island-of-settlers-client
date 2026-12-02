@@ -1763,6 +1763,10 @@ export const MAP_EDITOR_MESSAGES = {
     spawn: msg({ id: "mapEditor.patrol.spawn", message: "Spawn" })
   },
   refusal: {
+    belowSea: msg({
+      id: "mapEditor.refusal.belowSea",
+      message: "Ground cannot be lowered below sea level here."
+    }),
     blocked: msg({ id: "mapEditor.refusal.blocked", message: "Something already stands there." }),
     deepWater: msg({
       id: "mapEditor.refusal.deepWater",

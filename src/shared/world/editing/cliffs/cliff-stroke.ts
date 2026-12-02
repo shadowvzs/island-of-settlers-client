@@ -1,0 +1,223 @@
+import { DMath } from "../../../math/deterministic-math";
+import { CLIFF_LEVEL_HEIGHT } from "../../constants";
+import { type CellRegion, EMPTY_REGION, getCircleRegion, unionRegions } from "../../grid-geometry";
+import { createSimplexNoise, type Noise2 } from "../../noise";
+import type { WorldData } from "../../world-data";
+import type { EditRefusal } from "../edit-refusal";
+import {
+  applyTerrainBrush, bakeTouchedStamps, terrainBrushBounds, type TerrainBrushStroke
+} from "../terrain/terrain-brush";
+import type { TerrainEditState } from "../terrain/terrain-edit-state";
+import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
+import {
+  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
+} from "./constants";
+
+export type CliffMode = typeof CLIFF_MODES[number];
+
+/** One stroke's Cliff brush settings (the panel fields, read at the press). */
+export interface CliffBrushSettings {
+  /** Sheer: whole levels (signed, never 0); its sign is also the Auto direction. */
+  levels: number;
+  mode: CliffMode;
+  radius: number;
+  /** Edge roughness 0..1 of the Sheer outline. */
+  roughness: number;
+  seed: number;
+  /** Auto: height per dab at the dab's centre. */
+  strength: number;
+}
+
+/** What one dab changed (the terrain batch refreshes these cells). */
+export interface CliffDabResult {
+  cells: CellRegion;
+  mineChanged: boolean;
+  removed: number[];
+  waterChanged: boolean;
+}
+
+interface GroundPoint {
+  x: number;
+  z: number;
+}
+
+/**
+ * One Cliff brush stroke (press to release): the vertices it changed, the cells it touched and the first
+ * refusal. Sheer dabs never stack: a vertex is lifted once per stroke.
+ */
+export interface CliffStroke {
+  changed: Set<number>;
+  noise: Noise2;
+  protectedVertices: ReadonlySet<number>;
+  refusal: EditRefusal | null;
+  region: CellRegion;
+  settings: CliffBrushSettings;
+}
+
+const createNoChange = (): CliffDabResult =>
+  ({ cells: EMPTY_REGION, mineChanged: false, removed: [], waterChanged: false });
+
+export const createCliffStroke = (world: WorldData, settings: CliffBrushSettings): CliffStroke => ({
+  changed: new Set(),
+  noise: createSimplexNoise(settings.seed),
+  protectedVertices: createCliffProtectedVertices(world),
+  refusal: null,
+  region: EMPTY_REGION,
+  settings
+});
+
+/** Outer reach of a Sheer dab (its widest perturbed radius). */
+const getSheerReach = (settings: CliffBrushSettings) =>
+  settings.radius * (1 + settings.roughness * CLIFF_EDGE_NOISE.amplitude);
+
+/** The Auto dab as an ordinary raise/lower brush (the existing raise brush code). */
+const toAutoBrush = (settings: CliffBrushSettings, point: GroundPoint): TerrainBrushStroke => {
+  const lowers = settings.levels < 0;
+  return {
+    mode: lowers ? "lower" : "raise",
+    protectCoast: lowers,
+    radius: settings.radius,
+    strength: settings.strength / RAISE_BRUSH_STEP,
+    x: point.x,
+    z: point.z
+  };
+};
+
+/** The cells a dab may change before it runs (the editor captures their history first). */
+export const getCliffDabRegion = (world: WorldData, settings: CliffBrushSettings, point: GroundPoint) => {
+  if (settings.mode === "auto") return terrainBrushBounds(world, toAutoBrush(settings, point)).cells;
+  return getCircleRegion(world, point.x, point.z, getSheerReach(settings) + 1);
+};
+
+/** Whether the vertex lies inside the dab's seeded, roughened outline. */
+const isInsideSheerDab = (stroke: CliffStroke, point: GroundPoint, x: number, z: number) => {
+  const { radius, roughness } = stroke.settings;
+  const wobble = stroke.noise(x * CLIFF_EDGE_NOISE.frequency, z * CLIFF_EDGE_NOISE.frequency);
+  const reach = radius * (1 + roughness * CLIFF_EDGE_NOISE.amplitude * wobble);
+  return DMath.hypot(x - point.x, z - point.z) <= reach;
+};
+
+/** Vertices the dab lifts for the first time in this stroke; protected ones refuse instead. */
+const listFreshSheerVertices = (world: WorldData, stroke: CliffStroke, point: GroundPoint, cells: CellRegion) => {
+  const fresh: number[] = [];
+  const stride = world.cellsX + 1;
+  for (let z = cells.minZ; z <= cells.maxZ + 1; z += 1) {
+    for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
+      const vertex = z * stride + x;
+      if (stroke.changed.has(vertex) || !isInsideSheerDab(stroke, point, x, z)) continue;
+      if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) {
+        stroke.refusal ??= "blocked";
+        continue;
+      }
+      fresh.push(vertex);
+    }
+  }
+  return fresh;
+};
+
+/** Writes a vertex height with the terrain tool's base, stamp arrays and water depth in sync (as brushes do). */
+const writeVertexHeight = (world: WorldData, state: TerrainEditState, vertex: number, height: number) => {
+  world.heights[vertex] = height;
+  state.base!.heights[vertex] = height;
+  state.rise![vertex] = 0;
+  state.ring![vertex] = 0;
+  state.lake![vertex] = 0;
+  const depth = Math.max(0, world.waterSurface[vertex]! - height);
+  const changed = Math.abs(world.waterDepth[vertex]! - depth) > WATER_DEPTH_EPSILON;
+  world.waterDepth[vertex] = depth;
+  return changed;
+};
+
+const ensureLift = (world: WorldData) => (world.cliffLift ??= new Float32Array(world.heights.length));
+
+/**
+ * A Sheer dab: every vertex inside the roughened outline not yet lifted in this stroke moves by the level step
+ * from its height at the stroke's start, and its lift records the step. Lowering below sea level is refused.
+ */
+const applySheerDab = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, point: GroundPoint) => {
+  const cells = getCliffDabRegion(world, stroke.settings, point);
+  const fresh = listFreshSheerVertices(world, stroke, point, cells);
+  const step = stroke.settings.levels * CLIFF_LEVEL_HEIGHT;
+  const floor = world.seaLevel + CLIFF_SEA_CLEARANCE;
+  if (step < 0 && fresh.some(vertex => world.heights[vertex]! + step < floor)) {
+    stroke.refusal ??= "belowSea";
+    return createNoChange();
+  }
+  if (fresh.length === 0) return createNoChange();
+  const stride = world.cellsX + 1;
+  const freshSet = new Set(fresh);
+  bakeTouchedStamps(world, state, { radius: getSheerReach(stroke.settings), x: point.x, z: point.z },
+    (x, z) => freshSet.has(z * stride + x));
+  const lift = ensureLift(world);
+  let waterChanged = false;
+  for (const vertex of fresh) {
+    waterChanged = writeVertexHeight(world, state, vertex, world.heights[vertex]! + step) || waterChanged;
+    lift[vertex] = lift[vertex]! + step;
+    stroke.changed.add(vertex);
+  }
+  return { cells, mineChanged: false, removed: [], waterChanged };
+};
+
+/** Heights of a region's vertices (to measure what the Auto dab changed). */
+const copyRegionHeights = (world: WorldData, cells: CellRegion) => {
+  const stride = world.cellsX + 1, width = cells.maxX - cells.minX + 2;
+  const copy = new Float32Array(width * (cells.maxZ - cells.minZ + 2));
+  for (let z = cells.minZ; z <= cells.maxZ + 1; z += 1) {
+    copy.set(world.heights.subarray(z * stride + cells.minX, z * stride + cells.maxX + 2), (z - cells.minZ) * width);
+  }
+  return copy;
+};
+
+/** The Auto dab's height change goes into the lift, so tops stay ordinary land for the altitude rules. */
+const addAutoLift = (world: WorldData, stroke: CliffStroke, cells: CellRegion, before: Float32Array) => {
+  const lift = ensureLift(world);
+  const stride = world.cellsX + 1, width = cells.maxX - cells.minX + 2;
+  for (let z = cells.minZ; z <= cells.maxZ + 1; z += 1) {
+    for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
+      const vertex = z * stride + x;
+      const delta = world.heights[vertex]! - before[(z - cells.minZ) * width + x - cells.minX]!;
+      if (delta === 0) continue;
+      lift[vertex] = lift[vertex]! + delta;
+      stroke.changed.add(vertex);
+    }
+  }
+};
+
+/** Notes Auto refusals: protected objects under the dab, a lowering dab at the coast (Q3). */
+const noteAutoRefusal = (world: WorldData, stroke: CliffStroke, point: GroundPoint, cells: CellRegion) => {
+  const centre = Math.round(point.z) * (world.cellsX + 1) + Math.round(point.x);
+  if (stroke.settings.levels < 0 && world.heights[centre]! <= world.seaLevel + CLIFF_SHORE_HEIGHT.coast) {
+    stroke.refusal ??= "belowSea";
+  }
+  for (let z = cells.minZ; z <= cells.maxZ + 1 && !stroke.refusal; z += 1) {
+    for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
+      if (DMath.hypot(x - point.x, z - point.z) >= stroke.settings.radius) continue;
+      if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) { stroke.refusal = "blocked"; break; }
+    }
+  }
+};
+
+/** An Auto dab: the existing soft raise/lower brush around protected vertices; walls follow on release. */
+const applyAutoDab = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, point: GroundPoint) => {
+  const brush = toAutoBrush(stroke.settings, point);
+  const { cells } = terrainBrushBounds(world, brush);
+  noteAutoRefusal(world, stroke, point, cells);
+  const before = copyRegionHeights(world, cells);
+  const result = applyTerrainBrush(world, state, brush,
+    (x, z) => !isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
+  addAutoLift(world, stroke, cells, before);
+  return result;
+};
+
+/**
+ * One dab of the stroke (the terrain tool runs it inside its batch, after the terrain tool's base is captured):
+ * Sheer lifts the roughened outline by whole levels, Auto softly raises or lowers. The stroke's region grows.
+ */
+export const applyCliffDab = (world: WorldData, state: TerrainEditState, stroke: CliffStroke,
+  point: GroundPoint): CliffDabResult => {
+  const result = stroke.settings.mode === "sheer"
+    ? applySheerDab(world, state, stroke, point)
+    : applyAutoDab(world, state, stroke, point);
+  stroke.region = unionRegions(stroke.region, result.cells);
+  return result;
+};

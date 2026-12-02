@@ -1,4 +1,5 @@
 import { isStandingBlocker } from "../../build-class";
+import { isCliffWallVertex } from "../../cliff-relief";
 import { computeCoastDistance } from "../../generation/distance-field";
 import { getCellTerrain } from "../../generation/gameplay";
 import { getHeightLevel } from "../../generation/heights";
@@ -46,6 +47,16 @@ export interface TerrainApply {
   waterChanged: boolean;
 }
 
+/**
+ * A sculpting job of another tool run inside the terrain batch (the Cliff brush): its cells (known before it
+ * runs, for the history capture) and the edit itself, which writes heights like a brush does.
+ */
+export interface TerrainSculpt {
+  apply: (world: WorldData, state: TerrainEditState) =>
+    { cells: CellRegion; mineChanged: boolean; removed: number[]; waterChanged: boolean };
+  cells: CellRegion;
+}
+
 /** The ground before the first stamp, kept to derive every stamp from. */
 const captureBase = (world: WorldData, state: TerrainEditState) => {
   state.base ??= {
@@ -72,29 +83,40 @@ const getChangeRegion = (world: WorldData, change: StampChange) => {
   });
 };
 
+/**
+ * Sculpting bakes every stamp intersecting the sculpted cells: its whole footprint leaves the stamp list and its
+ * vertices are copied into the terrain tool's base arrays, so the batch's cells grow by those footprints.
+ */
+const addBakedStampCells = (world: WorldData, state: TerrainEditState, cells: CellRegion, sculpted: CellRegion) => {
+  let grown = cells;
+  for (const stamp of state.stamps) {
+    const bounds = getStampBounds(stamp);
+    if (bounds.minX > sculpted.maxX + 1 || bounds.maxX < sculpted.minX ||
+      bounds.minZ > sculpted.maxZ + 1 || bounds.maxZ < sculpted.minZ) continue;
+    grown = unionRegions(grown, clampRegion(world, {
+      maxX: Math.ceil(bounds.maxX), maxZ: Math.ceil(bounds.maxZ),
+      minX: Math.floor(bounds.minX), minZ: Math.floor(bounds.minZ)
+    }));
+  }
+  return grown;
+};
+
 /** The cells a pending terrain batch can change (captured before it mutates the world). */
 export const getTerrainApplyRegion = (
   world: WorldData,
   state: TerrainEditState,
   changes: readonly StampChange[],
-  resets: readonly TerrainBrushStroke[] = []
+  resets: readonly TerrainBrushStroke[] = [],
+  sculpts: readonly TerrainSculpt[] = []
 ) => {
   let cells = changes.reduce<CellRegion>((region, change) =>
     unionRegions(region, getChangeRegion(world, change)), EMPTY_REGION);
   for (const brush of resets) {
-    const { cells: brushCells, reach } = terrainBrushBounds(world, brush);
-    cells = unionRegions(cells, brushCells);
-    // Sculpting bakes every intersecting stamp: its whole footprint leaves the stamp list and
-    // its vertices are copied into the terrain tool's base arrays.
-    for (const stamp of state.stamps) {
-      const bounds = getStampBounds(stamp);
-      if (bounds.minX > brush.x + reach || bounds.maxX < brush.x - reach ||
-        bounds.minZ > brush.z + reach || bounds.maxZ < brush.z - reach) continue;
-      cells = unionRegions(cells, clampRegion(world, {
-        maxX: Math.ceil(bounds.maxX), maxZ: Math.ceil(bounds.maxZ),
-        minX: Math.floor(bounds.minX), minZ: Math.floor(bounds.minZ)
-      }));
-    }
+    const { cells: brushCells } = terrainBrushBounds(world, brush);
+    cells = addBakedStampCells(world, state, unionRegions(cells, brushCells), brushCells);
+  }
+  for (const sculpt of sculpts) {
+    cells = addBakedStampCells(world, state, unionRegions(cells, sculpt.cells), sculpt.cells);
   }
   return cells;
 };
@@ -267,7 +289,8 @@ export const applyStampChanges = (
   state: TerrainEditState,
   changes: readonly StampChange[],
   ground: EditGround | null = null,
-  resets: readonly TerrainBrushStroke[] = []
+  resets: readonly TerrainBrushStroke[] = [],
+  sculpts: readonly TerrainSculpt[] = []
 ): TerrainApply => {
   captureBase(world, state);
   const highestBefore = Math.max(
@@ -279,7 +302,12 @@ export const applyStampChanges = (
     EMPTY_REGION
   );
   let waterChanged = applied.some((one) => one.waterChanged);
-  const brushed = resets.map(brush => applyTerrainBrush(world, state, brush));
+  // Terrain-tab brushes never reshape cliff walls (plan v2 Q1: masked, no refusal); sculpts run after them.
+  const keepsWalls = (x: number, z: number) => !isCliffWallVertex(world, x, z);
+  const brushed = [
+    ...resets.map(brush => applyTerrainBrush(world, state, brush, keepsWalls)),
+    ...sculpts.map(sculpt => sculpt.apply(world, state))
+  ];
   for (const brush of brushed) cells = unionRegions(cells, brush.cells);
   waterChanged ||= brushed.some(brush => brush.waterChanged);
   const neighbours = refreshNeighbourShelfProps(world, state, changes, cells);

@@ -1,4 +1,5 @@
 import { inspectLocalNavigation, type NavigationInspectionCell } from "../../../settlement/settlement-navigation-inspection";
+import { isCliffWallVertex } from "../../cliff-relief";
 import { type CellRegion,getCircleRegion, sampleSmooth } from "../../grid-geometry";
 import { smoothstep } from "../../noise";
 import { PROP, PROP_REMOVED, type WorldData } from "../../world-data";
@@ -153,7 +154,8 @@ export const previewCoastReshape = (world: WorldData, state: TerrainEditState, b
   const snapshot = createWorldSnapshot(draft, null);
   snapshot.capture({ cells: historyCells, waterChanged: true });
   const result = applyTerrainBrush(draft, nextState, { ...brush, protectCoast: false },
-    (x, z) => !protectedVertices.has(z * stride + x), createProtectedTaper(world, protectedVertices));
+    (x, z) => !protectedVertices.has(z * stride + x) && !isCliffWallVertex(world, x, z),
+    createProtectedTaper(world, protectedVertices));
   for (let pass = 0; pass < BOUNDARY_PASSES; pass++) limitBoundarySteps(world, draft, nextState.base.heights, cells);
   const flooded = listFloodedPlants(world, draft, reach, brush);
   removePropsAt(draft, flooded);

@@ -1,0 +1,75 @@
+import { type CellRegion, expandRegion, forEachRegionCell, isRegionEmpty } from "../../grid-geometry";
+import type { WorldData } from "../../world-data";
+import type { CliffStroke } from "./cliff-stroke";
+import { CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
+
+/** Lowest and highest corner and whether a corner is wet, of one cell. */
+const readCorners = (world: WorldData, x: number, z: number) => {
+  const stride = world.cellsX + 1, corner = z * stride + x;
+  const vertices = [corner, corner + 1, corner + stride, corner + stride + 1];
+  let low = Infinity, high = -Infinity, wet = false;
+  for (const vertex of vertices) {
+    const height = world.heights[vertex]!;
+    low = Math.min(low, height);
+    high = Math.max(high, height);
+    wet ||= world.waterDepth[vertex]! > 0;
+  }
+  return { high, low, vertices, wet };
+};
+
+/** Highest minus lowest ground within `reach` cells of the cell: the drop across the slope it sits on. */
+const getLocalDrop = (world: WorldData, x: number, z: number) => {
+  const stride = world.cellsX + 1, reach = CLIFF_MIN_DROP.reach;
+  let low = Infinity, high = -Infinity;
+  for (let vertexZ = Math.max(0, z - reach); vertexZ <= Math.min(world.cellsZ, z + 1 + reach); vertexZ += 1) {
+    for (let vertexX = Math.max(0, x - reach); vertexX <= Math.min(world.cellsX, x + 1 + reach); vertexX += 1) {
+      const height = world.heights[vertexZ * stride + vertexX]!;
+      low = Math.min(low, height);
+      high = Math.max(high, height);
+    }
+  }
+  return high - low;
+};
+
+/**
+ * Auto cliff's rule for one cell: beaches never; a corner rise of at least 1.2 over a local drop of at least the
+ * minimum drop (lower on the coast: a cell touching water or below sea level + 1) becomes a wall.
+ */
+const isAutoWall = (world: WorldData, x: number, z: number) => {
+  const { high, low, wet } = readCorners(world, x, z);
+  if (high - low < CLIFF_WALL_RISE.auto) return false;
+  if (low <= world.seaLevel + CLIFF_SHORE_HEIGHT.beach) return false;
+  const coastal = wet || low <= world.seaLevel + CLIFF_SHORE_HEIGHT.coast;
+  const minimumDrop = coastal ? CLIFF_MIN_DROP.coast : CLIFF_MIN_DROP.inland;
+  return getLocalDrop(world, x, z) >= minimumDrop;
+};
+
+/** Sheer's rule for one cell: a corner the stroke lifted and a corner rise of at least 1.0. */
+const isSheerWall = (world: WorldData, stroke: CliffStroke, x: number, z: number) => {
+  const { high, low, vertices } = readCorners(world, x, z);
+  return high - low >= CLIFF_WALL_RISE.sheer && vertices.some(vertex => stroke.changed.has(vertex));
+};
+
+/** A wall cell stays a wall (hysteresis) until its corner rise falls below 0.9. */
+const keepsWall = (world: WorldData, x: number, z: number) => {
+  const { high, low } = readCorners(world, x, z);
+  return high - low >= CLIFF_WALL_RISE.keep;
+};
+
+const isNewWall = (world: WorldData, stroke: CliffStroke, x: number, z: number) =>
+  stroke.settings.mode === "sheer" ? isSheerWall(world, stroke, x, z) : isAutoWall(world, x, z);
+
+/**
+ * On stroke release (never while brushing): the wall mask of the stroke's cells plus a margin, in a fixed
+ * row-major scan (deterministic). Returns the derived cells (empty when the stroke changed nothing).
+ */
+export const updateCliffWalls = (world: WorldData, stroke: CliffStroke): CellRegion => {
+  if (isRegionEmpty(stroke.region)) return stroke.region;
+  const cells = expandRegion(world, stroke.region, CLIFF_WALL_MARGIN);
+  const walls = (world.cliffWall ??= new Uint8Array(world.cellsX * world.cellsZ));
+  forEachRegionCell(world, cells, (cell, x, z) => {
+    const wall = walls[cell] === 1 ? keepsWall(world, x, z) : isNewWall(world, stroke, x, z);
+    walls[cell] = wall ? 1 : 0;
+  });
+  return cells;
+};
