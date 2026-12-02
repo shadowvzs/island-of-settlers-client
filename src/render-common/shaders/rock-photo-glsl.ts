@@ -77,6 +77,17 @@ vec3 getPhotoNormal(vec3 normal, PhotoUv uv, vec3 weights, float strength) {
 }
 
 /**
+ * Grass cap on summits and terraces (vertex cover mask.y, plan 4.4): a feathered green turf on top-facing faces,
+ * broken up by noise so its edge never reads as a decal; returns the cover share in w.
+ */
+vec4 applyPhotoCover(vec3 albedo, vec3 normal, vec4 mask, float patches, float breakup) {
+  float facing = smoothstep(0.45, 0.8, normal.y);
+  float cover = smoothstep(0.3, 0.7, mask.y + breakup * 0.35) * facing;
+  vec3 turf = mix(vec3(0.24, 0.36, 0.09), vec3(0.36, 0.45, 0.14), patches) * (0.85 + breakup * 0.4);
+  return vec4(mix(albedo, turf, cover), cover);
+}
+
+/**
  * The photo rock surface in the RockSurface contract of ROCK_SURFACE_GLSL: photo colour and relief, then the
  * same vertex zones as the sculpted rock (foot soil, summit/terrace moss and grass, cavity, wet rock, snow).
  */
@@ -90,12 +101,15 @@ RockSurface getRockPhotoSurface(vec3 world, vec3 normal, vec4 mask, vec4 extra) 
   float loose = smoothstep(0.25, 0.8, mask.z + (albedoHeight.a - 0.5) * 0.4 + breakup * 0.3);
   vec3 soil = vec3(0.33, 0.28, 0.21) * (0.85 + albedoHeight.a * 0.3);
   vec3 albedo = mix(albedoHeight.rgb, soil, loose * 0.85);
-  albedo = applyShelfGrowth(albedo, normal, mask, noise.meso.w, breakup);
+  vec4 covered = applyPhotoCover(albedo, normal, mask, noise.meso.w, breakup);
+  albedo = covered.rgb;
   float wetness = extra.w;
   albedo = applyWetRock(albedo, normal, wetness, breakup);
   vec4 heightZones = vec4(albedoHeight.a, 0.5, loose, mask.w);
   vec2 snowPatches = vec2(noise.regional.w, noise.meso.z);
-  float snow = getSnowCover(world, normal, mask, heightZones, snowPatches) * (1.0 - wetness);
+  // formations stand on lowland: snow only where the island's winter snow map lies, never by altitude alone
+  float snow = getSnowCover(world, normal, mask, heightZones, snowPatches) * (1.0 - wetness)
+    * getSnowMap(world.xz);
   albedo = mix(albedo, getSnowColor(world, normal, snowPatches), snow);
   float crevice = smoothstep(0.25, 0.9, mask.w);
   RockSurface surface;
@@ -108,7 +122,7 @@ RockSurface getRockPhotoSurface(vec3 world, vec3 normal, vec4 mask, vec4 extra) 
   surface.normal = normalize(mix(detailNormal, getSnowNormal(normal), snow));
 #endif
   surface.occlusion = mix(mix(1.0, surfaceMaps.b, 0.8) * (1.0 - crevice * 0.5), 1.0, snow * 0.7);
-  surface.roughness = mix(mix(surfaceMaps.a, 0.95, loose), 0.45, wetness * 0.6);
+  surface.roughness = mix(mix(mix(surfaceMaps.a, 0.95, loose), 0.97, covered.w), 0.45, wetness * 0.6);
   surface.roughness = mix(surface.roughness, 0.6, snow);
   surface.snow = snow;
   surface.detailed = 1.0;

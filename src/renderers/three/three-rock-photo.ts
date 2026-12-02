@@ -1,4 +1,4 @@
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+import { NoColorSpace, RepeatWrapping, type Texture } from "three";
 import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
@@ -20,10 +20,11 @@ export type RockPhotoTier = "high" | "minimal";
 const textureUrl = (id: string, map: "albedo" | "surface", tier: RockPhotoTier) =>
   new URL(`../../../assets/textures/rocks/${id}-${map}.${tier}.ktx2`, import.meta.url).href;
 
-const prepare = (texture: Texture, colour: boolean, anisotropy: number) => {
+/** Both maps are sampled raw: the rock shader works in display colour (as the island lights), no sRGB decode. */
+const prepare = (texture: Texture, anisotropy: number) => {
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
-  texture.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
+  texture.colorSpace = NoColorSpace;
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
   return texture;
@@ -40,9 +41,9 @@ export const createRockPhotoLibrary = (loader: KTX2Loader, tier: RockPhotoTier, 
       loader.loadAsync(textureUrl(id, "albedo", tier)),
       loader.loadAsync(textureUrl(id, "surface", tier))
     ]).then(([albedo, surface]) => ({
-      albedo: prepare(albedo, true, anisotropy),
+      albedo: prepare(albedo, anisotropy),
       scale: entry.scale,
-      surface: prepare(surface, false, anisotropy)
+      surface: prepare(surface, anisotropy)
     }));
     loaded.set(id, pending);
     return pending;

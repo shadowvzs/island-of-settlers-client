@@ -20,7 +20,7 @@ import {
 
 import { getRockNoise } from "./rock-detail";
 import { getRockSnowLine, getSnowColor, getSnowCover, getSnowNormal } from "./rock-form";
-import { applyShelfGrowth, applyWetRock, type RockSurface } from "./rock-surface";
+import { applyWetRock, type RockSurface } from "./rock-surface";
 
 /**
  * TSL twin of `rock-photo-glsl.ts` (ROCK_PHOTO_GLSL): every function keeps the GLSL name, inputs
@@ -137,6 +137,15 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
    * The photo rock surface in the RockSurface contract: photo colour and relief, then the same
    * vertex zones as the sculpted rock. `footprint` is `length(fwidth(world))`.
    */
+  /** GLSL `applyPhotoCover`: the grass cap on summits and terraces; cover share in w. */
+  const applyPhotoCover = (albedo: TslNode, normal: TslNode, mask: TslNode, patches: TslNode,
+    breakup: TslNode): TslNode => {
+    const facing = smoothstep(0.45, 0.8, normal.y);
+    const cover = smoothstep(0.3, 0.7, mask.y.add(breakup.mul(0.35))).mul(facing);
+    const turf = mix(vec3(0.24, 0.36, 0.09), vec3(0.36, 0.45, 0.14), patches).mul(float(0.85).add(breakup.mul(0.4)));
+    return vec4(mix(albedo, turf, cover), cover);
+  };
+
   const getRockPhotoSurface = (world: TslNode, normal: TslNode, mask: TslNode, extra: TslNode,
     footprint: TslNode): RockSurface => {
     const uv = getPhotoUv(world, normal);
@@ -149,14 +158,16 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
       mask.z.add(albedoHeight.a.sub(0.5).mul(0.4)).add(breakup.mul(0.3)));
     const soil = vec3(0.33, 0.28, 0.21).mul(float(0.85).add(albedoHeight.a.mul(0.3)));
     let albedo: TslNode = mix(albedoHeight.rgb, soil, loose.mul(0.85));
-    albedo = applyShelfGrowth(albedo, normal, mask, noise.meso.w, breakup);
+    const covered = applyPhotoCover(albedo, normal, mask, noise.meso.w, breakup);
+    albedo = covered.rgb;
     const wetness = extra.w;
     albedo = applyWetRock(albedo, normal, wetness, breakup);
     const heightZones = vec4(albedoHeight.a, 0.5, loose, mask.w);
     const snowPatches = vec2(noise.regional.w, noise.meso.z);
     const snowLine = getRockSnowLine(world, inputs.snowAt);
+    // formations stand on lowland: snow only where the island's winter snow map lies
     const snow = getSnowCover(world, normal, mask, heightZones, snowPatches, snowLine)
-      .mul(float(1).sub(wetness));
+      .mul(float(1).sub(wetness)).mul(inputs.snowAt(world.xz));
     albedo = mix(albedo, getSnowColor(world, normal, snowPatches), snow);
     const crevice = smoothstep(0.25, 0.9, mask.w);
     let surfaceNormal: TslNode = normal;
@@ -166,7 +177,7 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
       const detailNormal = getPhotoNormal(normal, uv, uv.weights, strength);
       surfaceNormal = normalize(mix(detailNormal as TslNode, getSnowNormal(normal), snow) as TslNode);
     }
-    const dryRoughness = mix(mix(surfaceMaps.a, 0.95, loose), 0.45, wetness.mul(0.6));
+    const dryRoughness = mix(mix(mix(surfaceMaps.a, 0.95, loose), 0.97, covered.w), 0.45, wetness.mul(0.6));
     return {
       albedo: albedo.mul(float(1).sub(crevice.mul(0.22).mul(float(1).sub(snow)))),
       detailed: float(1),
