@@ -11,9 +11,7 @@ const HUNTER_RADIUS = STONEMASON_RADIUS * 1.5;
 const FALLBACK_WORK_RADIUS = 10;
 /** The lookout charts this radius (three fish ranges), scaled by its sight upgrade. */
 export const LOOKOUT_SIGHT_RADIUS = STONEMASON_RADIUS * 3;
-const MATERIAL_WORK_TYPES = (typeId: number) =>
-  typeId >= 41 && typeId <= 56 && (typeId - 41) % 4 !== 3;
-const ACCESS_ORIGIN_TYPES = new Set([19, 36, 37, 43, 47, 51, 55, 60]);
+const ACCESS_ORIGIN_TYPES = new Set([19, 36, 37, 60]);
 
 export const resourceWorkRadius = (kind: string) => {
   if (["tree", "stone", "fish", "plant"].includes(kind)) return STONEMASON_RADIUS;
@@ -23,7 +21,7 @@ export const resourceWorkRadius = (kind: string) => {
 
 /** Type-only radius used by offline estimates, tests and non-building callers. */
 export const buildingWorkRadius = (typeId: number): number | null => {
-  if ([17, 18, 19, 20].includes(typeId) || MATERIAL_WORK_TYPES(typeId)) return STONEMASON_RADIUS;
+  if ([17, 18, 19, 20].includes(typeId)) return STONEMASON_RADIUS;
   if (typeId === 36) return SHIPYARD_RADIUS;
   if (typeId === 22) return HUNTER_RADIUS;
   if (typeId === 37 || typeId === 60 || typeId === 27) return DEFAULT_FARM_RADIUS;

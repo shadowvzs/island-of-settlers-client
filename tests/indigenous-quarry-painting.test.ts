@@ -11,7 +11,7 @@ import { createIndigenousPigmentStoneSurface } from "../src/renderers/three/buil
 import { createRomanBuilding, createRomanPartGeometry } from "../src/renderers/three/buildings/roman-building";
 import { createPlainBuildingMaterials } from "./helpers/building-materials";
 
-const quarryIds = [19, 43, 47, 51, 55];
+const quarryIds = [19];
 
 it.each([true, false])("inherits the actual stone lighting without moving projected ink (%s)", detailed => {
   const material = new MeshBasicMaterial();

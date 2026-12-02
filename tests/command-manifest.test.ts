@@ -16,7 +16,7 @@ const SIMULATION_QUERIES = [
   "abandonedHandcarts", "adventure", "adventureCampSites", "adventureIslands", "allowsBuilding",
   "authoredObjectHandle", "authoredScenarioStatus", "script", "scriptSnapshot", "storyLockedSoldiers", "availableSettlers", "bridgeBankSafe", "bridgeConstructions", "bridgeIdAt",
   "bridgeSiteFrames", "bridgeUpgradeAvailability", "bridges", "buildingAvailability", "buildingLockLevel",
-  "buildingTierBlock", "homeBuildingRules", "buildingNation", "buildings",
+  "hiddenProductionChoices", "homeBuildingRules", "buildingNation", "buildings", "lockedProductionChoices",
   "campaignOutcome", "campaignSettlers",
   "campaignRequirements", "canDeliverHome", "canEditStorageTerrain", "canSetPlayerNation", "catapultAmmo",
   "colony", "colonyExpeditions", "colonyIslands", "colonyLanding", "colonyTroops", "commanderControlProblem",

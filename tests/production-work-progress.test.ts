@@ -21,9 +21,10 @@ describe("production work progress from authoritative clocks", () => {
       .toEqual({ workProgress: .5, workProgressLabel: "Working" });
     expect(report(33, structuredClone(actor))).toEqual(report(33, actor));
   });
-  it.each([20, 41, 45, 49, 53])("reads actual planting time for nursery %s, including upgrades", type => {
-    expect(report(type, worker("foresterPlant", FORESTER_PLANT_SECONDS / 2, { productionSeconds: 20 }),
-      { workshopUpgrade: { level: 1 } })).toEqual({ workProgress: .5, workProgressLabel: "Planting" });
+  it.each([undefined, "hardwoodLogs", "cedarLogs", "walnutLogs", "mahoganyLogs"])(
+    "reads actual planting time for a nursery of tier %s, including upgrades", selectedOutput => {
+    expect(report(20, worker("foresterPlant", FORESTER_PLANT_SECONDS / 2, { productionSeconds: 20 }),
+      { selectedOutput, workshopUpgrade: { level: 1 } })).toEqual({ workProgress: .5, workProgressLabel: "Planting" });
   });
   it("keeps one monotonic fishing cycle across cast, wait and reel transitions", () => {
     const { cast, reel, wait } = FISHING_WORK_TIMING;
@@ -45,14 +46,14 @@ describe("production work progress from authoritative clocks", () => {
   it("reads the felling controller without advancing it, including restored saved state", () => {
     const controller = createFellingController(); controller.fell(9, 10, .5);
     const saved = structuredClone(controller.saveState());
-    const b = building(42), actor = worker("waitTreeFall", 0,
+    const b = { ...building(17), selectedOutput: "hardwoodLogs" }, actor = worker("waitTreeFall", 0,
       { target: { id: 9, kind: "tree", x: 1, z: 2 } });
-    const before = productionWorkProgress(b, actor, getProductionRule(42), id => controller.getWorkProgress(id, 11));
+    const before = productionWorkProgress(b, actor, getProductionRule(17), id => controller.getWorkProgress(id, 11));
     expect(before.workProgressLabel).toBe("Chopping");
     expect(before.workProgress).toBeGreaterThan(0);
     expect(controller.saveState()).toEqual(saved);
     const restored = createFellingController(); restored.loadState(saved);
-    expect(productionWorkProgress(b, actor, getProductionRule(42), id => restored.getWorkProgress(id, 11)))
+    expect(productionWorkProgress(b, actor, getProductionRule(17), id => restored.getWorkProgress(id, 11)))
       .toEqual(before);
     expect(controller.getWorkProgress(9, 100)).toBeUndefined();
   });

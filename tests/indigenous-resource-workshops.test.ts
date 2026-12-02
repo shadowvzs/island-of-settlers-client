@@ -14,8 +14,8 @@ import { createIndigenousWorkshopStoneGeometry } from "../src/renderers/three/bu
 import { createRomanBuilding } from "../src/renderers/three/buildings/roman-building";
 import { createPlainBuildingMaterials } from "./helpers/building-materials";
 
-const quarries = [19, 43, 47, 51, 55];
-const foresters = [20, 41, 45, 49, 53];
+const quarries = [19];
+const foresters = [20];
 const levels = [1, 2, 3, 4, 5] as const;
 
 it("fills its bonded masonry cells with broad dimensional faces and narrow joints", () => {
@@ -149,7 +149,6 @@ it("retains the complete stock bench load path and every stone slot at all tiers
     for (const stone of stones) {
       const bounds = getRomanPartBounds(stone);
       if (stone.stock!.slot < 3) expect(bounds.min[1]).toBeCloseTo(top, 6);
-      else if (id === 55) expect(bounds.min[1]).toBeCloseTo(.55, 6);
       else expect(bounds.min[1]).toBeCloseTo(stones[stone.stock!.slot - 3]!.position[1] + stone.size[1] / 2, 6);
     }
     const feet = recipe.parts.filter(part => part.workyardAssembly === "resource-19" &&
@@ -195,7 +194,6 @@ it("seats the actual carried mineral shapes without floating or intersecting adj
     const slots = getRomanWareStockSlots(recipe, scale);
     expect(slots).toHaveLength(6);
     for (const slot of slots.filter(slot => slot.stock.slot >= 3)) {
-      if (id === 55) { expect(slot.bottom).toBeCloseTo(.55, 6); continue; }
       expect(slot.support, `${id}/${level}/${detailed}/slot${slot.stock.slot}`).toBeDefined();
       const below = slot.support!;
       const placement = romanWareStockPlacement(below, below.stock.ware, scale);
@@ -210,41 +208,6 @@ it("seats the actual carried mineral shapes without floating or intersecting adj
       expect(right.center[0] - rightWidth / 2).toBeGreaterThan(left.center[0] + leftWidth / 2);
     }
   }
-});
-
-it("places real Granite mesh vertices on supported rack boards at every level and detail setting", () => {
-  const materials = createPlainBuildingMaterials();
-  try {
-    const definition = BUILDING_CATALOG.find(value => value.id === 55)!;
-    for (const detailed of [true, false]) for (const level of levels) {
-      const recipe = leveledBuildingRecipe(definition, "indigenous", detailed, level);
-      const model = createRomanBuilding(definition, materials, detailed, recipe, "indigenous");
-      try {
-        model.root.updateMatrixWorld(true);
-        for (let slot = 0; slot < 6; slot++) {
-          const stock = model.root.getObjectByName(`stock_output_${slot}_granite`)!;
-          expect(stock).toBeDefined();
-          const vertices: Vector3[] = [];
-          stock.traverse(object => {
-            if (!(object instanceof Mesh)) return;
-            const positions = object.geometry.getAttribute("position");
-            for (let index = 0; index < positions.count; index++) vertices.push(new Vector3()
-              .fromBufferAttribute(positions, index).applyMatrix4(object.matrixWorld));
-          });
-          const minimum = Math.min(...vertices.map(vertex => vertex.y));
-          expect(minimum).toBeCloseTo(slot < 3 ? .29 : .55, 6);
-          const contacts = vertices.filter(vertex => Math.abs(vertex.y - minimum) < .000001);
-          expect(contacts.length).toBeGreaterThan(0);
-          for (const point of contacts) {
-            expect(point.x).toBeGreaterThan(-1.08);
-            expect(point.x).toBeLessThan(.02);
-            expect(point.z).toBeGreaterThan(.70);
-            expect(point.z).toBeLessThan(1.10);
-          }
-        }
-      } finally { model.dispose(); }
-    }
-  } finally { Object.values(materials).forEach(material => material.dispose()); }
 });
 
 it("preserves the timber door hinge and clears the whole moving leaf at all four rotations", () => {

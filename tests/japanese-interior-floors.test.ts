@@ -27,7 +27,7 @@ it("finishes actual room floors across every Japanese roster, level and detail l
 });
 
 it("includes the Lodge early return and room-scale boards on every bamboo Forester", () => {
-  for (const detailed of [true, false]) for (const id of [20, 41, 45, 49, 53, 62]) {
+  for (const detailed of [true, false]) for (const id of [20, 62]) {
     const recipe = createNationBuildingRecipe(getBuildingDefinition(id), "japanese", detailed);
     const floors = recipe.parts.filter(isJapaneseInteriorFloor);
     expect(floors.length, `${id}/${detailed}`).toBeGreaterThan(0);

@@ -10,8 +10,7 @@ import { DEFAULT_WORLD_OPTIONS } from "../src/shared/world/generation/generate-w
 import { cachedWorld } from "./helpers/cached-worlds";
 import { huntingWorld } from "./helpers/hunting-world";
 
-const MARBLE_QUARRY = 43;
-const LIMESTONE_QUARRY = 47;
+const QUARRY = 19;
 const FORESTER = 20;
 const DEPOSIT_SPOT = { x: 30.5, z: 26.5 };
 
@@ -31,26 +30,31 @@ const totalMarble = (simulation: ReturnType<typeof createSettlementSimulation>) 
     (building.output.marble ?? 0), 0) +
   simulation.frames().filter(actor => actor.ware === "marble").length;
 
-describe("specialist quarries follow their deposits", () => {
-  it("refuses the marble quarry on a home island without a marble deposit", () => {
+/** A placed, finished and connected home quarry working marble. */
+const marbleQuarry = (simulation: ReturnType<typeof createSettlementSimulation>) => {
+  const [width, depth] = getBuildingDefinition(QUARRY).gridFootprint;
+  const placed = simulation.placeBuilding(QUARRY, 22 + width % 2 / 2, 17 + depth % 2 / 2);
+  expect(placed.ok, placed.reason).toBe(true);
+  const quarry = placed.building!;
+  Object.assign(quarry, { construction: 1, foundationProgress: 1, required: {} });
+  expect(simulation.connectRoads(simulation.headquarters.access, quarry.access)).toBe(true);
+  expect(simulation.setProductionMode(quarry.uid, "marble")).toBe(true);
+  return quarry;
+};
+
+describe("quarry tiers follow their deposits", () => {
+  it("offers no marble tier on a home island without a marble deposit", () => {
     const { simulation } = homeIsland(false);
-    expect(simulation.allowsBuilding(MARBLE_QUARRY)).toBe(false);
-    const placed = simulation.placeBuilding(MARBLE_QUARRY, 22, 17);
-    expect(placed.ok).toBe(false);
-    expect(placed.reason).toContain("marble deposit");
+    const quarry = simulation.placeBuilding(QUARRY, 22, 17).building!;
+    expect(simulation.hiddenProductionChoices(quarry.uid)).toContain("marble");
+    expect(simulation.setProductionMode(quarry.uid, "marble")).toBe(false);
   });
 
-  it("builds and runs the marble quarry at an editor placed deposit on a home island", () => {
+  it("runs a quarry on the marble tier at an editor placed deposit on a home island", () => {
     const { simulation } = homeIsland(true);
-    expect(simulation.allowsBuilding(MARBLE_QUARRY)).toBe(true);
-    // The deposit's stone decides: no limestone deposit, no limestone quarry.
-    expect(simulation.allowsBuilding(LIMESTONE_QUARRY)).toBe(false);
-    const [width, depth] = getBuildingDefinition(MARBLE_QUARRY).gridFootprint;
-    const placed = simulation.placeBuilding(MARBLE_QUARRY, 22 + width % 2 / 2, 17 + depth % 2 / 2);
-    expect(placed.ok, placed.reason).toBe(true);
-    const quarry = placed.building!;
-    Object.assign(quarry, { construction: 1, foundationProgress: 1, required: {} });
-    expect(simulation.connectRoads(simulation.headquarters.access, quarry.access)).toBe(true);
+    const quarry = marbleQuarry(simulation);
+    // The deposit's stone decides: no limestone deposit, no limestone tier.
+    expect(simulation.setProductionMode(quarry.uid, "limestone")).toBe(false);
     for (let step = 0; step < 450 * 20 && totalMarble(simulation) === 0; step++) simulation.update(.05);
     expect(totalMarble(simulation)).toBeGreaterThan(0);
     const [deposit] = simulation.marbleDeposits();
@@ -59,10 +63,7 @@ describe("specialist quarries follow their deposits", () => {
 
   it("a worked out marble deposit vanishes, waits for a covered spot and grows back like a boulder", () => {
     const { simulation } = homeIsland(true, 1);
-    const [width, depth] = getBuildingDefinition(MARBLE_QUARRY).gridFootprint;
-    const quarry = simulation.placeBuilding(MARBLE_QUARRY, 22 + width % 2 / 2, 17 + depth % 2 / 2).building!;
-    Object.assign(quarry, { construction: 1, foundationProgress: 1, required: {} });
-    expect(simulation.connectRoads(simulation.headquarters.access, quarry.access)).toBe(true);
+    marbleQuarry(simulation);
     const deposit = () => simulation.marbleDeposits()[0]!;
     for (let step = 0; step < 450 * 20 && deposit().remaining > 0; step++) simulation.update(.05);
     expect(deposit().remaining).toBe(0);

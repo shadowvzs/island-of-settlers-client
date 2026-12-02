@@ -331,7 +331,7 @@ describe("level benefits and non-workshop upgrades", () => {
     expect(benefits(33)).toEqual([
       ["+10% work speed", "Unlocks hardwood planks"], ["+20% work speed", "Unlocks cedar planks"],
       ["+30% work speed", "Unlocks walnut planks"], ["+40% work speed", "Unlocks mahogany planks"]]);
-    for (const typeId of [42, 46, 50, 54]) expect(benefits(typeId)[3]).toEqual(["+40% work speed"]);
+    expect(benefits(17)[3]).toEqual(["+40% work speed"]);
     for (const typeId of [7, 1000]) expect(workshopUpgradeLevels(typeId)).toEqual([]);
   });
   it("applies lookout, tavern, door and territory factors only to completed player upgrades", () => {

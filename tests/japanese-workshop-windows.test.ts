@@ -1,7 +1,7 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { expect, it } from "vitest";
 
-import { getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
+import { BUILDING_CATALOG, getBuildingDefinition } from "../src/render-common/buildings/building-catalog";
 import { nationTriangleBudget } from "../src/render-common/buildings/building-triangle-budgets";
 import { JAPANESE_OPEN_WORKSHOPS } from "../src/render-common/buildings/japanese-workshop-windows";
 import { leveledBuildingRecipe } from "../src/render-common/buildings/levels/leveled-building-recipe";
@@ -9,13 +9,16 @@ import { createLevelPlanRecipe } from "../src/render-common/buildings/nation-bui
 import { createRomanBuilding, createRomanPartGeometry } from "../src/renderers/three/buildings/roman-building";
 import { createPlainBuildingMaterials, stubPaintCanvas } from "./helpers/building-materials";
 
+/** The retired tier specialists stay in the list as rollback art; only active buildings are built here. */
+const ACTIVE_OPEN_WORKSHOPS = JAPANESE_OPEN_WORKSHOPS.filter(id => BUILDING_CATALOG.some(entry => entry.id === id));
+
 it.each([true, false])("keeps Japanese workshop and HQ window sightlines clear at every tier (%s)", detailed => {
   const material = new MeshBasicMaterial({ side: DoubleSide });
   try {
-    for (const id of [0, ...JAPANESE_OPEN_WORKSHOPS]) for (const level of [1, 2, 3, 4, 5] as const) {
+    for (const id of [0, ...ACTIVE_OPEN_WORKSHOPS]) for (const level of [1, 2, 3, 4, 5] as const) {
       const recipe = leveledBuildingRecipe(getBuildingDefinition(id), "japanese", detailed, level);
       const panes = recipe.parts.filter(part => part.windowShadow && !part.doorwayShadow);
-      if (detailed || ![19, 43, 47, 51, 55].includes(id))
+      if (detailed || id !== 19)
         expect(panes.length, `${id}/${level}: authored windows`).toBeGreaterThan(0);
       const obstacles = recipe.parts.filter(part => !part.windowShadow && !part.stock).map(part => {
         const mesh = new Mesh(createRomanPartGeometry(part, detailed), material);
@@ -45,21 +48,11 @@ it.each([true, false])("keeps Japanese workshop and HQ window sightlines clear a
   } finally { material.dispose(); }
 });
 
-it("removes the Japanese specialist wall trellis and keeps productive nursery stock", () => {
-  for (const detailed of [true, false]) for (const id of [41, 45, 49, 53]) {
-    const recipe = leveledBuildingRecipe(getBuildingDefinition(id), "japanese", detailed, 5);
-    expect(recipe.parts.filter(part => !part.stock && !part.workyardAssembly && part.surface === "leaf" &&
-      part.position[2] < .8 && part.position[1] > .45)).toEqual([]);
-    expect(recipe.parts.some(part => part.workyardAssembly === "resource-20")).toBe(true);
-    expect(recipe.parts.some(part => part.shape === "forester-tree-sign")).toBe(true);
-  }
-});
-
 it("preserves all physical anchors and budgets, with one exact50%black material", () => {
   stubPaintCanvas();
   const materials = createPlainBuildingMaterials();
   try {
-    for (const detailed of [true, false]) for (const id of [0, ...JAPANESE_OPEN_WORKSHOPS])
+    for (const detailed of [true, false]) for (const id of [0, ...ACTIVE_OPEN_WORKSHOPS])
       for (const level of [1, 2, 3, 4, 5] as const) {
         const definition = getBuildingDefinition(id), recipe = leveledBuildingRecipe(definition, "japanese", detailed, level);
         const original = createLevelPlanRecipe(definition, detailed, level).plan;

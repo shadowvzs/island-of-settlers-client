@@ -143,11 +143,11 @@ describe("original Roman building library", () => {
   });
   it("retains the explicit active catalog and reserves removed identities", () => {
     const retained = [...Array.from({ length: 63 }, (_, id) => id)]
-      .filter(id => ![30, 38, 44, 48, 52, 56].includes(id));
+      .filter(id => ![30, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56].includes(id));
     expect(BUILDING_CATALOG.map(building => building.id).sort((a, b) => a - b)).toEqual(retained);
     expect(getBuildingDefinition(20).task).toBe("plant");
     expect(getBuildingDefinition(17).task).toBe("fell");
-    for (const id of [30, 38, 44, 48, 52, 56, 63])
+    for (const id of [30, 38, 42, 44, 48, 52, 56, 63])
       expect(() => getBuildingDefinition(id)).toThrow(`Unknown building ID: ${id}`);
     expect(getBuildingDefinition(16).name).toBe("Catapult Tower");
     expect(getBuildingDefinition(7).name).toBe("Monument");

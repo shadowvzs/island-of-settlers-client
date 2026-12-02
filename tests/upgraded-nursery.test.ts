@@ -17,7 +17,7 @@ const worldFixture = (size = 48) => ({
   mineZone: new Uint16Array(size ** 2)
 }) as unknown as WorldData;
 
-const nurseryCycle = (typeId: number, upgraded: boolean, success: boolean, restore = false) => {
+const nurseryCycle = (tierWare: string | undefined, upgraded: boolean, success: boolean, restore = false) => {
   const world = worldFixture();
   let planted = 0, serialized = false;
   const context = { options: { world, roads: { route: () => null },
@@ -28,11 +28,12 @@ const nurseryCycle = (typeId: number, upgraded: boolean, success: boolean, resto
   } as unknown as SettlementContext;
   // Both nurseries share this existing entrance; the helper receives authoritative building type.
   let building = makeBuilding(context, 20, 20, 20);
-  Object.assign(building, { typeId, construction: 1, worker: 0, workshopUpgrade: upgraded ? { level: 1 } : undefined });
+  Object.assign(building, { construction: 1, selectedOutput: tierWare, worker: 0,
+    workshopUpgrade: upgraded ? { level: 1 } : undefined });
   let actor = { uid: 0, home: 0, job: "Forester", tool: "shovel", building: building.uid,
     x: building.access.x, z: building.access.z, y: 0, visible: true, yaw: 0, ware: null,
     action: "idle", phase: "inside", timer: 0, path: [], pathIndex: 0, animationTime: 0,
-    preparedTarget: { id: 1, kind: "plant", x: 26.5, z: 26.5 }
+    preparedTarget: { id: 1, kind: "plant", x: 26.5, z: 26.5 }, productionOutput: tierWare
   } as SettlementActor;
   context.buildings.push(building); context.actors.push(actor);
   startForesterPickup(context, actor, building);
@@ -56,11 +57,12 @@ const nurseryCycle = (typeId: number, upgraded: boolean, success: boolean, resto
 };
 
 describe("upgraded nursery in-place work runs 10% faster (2026-10-19)", () => {
-  it.each([20, 41])("plays nursery %i pickup and planting 10%% faster with unchanged walks and planting count", typeId => {
-    const base = nurseryCycle(typeId, false, true).phases;
-    const upgraded = nurseryCycle(typeId, true, true).phases;
+  it.each([undefined, "hardwoodLogs"])("plays nursery tier %s pickup and planting 10%% faster, same walks and count",
+    tierWare => {
+    const base = nurseryCycle(tierWare, false, true).phases;
+    const upgraded = nurseryCycle(tierWare, true, true).phases;
     // Halved production times and the hardwood tier (BAL-01) scale both runs.
-    const scale = productionTimeScale(typeId);
+    const scale = productionTimeScale(20, tierWare);
     expect(base.foresterPlant).toBeCloseTo(8 * scale, 1);
     expect(upgraded.foresterPlant).toBeCloseTo(8 * scale / 1.1, 1);
     expect(upgraded.foresterPickup).toBeCloseTo(scale / 1.1, 1);
@@ -68,16 +70,16 @@ describe("upgraded nursery in-place work runs 10% faster (2026-10-19)", () => {
       expect(upgraded[phase]).toBeCloseTo(base[phase]!, 2);
   });
   it("returns a failed sapling faster without creating another tree or losing its nursery stock", () => {
-    const base = nurseryCycle(20, false, false).phases;
-    const upgraded = nurseryCycle(20, true, false).phases;
+    const base = nurseryCycle(undefined, false, false).phases;
+    const upgraded = nurseryCycle(undefined, true, false).phases;
     const scale = productionTimeScale(20);
     expect(base.foresterReturn).toBeCloseTo(scale, 1);
     expect(upgraded.foresterReturn).toBeCloseTo(scale / 1.1, 1);
     expect(upgraded.foresterReturnWalk).toBeCloseTo(base.foresterReturnWalk!, 2);
   });
   it("retains exact nursery progress when its existing actor/building state is serialized mid-plant", () => {
-    const resumed = nurseryCycle(41, true, true, true);
+    const resumed = nurseryCycle("hardwoodLogs", true, true, true);
     expect(resumed.serialized).toBe(true);
-    expect(resumed.phases).toEqual(nurseryCycle(41, true, true).phases);
+    expect(resumed.phases).toEqual(nurseryCycle("hardwoodLogs", true, true).phases);
   });
 });

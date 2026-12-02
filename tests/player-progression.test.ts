@@ -1,7 +1,6 @@
 import {
   BIG_QUEST_LEVEL, buildingExperience, dailyQuestGoods, deliveryWaresForLevel, LEVEL_THRESHOLDS,
-  levelForExperience, levelProgress, levelUpReward, MAX_PLAYER_LEVEL, MEDIUM_QUEST_LEVEL, questWaresForLevel,
-  SAWMILL_RECIPES
+  levelForExperience, levelProgress, levelUpReward, MAX_PLAYER_LEVEL, MEDIUM_QUEST_LEVEL, questWaresForLevel
 } from "@shared/catalog/balance";
 import { describe, expect, it } from "vitest";
 
@@ -15,7 +14,7 @@ import {
   awardExperience, completeQuest, createPlayerProgress, questDayKey, recordProduction, refreshQuests,
   validatePlayerProgress
 } from "../src/shared/progression/player-progress";
-import { PRODUCTION_RULES } from "../src/shared/settlement/production-rules";
+import { buildingProducts } from "../src/shared/settlement/production-choices";
 
 describe("player levels", () => {
   it("follows the 80-level curve: 100 XP per level at first, steep later, ×1.10 per step from 61", () => {
@@ -91,8 +90,8 @@ describe("daily quests", () => {
     const colonyMaterials = new Set(["hardwoodLogs", "marble", "hardwoodPlanks"]);
     for (let level = 1; level <= 30; level++)
       for (const ware of questWaresForLevel(level).filter(entry => !colonyMaterials.has(entry))) {
-        const makers = BUILDING_CATALOG.filter(entry => PRODUCTION_RULES[entry.id]?.outputs.includes(ware) ||
-          (entry.id === 33 && SAWMILL_RECIPES.some(recipe=>recipe.output === ware)));
+        // A material tier is a choice of the Woodcutter/Quarry, a plank recipe of the Sawmill (buildingProducts).
+        const makers = BUILDING_CATALOG.filter(entry => buildingProducts(entry.id).includes(ware));
         expect(makers.some(entry => isBuildingUnlocked(entry.id, level)), `${ware} at ${level}`).toBe(true);
       }
   });

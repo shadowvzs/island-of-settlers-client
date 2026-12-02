@@ -157,9 +157,9 @@ describe("selected civilian work areas", () => {
   it("serves all selected areas from one building-aware radius table", () => {
     const { context } = fixture();
     const at = (typeId: number) => makeBuilding(context, typeId, 10, 10, 0);
-    expect(buildingAreaRange(at(45))).toMatchObject({ center: { x: 10, z: 10 }, radius: 24 });
-    expect(buildingAreaRange(at(46))).toMatchObject({ center: { x: 10, z: 10 }, radius: 24 });
-    expect(buildingAreaRange(at(47))?.center).toEqual(at(47).access);
+    expect(buildingAreaRange(at(20))).toMatchObject({ center: { x: 10, z: 10 }, radius: 24 });
+    expect(buildingAreaRange(at(17))).toMatchObject({ center: { x: 10, z: 10 }, radius: 24 });
+    expect(buildingAreaRange(at(19))?.center).toEqual(at(19).access);
     expect(buildingAreaRange(at(7))).toBeNull();
     expect(buildingAreaRange(at(5), "roman")?.radius).toBe(8);
     expect(buildingAreaRange(at(5), "nubian")?.radius).toBe(6);
