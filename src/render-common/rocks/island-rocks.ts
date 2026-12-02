@@ -9,7 +9,7 @@ import { createGeologyMap } from "./geology";
 import { collectTrunks, createThemeTintShift, getIslandRocks } from "./island-rock-instances";
 import { createMeadowStones } from "./meadow-stones";
 import { createMineStones } from "./mine-stones";
-import { settlePlacedRock } from "./rock-bedding";
+import { drawPlacedRocks } from "./placed-rock-copies";
 import { getRockContact } from "./rock-contact";
 import type { RockInstance } from "./rock-instances";
 import { buildRockMesh, groupRocksByChunk, isSmallRock, type RockMeshData } from "./rock-mesh";
@@ -214,9 +214,8 @@ export const buildIslandRockBodies = (
   const keep = createChunkFilter(chunks);
   const terrain = chunks ? { ...ground.terrain, area: keep } : ground.terrain;
   const library = profileStep("rock library", createRockLibrary);
-  const rocks = profileStep("rock placement", () =>
-    getIslandRocks(world, terrain).filter(createRockOwnerFilter(world, chunks))
-  );
+  const placed = profileStep("rock placement", () => getIslandRocks(world, terrain));
+  const rocks = placed.filter(createRockOwnerFilter(world, chunks));
   const pebbles = profileStep("rock pebbles", () =>
     placeContactPebbles(world, getRockContact(world), {
       seed: world.seed,
@@ -228,7 +227,7 @@ export const buildIslandRockBodies = (
   // Mountain relief is the authoritative terrain mesh. Raised skins and fitted masses
   // introduce a second silhouette and a dark seam at its feet; keep only loose stones.
   // the placed rocks stay the gameplay data (quarry targets, colliders): only their drawn copies settle
-  const all = [...rocks.map((rock) => settlePlacedRock(rock, terrain)), ...pebbles];
+  const all = [...drawPlacedRocks(placed, rocks, terrain), ...pebbles];
   const bodies = profileStep("rock chunk meshes", () =>
     toChunkMeshes(world, all, { library, terrain })
   );

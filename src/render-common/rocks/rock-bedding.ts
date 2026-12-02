@@ -96,7 +96,7 @@ export const createBeddedFrame = (terrain: RockTerrain, request: BeddedFrameRequ
   return { x, y, z: cross(x, y) };
 };
 
-const getHalfExtent = (axes: RockInstance["axes"], axis: number) =>
+export const getHalfExtent = (axes: RockInstance["axes"], axis: number) =>
   (Math.abs(axes[0][axis]!) + Math.abs(axes[1][axis]!) + Math.abs(axes[2][axis]!)) * 0.5;
 
 /** World offset of a unit shape point from the stone's centre. */
@@ -129,7 +129,7 @@ type RockAxes = RockInstance["axes"];
 const THIN_TIE = 1.15;
 
 /** The rock's flat face: its thinnest axis (unit, turned to the normal's side), ties to the one nearer it. */
-const getFlatAxis = (axes: RockAxes, normal: Vec3) => {
+export const getFlatAxis = (axes: RockAxes, normal: Vec3) => {
   const lengths = axes.map((axis) => Math.hypot(...axis));
   const thinnest = Math.min(...lengths);
   let best: Vec3 = [0, 1, 0];
@@ -339,8 +339,17 @@ export const isSliver = (rock: RockInstance, terrain: RockTerrain) => {
   return visibleRise < length * SLIVER_RATIO && width < length * BLADE_WIDTH;
 };
 
+/** A visible part narrower, or lower, than this share of its length shows as a strip or a flat sliver. */
+const STRIP_SHARE = 0.3;
+
+/** Whether the visible part of a stone is a narrow strip or a low sliver, however wide or high the other way. */
+export const isStripShowing = (rock: RockInstance, terrain: RockTerrain) => {
+  const { length, rise, width } = measureVisible(rock, terrain);
+  return width < length * STRIP_SHARE || rock.centre[1] + rise < length * STRIP_SHARE;
+};
+
 /** A placed stone's pose that shows a blade or barely shows at all (a low sliver of a big buried slab). */
-const isPoorPose = (rock: RockInstance, terrain: RockTerrain) => {
+export const isPoorPose = (rock: RockInstance, terrain: RockTerrain) => {
   const { length, rise, width } = measureVisible(rock, terrain);
   const visibleRise = rock.centre[1] + rise;
   if (visibleRise >= length * SLIVER_RATIO) return false;
@@ -410,10 +419,15 @@ const thickenPose = (seat: Seat, placedY: number, terrain: RockTerrain, normal: 
  * (or lifted). Ledge stones in water and
  * boulder-wall slabs keep their authored seat.
  */
-export const settlePlacedRock = (rock: RockInstance, terrain: RockTerrain): RockInstance => {
-  if (!SETTLED_ROLES.has(rock.role)) return rock;
+/** Whether the render settles a placed rock (loose stones and face slabs on dry ground off boulder walls). */
+export const isSettledPlacedRock = (rock: RockInstance, terrain: RockTerrain) => {
   const [x, , z] = rock.centre;
-  if (isInWater(terrain, x, z) || terrain.isCliffBoulders?.(x, z)) return rock;
+  return SETTLED_ROLES.has(rock.role) && !isInWater(terrain, x, z) && !terrain.isCliffBoulders?.(x, z);
+};
+
+export const settlePlacedRock = (rock: RockInstance, terrain: RockTerrain): RockInstance => {
+  if (!isSettledPlacedRock(rock, terrain)) return rock;
+  const [x, , z] = rock.centre;
   const reach = Math.max(getHalfExtent(rock.axes, 0), getHalfExtent(rock.axes, 2));
   const ground = getFootprintGround(terrain, x, z, reach);
   let bladed: Seat | null = null;
