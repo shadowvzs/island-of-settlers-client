@@ -181,7 +181,7 @@ describe("offline economy static rates", () => {
   it("marks finite resource requirements and miner alternative food", () => {
     const result = estimateOfflineEconomyRates(scenario(12, 17, 18, 19), world);
     expect(result.jobs[0]).toMatchObject({ inputs: { "~ore:100": 1 }, alternativeFoods: ["fish", "meat", "bread"] });
-    expect(result.jobs[1]!.inputs).toEqual({ "~tree:17": 1 });
+    expect(result.jobs[1]!.inputs).toEqual({ "~tree:0": 1 });
     expect(result.jobs[2]!.inputs).toEqual({ "~source:102": 1 });
     expect(result.jobs[3]!.inputs).toEqual({ "~source:103": 1 });
     expect(result.buildings[1]!.workerTravelSeconds).toBeGreaterThan(0);

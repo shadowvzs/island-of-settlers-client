@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 
 import { BuildingType } from "../../island-of-settlers-shared/src/building-types";
 import { getMaterialTierChoices } from "../src/app/settlement-ui/building-details/material-tier-helpers";
+import { forestryTier, plantedFor, treeKey, treeKeyTier } from "../src/app/settlement/offline-tree-harvest";
 import type { SettlementBuildingSummary } from "../src/app/settlement-ui/types";
 import { createTreeGrowth } from "../src/render-common/growth/tree-growth";
 import { TREE_GROWTH_SECONDS } from "../src/shared/balance/economy";
-import { treeGrowthTime } from "../src/shared/balance/tree-growth-time";
+import { treeGrowthSeconds, treeGrowthTime } from "../src/shared/balance/tree-growth-time";
 import {
   buildingMaterialGroup, materialPlantingSpecies, materialTargetAllowed
 } from "../src/shared/settlement/advanced-material-production";
@@ -212,5 +213,19 @@ describe("computer factions", () => {
     const cutter = simulation.buildings().find(building => building.typeId === WOODCUTTER)!;
     expect(cutter.selectedOutput).toBeUndefined();
     expect(simulation.hiddenProductionChoices(cutter.uid)).toEqual(["hardwoodLogs", "walnutLogs", "mahoganyLogs"]);
+  });
+});
+
+describe("offline forestry by tier", () => {
+  const site = (typeId: number, selectedOutput?: string) => ({ selectedOutput, typeId }) as SettlementBuilding;
+
+  it("keys trees by the tier a woodcutter fells and a forester plants", () => {
+    expect(forestryTier(site(WOODCUTTER, "walnutLogs"))).toBe(3);
+    expect(treeKey(0)).toBe("~tree");
+    expect(treeKeyTier(treeKey(3))).toBe(3);
+    expect(plantedFor(site(FORESTER, "cedarLogs"))).toBe(2);
+    expect(plantedFor(site(FORESTER))).toBe(0);
+    expect(plantedFor(site(WOODCUTTER))).toBeUndefined();
+    expect(treeGrowthSeconds(PROP.walnutTree)).toBeCloseTo(TREE_GROWTH_SECONDS * MATERIAL_TIER_GROWTH_TIME[3]!);
   });
 });

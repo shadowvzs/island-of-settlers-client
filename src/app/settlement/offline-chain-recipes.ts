@@ -1,4 +1,5 @@
 import type { WorkerNation } from "../../render-common/workers/worker-unit";
+import { isMaterialProducerSite, isWoodcutter } from "../../shared/settlement/advanced-material-production";
 import { COLONY_FOODS } from "../../shared/settlement/colony-economy";
 import { getBuildingProductionRule } from "../../shared/settlement/production-rules";
 import { effectiveProductionSeconds } from "../../shared/settlement/production-timing";
@@ -7,7 +8,7 @@ import type { ProductionRule, SettlementBuilding } from "../../shared/settlement
 import { type CycleRecord, eventRate } from "./offline-cycle-log";
 import { type ChainRecipe, type FlowModel, FOOD_KEY } from "./offline-flow-model";
 import type { Counts } from "./offline-ledger-flow";
-import { isWoodcutterType, plantedFor, treeKey } from "./offline-tree-harvest";
+import { forestryTier, plantedFor, treeKey } from "./offline-tree-harvest";
 
 /** Finished cycles blur a measurement by a few units (a pass-through ware moves between 0 and 3). */
 const NOISE_UNITS = 3;
@@ -36,7 +37,7 @@ const perCycle = (total: Counts, cycles: number) =>
 const sourceInputs = (building: SettlementBuilding): Counts => {
   const inputs: Counts = {};
   if (isMineType(building.typeId)) inputs[`~ore:${building.uid}`] = 1;
-  if (isWoodcutterType(building.typeId)) inputs[treeKey(building.typeId)] = 1;
+  if (isWoodcutter(building.typeId)) inputs[treeKey(forestryTier(building))] = 1;
   if (building.typeId === HUNTER) inputs["~animal"] = 1;
   const kind = SOURCE_KINDS[building.typeId];
   if (kind) inputs[`~src:${kind}`] = 1;
@@ -44,8 +45,8 @@ const sourceInputs = (building: SettlementBuilding): Counts => {
 };
 
 const sourceOutputs = (building: SettlementBuilding): Counts => {
-  const woodcutter = plantedFor(building.typeId);
-  return woodcutter === undefined ? {} : { [treeKey(woodcutter)]: 1 };
+  const tier = plantedFor(building);
+  return tier === undefined ? {} : { [treeKey(tier)]: 1 };
 };
 
 /** Food a worker that eats any of it took, as one pooled input. */
@@ -101,7 +102,9 @@ const chainRecipe = (
   const record = building.typeId === CHARBURNER ? CHARCOAL_CYCLE : measured ?? ruleCycle(rule);
   const cycles = record.times.length, eatsAnyFood = !!rule.alternativeFood;
   const inputs = pooledInputs(perCycle(record.inputs, cycles), eatsAnyFood);
-  const cycleSeconds = effectiveProductionSeconds(rule.seconds, building.typeId);
+  // A material producer's tier choice sets its cycle time (the specialists got it from their type).
+  const tierWare = isMaterialProducerSite(building) ? building.selectedOutput : undefined;
+  const cycleSeconds = effectiveProductionSeconds(rule.seconds, building.typeId, tierWare);
   const rates = chainRates(measured, cycleSeconds, span.seconds, span.waited(building.uid));
   const supplied = suppliedRate(inputs, pooledInputs(span.delivered(building.uid), eatsAnyFood), span.seconds);
   const rate = Math.min(rates.rate, supplied);

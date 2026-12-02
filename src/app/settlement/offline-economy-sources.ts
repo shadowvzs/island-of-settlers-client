@@ -1,10 +1,13 @@
+import { MATERIAL_TIER_GROWTH_TIME } from "@shared/catalog/balance";
+
 import { refreshCanopyField } from "../../render-common/canopy-field";
 import { createTreeGrowth } from "../../render-common/growth/tree-growth";
 import type { TerrainRenderer } from "../../render-common/renderer-contract";
 import { TREE_GROWTH_SECONDS } from "../../shared/balance/economy";
 import { MARBLE_DEPOSIT_QUANTITY, STONE_SOURCE_REST_SECONDS } from "../../shared/balance/resources";
+import { treeGrowthSeconds, treeGrowthTime } from "../../shared/balance/tree-growth-time";
 import {
-  buildingMaterialGroup, isMaterialQuarry, MATERIAL_BUILDING_GROUPS, materialBuildingGroup
+  buildingMaterialGroup, isForester, isMaterialQuarry, isWoodcutter, MATERIAL_BUILDING_GROUPS
 } from "../../shared/settlement/advanced-material-production";
 import type { GameSaveV1 } from "../../shared/settlement/game-save";
 import { FORESTER_PLANT_SECONDS } from "../../shared/settlement/outdoor-work-timing";
@@ -28,6 +31,7 @@ import { createIslandStoneDeposits } from "./island-stone-deposits";
 import type { OfflineEconomyJob } from "./offline-economy-events";
 import { OFFLINE_ECONOMY_TICKS_PER_SECOND } from "./offline-economy-rates";
 import { prepareOfflineQuarrySources } from "./offline-quarry-sources";
+import { forestryTier } from "./offline-tree-harvest";
 import { DMath } from "../../shared/math/deterministic-math";
 
 interface Part {
@@ -92,12 +96,13 @@ const prepareFiniteReplants = (options: {
   const replants: Replant[] = [], auxiliary = new Set<string>(), treeIdsByToken: Record<string, number> = {};
   for (const parts of pools.values()) parts.sort((a, b) => (a.availableAt ?? 0) - (b.availableAt ?? 0));
   const foresters = state.buildings.filter(building => building.construction === 1 &&
-    building.worker !== undefined && !building.productionPaused && (building.typeId === 20 ||
-      MATERIAL_BUILDING_GROUPS.some(group => group.forester === building.typeId)));
-  if (!runtime?.growth || seconds <= TREE_GROWTH_SECONDS / runtime.growth.speed || foresters.length !== 1)
+    building.worker !== undefined && !building.productionPaused && isForester(building.typeId));
+  const forester = foresters[0], group = forester && buildingMaterialGroup(forester);
+  // The nursery's species grows for its tier's growth time (balance `growthTime`).
+  const growthSeconds = TREE_GROWTH_SECONDS * MATERIAL_TIER_GROWTH_TIME[group?.tier ?? 0]!;
+  if (!runtime?.growth || seconds <= growthSeconds / runtime.growth.speed || foresters.length !== 1 || !forester)
     return { auxiliary, replants, treeIdsByToken };
-  const forester = foresters[0]!, group = materialBuildingGroup(forester.typeId);
-  const key = `~tree:${group?.woodcutter ?? 17}`, parts = pools.get(key) ?? [];
+  const key = `~tree:${forestryTier(forester)}`, parts = pools.get(key) ?? [];
   const cutters = jobs.filter(job => key in job.inputs), cutter = cutters[0];
   const cutterBuilding = state.buildings.find(building => `building:${building.uid}` === cutter?.uid);
   if (cutters.length !== 1 || !cutter || cutter.outputSequence || cutter.inputs[key] !== 1 || !cutterBuilding)
@@ -151,7 +156,7 @@ const prepareFiniteReplants = (options: {
   // Enough plans for a worker that keeps choosing the nearest available site; the event ledger
   // still charges every selected site's own approach trip, growth and the cutter cycle.
   const limit = Math.min(2048, Math.floor(seconds * OFFLINE_ECONOMY_TICKS_PER_SECOND / plantTicks));
-  const growthTicks = Math.ceil(TREE_GROWTH_SECONDS / runtime.growth.speed * OFFLINE_ECONOMY_TICKS_PER_SECOND);
+  const growthTicks = Math.ceil(growthSeconds / runtime.growth.speed * OFFLINE_ECONOMY_TICKS_PER_SECOND);
   const generations = Math.floor(seconds * OFFLINE_ECONOMY_TICKS_PER_SECOND /
     (plantTicks + growthTicks + cutter.cycleTicks)) + 1;
   const makePlan = (id: string, x: number, z: number, stump?: string): Replant => ({ key, stump,
@@ -334,13 +339,14 @@ export const prepareOfflineEconomySources = (
       continue;
     }
     if (key.startsWith("~tree:")) {
-      const typeId = Number(key.slice(6)), group = materialBuildingGroup(typeId);
-      const cutters = state.buildings.filter(building => building.typeId === typeId &&
-        building.construction === 1 && building.worker !== undefined && !building.productionPaused);
+      const tier = Number(key.slice(6)), group = MATERIAL_BUILDING_GROUPS.find(entry => entry.tier === tier);
+      const cutters = state.buildings.filter(building => isWoodcutter(building.typeId) &&
+        forestryTier(building) === tier && building.construction === 1 && building.worker !== undefined &&
+        !building.productionPaused);
       for (let id = 0; id < world.props.count; id++) {
         const type = world.props.types[id]!;
-        const species = group ? group.woodcutter === typeId && type === PROP[group.tree]
-          : typeId === 17 && TREE_TYPES.has(type) && !MATERIAL_BUILDING_GROUPS.some(group => type === PROP[group.tree]);
+        const species = group ? type === PROP[group.tree]
+          : TREE_TYPES.has(type) && !MATERIAL_BUILDING_GROUPS.some(entry => type === PROP[entry.tree]);
         if (!species || world.props.scale[id]! < .7 || falling.has(id) ||
           reserved.has(`tree:${id}`)) continue;
         const target: ResourceTarget = { id, kind: "tree", x: world.props.x[id]!, z: world.props.z[id]! };
@@ -349,7 +355,7 @@ export const prepareOfflineEconomySources = (
         if (growing.has(id)) {
           const growth = runtime?.growth, start = plantedAt.get(id);
           if (!growth || start === undefined || seconds <= 0) continue;
-          const tick = Math.max(0, Math.ceil((start + TREE_GROWTH_SECONDS / growth.speed - growth.now) *
+          const tick = Math.max(0, Math.ceil((start + treeGrowthSeconds(type) / growth.speed - growth.now) *
             OFFLINE_ECONOMY_TICKS_PER_SECOND));
           if (tick > seconds * OFFLINE_ECONOMY_TICKS_PER_SECOND || claimed.has(`tree:${id}`)) continue;
           claimed.add(`tree:${id}`);
@@ -513,7 +519,8 @@ export const prepareOfflineEconomySources = (
     quarry.apply(consumed, finalStock, produced);
     if (runtime && stone) runtime.stone = stone.saveState();
     if (runtime?.growth && seconds > 0) {
-      const growth = createTreeGrowth([], 0, id => TREE_TYPES.has(world.props.types[id]!) && !falling.has(id));
+      const growth = createTreeGrowth([], 0, id => TREE_TYPES.has(world.props.types[id]!) && !falling.has(id),
+        id => treeGrowthTime(world.props.types[id]!));
       growth.loadState(runtime.growth);
       growth.update(runtime.growth.now + seconds);
       for (const plan of replants) if (produced[plan.planted]) {

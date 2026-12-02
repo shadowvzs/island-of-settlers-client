@@ -9,7 +9,7 @@ import { jumpFlows } from "./offline-flow-jump";
 import type { FlowModel } from "./offline-flow-model";
 import { applyJump, moveGoods } from "./offline-jump-apply";
 import type { Counts } from "./offline-ledger-flow";
-import { fellableTrees, WOODCUTTER } from "./offline-tree-harvest";
+import { fellableTrees, treeKeyTier } from "./offline-tree-harvest";
 
 /** Shorter jumps are not worth it. */
 const MIN_JUMP_SECONDS = 60;
@@ -48,8 +48,8 @@ export const createJumpRunner = (options: JumpRunnerOptions) => {
   const { simulation, world } = options;
 
   const fellable = (key: string) => {
-    const woodcutter = key === "~tree" ? WOODCUTTER : Number(key.slice("~tree:".length));
-    return fellableTrees(world, simulation.buildings(), simulation.frames(), options.canHarvestTree, woodcutter);
+    return fellableTrees(world, simulation.buildings(), simulation.frames(), options.canHarvestTree,
+      treeKeyTier(key));
   };
 
   /** Units on hand per key: goods in buildings, a mine's ore, fellable trees, game; sources are renewable. */

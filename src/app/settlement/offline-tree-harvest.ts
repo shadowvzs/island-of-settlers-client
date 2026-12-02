@@ -1,46 +1,49 @@
 import { DMath } from "../../shared/math/deterministic-math";
-import { isMaterialWoodcutter, MATERIAL_BUILDING_GROUPS } from "../../shared/settlement/advanced-material-production";
+import {
+  buildingMaterialGroup, isForester, isMaterialWoodcutter, isWoodcutter, MATERIAL_BUILDING_GROUPS
+} from "../../shared/settlement/advanced-material-production";
 import { TREE_TYPES } from "../../shared/settlement/settlement-resources";
 import type { SettlementActor, SettlementBuilding } from "../../shared/settlement/settlement-types";
 import { resourceWorkRadius } from "../../shared/settlement/settlement-work-ranges";
 import { PROP, type WorldData } from "../../shared/world/world-data";
 
-/** The plain woodcutter and forester; material ones fell and plant their own species. */
-export const WOODCUTTER = 17;
-const FORESTER = 20;
 /** Smallest tree scale a woodcutter fells (settlement-resources work targets). */
 const FELLABLE_SCALE = .7;
 
-/** The tree props each woodcutter type fells. */
-const treesFelledBy = (woodcutterType: number): ReadonlySet<number> => {
-  const group = MATERIAL_BUILDING_GROUPS.find(entry => entry.woodcutter === woodcutterType);
+/** The material tier a woodcutter or forester works: its tier choice (0 = ordinary trees). */
+export const forestryTier = (building: Pick<SettlementBuilding, "selectedOutput" | "typeId">) =>
+  buildingMaterialGroup(building)?.tier ?? 0;
+
+/** The tree props a woodcutter of this tier fells: its species, or every ordinary tree. */
+const treesFelledBy = (tier: number): ReadonlySet<number> => {
+  const group = MATERIAL_BUILDING_GROUPS.find(entry => entry.tier === tier);
   return group ? new Set([PROP[group.tree]]) : TREE_TYPES;
 };
 
-/** The flow key of the trees a woodcutter type fells (`~tree` for the plain one). */
-export const treeKey = (woodcutterType: number) =>
-  woodcutterType === WOODCUTTER ? "~tree" : `~tree:${woodcutterType}`;
+/** The flow key of the trees a woodcutter tier fells (`~tree` for ordinary trees, `~tree:<tier>` otherwise). */
+export const treeKey = (tier: number) => tier === 0 ? "~tree" : `~tree:${tier}`;
 
-/** The woodcutter type whose trees a forester type plants, if it is one. */
-export const plantedFor = (foresterType: number) => foresterType === FORESTER ? WOODCUTTER
-  : MATERIAL_BUILDING_GROUPS.find(group => group.forester === foresterType)?.woodcutter;
+/** The material tier of a flow key made by `treeKey`. */
+export const treeKeyTier = (key: string) => key === "~tree" ? 0 : Number(key.slice("~tree:".length));
 
-export const isWoodcutterType = (typeId: number) =>
-  typeId === WOODCUTTER || MATERIAL_BUILDING_GROUPS.some(group => group.woodcutter === typeId);
+/** The tier whose trees a forester plants; undefined for every other building. */
+export const plantedFor = (building: Pick<SettlementBuilding, "selectedOutput" | "typeId">) =>
+  isForester(building.typeId) ? forestryTier(building) : undefined;
 
-const isWorkingWoodcutter = (building: SettlementBuilding, woodcutterType: number) =>
-  building.typeId === woodcutterType && building.construction === 1 && building.worker !== undefined;
+const isWorkingWoodcutter = (building: SettlementBuilding, tier: number) =>
+  isWoodcutter(building.typeId) && forestryTier(building) === tier && building.construction === 1 &&
+  building.worker !== undefined;
 
 /**
- * Mature trees the island's woodcutters of a type would fell next, nearest to a woodcutter first,
+ * Mature trees the island's woodcutters of a tier would fell next, nearest to a woodcutter first,
  * never one an actor is already working on: a jump fells these when the measured forest shrinks.
  */
 export const fellableTrees = (
   world: WorldData, buildings: readonly SettlementBuilding[], actors: readonly SettlementActor[],
-  canHarvest: (id: number) => boolean, woodcutterType = WOODCUTTER
+  canHarvest: (id: number) => boolean, tier = 0
 ) => {
-  const woodcutters = buildings.filter(building => isWorkingWoodcutter(building, woodcutterType));
-  const range = resourceWorkRadius("tree"), types = treesFelledBy(woodcutterType);
+  const woodcutters = buildings.filter(building => isWorkingWoodcutter(building, tier));
+  const range = resourceWorkRadius("tree"), types = treesFelledBy(tier);
   const targeted = new Set(actors.flatMap(actor => actor.target?.kind === "tree" ? [actor.target.id] : []));
   const trees: { distance: number; id: number }[] = [];
   for (let id = 0; id < world.props.count && woodcutters.length; id++) {

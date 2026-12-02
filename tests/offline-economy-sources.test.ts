@@ -34,12 +34,12 @@ const fixture = () => {
 
 describe("offline economic finite sources", () => {
   it("claims shared mature trees once, enforces species, and removes harvested props", () => {
-    const f = fixture(); f.building(1, 17); f.building(2, 17); f.building(3, 42);
+    const f = fixture(); f.building(1, 17); f.building(2, 17); f.building(3, 17).selectedOutput = "hardwoodLogs";
     f.tree(0); f.tree(1, 25, 20, PROP.hardwoodTree);
     const sources = prepareOfflineEconomySources(f.save, f.world,
-      [f.job("~tree:17"), f.job("~tree:17"), f.job("~tree:42")]);
-    expect(sources.stock).toEqual({ "~tree:17": 1, "~tree:42": 1 });
-    sources.apply({ "~tree:17": 1, "~tree:42": 1 });
+      [f.job("~tree:0"), f.job("~tree:0"), f.job("~tree:1")]);
+    expect(sources.stock).toEqual({ "~tree:0": 1, "~tree:1": 1 });
+    sources.apply({ "~tree:0": 1, "~tree:1": 1 });
     expect(Array.from(f.world.props.types.slice(0, 2))).toEqual([PROP_REMOVED, PROP_REMOVED]);
     expect(f.save.settlement.resourceAmounts).toEqual(expect.arrayContaining([["tree:0", 0], ["tree:1", 0]]));
     expect(() => sources.apply({})).toThrow("already applied");
@@ -50,17 +50,17 @@ describe("offline economic finite sources", () => {
     f.save.settlement.reservations.push("tree:0");
     f.save.runtime = { growth: { planted: [[1, 0]], grown: [] } };
     for (let z = 0; z < f.world.cellsZ; z++) f.world.walkCost[z * f.world.cellsX + 22] = 0;
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")]);
-    expect(sources.stock["~tree:17"]).toBe(0);
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")]);
+    expect(sources.stock["~tree:0"]).toBe(0);
     sources.apply({});
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
   });
   it("validates all source debits before mutating any source", () => {
     const f = fixture(); f.building(1, 17); f.tree(0);
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")]);
-    expect(() => sources.apply({ "~tree:17": 1, "~ore:99": 1 })).toThrow("overdraw");
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")]);
+    expect(() => sources.apply({ "~tree:0": 1, "~ore:99": 1 })).toThrow("overdraw");
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
-    sources.apply({ "~tree:17": 1 });
+    sources.apply({ "~tree:0": 1 });
     expect(f.world.props.types[0]).toBe(PROP_REMOVED);
   });
   it("removes harvested tree identities from saved growth and felling ledgers", () => {
@@ -68,9 +68,9 @@ describe("offline economic finite sources", () => {
     const runtime = { growth: { trees: [0], grown: [0], jobPlanted: [0], planted: [[0, 0]], removed: [[0, false]] },
       felling: { fallYaws: [[0, 0]], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")]);
-    expect(sources.stock["~tree:17"]).toBe(1);
-    sources.apply({ "~tree:17": 1 });
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")]);
+    expect(sources.stock["~tree:0"]).toBe(1);
+    sources.apply({ "~tree:0": 1 });
     expect(runtime).toEqual({ growth: { trees: [], grown: [], jobPlanted: [], planted: [], removed: [] },
       felling: { fallYaws: [], controller: { fellings: [] } } });
   });
@@ -84,8 +84,8 @@ describe("offline economic finite sources", () => {
       growth: { trees, grown: [], jobPlanted: [], planted: [], removed: [] },
       felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")]);
-    sources.apply({ "~tree:17": 2 });
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")]);
+    sources.apply({ "~tree:0": 2 });
     expect(f.world.props.types[0]).toBe(PROP_REMOVED);
     expect(animals).toEqual(oldAnimals);
     expect(() => validateAnimalSave(animals)).not.toThrow();
@@ -210,16 +210,16 @@ describe("offline economic finite sources", () => {
     growth.update(100); growth.plant(0, 100);
     const runtime = { growth: growth.saveState(), felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")], 25);
-    expect(sources.stock["~tree:17"]).toBe(0);
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")], 25);
+    expect(sources.stock["~tree:0"]).toBe(0);
     expect(sources.jobs).toHaveLength(1);
     const before = runOfflineEconomyEvents({ horizonTicks: 20_000, jobs: sources.jobs,
       islands: [{ islandId: "home", stock: sources.stock }] });
-    expect(before.islands[0]!.stock["~tree:17"]).toBe(0);
+    expect(before.islands[0]!.stock["~tree:0"]).toBe(0);
     const result = runOfflineEconomyEvents({ horizonTicks: 25_000, jobs: sources.jobs,
       islands: [{ islandId: "home", stock: sources.stock }] });
     const ledger = result.islands[0]!;
-    expect(ledger.produced).toEqual({ "~tree:17": 1 });
+    expect(ledger.produced).toEqual({ "~tree:0": 1 });
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
     expect(runtime.growth.now).toBe(125);
@@ -233,12 +233,12 @@ describe("offline economic finite sources", () => {
     growth.update(100); growth.plant(0, 90); growth.plant(1, 110);
     const runtime = { growth: growth.saveState(), felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const worker = { ...f.job("~tree:17"), cycleTicks: 1000, endTick: 11_001 };
+    const worker = { ...f.job("~tree:0"), cycleTicks: 1000, endTick: 11_001 };
     const sources = prepareOfflineEconomySources(f.save, f.world, [worker], 40);
     const result = runOfflineEconomyEvents({ horizonTicks: 40_000, jobs: [worker, ...sources.jobs],
       islands: [{ islandId: "home", stock: sources.stock }] });
     const ledger = result.islands[0]!;
-    expect(ledger.produced).toEqual({ "~tree:17": 2, logs: 1 });
+    expect(ledger.produced).toEqual({ "~tree:0": 2, logs: 1 });
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
     expect(f.world.props.types[1]).toBe(PROP_REMOVED);
@@ -252,9 +252,9 @@ describe("offline economic finite sources", () => {
     growth.update(100); growth.setSpeed(2); growth.plant(0, 100);
     const runtime = { growth: growth.saveState(), felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:17")], 15);
+    const sources = prepareOfflineEconomySources(f.save, f.world, [f.job("~tree:0")], 15);
     expect(sources.jobs[0]!.firstTick).toBe(10_000);
-    expect(() => sources.apply({ "~tree:17": 2 }, { "~tree:17": 0 }, { "~tree:17": 2 }))
+    expect(() => sources.apply({ "~tree:0": 2 }, { "~tree:0": 0 }, { "~tree:0": 2 }))
       .toThrow("maturation balance");
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
     expect(runtime.growth.now).toBe(100);
@@ -271,7 +271,7 @@ describe("offline economic finite sources", () => {
     for (let id = 0; id < 10; id++) growth.plant(id, id < 2 ? 110 : 0);
     const runtime = { animals, growth: growth.saveState(), felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime; f.save.settlement.reservations.push("tree:1");
-    const worker = { ...f.job("~tree:17"), cycleTicks: 1000, endTick: 15_000 };
+    const worker = { ...f.job("~tree:0"), cycleTicks: 1000, endTick: 15_000 };
     const sources = prepareOfflineEconomySources(f.save, f.world, [worker], 15);
     expect(sources.jobs).toHaveLength(1);
     const result = runOfflineEconomyEvents({ horizonTicks: 15_000, jobs: [worker, ...sources.jobs],
@@ -291,7 +291,7 @@ describe("offline economic finite sources", () => {
     const growth = createTreeGrowth([], 12, () => true); growth.update(100);
     const runtime = { growth: growth.saveState(), felling: { fallYaws: [], controller: { fellings: [] } } };
     f.save.runtime = runtime;
-    const worker = { ...f.job("~tree:17"), uid: "building:1", cycleTicks: 1000 };
+    const worker = { ...f.job("~tree:0"), uid: "building:1", cycleTicks: 1000 };
     return { ...f, runtime, worker };
   };
 
@@ -312,7 +312,7 @@ describe("offline economic finite sources", () => {
     expect(run(beforeMaturity).islands[0]!.produced.logs).toBe(2);
     const ledger = run(500_000).islands[0]!;
     expect(ledger.produced.logs).toBeGreaterThan(4);
-    expect(ledger.produced["~tree:17"]).toBeGreaterThan(2);
+    expect(ledger.produced["~tree:0"]).toBeGreaterThan(2);
     const planted = Object.entries(ledger.produced).filter(([key]) => key.startsWith("~planted:"))
       .reduce((sum, [, count]) => sum + count, 0);
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
@@ -329,7 +329,7 @@ describe("offline economic finite sources", () => {
     const ledger = runOfflineEconomyEvents({ horizonTicks: 500_000,
       jobs: [{ ...f.worker, endTick: 0 }, ...sources.jobs.map(job => ({ ...job, endTick: 500_000 }))],
       islands: [{ islandId: "home", stock: sources.stock }] }).islands[0]!;
-    expect(ledger.produced["~tree:17"] ?? 0).toBe(0);
+    expect(ledger.produced["~tree:0"] ?? 0).toBe(0);
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.world.props.count).toBe(2);
     expect(f.save.settlement.plantingRandomState).toBe(initialRandom);
@@ -353,7 +353,7 @@ describe("offline economic finite sources", () => {
     const ledger = runOfflineEconomyEvents({ horizonTicks: 300_000,
       jobs: [{ ...f.worker, endTick: 1000 }, ...sources.jobs.map(job => ({ ...job, endTick: 300_000 }))],
       islands: [{ islandId: "home", stock: sources.stock }] }).islands[0]!;
-    expect(ledger.stock["~tree:17"]).toBeGreaterThanOrEqual(1);
+    expect(ledger.stock["~tree:0"]).toBeGreaterThanOrEqual(1);
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.world.props.types[0]).toBe(PROP_REMOVED);
     expect(f.runtime.growth.jobPlanted.length).toBeGreaterThanOrEqual(1);
@@ -370,7 +370,7 @@ describe("offline economic finite sources", () => {
     const ledger = runOfflineEconomyEvents({ horizonTicks: 100_000,
       jobs: [{ ...f.worker, endTick: 1000 }, ...sources.jobs.map(job => ({ ...job, endTick: 100_000 }))],
       islands: [{ islandId: "home", stock: sources.stock }] }).islands[0]!;
-    expect(ledger.produced["~tree:17"] ?? 0).toBe(0);
+    expect(ledger.produced["~tree:0"] ?? 0).toBe(0);
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.runtime.growth.grown).toEqual([]);
     expect(f.runtime.growth.planted).toEqual([[1, 250]]);
@@ -380,8 +380,8 @@ describe("offline economic finite sources", () => {
   it("rejects invented replants atomically and excludes unavailable sites and competing cutters", () => {
     const f = forestry();
     const sources = prepareOfflineEconomySources(f.save, f.world, [f.worker], 300);
-    expect(() => sources.apply({ "~tree:17": 2 }, { "~tree:17": 0 },
-      { "~tree:17": 1, "~mature:0": 1 })).toThrow(/planting balance|token balance/);
+    expect(() => sources.apply({ "~tree:0": 2 }, { "~tree:0": 0 },
+      { "~tree:0": 1, "~mature:0": 1 })).toThrow(/planting balance|token balance/);
     expect(f.world.props.count).toBe(1);
     expect(f.world.props.types[0]).not.toBe(PROP_REMOVED);
     const g = forestry();
@@ -397,7 +397,7 @@ describe("offline economic finite sources", () => {
     const f = forestry(0);
     f.world.buildClass.fill(1); f.world.buildClass[20 * f.world.cellsX + 24] = 4;
     const sources = prepareOfflineEconomySources(f.save, f.world, [f.worker], 500);
-    expect(sources.stock["~tree:17"]).toBe(0);
+    expect(sources.stock["~tree:0"]).toBe(0);
     expect(sources.jobs).toHaveLength(4);
     const run = (horizonTicks: number) => runOfflineEconomyEvents({ horizonTicks,
       jobs: [f.worker, ...sources.jobs].map(job => ({ ...job, endTick: horizonTicks })),
@@ -434,8 +434,8 @@ describe("offline economic finite sources", () => {
         ...sources.jobs.map(job => ({ ...job, endTick: 1_000_000 }))],
       islands: [{ islandId: "home", stock: sources.stock }] }).islands[0]!;
     expect(ledger.produced.logs).toBe(1);
-    expect(ledger.produced["~tree:17"]).toBe(2);
-    expect(ledger.stock["~tree:17"]).toBeGreaterThanOrEqual(1);
+    expect(ledger.produced["~tree:0"]).toBe(2);
+    expect(ledger.stock["~tree:0"]).toBeGreaterThanOrEqual(1);
     sources.apply(ledger.consumed, ledger.stock, ledger.produced);
     expect(f.world.props.count).toBe(2);
     expect(f.world.props.types[0]).toBe(PROP_REMOVED);
@@ -471,7 +471,7 @@ describe("offline economic finite sources", () => {
 
   it("rejects generic tree consumption without its exact identity before mutating habitat", () => {
     const f = forestry(), sources = prepareOfflineEconomySources(f.save, f.world, [f.worker], 300);
-    expect(() => sources.apply({ "~tree:17": 1 })).toThrow("identity balance");
+    expect(() => sources.apply({ "~tree:0": 1 })).toThrow("identity balance");
     expect(f.world.props.types[0]).toBe(PROP.coniferTree);
     expect(f.runtime.growth.now).toBe(100);
   });

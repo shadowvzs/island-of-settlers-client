@@ -38,6 +38,7 @@ import { workshopCycleFactor } from "../../shared/settlement/workshop-upgrades";
 import type { WorldData } from "../../shared/world/world-data";
 import { offlineBoatFishingTrip } from "./offline-boat-fishing";
 import type { OfflineEconomyJob } from "./offline-economy-events";
+import { forestryTier } from "./offline-tree-harvest";
 
 export const OFFLINE_ECONOMY_TICKS_PER_SECOND = 1000;
 export interface OfflineEconomyBuildingRate {
@@ -308,7 +309,7 @@ export const estimateOfflineEconomyRates = (
     } else {
       if (!rule.alternativeFood) for (const ware of rule.inputs) inputs[ware] = (inputs[ware] ?? 0) + batch;
       if (isMineType(building.typeId)) inputs[`~ore:${building.uid}`] = batch;
-      else if (rule.outdoor === "tree") inputs[`~tree:${building.typeId}`] = batch;
+      else if (rule.outdoor === "tree") inputs[`~tree:${forestryTier(building)}`] = batch;
       else if (!boatTrip && ["fish", "stone", "wildlife"].includes(rule.outdoor ?? ""))
         inputs[`~source:${building.uid}`] = batch;
       if (rule.outdoor === "field") {
