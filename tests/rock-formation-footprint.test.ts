@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFormationSolid } from "../src/render-common/formations/formation-recipes";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
 import { createFormationFootprint } from "../src/shared/world/rock-formation-footprint";
-import { createFormationParams } from "../src/shared/world/rock-formations";
+import { ARCH_PASSAGE_HALF_WIDTH, createFormationParams } from "../src/shared/world/rock-formations";
 import { BLOCKING } from "../src/shared/world/world-data";
 
 const flatWorld = (formations: ReturnType<typeof createFormationParams>[]) => {
@@ -43,6 +43,20 @@ describe("rock formation footprint", () => {
     const footprint = createFormationFootprint(flatWorld([params]))!;
     for (const across of [0, 2, 4, 5]) expect(footprint[Math.floor(32 + across) * 64 + 32]).toBe(0);
     expect(footprint[Math.floor(32 + params.passageHalfWidth * 1.92) * 64 + 32]).toBe(1);
+  });
+
+  it("keeps the narrowest arch passage walkable at any angle, grid offset and summit", () => {
+    for (const summit of ["irregular", "plateau", "pointed"] as const) {
+      for (const [angle, centre] of [[0, 32], [0.4, 32.25], [0.785, 32.5], [1.2, 32]] as const) {
+        const params = { ...createFormationParams("arch", centre, centre, 4242), passageAngle: angle,
+          passageHalfWidth: ARCH_PASSAGE_HALF_WIDTH.min, summit };
+        const footprint = createFormationFootprint(flatWorld([params]))!;
+        for (let along = -8; along <= 8; along += 0.25) {
+          const x = Math.floor(centre + Math.cos(angle) * along), z = Math.floor(centre + Math.sin(angle) * along);
+          expect(footprint[z * 64 + x], `${summit} ${angle} ${along}`).toBe(0);
+        }
+      }
+    }
   });
 
   it("blocks only the neck of a wide mushroom-cap hoodoo; the raised cap overhangs walkable ground", () => {

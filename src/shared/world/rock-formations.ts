@@ -111,10 +111,11 @@ export const createFormationParams = (kind: FormationKind, x: number, z: number,
   ({ ...FORMATION_DEFAULTS[kind], seed, x, z });
 
 /**
- * Arch passage half width (units): up to a 12 unit passage (owner 2026-12-02 review: wide spans keep a curved,
- * thickened span on grown pillars, formation-arch.ts).
+ * Arch passage half width (units): a 3 to 12 unit passage (2026-12-02 review: wide spans keep a curved, thickened
+ * span on grown pillars, formation-arch.ts; narrower passages lose their 2.5 clear height and close to walkers at
+ * some angles, so the narrowest stays walkable at every angle and grid offset).
  */
-export const ARCH_PASSAGE_HALF_WIDTH = Object.freeze({ max: 6, min: 0.5 } as const);
+export const ARCH_PASSAGE_HALF_WIDTH = Object.freeze({ max: 6, min: 1.5 } as const);
 
 /** Upper bound of formations per map (meshing cost and the on-screen rock budget). */
 export const MAX_ROCK_FORMATIONS = 256;
