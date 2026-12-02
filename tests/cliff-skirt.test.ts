@@ -157,8 +157,9 @@ describe("cliff wall skirt", () => {
     expect(meshes.every(mesh => mesh.group === "cliff")).toBe(true);
     expect(count(data => data.indices)).toBeLessThanOrEqual(faceCells * trianglesPerCell.full * 1.1);
     expect(count(data => data.lodIndices)).toBeLessThanOrEqual(faceCells * trianglesPerCell.far * 1.1);
-    // Minimal's locked rim (its edge stays exactly under the top) costs a few triangles over its per-cell budget
-    expect(count(data => data.liteIndices)).toBeLessThanOrEqual(faceCells * 30);
+    // Minimal's locked rim (its edge stays exactly under the top) costs a few triangles over its per-cell budget;
+    // the stroke drops its one-vertex teeth, so a smoother outline counts fewer face cells for the same rim
+    expect(count(data => data.liteIndices)).toBeLessThanOrEqual(faceCells * 34);
     expect(count(data => data.liteIndices)).toBeGreaterThan(faceCells * 8);
   });
 });

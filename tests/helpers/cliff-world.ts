@@ -1,4 +1,5 @@
 import { createCliffDabSculpt, createCliffWallSculpt } from "../../src/shared/world/editing/cliffs/cliff-sculpts";
+import { isLiftedVertex } from "../../src/shared/world/editing/cliffs/cliff-spikes";
 import {
   type CliffBrushSettings, createCliffStroke, getCliffDabRegion
 } from "../../src/shared/world/editing/cliffs/cliff-stroke";
@@ -44,4 +45,24 @@ export const brushStroke = (world: WorldData, state: TerrainEditState, settings:
   const { sculpts, stroke } = planStroke(world, settings, points);
   applyStampChanges(world, state, [], null, [], sculpts);
   return stroke;
+};
+
+/**
+ * No lifted vertex stands as a spike or a one-vertex sliver: at most two of its axis neighbours are original ground,
+ * never two opposite ones. With `near`, only lifted vertices next to one of those vertices count.
+ */
+export const findLiftedSpikes = (world: WorldData, near?: ReadonlySet<number>) => {
+  const stride = world.cellsX + 1;
+  const spikes: number[] = [];
+  for (let z = 1; z < world.cellsZ; z += 1) {
+    for (let x = 1; x < world.cellsX; x += 1) {
+      if (!isLiftedVertex(world.cliffLift, z * stride + x)) continue;
+      const neighbours = [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].map(([nx, nz]) => nz! * stride + nx!);
+      if (near && !neighbours.some(vertex => near.has(vertex))) continue;
+      const flat = neighbours.map(vertex => !isLiftedVertex(world.cliffLift, vertex));
+      const sliver = (flat[0] && flat[1]) || (flat[2] && flat[3]);
+      if (flat.filter(Boolean).length >= 3 || sliver) spikes.push(z * stride + x);
+    }
+  }
+  return spikes;
 };

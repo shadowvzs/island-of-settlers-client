@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  type CliffRemovalSettings, createCliffRemovalStroke, getCliffRemovalDabRegion, isLiftedVertex
+  type CliffRemovalSettings, createCliffRemovalStroke, getCliffRemovalDabRegion
 } from "../src/shared/world/editing/cliffs/cliff-removal";
 import {
   createCliffRemovalDabSculpt, createCliffRemovalWallSculpt
 } from "../src/shared/world/editing/cliffs/cliff-removal-walls";
+import { isLiftedVertex } from "../src/shared/world/editing/cliffs/cliff-spikes";
 import { CLIFF_WALL_RISE } from "../src/shared/world/editing/cliffs/constants";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
 import { placeProp } from "../src/shared/world/editing/prop-placement";
@@ -16,7 +17,7 @@ import { createFormationParams } from "../src/shared/world/rock-formations";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { BLOCKING, PROP, PROP_REMOVED, type WorldData } from "../src/shared/world/world-data";
-import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
+import { brushStroke, findLiftedSpikes, flatWorld, SHEER } from "./helpers/cliff-world";
 
 const CENTRE = { x: 32, z: 32 };
 const REMOVE: CliffRemovalSettings = { radius: 6, roughness: 0.4, seed: 11, style: "cliff" };
@@ -82,23 +83,10 @@ const expectClosedTierEdge = (world: WorldData) => {
 };
 
 /**
- * No lifted vertex next to the restored ground is left as a spike or sliver: at most two of its axis neighbours are
- * original ground, never two opposite ones (the Sheer outline may leave its own spikes elsewhere; the remover
- * answers only for its new edge).
+ * No lifted vertex next to the restored ground is left as a spike or sliver (the remover answers for its new edge).
  */
-const expectNoSpikes = (world: WorldData, restored: ReadonlySet<number>) => {
-  const stride = world.cellsX + 1;
-  for (let z = 1; z < world.cellsZ; z += 1) {
-    for (let x = 1; x < world.cellsX; x += 1) {
-      if (!isLiftedVertex(world.cliffLift, z * stride + x)) continue;
-      const neighbours = [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].map(([nx, nz]) => nz! * stride + nx!);
-      if (!neighbours.some(vertex => restored.has(vertex))) continue;
-      const flat = neighbours.map(vertex => !isLiftedVertex(world.cliffLift, vertex));
-      expect(flat.filter(Boolean).length).toBeLessThan(3);
-      expect((flat[0] && flat[1]) || (flat[2] && flat[3])).toBe(false);
-    }
-  }
-};
+const expectNoSpikes = (world: WorldData, restored: ReadonlySet<number>) =>
+  expect(findLiftedSpikes(world, restored)).toEqual([]);
 
 const countWalls = (world: WorldData) => world.cliffWall?.reduce((sum, value) => sum + value, 0) ?? 0;
 

@@ -16,7 +16,7 @@ import { createFormationParams, validRockFormations } from "../src/shared/world/
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { BLOCKING, BUILD, type WorldData } from "../src/shared/world/world-data";
-import { brushStroke, flatWorld, planStroke, SHEER } from "./helpers/cliff-world";
+import { brushStroke, findLiftedSpikes, flatWorld, planStroke, SHEER } from "./helpers/cliff-world";
 
 const CENTRE = { x: 32, z: 32 };
 
@@ -139,6 +139,30 @@ describe("cliff brush: Sheer", () => {
     expect(stroke.refusal).toBe("blocked");
     expect(world.heights[32 * (world.cellsX + 1) + 32]).toBe(2);
   });
+});
+
+/** The flat test world on rolling ground (two crossing waves up to about a level high). */
+const unevenWorld = () => {
+  const world = flatWorld();
+  const stride = world.cellsX + 1;
+  world.heights.forEach((height, vertex) => {
+    const x = vertex % stride, z = Math.floor(vertex / stride);
+    world.heights[vertex] = height + 0.9 * Math.sin(x * 0.7) * Math.cos(z * 0.55) + 0.4 * Math.sin((x + z) * 1.3);
+  });
+  return world;
+};
+
+describe("cliff brush: Sheer on uneven ground", () => {
+  it.each([[3, 0.4], [7, 1], [11, 1], [19, 0.8]])("leaves no lifted tooth or one-vertex sliver (seed %i)",
+    (seed, roughness) => {
+      const world = unevenWorld();
+      const raise = [{ x: 22, z: 24 }, { x: 25.5, z: 26.5 }, { x: 29, z: 25 }, { x: 33, z: 28.5 }];
+      const lower = [{ x: 30, z: 38 }, { x: 34, z: 40.5 }, { x: 38, z: 39 }];
+      brushStroke(world, createTerrainEditState(), { ...SHEER, radius: 3.5, roughness, seed }, raise);
+      brushStroke(world, createTerrainEditState(), { ...SHEER, levels: -1, radius: 3.5, roughness, seed }, lower);
+      expect(findLiftedSpikes(world)).toEqual([]);
+      expect(wallCount(world)).toBeGreaterThan(0);
+    });
 });
 
 describe("cliff brush: Auto cliff", () => {

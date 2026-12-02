@@ -1,12 +1,14 @@
 import { type CellRegion, expandRegion, isRegionEmpty } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
+import { isCliffProtectedVertex } from "./cliff-protection";
+import { addSpikeVertices } from "./cliff-spikes";
 import { type CliffStroke, writeVertexHeight } from "./cliff-stroke";
 import {
   clearCliffWallProps, type CliffWallPropChanges, hasQuarryRockIn, planQuarryRockMoves
 } from "./cliff-wall-props";
 import { updateCliffWalls } from "./cliff-walls";
-import { CLIFF_WALL_MARGIN, ROCK_REFUSAL_PASSES } from "./constants";
+import { CLIFF_WALL_MARGIN, LIFT_EPSILON, ROCK_REFUSAL_PASSES } from "./constants";
 
 /** What a stroke's release did: the derived cells, the props it moved or removed and whether water changed. */
 export interface CliffWallSettle extends CliffWallPropChanges {
@@ -29,8 +31,23 @@ const restoreWallLayers = (world: WorldData, layers: WallLayers) => {
 };
 
 /**
+ * A vertex the stroke changed goes back to its height at the stroke's start and loses that lift (the stroke no
+ * longer counts it). Returns null when the stroke did not change it, else whether water changed.
+ */
+const restoreStrokeVertex = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, vertex: number) => {
+  const origin = stroke.origin.get(vertex);
+  if (origin === undefined) return null;
+  const lift = world.cliffLift![vertex]! - (world.heights[vertex]! - origin);
+  // the stroke's lift came off exactly: no float residue that would still count as lifted ground
+  world.cliffLift![vertex] = Math.abs(lift) <= LIFT_EPSILON ? 0 : lift;
+  stroke.origin.delete(vertex);
+  stroke.changed.delete(vertex);
+  return writeVertexHeight(world, state, vertex, origin);
+};
+
+/**
  * The cells of the stuck quarry rocks go back to their ground (the stroke refuses them, as it refuses authored
- * buildings): every corner the stroke changed returns to its height at the stroke's start and loses that lift.
+ * buildings): every corner the stroke changed returns to its height at the stroke's start.
  */
 const restoreRockCells = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, rocks: number[]) => {
   const stride = world.cellsX + 1;
@@ -38,16 +55,27 @@ const restoreRockCells = (world: WorldData, state: TerrainEditState, stroke: Cli
   for (const index of rocks) {
     const corner = Math.floor(world.props.z[index]!) * stride + Math.floor(world.props.x[index]!);
     for (const vertex of [corner, corner + 1, corner + stride, corner + stride + 1]) {
-      const origin = stroke.origin.get(vertex);
-      if (origin === undefined) continue;
-      world.cliffLift![vertex] = world.cliffLift![vertex]! - (world.heights[vertex]! - origin);
-      waterChanged = writeVertexHeight(world, state, vertex, origin) || waterChanged;
-      stroke.origin.delete(vertex);
-      stroke.changed.delete(vertex);
+      const changed = restoreStrokeVertex(world, state, stroke, vertex);
+      if (changed === null) continue;
       restored = true;
+      waterChanged ||= changed;
     }
   }
   return { restored, waterChanged };
+};
+
+/**
+ * Sheer teeth (2026-12-02 review): a vertex the stroke lifted that stands alone (three axis neighbours unlifted) or
+ * as a one-vertex-wide sliver, as a wobbly outline leaves on uneven ground, goes back to its ground: no isolated
+ * lifted vertex survives a stroke. Returns whether water changed.
+ */
+const dropSheerTeeth = (world: WorldData, state: TerrainEditState, stroke: CliffStroke) => {
+  const teeth = new Set<number>();
+  addSpikeVertices(world, () => stroke.changed, teeth,
+    (x, z) => isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
+  let waterChanged = false;
+  for (const vertex of teeth) waterChanged = restoreStrokeVertex(world, state, stroke, vertex) === true || waterChanged;
+  return waterChanged;
 };
 
 /**
@@ -72,8 +100,8 @@ const refuseStuckRockCells = (world: WorldData, state: TerrainEditState, stroke:
 };
 
 /**
- * A stroke's release (the batch's last job): the wall mask of the stroke's cells is derived, then the props the new
- * walls would swallow are dealt with (cliff-wall-props.ts). A quarry rock with no free cell to move to refuses its
+ * A stroke's release (the batch's last job): Sheer teeth go back to the ground, the wall mask of the stroke's cells is
+ * derived, then the props the new walls would swallow are dealt with (cliff-wall-props.ts). A quarry rock with no free cell to move to refuses its
  * own cell: that cell's corners return to the ground and the walls are derived again around it.
  */
 export const settleCliffWalls = (world: WorldData, state: TerrainEditState,
@@ -82,9 +110,11 @@ export const settleCliffWalls = (world: WorldData, state: TerrainEditState,
     return { cells: stroke.region, moved: [], removed: [], stuck: [], waterChanged: false };
   }
   const cells = expandRegion(world, stroke.region, CLIFF_WALL_MARGIN);
+  const teethWater = stroke.settings.mode === "sheer" && dropSheerTeeth(world, state, stroke);
   const before = hasQuarryRockIn(world, cells) ? captureWallLayers(world) : null;
   updateCliffWalls(world, stroke);
-  const waterChanged = before ? refuseStuckRockCells(world, state, stroke, cells, before) : false;
+  const rockWater = before ? refuseStuckRockCells(world, state, stroke, cells, before) : false;
+  const waterChanged = teethWater || rockWater;
   const props = clearCliffWallProps(world, stroke.protectedVertices, cells);
   if (props.stuck.length > 0) stroke.refusal ??= "quarryRock";
   return { cells, ...props, waterChanged };

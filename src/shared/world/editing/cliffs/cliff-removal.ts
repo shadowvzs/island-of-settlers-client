@@ -11,10 +11,11 @@ import { removePropsWhere } from "../prop-removal";
 import { bakeTouchedStamps } from "../terrain/terrain-brush";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
+import { addSpikeVertices, isLiftedVertex } from "./cliff-spikes";
 import {
   type CliffDabResult, type CliffOutline, type CliffStyle, getSheerReach, isInsideSheerDab, writeVertexHeight
 } from "./cliff-stroke";
-import { CLIFF_REMOVER_ROCK_PROPS, LIFT_EPSILON, SPIKE_FLAT_NEIGHBOURS, SPIKE_PASSES } from "./constants";
+import { CLIFF_REMOVER_ROCK_PROPS } from "./constants";
 
 /** One stroke's remover settings (the Cliff brush fields, read at the press). */
 export interface CliffRemovalSettings {
@@ -63,10 +64,6 @@ export const createCliffRemovalStroke = (world: WorldData, settings: CliffRemova
 export const getCliffRemovalDabRegion = (world: WorldData, settings: CliffRemovalSettings, point: GroundPoint) =>
   getCircleRegion(world, point.x, point.z, getSheerReach(settings) + 1);
 
-/** Whether the vertex carries a Cliff brush lift (raised or lowered). */
-export const isLiftedVertex = (lift: Float32Array | undefined, vertex: number) =>
-  Math.abs(lift?.[vertex] ?? 0) > LIFT_EPSILON;
-
 /** Formations whose anchor or blocking rock lies inside the dab leave the map; the stroke keeps them. */
 const removeTouchingFormations = (world: WorldData, stroke: CliffRemovalStroke, point: GroundPoint) => {
   const formations = rockFormations(world);
@@ -113,44 +110,19 @@ const listLiftedVertices = (world: WorldData, stroke: CliffRemovalStroke, point:
 };
 
 /**
- * How a lifted vertex's axis neighbours stand once `restoring` is restored: how many are on original ground,
- * whether both of an opposite pair are (a one-vertex-wide sliver) and whether one is restored now.
+ * Lifted vertices of the dab's cells the restore would leave as a spike or a one-vertex-wide sliver, next to a vertex
+ * restored now, join the restore: the remaining tier keeps no floating lip.
  */
-const readFlatNeighbours = (world: WorldData, restoring: ReadonlySet<number>, x: number, z: number) => {
-  const stride = world.cellsX + 1;
-  let nextToRestored = false;
-  const isFlat = (nx: number, nz: number) => {
-    if (nx < 0 || nz < 0 || nx > world.cellsX || nz > world.cellsZ) return false;
-    const neighbour = nz * stride + nx;
-    const restored = restoring.has(neighbour);
-    nextToRestored ||= restored;
-    return restored || !isLiftedVertex(world.cliffLift, neighbour);
-  };
-  const [west, east, north, south] = [isFlat(x - 1, z), isFlat(x + 1, z), isFlat(x, z - 1), isFlat(x, z + 1)];
-  const flat = [west, east, north, south].filter(Boolean).length;
-  return { flat, nextToRestored, sliver: (west && east) || (north && south) };
-};
-
-/**
- * Lifted vertices of the dab's cells the restore would leave as a spike (three axis neighbours on original ground)
- * or a one-vertex-wide sliver, next to a vertex restored now, join the restore: the remaining tier keeps no floating
- * lip.
- */
-const addSpikeVertices = (world: WorldData, stroke: CliffRemovalStroke, cells: CellRegion,
+const trimRemovalSpikes = (world: WorldData, stroke: CliffRemovalStroke, cells: CellRegion,
   restoring: Set<number>) => {
   const stride = world.cellsX + 1;
-  for (let pass = 0; pass < SPIKE_PASSES; pass += 1) {
+  const listCells = function* () {
     for (let z = cells.minZ; z <= cells.maxZ + 1; z += 1) {
-      for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
-        const vertex = z * stride + x;
-        if (restoring.has(vertex) || !isLiftedVertex(world.cliffLift, vertex)) continue;
-        const { flat, nextToRestored, sliver } = readFlatNeighbours(world, restoring, x, z);
-        if (!nextToRestored || (flat < SPIKE_FLAT_NEIGHBOURS && !sliver)) continue;
-        if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) continue;
-        restoring.add(vertex);
-      }
+      for (let x = cells.minX; x <= cells.maxX + 1; x += 1) yield z * stride + x;
     }
-  }
+  };
+  addSpikeVertices(world, listCells, restoring, (x, z, nextToRestored) =>
+    !nextToRestored || isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
 };
 
 /** Restores the vertices to their ground under the tier (height minus lift) and clears their lift. */
@@ -180,7 +152,7 @@ export const applyCliffRemovalDab = (world: WorldData, state: TerrainEditState, 
   removeTouchingFormations(world, stroke, point);
   const removed = removeRockProps(world, stroke, point);
   const restoring = new Set(listLiftedVertices(world, stroke, point, cells));
-  if (restoring.size > 0) addSpikeVertices(world, stroke, cells, restoring);
+  if (restoring.size > 0) trimRemovalSpikes(world, stroke, cells, restoring);
   const waterChanged = restoreGround(world, state, stroke, point, restoring);
   stroke.region = unionRegions(stroke.region, cells);
   return { cells, mineChanged: false, removed, waterChanged };

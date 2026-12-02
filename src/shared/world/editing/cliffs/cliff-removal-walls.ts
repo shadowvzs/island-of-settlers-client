@@ -1,9 +1,8 @@
 import { type CellRegion, expandRegion, forEachRegionCell, isRegionEmpty } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
 import type { TerrainSculpt } from "../terrain/terrain-apply";
-import {
-  applyCliffRemovalDab, type CliffRemovalStroke, getCliffRemovalDabRegion, isLiftedVertex
-} from "./cliff-removal";
+import { applyCliffRemovalDab, type CliffRemovalStroke, getCliffRemovalDabRegion } from "./cliff-removal";
+import { isLiftedVertex } from "./cliff-spikes";
 import { clearCliffWallProps } from "./cliff-wall-props";
 import { readCorners } from "./cliff-walls";
 import { CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
