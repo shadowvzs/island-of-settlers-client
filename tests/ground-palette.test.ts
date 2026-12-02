@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { withPaletteField } from "../src/app/map-editor/ground-palette-editor";
 import {
-  createGroundPaletteMatrices, fillGroundPaletteMatrices, resolveThemePalettes, ROCK_TINTS, SAND_TINTS
+  createGroundPaletteMatrices, fillGroundPaletteMatrices, getIslandRockType, resolveThemePalettes, ROCK_TINTS,
+  SAND_TINTS
 } from "../src/render-common/ground-palette";
 import { createTerrainMaterial } from "../src/renderers/three/three-materials";
 import { ISLAND_THEMES } from "../src/shared/world/generation/island-themes";
@@ -25,6 +26,14 @@ describe("ground palette (GROUND-PALETTE)", () => {
     expect(chosen.every(palette => palette.sand === "black")).toBe(true);
     expect(chosen[slot("meadow")]!.soil).toBe("laterite");
     expect(resolveThemePalettes(undefined, { expeditionTheme: "swamp" })[slot("meadow")]!.swamp).toBe(1);
+  });
+
+  it("draws the island's boulders in its default rock material, else in its dominant rock palette's photo", () => {
+    const palettes = resolveThemePalettes(undefined, { nation: "nubian" });
+    const desert = ISLAND_THEMES.map((_, theme) => (theme === slot("desert") ? 0.7 : 0.1));
+    expect(getIslandRockType(palettes, desert)).toBe("redSandstone");
+    expect(getIslandRockType(palettes, [1, 0, 0, 0])).toBe(ROCK_TINTS[palettes[0]!.rock].photo);
+    expect(getIslandRockType(palettes, desert, "limestone")).toBe("limestone");
   });
 
   it("chooses the rock and the climate shares (step 5): sandstone deserts, basalt and heather in the north", () => {

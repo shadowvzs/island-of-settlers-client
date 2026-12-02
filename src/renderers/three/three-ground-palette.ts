@@ -4,11 +4,13 @@ import {
   createGroundPaletteMatrices,
   fillGroundPaletteMatrices,
   type GroundPaletteContext,
+  getIslandRockType,
   getRockPropTint,
   resolveThemePalettes
 } from "../../render-common/ground-palette";
 import { THEME_COUNT } from "../../shared/world/generation/island-themes";
 import type { GroundPalette } from "../../shared/world/ground-palette";
+import type { RockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 
 type PaletteUniforms = Record<"uClimatePalette" | "uRockPalette" | "uSandPalette" | "uSoilPalette", IUniform<Matrix4>>
@@ -56,22 +58,32 @@ export const createGroundPaletteUniforms = (world: PaletteWorld, context: Ground
   return uniforms;
 };
 
+/** The photo rock material of the island's boulders and loose stones (see getIslandRockType). */
+export const resolveIslandRockType = (world: PaletteWorld & Pick<WorldData, "rockMaterialDefault">,
+  context: GroundPaletteContext) =>
+  getIslandRockType(resolveThemePalettes(world.groundPalette, context), getThemeShares(world),
+    world.rockMaterialDefault);
+
 const samePalette = (a: GroundPalette | undefined, b: GroundPalette) =>
   a?.rock === b.rock && a?.sand === b.sand && a?.soil === b.soil;
 
 /**
- * Per-frame check of the island's palette choice (the map editor changes it, undo restores it): three
- * field comparisons (no allocation), and a refill of the matrices only when the choice changed.
+ * Per-frame check of the island's palette and default rock material (the map editor changes them, undo restores
+ * them): four field comparisons (no allocation); a refill of the matrices and `onRockType` with the island's
+ * boulder rock material only when the choice changed.
  */
 export const createGroundPaletteSync = (uniforms: PaletteUniforms, world: WorldData,
-  context: GroundPaletteContext) => {
+  context: GroundPaletteContext, onRockType: (rockType: RockType) => void = () => {}) => {
   const seen: GroundPalette = { ...world.groundPalette };
+  let seenDefault = world.rockMaterialDefault;
   return () => {
     const palette = world.groundPalette;
-    if (samePalette(palette, seen)) return;
+    if (samePalette(palette, seen) && seenDefault === world.rockMaterialDefault) return;
     seen.rock = palette?.rock;
     seen.sand = palette?.sand;
     seen.soil = palette?.soil;
+    seenDefault = world.rockMaterialDefault;
     fillUniforms(uniforms, world, context);
+    onRockType(resolveIslandRockType(world, context));
   };
 };

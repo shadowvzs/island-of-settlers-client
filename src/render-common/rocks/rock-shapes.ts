@@ -1,6 +1,6 @@
 import { createRandom, type Random } from "../../shared/world/rng";
 import { dot, normalize, type Vec3 } from "../props/mesh-builder";
-import { computeVertexNormals, smoothNormals } from "./helpers";
+import { computeVertexNormals } from "./helpers";
 
 /**
  * Rock families: blocky (broad planes, heavy), weathered (rounded, eroded), slab (wide and flat,
@@ -230,16 +230,11 @@ const createBoxPlanes = (recipe: FamilyRecipe, random: Random): CutPlane[] => {
 /** Distance from the centre to the convex hull of the planes along `direction`. */
 const getReach = (planes: CutPlane[], direction: Vec3) => {
   let reach = 1.4;
-  let plane = 0;
-  planes.forEach((cut, index) => {
+  for (const cut of planes) {
     const facing = dot(cut.normal, direction);
-    if (facing <= 1e-4) return;
-    const distance = cut.offset / facing;
-    if (distance >= reach) return;
-    reach = distance;
-    plane = index;
-  });
-  return { plane, reach };
+    if (facing > 1e-4) reach = Math.min(reach, cut.offset / facing);
+  }
+  return reach;
 };
 
 /** Low frequency lumps (weathering) from a few random lobes. */
@@ -257,11 +252,10 @@ const createLumps = (random: Random, amount: number) => {
 
 /**
  * Stretches the rock so its bounds are exactly -0.5..0.5 on every axis: the placement size is
- * then the visible size (plane cuts otherwise shrink rocks unevenly). Normals follow the
- * stretch (inverse transpose).
+ * then the visible size (plane cuts otherwise shrink rocks unevenly).
  */
-const fitToUnitBox = (positions: Float32Array, normals: Float32Array) => {
-  const scales = [0, 1, 2].map((axis) => {
+const fitToUnitBox = (positions: Float32Array) => {
+  [0, 1, 2].forEach((axis) => {
     let min = Infinity;
     let max = -Infinity;
     for (let index = axis; index < positions.length; index += 3) {
@@ -272,22 +266,12 @@ const fitToUnitBox = (positions: Float32Array, normals: Float32Array) => {
     for (let index = axis; index < positions.length; index += 3) {
       positions[index] = (positions[index]! - min) * scale - 0.5;
     }
-    return scale;
   });
-  for (let index = 0; index < normals.length; index += 3) {
-    const normal = normalize([
-      normals[index]! / scales[0]!,
-      normals[index + 1]! / scales[1]!,
-      normals[index + 2]! / scales[2]!
-    ]);
-    normals.set(normal, index);
-  }
 };
 
 /**
  * One rock: sphere directions pushed onto the convex hull of random cut planes (flat facets with
  * slightly chamfered edges), stretched to the family's proportions, weathered by broad lumps.
- * Normals follow the facet planes, softened only near edges, so big planes catch light as planes.
  */
 export const createRockShape = (
   family: RockFamily,
@@ -300,10 +284,9 @@ export const createRockShape = (
   const lumps = createLumps(random, recipe.erosion);
   const sphere = SPHERES[detail];
   const positions = new Float32Array(sphere.vertices.length * 3);
-  const normals = new Float32Array(sphere.vertices.length * 3);
   const cavity = new Float32Array(sphere.vertices.length);
   sphere.vertices.forEach((direction, index) => {
-    const { plane, reach } = getReach(planes, direction);
+    const reach = getReach(planes, direction);
     const radius = reach * lumps(direction) * 0.5;
     const point: Vec3 = [
       direction[0] * radius * recipe.stretch[0],
@@ -311,27 +294,16 @@ export const createRockShape = (
       direction[2] * radius * recipe.stretch[2]
     ];
     positions.set(point, index * 3);
-    const facet = planes[plane]!.normal;
-    const soft = normalize([
-      facet[0] * 0.93 + direction[0] * 0.07,
-      facet[1] * 0.93 + direction[1] * 0.07,
-      facet[2] * 0.93 + direction[2] * 0.07
-    ]);
-    normals.set(
-      normalize([
-        soft[0] / recipe.stretch[0],
-        soft[1] / recipe.stretch[1],
-        soft[2] / recipe.stretch[2]
-      ]),
-      index * 3
-    );
     cavity[index] = Math.min(1, Math.max(0, (0.62 - reach) * 2.2));
   });
-  fitToUnitBox(positions, normals);
+  fitToUnitBox(positions);
   const indices = Uint32Array.from(sphere.faces.flatMap(([a, b, c]) => [a!, b!, c!]));
-  /** Very smooth shading: averaged normals, so stones read as softly rounded, weathered rock. */
-  const smooth = smoothNormals(computeVertexNormals(positions, indices), indices, 1);
-  return { cavity, indices, normals: orientOutward(smooth, positions), positions };
+  /**
+   * Geometric normals without extra smoothing (owner 2026-12-02: photo rock): the cut planes stay flat fracture
+   * facets with a narrow worn edge between them, instead of a soap-smooth, blobby boulder.
+   */
+  const facets = computeVertexNormals(positions, indices);
+  return { cavity, indices, normals: orientOutward(facets, positions), positions };
 };
 
 /** Flips normals that point into the shape (face winding of the sphere is not guaranteed). */

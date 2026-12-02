@@ -95,7 +95,9 @@ import { createThreeStoneDeposits } from "./settlement/three-stone-deposits";
 import { acquireWareMaterials } from "./settlement/ware-material-cache";
 import { describeShadowTiming } from "./shadow-light-cameras";
 import { createSkyEnvironment } from "./sky-environment";
-import { createGroundPaletteSync, createGroundPaletteUniforms } from "./three-ground-palette";
+import {
+  createGroundPaletteSync, createGroundPaletteUniforms, resolveIslandRockType
+} from "./three-ground-palette";
 import { createRuinScorchSync } from "./three-ground-scorch";
 import { createRendererIceFloes, hasIceFloeScene } from "./three-ice-floes";
 import { createThreeLightning, GROUND_STRIKE_SECONDS } from "./three-lightning";
@@ -404,7 +406,8 @@ const createThreeRendererWithOptions = async (input: RendererInput,
   const groundPaletteContext = { expeditionTheme: world.expeditionTheme, nation: buildingNation };
   const groundPalette = createGroundPaletteUniforms(world, groundPaletteContext);
   Object.assign(uniforms, groundPalette);
-  const syncGroundPalette = createGroundPaletteSync(groundPalette, world, groundPaletteContext);
+  const syncGroundPalette = createGroundPaletteSync(groundPalette, world, groundPaletteContext,
+    (rockType) => rocks.setIslandRockType(rockType));
   const syncRuinScorch = createRuinScorchSync(uniforms);
   const terrainMaterial = createTerrainMaterial(uniforms, albedo, normal, groundShader.variant,
     quality.groundParallax);
@@ -455,7 +458,9 @@ const createThreeRendererWithOptions = async (input: RendererInput,
   const rockPhotos = createRockPhotoLibrary(workerTextures, quality.liteGround ? "minimal" : "high",
     renderer.capabilities.getMaxAnisotropy());
   const rocks = profileStep("three rock meshes", () =>
-    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail, { groundAlbedo: albedo, library: rockPhotos })
+    createThreeRocks(rockData, uniforms, rockTexture, quality.rockDetail, {
+      groundAlbedo: albedo, islandRock: resolveIslandRockType(world, groundPaletteContext), library: rockPhotos
+    })
   );
   // Stone material deposits: quarry boulder clusters in the rock material, recoloured per stone.
   const marbleDeposits = createThreeStoneDeposits(world, quality.liteGround, rocks.createTintedMaterial);

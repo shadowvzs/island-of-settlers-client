@@ -223,16 +223,28 @@ export const refreshMacroNormalTexture = (texture: DataTexture, world: WorldData
 /** Scenes without a world: the rock keeps its own normals. */
 const noMacroNormals = createAtlasTexture(NO_MACRO_NORMAL_PIXELS, 1, 1);
 
+/** Photo rock of the layer: the ground's albedo array (crown tiles), the KTX2 library and the island's material. */
+interface RockPhotoOptions {
+  groundAlbedo: Texture;
+  /** Photo material of the island's boulders and loose stones (resolveIslandRockType); unset: the sculpted rock. */
+  islandRock?: RockType;
+  library: RockPhotoLibrary;
+}
+
+/** Island boulders and loose stones: every rock mesh without its own material except the ore-bearing mine stones. */
+const isIslandStoneMesh = ({ group, rockMaterial }: IslandRockMesh) => !rockMaterial && group !== "mine";
+
 /**
  * The island's sculpted rock layer: one mesh per terrain chunk plus its sun shadow caster;
- * without `detail` (QualityPreset.rockDetail) the lite rock shader.
+ * without `detail` (QualityPreset.rockDetail) the lite rock shader. Formations and cliff skirts draw with their
+ * own photo material, the island's boulders and loose stones with the island's (`setIslandRockType`).
  */
 export const createThreeRocks = (
   { chunks, count }: IslandRocks,
   uniforms: Record<string, IUniform>,
   texture: PaintedTexture,
   detail: boolean,
-  photos?: { groundAlbedo: Texture; library: RockPhotoLibrary }
+  photos?: RockPhotoOptions
 ) => {
   const rockUniforms = {
     uMacroNormals: { value: noMacroNormals },
@@ -263,9 +275,15 @@ export const createThreeRocks = (
   casters.add(smallCasters);
   /** Main and caster mesh by chunk and stone group (the map editor replaces them). */
   const registry = createRockMeshRegistry<Mesh>((mesh) => {
+    islandStones.delete(mesh);
     mesh.removeFromParent();
     mesh.geometry.dispose();
   });
+  /** Island boulder and loose stone meshes: they follow the island's photo rock material. */
+  const islandStones = new Set<Mesh>();
+  let islandRock = photos?.islandRock;
+  /** Respawning quarry boulders grow in with the meadow stones' material. */
+  const growthMaterials = { depth, main: material };
   const levels = new Map<BufferGeometry, { applied?: "coarse" | "full"; full: Uint32Array; coarse: Uint32Array; mesh: Mesh }>();
   let coarse = false;
   const applyLevel = (geometry: BufferGeometry, indices: Uint32Array) => {
@@ -295,16 +313,32 @@ export const createThreeRocks = (
     photoMaterials.set(id, photo);
     return photo;
   };
-  /** Formation meshes draw with the island rock until their photo textures arrive, then swap. */
+  /**
+   * Photo meshes draw with the sculpted rock until their photo textures arrive, then swap (only to the material
+   * last asked for: the island's material can change while a load is pending).
+   */
   const applyPhotoMaterial = (mesh: Mesh, id: RockType, library: RockPhotoLibrary) => {
+    mesh.userData.rockPhoto = id;
     void library.load(id).then((textures) => {
-      if (mesh.parent) mesh.material = photoMaterialOf(id, textures);
+      if (mesh.parent && mesh.userData.rockPhoto === id) mesh.material = photoMaterialOf(id, textures);
     });
   };
-  const addMesh = ({ chunk, data, group: stones, rockMaterial, small }: IslandRockMesh) => {
+  /** The island's boulders and loose stones (and the stones growing back) take another photo rock material. */
+  const setIslandRockType = (id: RockType) => {
+    islandRock = id;
+    if (!photos) return;
+    islandStones.forEach((mesh) => applyPhotoMaterial(mesh, id, photos.library));
+    void photos.library.load(id).then((textures) => {
+      if (islandRock === id) growthMaterials.main = photoMaterialOf(id, textures);
+    });
+  };
+  const addMesh = (mesh: IslandRockMesh) => {
+    const { chunk, data, group: stones, rockMaterial, small } = mesh;
     const geometry = toRockGeometry(data);
     const main = new Mesh(geometry, material);
-    if (rockMaterial && photos) applyPhotoMaterial(main, rockMaterial, photos.library);
+    if (isIslandStoneMesh(mesh)) islandStones.add(main);
+    const photo = rockMaterial ?? (isIslandStoneMesh(mesh) ? islandRock : undefined);
+    if (photo && photos) applyPhotoMaterial(main, photo, photos.library);
     // Cliff skirts cast from their lite set (shadow casters use the lower LOD, plan 3.5).
     const caster = new Mesh(data.liteIndices ? toCasterGeometry(geometry, data.liteIndices) : geometry, depth);
     // World-space chunk geometry: no matrix to compose each frame. Rubble shadows are below a far
@@ -323,8 +357,9 @@ export const createThreeRocks = (
     registry.add(chunk, stones, main);
     registry.add(chunk, stones, caster);
   };
+  if (islandRock) setIslandRockType(islandRock);
   chunks.forEach((mesh) => addMesh(mesh));
-  const growth = createThreeRockGrowth({ casters, group }, { depth, main: material }, toRockGeometry);
+  const growth = createThreeRockGrowth({ casters, group }, growthMaterials, toRockGeometry);
   const replaceStones = (stones: StoneGroup, ids: number[], meshes: IslandRockMesh[]) => {
     registry.remove(ids, stones);
     meshes.forEach((mesh) => addMesh(mesh));
@@ -399,6 +434,7 @@ export const createThreeRocks = (
     growStones: growth.grow,
     replaceRockChunks,
     replaceStones,
+    setIslandRockType,
     setSmallRocksVisible,
     triangles,
     updateGrowth: growth.update,
