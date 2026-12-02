@@ -216,9 +216,10 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const sunk = high - rise * BREAK_SHARE - SKIRT_SINK;
     // past the break line the terrain stands upright (no top ground there): the slab's top is flush with the top
     const flush = high - SKIRT_FLUSH_GAP;
-    const top = sunk + (flush - sunk) * smoothstep(-0.04, 0.06, breakDistance) - (1 - band) * (rise + SKIRT_SINK);
+    const top = sunk + (flush - sunk) * smoothstep(-0.01, 0.03, breakDistance) - (1 - band) * (rise + SKIRT_SINK);
     // the shoulder's radius varies along the edge (seeded), a soft roll-over of the top into the face
-    const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
+    const rounding = (LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5)) *
+      clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
     const body = bevelMax(horizontal, y - top, rounding);
     return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
