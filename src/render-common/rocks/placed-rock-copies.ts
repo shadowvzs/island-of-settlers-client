@@ -1,12 +1,14 @@
 import { createCellRandom } from "../../shared/world/rng";
 import { dot, type Vec3 } from "../props/mesh-builder";
 import {
-  getBeddingShape, getFlatAxis, getFootprintGround, getHalfExtent, isPoorPose, isSettledPlacedRock, isStripShowing,
-  settlePlacedRock
+  getBeddingShape, getFlatAxis, getFootprintGround, getHalfExtent, isPoorPose, isPoorVisible, isSettledPlacedRock,
+  isStripVisible, measureVisible, seatRock, settlePlacedRock
 } from "./rock-bedding";
 import type { RockInstance } from "./rock-instances";
+import { createLocalTerrain } from "./rock-local-terrain";
 import { ROCK_FAMILY, ROCK_VARIANTS } from "./rock-shapes";
 import type { RockTerrain } from "./rock-terrain";
+import { measureVisibleSolid } from "./rock-visible-solid";
 
 /**
  * The drawn copies of the island's placed rocks (render only: the placed instances stay the gameplay data, quarry
@@ -34,8 +36,20 @@ const FUSED_SHARE = 0.06;
 /** Horizontal moves (world units, within the footprint allowance) and shrinks tried to part fused copies. */
 const PART_STEPS = [0.05, 0.1, 0.15];
 const PART_SCALES = [0.85, 0.7, 0.55];
-/** Neighbour lookup cell (world units). */
-const GRID = 2;
+/** Two copies touch within this gap (world units); a neck narrower than NECK_SHARE of the smaller one separates. */
+const CONTACT_GAP = 0.05;
+const NECK_SHARE = 0.4;
+/** Moves (world units) and shrinks tried to open a visible gap at a neck. */
+const SEPARATE_STEPS = [0.1, 0.2, 0.3];
+const SEPARATE_SCALES = [0.8, 0.65];
+/** A copy whose visible part fills less than this share of its own volume is not drawn. */
+const MIN_VISIBLE_VOLUME = 0.05;
+/** A visible part thinner than this share of its length is a sheet. */
+const SHEET_SHARE = 0.15;
+/** Neighbours within this share of their summed reaches are compared (a moved or grown copy reaches further). */
+const NEIGHBOUR_REACH = 1.3;
+/** Margin (world units) of a rock's cached ground past its grown reach (moves, contact checks). */
+const LOCAL_MARGIN = 0.6;
 
 const getLengths = (axes: RockAxes) => axes.map((axis) => Math.hypot(...axis));
 
@@ -125,10 +139,25 @@ const isCrossSlab = (rock: RockInstance, terrain: RockTerrain) => {
   return Math.abs(dot(getFlatAxis(rock.axes, normal), normal)) < ALONG_GROUND;
 };
 
-const needsStandIn = (rock: RockInstance, terrain: RockTerrain) =>
-  isPoorPose(rock, terrain) || isStickOrFin(rock) || isCrossSlab(rock, terrain) || isStripShowing(rock, terrain);
+/**
+ * A copy whose visible part is a thin sheet (under SHEET_SHARE of its length thick, measured across its own plane,
+ * not up) reads as a blade wherever the slope turns it edge-on to the camera, however wide it is.
+ */
+const isSheet = (rock: RockInstance, terrain: RockTerrain) => {
+  const solid = measureVisibleSolid(rock, terrain);
+  return solid !== null && solid.thickness < solid.length * SHEET_SHARE;
+};
 
-/** A placed rock's settled copy; a stick, blade, fin, cross slab or strip is redrawn as a chunky stand-in. */
+const needsStandIn = (rock: RockInstance, terrain: RockTerrain) => {
+  if (isStickOrFin(rock) || isCrossSlab(rock, terrain)) return true;
+  const visible = measureVisible(rock, terrain);
+  return isPoorVisible(rock, visible) || isStripVisible(rock, visible) || isSheet(rock, terrain);
+};
+
+/** A pose that reads as a blade: a stand-in showing one only loses to a plain copy that does not. */
+const isBladed = (rock: RockInstance, terrain: RockTerrain) => isPoorPose(rock, terrain) || isSheet(rock, terrain);
+
+/** A placed rock's settled copy; a stick, blade, fin, cross slab, strip or sheet is redrawn as a chunky stand-in. */
 const settleCopy = (placed: RockInstance, terrain: RockTerrain) => {
   const settled = settlePlacedRock(placed, terrain);
   if (!isSettledPlacedRock(placed, terrain)) return settled;
@@ -137,7 +166,7 @@ const settleCopy = (placed: RockInstance, terrain: RockTerrain) => {
   if (!standIn) return settled;
   const chunky = settlePlacedRock(standIn, terrain);
   // a blade stand-in only loses to a settled copy that is not one either
-  return isPoorPose(chunky, terrain) && !isPoorPose(settled, terrain) ? settled : chunky;
+  return isBladed(chunky, terrain) && !isBladed(settled, terrain) ? settled : chunky;
 };
 
 /** General 3×3 inverse of the axes (columns), null when degenerate. */
@@ -155,89 +184,185 @@ const HULL_POWER = 4;
 const getHullNorm = (unit: number[]) =>
   unit.reduce((total, value) => total + Math.abs(value) ** HULL_POWER, 0) ** (1 / HULL_POWER);
 
+/** Radius of the sphere around a rock's box (its shape and hull lie inside it). */
+const getBoxRadius = (rock: RockInstance) => Math.hypot(...getLengths(rock.axes)) / 2;
+
+/** Axes grown by `margin` (world units) on each side. */
+const inflateAxes = (axes: RockAxes, margin: number) =>
+  axes.map((axis) => {
+    const length = Math.hypot(...axis);
+    return axis.map((value) => value * (1 + (2 * margin) / length));
+  }) as unknown as RockAxes;
+
 /**
- * Share of `rock`'s visible shape vertices (above the terrain) inside the hull of `other` (its unit shape read as a
- * rounded box): buried parts may overlap unseen.
+ * `rock`'s visible shape vertices (above the terrain) against the hull of `other` (its unit shape read as a rounded
+ * box, grown by `margin`): the share inside it and the horizontal span of those inside (the neck where they meet).
+ * Buried parts may overlap unseen.
  */
-export const getInsideShare = (rock: RockInstance, other: RockInstance, terrain: RockTerrain) => {
-  const inverse = invertAxes(other.axes);
-  if (!inverse) return 0;
+const measureContact = (rock: RockInstance, other: RockInstance, terrain: RockTerrain, margin = 0) => {
+  const apart = Math.hypot(...rock.centre.map((value, axis) => value - other.centre[axis]!));
+  // the hull grows by `margin` along each axis: its box corner by √3 of it
+  if (apart > getBoxRadius(rock) + getBoxRadius(other) + margin * Math.sqrt(3)) return { neck: 0, share: 0 };
+  const inverse = invertAxes(inflateAxes(other.axes, margin));
+  if (!inverse) return { neck: 0, share: 0 };
   const { positions } = getBeddingShape(rock);
+  const box = [Infinity, -Infinity, Infinity, -Infinity];
   let shown = 0;
   let inside = 0;
   for (let index = 0; index < positions.length; index += 3) {
-    const offset = [0, 1, 2].map((axis) => rock.axes[0][axis]! * positions[index]! +
+    const point = [0, 1, 2].map((axis) => rock.centre[axis]! + rock.axes[0][axis]! * positions[index]! +
       rock.axes[1][axis]! * positions[index + 1]! + rock.axes[2][axis]! * positions[index + 2]!);
-    const point = offset.map((value, axis) => rock.centre[axis]! + value);
     if (point[1]! <= terrain.height(point[0]!, point[2]!)) continue;
     shown += 1;
     const local = point.map((value, axis) => value - other.centre[axis]!) as unknown as Vec3;
-    if (getHullNorm(inverse.map((row) => dot(row, local))) < 0.5) inside += 1;
+    if (getHullNorm(inverse.map((row) => dot(row, local))) >= 0.5) continue;
+    inside += 1;
+    box[0] = Math.min(box[0]!, point[0]!); box[1] = Math.max(box[1]!, point[0]!);
+    box[2] = Math.min(box[2]!, point[2]!); box[3] = Math.max(box[3]!, point[2]!);
   }
-  return shown > 0 ? inside / shown : 0;
+  const neck = inside > 0 ? Math.hypot(box[1]! - box[0]!, box[3]! - box[2]!) : 0;
+  return { neck, share: shown > 0 ? inside / shown : 0 };
 };
+
+/** Share of `rock`'s visible shape vertices inside the drawn hull of `other`. */
+export const getInsideShare = (rock: RockInstance, other: RockInstance, terrain: RockTerrain) =>
+  measureContact(rock, other, terrain).share;
 
 const isFused = (rock: RockInstance, other: RockInstance, terrain: RockTerrain) =>
   getInsideShare(rock, other, terrain) > FUSED_SHARE;
 
-/** The placed rock moved horizontally (its ground height followed) or shrunk about its centre. */
-const movePlaced = (placed: RockInstance, terrain: RockTerrain, dx: number, dz: number, scale = 1): RockInstance => {
-  const [x, y, z] = placed.centre;
-  const lift = terrain.height(x + dx, z + dz) - terrain.height(x, z);
-  return { ...placed, axes: scaleAxes(placed.axes, scale), centre: [x + dx, y + lift, z + dz] };
+/**
+ * Two copies that touch through a narrow neck (under NECK_SHARE of the smaller one's width) read as one bone or
+ * dumbbell shaped stone; touching broad faces read as two stones resting together.
+ */
+const isNecked = (rock: RockInstance, other: RockInstance, terrain: RockTerrain) => {
+  const { neck, share } = measureContact(rock, other, terrain, CONTACT_GAP);
+  const width = [...getLengths(rock.axes)].sort((a, b) => a - b)[1]!;
+  return share > 0 && neck < width * NECK_SHARE;
 };
 
-/** Poses of a fused copy parted from its larger neighbour: moved away, then drawn smaller in place. */
-function* listPartedPoses(placed: RockInstance, other: RockInstance, terrain: RockTerrain) {
-  const away = [placed.centre[0] - other.centre[0], placed.centre[2] - other.centre[2]];
-  const length = Math.hypot(away[0]!, away[1]!);
-  const [ax, az] = length > 1e-6 ? [away[0]! / length, away[1]! / length] : getFootprintGround(
-    terrain, placed.centre[0], placed.centre[2], getReach(placed)).downhill;
-  for (const step of PART_STEPS) yield movePlaced(placed, terrain, ax * step, az * step);
-  for (const scale of PART_SCALES) yield movePlaced(placed, terrain, 0, 0, scale);
+const touches = (rock: RockInstance, other: RockInstance, terrain: RockTerrain) =>
+  measureContact(rock, other, terrain, CONTACT_GAP).share > 0;
+
+interface Move {
+  dx: number;
+  dz: number;
+  scale: number;
 }
 
-/** A copy fused with a larger neighbour's copy, parted from it (or left as it is when nothing parts them). */
-const partCopy = (placed: RockInstance, copy: RockInstance, other: RockInstance, terrain: RockTerrain) => {
-  for (const pose of listPartedPoses(placed, other, terrain)) {
-    const parted = settleCopy(pose, terrain);
-    if (!isFused(parted, other, terrain)) return parted;
-  }
-  // a stand-in that grew into its neighbour falls back to the plain settled copy when that one stays clear
-  const settled = settlePlacedRock(placed, terrain);
-  return isFused(settled, other, terrain) ? copy : settled;
+interface Moves {
+  scales: number[];
+  steps: number[];
+}
+
+/** The rock moved horizontally (its ground height followed) and scaled about its top (what shows keeps its height). */
+const applyMove = (rock: RockInstance, terrain: RockTerrain, { dx, dz, scale }: Move): RockInstance => {
+  const [x, y, z] = rock.centre;
+  const lift = terrain.height(x + dx, z + dz) - terrain.height(x, z) + (1 - scale) * getHalfExtent(rock.axes, 1);
+  return { ...rock, axes: scaleAxes(rock.axes, scale), centre: [x + dx, y + lift, z + dz] };
 };
 
-const toGridKey = (x: number, z: number) => `${Math.floor(x / GRID)},${Math.floor(z / GRID)}`;
+/** Moves of a copy away from its larger neighbour (`steps`), then drawn smaller in place (`scales`). */
+function* listPartingMoves(copy: RockInstance, other: RockInstance, terrain: RockTerrain, moves: Moves) {
+  const away = [copy.centre[0] - other.centre[0], copy.centre[2] - other.centre[2]];
+  const length = Math.hypot(away[0]!, away[1]!);
+  const [ax, az] = length > 1e-6 ? [away[0]! / length, away[1]! / length] : getFootprintGround(
+    terrain, copy.centre[0], copy.centre[2], getReach(copy)).downhill;
+  for (const step of moves.steps) yield { dx: ax * step, dz: az * step, scale: 1 };
+  for (const scale of moves.scales) yield { dx: 0, dz: 0, scale };
+}
 
+/** A copy so deep that almost nothing of it shows (a few bits of stone in the grass) is not drawn. */
+const isBarelyVisible = (rock: RockInstance, terrain: RockTerrain) => {
+  const { length, rise, width } = measureVisible(rock, terrain);
+  const shown = length * width * Math.max(0, rock.centre[1] + rise);
+  return shown < getVolume(rock) * MIN_VISIBLE_VOLUME;
+};
+
+const isHidden = (rock: RockInstance, terrain: RockTerrain) => isBarelyVisible(rock, terrain) || isSheet(rock, terrain);
+
+/**
+ * The first parting move of the drawn copy (turned as it is, seated afresh where it lands) that leaves it clear of
+ * `other` and still showing as a stone, or null.
+ */
+const findClearCopy = (
+  copy: RockInstance, other: RockInstance, terrain: RockTerrain, moves: Moves, isClear: (rock: RockInstance) => boolean
+) => {
+  for (const move of listPartingMoves(copy, other, terrain, moves)) {
+    const parted = seatRock(applyMove(copy, terrain, move), terrain);
+    if (isClear(parted) && !isHidden(parted, terrain)) return parted;
+  }
+  return null;
+};
+
+/** A copy moved or shrunk until a visible gap shows between it and its larger neighbour; null drops it. */
+const separateCopy = (copy: RockInstance, other: RockInstance, terrain: RockTerrain) => {
+  const isClear = (rock: RockInstance) => !touches(rock, other, terrain);
+  return findClearCopy(copy, other, terrain, { scales: SEPARATE_SCALES, steps: SEPARATE_STEPS }, isClear);
+};
+
+/**
+ * A copy fused with a larger neighbour's copy, parted from it; one that no small move parts is separated with a
+ * visible gap or dropped (half sunk into its neighbour it reads as an elbow or bone shaped stone).
+ */
+const partCopy = (placed: RockInstance, copy: RockInstance, other: RockInstance, terrain: RockTerrain) => {
+  const isClear = (rock: RockInstance) => !isFused(rock, other, terrain);
+  const moves = { scales: PART_SCALES, steps: PART_STEPS };
+  const parted = findClearCopy(copy, other, terrain, moves, isClear);
+  if (parted) return parted;
+  // a stand-in that grew into its neighbour falls back to the plain settled copy when that one stays clear
+  const settled = settlePlacedRock(placed, terrain);
+  return isClear(settled) && !isHidden(settled, terrain) ? settled : separateCopy(copy, other, terrain);
+};
+
+/** Spatial hash of the placed rocks; a cell spans the largest reach, so a 3×3 block holds every touching pair. */
 const createNeighbourGrid = (rocks: RockInstance[]) => {
-  const grid = new Map<string, RockInstance[]>();
+  const cell = Math.max(1, ...rocks.map((rock) => getReach(rock) * NEIGHBOUR_REACH));
+  const columns = new Map<number, RockInstance[]>();
+  const toKey = (column: number, row: number) => column * 100003 + row;
   for (const rock of rocks) {
-    const key = toGridKey(rock.centre[0], rock.centre[2]);
-    grid.set(key, [...(grid.get(key) ?? []), rock]);
+    const key = toKey(Math.floor(rock.centre[0] / cell), Math.floor(rock.centre[2] / cell));
+    const list = columns.get(key);
+    if (list) list.push(rock);
+    else columns.set(key, [rock]);
   }
   return (rock: RockInstance) => {
     const [x, , z] = rock.centre;
+    const [column, row] = [Math.floor(x / cell), Math.floor(z / cell)];
     const found: RockInstance[] = [];
-    for (let dz = -GRID; dz <= GRID; dz += GRID) {
-      for (let dx = -GRID; dx <= GRID; dx += GRID) found.push(...(grid.get(toGridKey(x + dx, z + dz)) ?? []));
+    for (let dz = -1; dz <= 1; dz += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        for (const other of columns.get(toKey(column + dx, row + dz)) ?? []) {
+          const reach = (getReach(rock) + getReach(other)) * NEIGHBOUR_REACH;
+          if (other !== rock && Math.hypot(other.centre[0] - x, other.centre[2] - z) < reach) found.push(other);
+        }
+      }
     }
-    return found.filter((other) => other !== rock &&
-      Math.hypot(other.centre[0] - x, other.centre[2] - z) < getReach(rock) + getReach(other));
+    return found;
   };
 };
 
 /**
  * Drawn copies of `owned` (a chunk's share of `placed`, the island's placed rocks). A copy is parted from the copy
- * of every larger neighbour it would fuse with; the neighbours come from the whole island, so chunk rebuilds draw
- * the same copies as a full build.
+ * of every larger neighbour it would fuse with, and moved clear of one it would only touch through a narrow neck;
+ * a copy that barely shows, shows only a thin sheet, or cannot be moved clear is not drawn. The neighbours come
+ * from the whole island, so chunk rebuilds draw the same copies as a full build.
  */
 export const drawPlacedRocks = (placed: RockInstance[], owned: RockInstance[], terrain: RockTerrain) => {
+  const grounds = new Map<RockInstance, RockTerrain>();
+  const groundOf = (rock: RockInstance) => {
+    let ground = grounds.get(rock);
+    if (!ground) {
+      ground = createLocalTerrain(terrain, rock.centre[0], rock.centre[2], getReach(rock) * 1.6 + LOCAL_MARGIN);
+      grounds.set(rock, ground);
+    }
+    return ground;
+  };
   const copies = new Map<RockInstance, RockInstance>();
   const copyOf = (rock: RockInstance) => {
     let copy = copies.get(rock);
     if (!copy) {
-      copy = settleCopy(rock, terrain);
+      copy = settleCopy(rock, groundOf(rock));
       copies.set(rock, copy);
     }
     return copy;
@@ -250,14 +375,18 @@ export const drawPlacedRocks = (placed: RockInstance[], owned: RockInstance[], t
     if (volume !== otherVolume) return volume < otherVolume;
     return (order.get(rock) ?? 0) > (order.get(other) ?? 0);
   };
-  return owned.map((rock) => {
-    let copy = copyOf(rock);
+  const drawCopy = (rock: RockInstance): RockInstance | null => {
+    const ground = groundOf(rock);
+    let copy: RockInstance | null = copyOf(rock);
     if (!isSettledPlacedRock(rock, terrain)) return copy;
     for (const other of neighbours(rock)) {
       if (!yields(rock, other)) continue;
       const otherCopy = copyOf(other);
-      if (isFused(copy, otherCopy, terrain)) copy = partCopy(rock, copy, otherCopy, terrain);
+      if (isFused(copy, otherCopy, ground)) copy = partCopy(rock, copy, otherCopy, ground);
+      if (copy && isNecked(copy, otherCopy, ground)) copy = separateCopy(copy, otherCopy, ground);
+      if (!copy) return null;
     }
-    return copy;
-  });
+    return isHidden(copy, ground) ? null : copy;
+  };
+  return owned.flatMap((rock) => drawCopy(rock) ?? []);
 };

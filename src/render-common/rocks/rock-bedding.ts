@@ -106,11 +106,6 @@ const toOffset = (axes: RockInstance["axes"], px: number, py: number, pz: number
   axes[0][2] * px + axes[1][2] * py + axes[2][2] * pz
 ];
 
-/** World normal y of a stretched shape normal (inverse transpose of the axes). */
-const getWorldNormal = (axes: RockInstance["axes"], lengths: Vec3, normals: Float32Array, index: number) =>
-  normalize(toOffset(axes, normals[index]! / lengths[0] ** 2, normals[index + 1]! / lengths[1] ** 2,
-    normals[index + 2]! / lengths[2] ** 2));
-
 /** A stone whose up axis stays this close to the ground normal beds by its waterline; a tilted face slab does not. */
 const UPRIGHT_AXIS_Y = 0.7;
 
@@ -152,19 +147,13 @@ export const getFlatAxis = (axes: RockAxes, normal: Vec3) => {
 const CROWN_FACING = 0.5;
 const CROWN_REACH = 0.5;
 
-const isCrown = (offset: Vec3, normal: Vec3, ground: Vec3, reach: number) => {
-  const height = dot(offset, ground);
-  if (dot(normal, ground) <= CROWN_FACING || height <= 0) return false;
-  const lateral = [offset[0] - ground[0] * height, offset[1] - ground[1] * height, offset[2] - ground[2] * height];
-  return Math.hypot(...lateral) < reach * CROWN_REACH;
-};
 
 /**
  * The seat of a stone against the terrain: `bedded` the highest centre height at which every vertex isBedded names
  * (`burial` the buried share of an upright stone's height, its waterline at unit shape y -0.5 + burial) lies under
  * the ground at its own spot; `crown` the lowest centre height at which its crown clears the ground (no rise of
  * the terrain shows through the middle of its top); `surfaces` per vertex the centre height above which that
- * vertex shows (sorted).
+ * vertex shows, `offsets` per vertex its horizontal offset (x, z) from the centre.
  */
 const measureSeat = (rock: RockInstance, shape: RockShape, terrain: RockTerrain, burial: number) => {
   const { axes, centre } = rock;
@@ -177,19 +166,39 @@ const measureSeat = (rock: RockInstance, shape: RockShape, terrain: RockTerrain,
   const waterline = upright ? -0.5 + burial : null;
   const { normals, positions } = shape;
   const surfaces = new Float64Array(positions.length / 3);
+  const offsets = new Float64Array((positions.length / 3) * 2);
+  const [ax, ay, az] = axes;
+  const inverse = [1 / lengths[0] ** 2, 1 / lengths[1] ** 2, 1 / lengths[2] ** 2];
+  const crownReach = reach * CROWN_REACH;
   let bedded = Infinity;
   let crown = -Infinity;
+  // scalar math (no per-vertex arrays): this runs for every vertex of every pose tried
   for (let index = 0; index < positions.length; index += 3) {
-    const shapeY = positions[index + 1]!;
-    const offset = toOffset(axes, positions[index]!, shapeY, positions[index + 2]!);
-    const surface = terrain.height(centre[0] + offset[0], centre[2] + offset[2]) - offset[1];
+    const [px, shapeY, pz] = [positions[index]!, positions[index + 1]!, positions[index + 2]!];
+    const ox = ax[0] * px + ay[0] * shapeY + az[0] * pz;
+    const oy = ax[1] * px + ay[1] * shapeY + az[1] * pz;
+    const oz = ax[2] * px + ay[2] * shapeY + az[2] * pz;
+    const surface = terrain.height(centre[0] + ox, centre[2] + oz) - oy;
     surfaces[index / 3] = surface;
-    const facing = getWorldNormal(axes, lengths, normals, index);
-    if (isCrown(offset, facing, normal, reach)) crown = Math.max(crown, surface + margin);
-    if (!isBedded(shapeY, offset[1], waterline, facing[1])) continue;
+    offsets[(index / 3) * 2] = ox;
+    offsets[(index / 3) * 2 + 1] = oz;
+    const nx = normals[index]! * inverse[0]!;
+    const ny = normals[index + 1]! * inverse[1]!;
+    const nz = normals[index + 2]! * inverse[2]!;
+    const wx = ax[0] * nx + ay[0] * ny + az[0] * nz;
+    const wy = ax[1] * nx + ay[1] * ny + az[1] * nz;
+    const wz = ax[2] * nx + ay[2] * ny + az[2] * nz;
+    const size = Math.hypot(wx, wy, wz) || 1;
+    const height = ox * normal[0] + oy * normal[1] + oz * normal[2];
+    const facing = (wx * normal[0] + wy * normal[1] + wz * normal[2]) / size;
+    if (facing > CROWN_FACING && height > 0) {
+      const lateral = Math.hypot(ox - normal[0] * height, oy - normal[1] * height, oz - normal[2] * height);
+      if (lateral < crownReach) crown = Math.max(crown, surface + margin);
+    }
+    if (!isBedded(shapeY, oy, waterline, wy / size)) continue;
     bedded = Math.min(bedded, surface - margin);
   }
-  return { bedded, crown, surfaces: surfaces.sort() };
+  return { bedded, crown, offsets, surfaces };
 };
 
 /** Highest centre height at which the stone's base and lower undercuts lie under the ground (measureSeat). */
@@ -318,7 +327,7 @@ const measureSpread = (points: number[]) => {
  * height (centre y + rise = the visible height), `length` and `width` the horizontal size of its visible part
  * along and across it (`whole`: of the whole stone).
  */
-const measureVisible = (rock: RockInstance, terrain: RockTerrain, whole = false) => {
+export const measureVisible = (rock: RockInstance, terrain: RockTerrain, whole = false) => {
   const { axes, centre } = rock;
   const { positions } = getBeddingShape(rock);
   let rise = -Infinity;
@@ -332,6 +341,8 @@ const measureVisible = (rock: RockInstance, terrain: RockTerrain, whole = false)
   return { ...measureSpread(shown), rise };
 };
 
+type Visible = ReturnType<typeof measureVisible>;
+
 /** Whether the visible part of a stone is a blade: long, low and narrow (flush and wide reads as a stone). */
 export const isSliver = (rock: RockInstance, terrain: RockTerrain) => {
   const { length, rise, width } = measureVisible(rock, terrain);
@@ -343,32 +354,61 @@ export const isSliver = (rock: RockInstance, terrain: RockTerrain) => {
 const STRIP_SHARE = 0.3;
 
 /** Whether the visible part of a stone is a narrow strip or a low sliver, however wide or high the other way. */
-export const isStripShowing = (rock: RockInstance, terrain: RockTerrain) => {
-  const { length, rise, width } = measureVisible(rock, terrain);
-  return width < length * STRIP_SHARE || rock.centre[1] + rise < length * STRIP_SHARE;
-};
+export const isStripVisible = (rock: RockInstance, { length, rise, width }: Visible) =>
+  width < length * STRIP_SHARE || rock.centre[1] + rise < length * STRIP_SHARE;
 
 /** A placed stone's pose that shows a blade or barely shows at all (a low sliver of a big buried slab). */
-export const isPoorPose = (rock: RockInstance, terrain: RockTerrain) => {
-  const { length, rise, width } = measureVisible(rock, terrain);
+/** isPoorPose of a measured visible part. */
+export const isPoorVisible = (rock: RockInstance, { length, rise, width }: Visible) => {
   const visibleRise = rock.centre[1] + rise;
   if (visibleRise >= length * SLIVER_RATIO) return false;
   const longest = Math.max(...rock.axes.map((axis) => Math.hypot(...axis)));
   return width < length * BLADE_WIDTH || visibleRise < longest * BARELY_SHOWN;
 };
 
+export const isPoorPose = (rock: RockInstance, terrain: RockTerrain) =>
+  isPoorVisible(rock, measureVisible(rock, terrain));
+
+/** measureVisible of a stone at centre height `y` from its seat measures (no terrain reads). */
+const getSeatVisible = (offsets: Float64Array, surfaces: Float64Array, y: number) => {
+  let rise = -Infinity;
+  const shown: number[] = [];
+  for (let index = 0; index < surfaces.length; index += 1) {
+    rise = Math.max(rise, -surfaces[index]!);
+    if (y > surfaces[index]!) shown.push(offsets[index * 2]!, offsets[index * 2 + 1]!);
+  }
+  return { ...measureSpread(shown), rise };
+};
+
+/** Buried share of a pose's height its base beds to (face slabs shallower). */
+const getPoseBurial = (rock: RockInstance) => {
+  const height = getHalfExtent(rock.axes, 1) * 2;
+  return isFaceSlab(rock.role) ? FACE_SLAB_BURIAL : getBurialShare(rock.family, height, 0.5);
+};
+
 /**
  * A pose's seat: bedded where that leaves enough showing and its crown clear, else as deep as those allow (`air`
- * how far its base then stays above the bedding depth, `spare` how far it could rise and stay bedded).
+ * how far its base then stays above the bedding depth, `spare` how far it could rise and stay bedded, `poor`
+ * whether it shows a blade or barely shows: isPoorPose).
  */
 const seatPose = (rock: RockInstance, terrain: RockTerrain) => {
-  const height = getHalfExtent(rock.axes, 1) * 2;
-  const burial = isFaceSlab(rock.role) ? FACE_SLAB_BURIAL : getBurialShare(rock.family, height, 0.5);
-  const { bedded, crown, surfaces } = measureSeat(rock, getBeddingShape(rock), terrain, burial);
-  const lowest = Math.max(crown, surfaces[Math.floor(surfaces.length * MIN_EXPOSED)]!);
+  const { bedded, crown, offsets, surfaces } = measureSeat(rock, getBeddingShape(rock), terrain, getPoseBurial(rock));
+  const sorted = surfaces.slice().sort();
+  const lowest = Math.max(crown, sorted[Math.floor(sorted.length * MIN_EXPOSED)]!);
   const y = Math.min(rock.centre[1], Math.max(bedded, lowest));
   const seated = { ...rock, centre: [rock.centre[0], y, rock.centre[2]] as Vec3 };
-  return { air: Math.max(0, y - bedded), rock: seated, spare: Math.max(0, bedded - y) };
+  const poor = isPoorVisible(seated, getSeatVisible(offsets, surfaces, y));
+  return { air: Math.max(0, y - bedded), poor, rock: seated, spare: Math.max(0, bedded - y) };
+};
+
+/**
+ * A drawn pose nudged sideways or shrunk (turned as it is): kept at its height unless its base would hover there,
+ * then sunk to its bedding depth.
+ */
+export const seatRock = (rock: RockInstance, terrain: RockTerrain) => {
+  const bedded = getBeddedCentreY(rock, getBeddingShape(rock), terrain, getPoseBurial(rock));
+  if (!(bedded < rock.centre[1])) return rock;
+  return { ...rock, centre: [rock.centre[0], bedded, rock.centre[2]] as Vec3 };
 };
 
 /**
@@ -386,7 +426,7 @@ type Seat = ReturnType<typeof seatPose>;
 /** A blade counts as this much air when poses are compared (a little air beats a knife-like shard). */
 const BLADE_COST = 0.1;
 
-const getSeatCost = (seat: Seat, terrain: RockTerrain) => seat.air + (isPoorPose(seat.rock, terrain) ? BLADE_COST : 0);
+const getSeatCost = (seat: Seat) => seat.air + (seat.poor ? BLADE_COST : 0);
 
 /**
  * A pose with air under it or showing only a blade, drawn thicker along its flat face (seated afresh from the
@@ -397,17 +437,17 @@ const thickenPose = (seat: Seat, placedY: number, terrain: RockTerrain, normal: 
   const { axes, centre } = seat.rock;
   const flat = getFlatAxis(axes, normal);
   let best = seat;
-  let bestCost = getSeatCost(seat, terrain);
+  let bestCost = getSeatCost(seat);
   for (const factor of THICKEN_STEPS) {
     if (bestCost === 0) break;
     const placed: Vec3 = [centre[0], placedY, centre[2]];
     const thick = seatPose({ ...seat.rock, axes: thickenAxes(axes, flat, factor), centre: placed }, terrain);
-    const cost = getSeatCost(thick, terrain);
+    const cost = getSeatCost(thick);
     if (cost >= bestCost) continue;
     best = thick;
     bestCost = cost;
   }
-  if (!isPoorPose(best.rock, terrain)) return best.rock;
+  if (!best.poor) return best.rock;
   return liftSliver(best.rock, terrain, best.spare);
 };
 
@@ -431,14 +471,14 @@ export const settlePlacedRock = (rock: RockInstance, terrain: RockTerrain): Rock
   const reach = Math.max(getHalfExtent(rock.axes, 0), getHalfExtent(rock.axes, 2));
   const ground = getFootprintGround(terrain, x, z, reach);
   let bladed: Seat | null = null;
-  let closest = { air: Infinity, rock, spare: 0 };
+  let closest: Seat = { air: Infinity, poor: false, rock, spare: 0 };
   for (const axes of listGroundTurns(rock, ground)) {
     const seat = seatPose({ ...rock, axes }, terrain);
     if (seat.air > 0) {
       if (seat.air < closest.air) closest = seat;
       continue;
     }
-    if (!isPoorPose(seat.rock, terrain)) return seat.rock;
+    if (!seat.poor) return seat.rock;
     bladed ??= seat;
   }
   return thickenPose(bladed ?? closest, rock.centre[1], terrain, ground.normal);

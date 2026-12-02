@@ -6,6 +6,7 @@ import {
 } from "../src/render-common/rocks/rock-instances";
 import { ROCK_FAMILY } from "../src/render-common/rocks/rock-shapes";
 import type { RockTerrain } from "../src/render-common/rocks/rock-terrain";
+import { measureVisibleSolid } from "../src/render-common/rocks/rock-visible-solid";
 
 const terrain: RockTerrain = {
   cellsX: 64,
@@ -42,5 +43,21 @@ describe("drawn copies of placed rocks", () => {
     expect(getInsideShare(alone!, largeAlone!, terrain)).toBeGreaterThan(0.06);
     expect(getInsideShare(drawnSmall!, drawnLarge!, terrain)).toBeLessThanOrEqual(0.06);
     expect(drawPlacedRocks(placed, [small], terrain)[0]).toEqual(drawnSmall);
+  });
+});
+
+describe("visible solid of a stone", () => {
+  const flat: RockTerrain = { ...terrain, height: () => 0 };
+  const createBlock = (y: number) =>
+    ({ ...createSlab(10, 10, [1, 1, 1], [0, 0, 1]), centre: [10, y, 10] }) as RockInstance;
+
+  it("reads a block sunk until only its top face shows as a thin sheet", () => {
+    const solid = measureVisibleSolid(createBlock(-0.3), flat)!;
+    expect(solid.thickness / solid.length).toBeLessThan(0.15);
+  });
+
+  it("reads a half buried block as a solid stone", () => {
+    const solid = measureVisibleSolid(createBlock(0), flat)!;
+    expect(solid.thickness / solid.length).toBeGreaterThan(0.3);
   });
 });
