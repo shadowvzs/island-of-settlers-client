@@ -2,7 +2,9 @@ import { smoothstep } from "../../shared/world/noise";
 import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rng";
 import { PROP, type WorldData } from "../../shared/world/world-data";
 import type { Vec3 } from "../props/mesh-builder";
-import { bedRock, createBeddedFrame, getBeddingShape, getBurialShare, getFootprintGround } from "./rock-bedding";
+import {
+  bedRock, createBeddedFrame, getBeddingShape, getBurialShare, getFootprintGround, isSliver
+} from "./rock-bedding";
 import { ROCK_ROLE, type RockInstance, scaleFrame, tiltFrame } from "./rock-instances";
 import { ROCK_FAMILY, ROCK_VARIANTS } from "./rock-shapes";
 import { getGradient, type RockTerrain } from "./rock-terrain";
@@ -172,8 +174,10 @@ export const createPropStones = (
     const size = radius * (CHIP_SIZE[0] + CHIP_SIZE[1] * random());
     stones.push(createChip(terrain, tint, random, { centre: nestle(main, angle, size, 0.4), radius: size }));
   }
-  // Companions can cross a nearby cliff although the original prop lies on level ground.
-  return stones.filter(stone => !isOnSteepMountain(terrain, stone.centre[0], stone.centre[2]));
+  // Companions can cross a nearby cliff although the original prop lies on level ground; a companion or chip that
+  // would show only a blade (deep in a slope) is left out.
+  return stones.filter((stone, index) => !isOnSteepMountain(terrain, stone.centre[0], stone.centre[2]) &&
+    (index === 0 || !isSliver(stone, terrain)));
 };
 
 /**

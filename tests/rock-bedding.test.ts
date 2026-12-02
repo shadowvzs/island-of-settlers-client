@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createPropStones } from "../src/render-common/rocks/meadow-stones";
-import { getBeddingShape, settlePlacedRock } from "../src/render-common/rocks/rock-bedding";
+import { getBeddingShape, isSliver, settlePlacedRock } from "../src/render-common/rocks/rock-bedding";
 import { createUprightFrame, ROCK_ROLE, type RockInstance, scaleFrame } from "../src/render-common/rocks/rock-instances";
 import { ROCK_FAMILY } from "../src/render-common/rocks/rock-shapes";
 import type { RockTerrain } from "../src/render-common/rocks/rock-terrain";
@@ -86,5 +86,31 @@ describe("boulder bedding", () => {
     expect(getBaseClearance(settled, terrain)).toBeLessThan(0);
     expect(placed.centre[1]).toBe(terrain.height(20, 20) + 0.25);
     expect([settled.centre[0], settled.centre[2]]).toEqual([20, 20]);
+  });
+
+  it("leans an upright fin into the slope within its footprint", () => {
+    const terrain = createTerrain(0.7, 0);
+    const fin: RockInstance = {
+      axes: scaleFrame(createUprightFrame([0, 0, 1]), [0.2, 0.9, 0.6]), centre: [20, terrain.height(20, 20), 20],
+      exposure: 0, family: ROCK_FAMILY.slab, high: false, moss: 0, role: ROCK_ROLE.lip, slab: -1, tint: 0, variant: 0
+    };
+    const settled = settlePlacedRock(fin, terrain);
+    const up = settled.axes[1].map((value) => value / Math.hypot(...settled.axes[1]));
+    expect(up[0]!).toBeGreaterThan(0.1);
+    const halfExtent = (rock: RockInstance, axis: number) =>
+      rock.axes.reduce((total, vector) => total + Math.abs(vector[axis]!), 0) / 2;
+    for (const axis of [0, 2]) {
+      expect(halfExtent(settled, axis)).toBeLessThanOrEqual(halfExtent(fin, axis) + 0.15 + 1e-9);
+    }
+    expect(getBaseClearance(settled, terrain)).toBeLessThan(0);
+  });
+
+  it("draws no companion or chip that shows only a blade", () => {
+    const terrain = createTerrain(0.45, 0.3);
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const place = { scale: 1.3, x: 20 + seed, yaw: seed, z: 30 - seed };
+      const stones = createPropStones(PROP.largeRock, place, { random: createRandom(seed), terrain, tint: () => 0 });
+      for (const stone of stones.slice(1)) expect(isSliver(stone, terrain)).toBe(false);
+    }
   });
 });

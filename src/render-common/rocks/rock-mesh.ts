@@ -86,7 +86,7 @@ interface VertexMasks {
 /** Height (world units, capped share of the stone's) of the dark seam where the soil meets the stone. */
 const SEAM_HEIGHT = { max: 0.12, share: 0.15 } as const;
 /** Soil banks up this much higher on the uphill side of a stone on a slope (less on its downhill side). */
-const UPHILL_SOIL = 0.7;
+const UPHILL_SOIL = 0.4;
 
 /** Where the ground falls under a rock: downhill direction and 0 level .. 1 slope (soil banks up uphill). */
 interface RockFall {
@@ -111,9 +111,9 @@ const getUphillSide = (rock: RockInstance, position: Vec3, fall: RockFall) => {
 
 /**
  * Masks of one vertex in the world: moss on upward faces (and more in crevices of mossy rock),
- * gravel and soil where the stone meets the ground (banked higher on its uphill side) and on its top, cavity in
- * creases, under overhangs and at ground contact (a dark seam right at the soil line), weathering from the
- * formation's exposure.
+ * gravel and soil only where the stone's sides meet the ground (banked higher on its uphill side; no soil on faces
+ * turned up, so a stacked or raised stone keeps a clean top), cavity in creases, under overhangs and at ground
+ * contact (a dark seam right at the soil line), weathering from the formation's exposure.
  */
 const getMasks = (
   rock: RockInstance,
@@ -126,16 +126,18 @@ const getMasks = (
   const aboveGround = position[1] - terrain.height(position[0], position[2]);
   const height = Math.hypot(...rock.axes[1]);
   /** Soil reaches a third of a small stone's height at most (pebbles stay stone, not gravel). */
-  const soilDepth = Math.min(0.35, height * 0.35) * (1 + UPHILL_SOIL * getUphillSide(rock, position, fall));
-  const contact = smoothstep(soilDepth, -0.05, aboveGround);
-  const seam = smoothstep(Math.min(SEAM_HEIGHT.max, height * SEAM_HEIGHT.share), -0.02, aboveGround);
   const upward = getUpward(normal[1]);
+  // soil and the seam lie against the stone's sides at the soil line, never on a face turned up to the sky
+  const side = 1 - upward;
+  const soilDepth = Math.min(0.35, height * 0.35) * (1 + UPHILL_SOIL * getUphillSide(rock, position, fall));
+  const contact = smoothstep(soilDepth, -0.05, aboveGround) * side;
+  const seam = smoothstep(Math.min(SEAM_HEIGHT.max, height * SEAM_HEIGHT.share), -0.02, aboveGround) * side;
   const overhang = getOverhang(normal[1]);
   const cavity = Math.max(shapeCavity, contact * 0.55, seam * 0.85, overhang * 0.6);
   const moisture = terrain.moisture(position[0], position[2]);
   return {
     cavity,
-    loose: getLooseCover(contact, upward * 0.6),
+    loose: getLooseCover(contact, 0),
     moss: Math.min(1, rock.moss * (upward * 0.9 + shapeCavity * 0.6 + contact * 0.4)),
     tint: rock.tint * 0.5 + 0.5,
     weathering: getWeathering({ cavity, exposure: rock.exposure, moisture, upward })

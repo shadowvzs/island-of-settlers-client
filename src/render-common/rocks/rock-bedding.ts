@@ -123,14 +123,34 @@ const isBedded = (shapeY: number, offsetY: number, waterline: number | null, nor
   return normalY < UNDERCUT_NORMAL_Y && offsetY < 0;
 };
 
+type RockAxes = RockInstance["axes"];
+
+/** Two axes this close in length count as equally thin (the one nearer the ground normal turns). */
+const THIN_TIE = 1.15;
+
+/** The rock's flat face: its thinnest axis (unit, turned to the normal's side), ties to the one nearer it. */
+const getFlatAxis = (axes: RockAxes, normal: Vec3) => {
+  const lengths = axes.map((axis) => Math.hypot(...axis));
+  const thinnest = Math.min(...lengths);
+  let best: Vec3 = [0, 1, 0];
+  let alignment = -1;
+  axes.forEach((axis, index) => {
+    if (lengths[index]! > thinnest * THIN_TIE) return;
+    const unit = axis.map((value) => value / lengths[index]!) as unknown as Vec3;
+    const along = dot(unit, normal);
+    if (Math.abs(along) <= alignment) return;
+    alignment = Math.abs(along);
+    best = along < 0 ? [-unit[0], -unit[1], -unit[2]] : unit;
+  });
+  return best;
+};
+
 /**
- * Faces turned away from the ground on the outer half of a stone lying along it, near its middle: its crown, which
- * soil may reach at its rim but never pierce (a rise of the terrain showing through the top of a long slab).
+ * Faces turned away from the ground on the outer half of a stone, away from its rim: its crown, which soil may
+ * reach at its rim but never pierce (a rise of the terrain showing through the top of a long slab as a hole).
  */
 const CROWN_FACING = 0.5;
 const CROWN_REACH = 0.5;
-/** A stone lies along the ground when its up axis is this close to the ground normal. */
-const ALONG_GROUND = 0.9;
 
 const isCrown = (offset: Vec3, normal: Vec3, ground: Vec3, reach: number) => {
   const height = dot(offset, ground);
@@ -154,7 +174,6 @@ const measureSeat = (rock: RockInstance, shape: RockShape, terrain: RockTerrain,
   const normal = getFootprintGround(terrain, centre[0], centre[2], reach).normal;
   const alignment = dot(axes[1], normal) / lengths[1];
   const upright = alignment >= UPRIGHT_AXIS_Y;
-  const lying = alignment >= ALONG_GROUND;
   const waterline = upright ? -0.5 + burial : null;
   const { normals, positions } = shape;
   const surfaces = new Float64Array(positions.length / 3);
@@ -166,18 +185,11 @@ const measureSeat = (rock: RockInstance, shape: RockShape, terrain: RockTerrain,
     const surface = terrain.height(centre[0] + offset[0], centre[2] + offset[2]) - offset[1];
     surfaces[index / 3] = surface;
     const facing = getWorldNormal(axes, lengths, normals, index);
-    if (lying && isCrown(offset, facing, normal, reach)) crown = Math.max(crown, surface + margin);
+    if (isCrown(offset, facing, normal, reach)) crown = Math.max(crown, surface + margin);
     if (!isBedded(shapeY, offset[1], waterline, facing[1])) continue;
     bedded = Math.min(bedded, surface - margin);
   }
   return { bedded, crown, surfaces: surfaces.sort() };
-};
-
-/** Share of a stone's vertices that show above the ground with its centre at `y`. */
-const getExposedShare = (surfaces: Float64Array, y: number) => {
-  let below = 0;
-  while (below < surfaces.length && surfaces[below]! < y) below += 1;
-  return below / surfaces.length;
 };
 
 /** Highest centre height at which the stone's base and lower undercuts lie under the ground (measureSeat). */
@@ -199,68 +211,204 @@ const SETTLED_ROLES: ReadonlySet<RockRole> = new Set([
 const FACE_SLAB_BURIAL = 0.22;
 /** Most a settled rock's horizontal half extent may grow (world units): its placed clearances hold. */
 const EXTENT_TOLERANCE = 0.15;
-/** Shares of the full turn onto the ground plane tried. */
-const FOLLOW_STEPS = [1, 0.5, 0];
+/** Smallest scale of a drawn copy shrunk so a turn that leans it into the slope still fits its footprint. */
+const MIN_DRAWN_SCALE = 0.8;
+/** Shares of the full turn onto the ground plane tried, most turned first. */
+const FOLLOW_STEPS = [1, 0.8, 0.6, 0.4, 0.2, 0];
+/**
+ * Poses tried when no turn beds fully (a slab on a slope that bends under it): pitched further about the contour
+ * line (radians, positive digs the downhill end in) and drawn a little smaller, so its rim reaches the ground.
+ */
+const PITCH_STEPS = [0.15, -0.15, 0.3, -0.3];
+const RESCUE_SCALES = [1, 0.9, MIN_DRAWN_SCALE];
+/** Thickenings of a drawn copy that would show only a blade (its flat axis grown, footprint kept). */
+const THICKEN_STEPS = [1.4, 1.8, 2.2];
 /** Least share of a settled rock's surface that stays above the ground (it never sinks out of sight). */
 const MIN_EXPOSED = 0.2;
-/** A less turned pose must show this much more of the rock to win (the turn onto the ground is preferred). */
-const EXPOSURE_PREFERENCE = 0.05;
-/** A bedded pose showing this much of the rock is taken at once (no other turn is measured). */
-const EXPOSURE_ENOUGH = 0.5;
-/** Two axes this close in length count as equally thin (the one nearer the ground normal turns). */
-const THIN_TIE = 1.15;
+/**
+ * A stone whose visible part is lower than SLIVER_RATIO and narrower than BLADE_WIDTH of its visible length reads
+ * as a blade: no such pose.
+ */
+const SLIVER_RATIO = 0.25;
+const BLADE_WIDTH = 0.5;
+/** A visible part lower than this share of the stone's longest axis is a sliver whatever its width: it barely shows. */
+const BARELY_SHOWN = 0.12;
 
-/** The rock's flat face: its thinnest axis (unit, turned to the normal's side), ties to the one nearer it. */
-const getFlatAxis = (axes: RockInstance["axes"], normal: Vec3) => {
-  const lengths = axes.map((axis) => Math.hypot(...axis));
-  const thinnest = Math.min(...lengths);
-  let best: Vec3 = [0, 1, 0];
-  let alignment = -1;
-  axes.forEach((axis, index) => {
-    if (lengths[index]! > thinnest * THIN_TIE) return;
-    const unit = axis.map((value) => value / lengths[index]!) as unknown as Vec3;
-    const along = dot(unit, normal);
-    if (Math.abs(along) <= alignment) return;
-    alignment = Math.abs(along);
-    best = along < 0 ? [-unit[0], -unit[1], -unit[2]] : unit;
-  });
-  return best;
+const scaleAxes = (axes: RockAxes, scale: number) =>
+  axes.map((axis) => axis.map((value) => value * scale)) as unknown as RockAxes;
+
+const turnAxes = (axes: RockAxes, pivot: Vec3, angle: number) =>
+  axes.map((axis) => rotateAround(axis, pivot, angle)) as unknown as RockAxes;
+
+/** Axes grown by `factor` along a unit direction (a thicker drawn copy of the same outline). */
+const thickenAxes = (axes: RockAxes, direction: Vec3, factor: number) =>
+  axes.map((axis) => {
+    const along = dot(axis, direction) * (factor - 1);
+    return axis.map((value, index) => value + direction[index]! * along);
+  }) as unknown as RockAxes;
+
+/** Uniform scale that fits turned axes into the placed footprint (plus the tolerance), at most 1. */
+const getFootprintFit = (axes: RockAxes, limits: number[]) =>
+  Math.min(1, limits[0]! / getHalfExtent(axes, 0), limits[1]! / getHalfExtent(axes, 2));
+
+/** Turned axes fitted into the placed footprint, or null when that would draw them below MIN_DRAWN_SCALE. */
+const fitFootprint = (axes: RockAxes, limits: number[], scale = 1) => {
+  const fit = Math.min(scale, getFootprintFit(axes, limits));
+  return fit < MIN_DRAWN_SCALE ? null : scaleAxes(axes, fit);
 };
 
 /**
- * Poses of a placed rock turned towards the ground plane, from fully onto it back to as placed, that keep its
- * horizontal extent (the placed footprint keeps its clearances from trees, cliff walls and its neighbours).
+ * Poses of a placed rock leaning into the ground plane: from fully onto it back to as placed, then (rescue) the full
+ * turn pitched further and drawn smaller. Each keeps the placed footprint (clearances from trees, cliff walls and
+ * neighbours): a turn that would spread it is drawn a little smaller, down to MIN_DRAWN_SCALE.
  */
-const listGroundTurns = (rock: RockInstance, normal: Vec3): RockInstance["axes"][] => {
-  const flat = getFlatAxis(rock.axes, normal);
-  const angle = Math.acos(Math.min(1, dot(flat, normal)));
-  if (angle < 0.02) return [rock.axes];
-  const pivot = normalize(cross(flat, normal));
+function* listGroundTurns(rock: RockInstance, ground: ReturnType<typeof getFootprintGround>) {
+  const flat = getFlatAxis(rock.axes, ground.normal);
+  const angle = Math.acos(Math.min(1, dot(flat, ground.normal)));
+  const pivot = angle < 0.02 ? null : normalize(cross(flat, ground.normal));
   const limits = [0, 2].map((axis) => getHalfExtent(rock.axes, axis) + EXTENT_TOLERANCE);
-  return FOLLOW_STEPS.map((follow) =>
-    rock.axes.map((axis) => rotateAround(axis, pivot, angle * follow)) as RockInstance["axes"])
-    .filter((axes) => getHalfExtent(axes, 0) <= limits[0]! && getHalfExtent(axes, 2) <= limits[1]!);
-};
+  const turn = (follow: number) => (pivot ? turnAxes(rock.axes, pivot, angle * follow) : rock.axes);
+  for (const follow of pivot ? FOLLOW_STEPS : [1]) {
+    const axes = fitFootprint(turn(follow), limits);
+    if (axes) yield axes;
+  }
+  const contour = normalize([-ground.downhill[1], 0, ground.downhill[0]]);
+  for (const scale of RESCUE_SCALES) {
+    for (const pitch of [0, ...PITCH_STEPS]) {
+      const axes = fitFootprint(turnAxes(turn(1), contour, pitch), limits, scale);
+      if (axes) yield axes;
+    }
+  }
+}
 
 const isFaceSlab = (role: RockRole) => role === ROCK_ROLE.slab || role === ROCK_ROLE.plate;
 
-/** A pose's seat: bedded where that leaves enough showing and its crown clear, else as deep as those allow. */
+/** Extents of horizontal points (x, z pairs) along their main direction (`length`) and across it (`width`). */
+const measureSpread = (points: number[]) => {
+  const count = points.length / 2;
+  if (count === 0) return { length: 0, width: 0 };
+  let meanX = 0;
+  let meanZ = 0;
+  for (let index = 0; index < points.length; index += 2) {
+    meanX += points[index]! / count;
+    meanZ += points[index + 1]! / count;
+  }
+  let xx = 0;
+  let xz = 0;
+  let zz = 0;
+  for (let index = 0; index < points.length; index += 2) {
+    const dx = points[index]! - meanX;
+    const dz = points[index + 1]! - meanZ;
+    xx += dx * dx; xz += dx * dz; zz += dz * dz;
+  }
+  const angle = 0.5 * Math.atan2(2 * xz, xx - zz);
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const range = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let index = 0; index < points.length; index += 2) {
+    const along = points[index]! * cos + points[index + 1]! * sin;
+    const across = points[index + 1]! * cos - points[index]! * sin;
+    range[0] = Math.min(range[0]!, along); range[1] = Math.max(range[1]!, along);
+    range[2] = Math.min(range[2]!, across); range[3] = Math.max(range[3]!, across);
+  }
+  return { length: range[1]! - range[0]!, width: range[3]! - range[2]! };
+};
+
+/**
+ * What shows of a stone above the ground: `rise` its highest point over its own ground relative to the centre
+ * height (centre y + rise = the visible height), `length` and `width` the horizontal size of its visible part
+ * along and across it (`whole`: of the whole stone).
+ */
+const measureVisible = (rock: RockInstance, terrain: RockTerrain, whole = false) => {
+  const { axes, centre } = rock;
+  const { positions } = getBeddingShape(rock);
+  let rise = -Infinity;
+  const shown: number[] = [];
+  for (let index = 0; index < positions.length; index += 3) {
+    const offset = toOffset(axes, positions[index]!, positions[index + 1]!, positions[index + 2]!);
+    const above = offset[1] - terrain.height(centre[0] + offset[0], centre[2] + offset[2]);
+    rise = Math.max(rise, above);
+    if (whole || centre[1] + above > 0) shown.push(offset[0], offset[2]);
+  }
+  return { ...measureSpread(shown), rise };
+};
+
+/** Whether the visible part of a stone is a blade: long, low and narrow (flush and wide reads as a stone). */
+export const isSliver = (rock: RockInstance, terrain: RockTerrain) => {
+  const { length, rise, width } = measureVisible(rock, terrain);
+  const visibleRise = rock.centre[1] + rise;
+  return visibleRise < length * SLIVER_RATIO && width < length * BLADE_WIDTH;
+};
+
+/** A placed stone's pose that shows a blade or barely shows at all (a low sliver of a big buried slab). */
+const isPoorPose = (rock: RockInstance, terrain: RockTerrain) => {
+  const { length, rise, width } = measureVisible(rock, terrain);
+  const visibleRise = rock.centre[1] + rise;
+  if (visibleRise >= length * SLIVER_RATIO) return false;
+  const longest = Math.max(...rock.axes.map((axis) => Math.hypot(...axis)));
+  return width < length * BLADE_WIDTH || visibleRise < longest * BARELY_SHOWN;
+};
+
+/**
+ * A pose's seat: bedded where that leaves enough showing and its crown clear, else as deep as those allow (`air`
+ * how far its base then stays above the bedding depth, `spare` how far it could rise and stay bedded).
+ */
 const seatPose = (rock: RockInstance, terrain: RockTerrain) => {
   const height = getHalfExtent(rock.axes, 1) * 2;
   const burial = isFaceSlab(rock.role) ? FACE_SLAB_BURIAL : getBurialShare(rock.family, height, 0.5);
   const { bedded, crown, surfaces } = measureSeat(rock, getBeddingShape(rock), terrain, burial);
   const lowest = Math.max(crown, surfaces[Math.floor(surfaces.length * MIN_EXPOSED)]!);
   const y = Math.min(rock.centre[1], Math.max(bedded, lowest));
-  // a pose that cannot bed fully (too little would show, or the crown would be pierced) only wins over others alike
-  const exposed = getExposedShare(surfaces, y);
-  return { exposed: bedded >= lowest ? exposed : exposed - 1, y };
+  const seated = { ...rock, centre: [rock.centre[0], y, rock.centre[2]] as Vec3 };
+  return { air: Math.max(0, y - bedded), rock: seated, spare: Math.max(0, bedded - y) };
+};
+
+/**
+ * Raises a bedded stone that would show only a blade until its visible part reads as a stone, at most `room` (its
+ * bedding depth to spare, so its base stays under the ground).
+ */
+const liftSliver = (rock: RockInstance, terrain: RockTerrain, room: number): RockInstance => {
+  const { length, rise } = measureVisible(rock, terrain, true);
+  const y = Math.min(rock.centre[1] + room, Math.max(rock.centre[1], length * SLIVER_RATIO - rise));
+  return { ...rock, centre: [rock.centre[0], y, rock.centre[2]] };
+};
+
+type Seat = ReturnType<typeof seatPose>;
+
+/** A blade counts as this much air when poses are compared (a little air beats a knife-like shard). */
+const BLADE_COST = 0.1;
+
+const getSeatCost = (seat: Seat, terrain: RockTerrain) => seat.air + (isPoorPose(seat.rock, terrain) ? BLADE_COST : 0);
+
+/**
+ * A pose with air under it or showing only a blade, drawn thicker along its flat face (seated afresh from the
+ * placed height: its top clears the ground's rise while its base stays bedded) when that leaves less of either;
+ * a blade that remains is lifted as far as its bedding allows.
+ */
+const thickenPose = (seat: Seat, placedY: number, terrain: RockTerrain, normal: Vec3) => {
+  const { axes, centre } = seat.rock;
+  const flat = getFlatAxis(axes, normal);
+  let best = seat;
+  let bestCost = getSeatCost(seat, terrain);
+  for (const factor of THICKEN_STEPS) {
+    if (bestCost === 0) break;
+    const placed: Vec3 = [centre[0], placedY, centre[2]];
+    const thick = seatPose({ ...seat.rock, axes: thickenAxes(axes, flat, factor), centre: placed }, terrain);
+    const cost = getSeatCost(thick, terrain);
+    if (cost >= bestCost) continue;
+    best = thick;
+    bestCost = cost;
+  }
+  if (!isPoorPose(best.rock, terrain)) return best.rock;
+  return liftSliver(best.rock, terrain, best.spare);
 };
 
 /**
  * How a placed rock is drawn (render only: the placed instance stays the gameplay data, quarry targets and
- * colliders read it): its flat face turned onto the ground and sunk to its bedding depth, so no part of its base
- * hovers. Of the turns that keep its footprint, the one that beds it with the most of it showing wins. Ledge
- * stones in water and boulder-wall slabs keep their authored seat.
+ * colliders read it): leaned into the ground plane and sunk to its bedding depth, so no part of its base hovers.
+ * The most turned pose that beds fully without showing only a blade wins, then the first that beds fully, then the
+ * pose leaving the least air under it; one of those with air under it or showing only a blade is drawn thicker
+ * (or lifted). Ledge stones in water and
+ * boulder-wall slabs keep their authored seat.
  */
 export const settlePlacedRock = (rock: RockInstance, terrain: RockTerrain): RockInstance => {
   if (!SETTLED_ROLES.has(rock.role)) return rock;
@@ -268,15 +416,16 @@ export const settlePlacedRock = (rock: RockInstance, terrain: RockTerrain): Rock
   if (isInWater(terrain, x, z) || terrain.isCliffBoulders?.(x, z)) return rock;
   const reach = Math.max(getHalfExtent(rock.axes, 0), getHalfExtent(rock.axes, 2));
   const ground = getFootprintGround(terrain, x, z, reach);
-  let best = rock;
-  let bestExposed = -Infinity;
-  for (const axes of listGroundTurns(rock, ground.normal)) {
-    const pose = { ...rock, axes };
-    const seat = seatPose(pose, terrain);
-    if (seat.exposed <= bestExposed + EXPOSURE_PREFERENCE) continue;
-    bestExposed = seat.exposed;
-    best = { ...pose, centre: [x, seat.y, z] };
-    if (bestExposed >= EXPOSURE_ENOUGH) break;
+  let bladed: Seat | null = null;
+  let closest = { air: Infinity, rock, spare: 0 };
+  for (const axes of listGroundTurns(rock, ground)) {
+    const seat = seatPose({ ...rock, axes }, terrain);
+    if (seat.air > 0) {
+      if (seat.air < closest.air) closest = seat;
+      continue;
+    }
+    if (!isPoorPose(seat.rock, terrain)) return seat.rock;
+    bladed ??= seat;
   }
-  return best;
+  return thickenPose(bladed ?? closest, rock.centre[1], terrain, ground.normal);
 };
