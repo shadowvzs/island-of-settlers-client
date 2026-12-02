@@ -26,3 +26,20 @@ export const createWorldFern = (random: Random, variant: number) => {
   const standIn = createFern(random, variant % PROCEDURAL_FERN_VARIANTS);
   return createPackPlantMesh("fern", variant, random, getFernStyle(variant), standIn);
 };
+
+/**
+ * Taro heights (cells) by variant: a tall clump of arrow leaves on long petioles, a medium clump
+ * and a young plant (variant 2), roughly 0.9, 0.7 and 0.45 m at the settlers' scale.
+ */
+const TARO_HEIGHTS = [0.6, 0.48, 0.3] as const;
+
+const getTaroStyle = (variant: number): PackPlantStyle => ({
+  flex: 0.3,
+  flutter: 0.45,
+  height: TARO_HEIGHTS[variant % TARO_HEIGHTS.length]!,
+  shade: { floor: 0.55, reach: 0.2 }
+});
+
+/** Taro / elephant ear: textured pack clump on High, its vertex coloured Minimal level elsewhere. */
+export const createWorldTaro = (random: Random, variant: number) =>
+  createPackPlantMesh("taro", variant, random, getTaroStyle(variant));

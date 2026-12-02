@@ -47,10 +47,12 @@ export const PROP = {
   hardwoodTree: 21,
   cedarTree: 22,
   walnutTree: 23,
-  mahoganyTree: 24
+  mahoganyTree: 24,
+  /** Taro / elephant ear: big-leaved clumps on warm river banks and in wet forest shade. */
+  taro: 25
 } as const;
 
-export const PROP_TYPE_COUNT = 25;
+export const PROP_TYPE_COUNT = 26;
 
 /**
  * Type of a prop entry that was removed while playing (map editor): the entry keeps its index, so

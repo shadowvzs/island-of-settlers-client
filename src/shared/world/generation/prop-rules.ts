@@ -102,9 +102,23 @@ export const pickWeighted = (entries: Weighted[], random: Random) => {
   return entries[entries.length - 1]![0];
 };
 
+/** River distance (cells) over which the wet forest floor of a bank dries out for taro. */
+const TARO_RIVER_REACH = [3, 8] as const;
+
+/**
+ * Taro / elephant ear likes it warm and wet: none on cold coasts (no palms there), more on moist
+ * ground and on the river banks of the forest. The weight is 0 where it never grows.
+ */
+export const getTaroWeight = (sample: PropSample) => {
+  const wet = smoothstep(0.45, 0.8, sample.moisture);
+  const bank = 1 - smoothstep(TARO_RIVER_REACH[0], TARO_RIVER_REACH[1], sample.riverDistance);
+  return sample.vegetation.coastPalms * wet * bank;
+};
+
 /**
  * Forest understory by light: ferns and low broadleaf shrubs in the shade near trunks, woody
- * shrubs between the trees, berry bushes and saplings towards edges and clearings.
+ * shrubs between the trees, berry bushes and saplings towards edges and clearings, taro on the
+ * wet banks of warm forests.
  */
 const chooseUnderstoryKind = (sample: PropSample, random: Random) => {
   const edge = getEdgeFactor(sample.forest);
@@ -117,7 +131,8 @@ const chooseUnderstoryKind = (sample: PropSample, random: Random) => {
       [PROP.broadleafShrub, 0.35 + nearTrunk * 0.3],
       [PROP.bush, 0.45 + edge * 0.4],
       [PROP.berryBush, 0.06 + edge * 0.45],
-      [PROP.sapling, 0.04 + edge * 0.25 + clearing * 0.6]
+      [PROP.sapling, 0.04 + edge * 0.25 + clearing * 0.6],
+      [PROP.taro, getTaroWeight(sample) * shade * 1.4]
     ],
     random
   );
@@ -246,9 +261,20 @@ export const createPatchNoise = (seed: number) => {
 export const chooseWaterEdgePlant = (species: number, random: Random) =>
   species + (random() - 0.5) * 0.7 > 0 ? PROP.cattail : PROP.reeds;
 
+/** The bank shrub band: river shrubs, young willows and, on warm islands, taro clumps. */
+const chooseBankShrub = (sample: PropSample, random: Random) =>
+  pickWeighted(
+    [
+      [PROP.willowShrub, 0.35],
+      [PROP.riverShrub, 0.65],
+      [PROP.taro, sample.vegetation.coastPalms * 0.7]
+    ],
+    random
+  );
+
 /**
- * Freshwater bank zonation: water -> reeds / cattails -> sedges -> river shrubs and young willows
- * -> grass, each in clusters; none in a river mouth. Sea beaches are handled by the dune pass.
+ * Freshwater bank zonation: water -> reeds / cattails -> sedges -> river shrubs, young willows and
+ * taro -> grass, each in clusters; none in a river mouth. Sea beaches are handled by the dune pass.
  */
 export const chooseShoreProp = (sample: PropSample, random: Random) => {
   if (sample.depth > SHALLOWS_DEPTH || sample.height > 3.5 || isRiverMouth(sample)) return NONE;
@@ -264,5 +290,5 @@ export const chooseShoreProp = (sample: PropSample, random: Random) => {
   if (sample.depth > 0.02) return NONE;
   if (band < 2.4) return roll < 0.3 + cluster * 0.55 ? PROP.sedge : NONE;
   if (band >= 3.8 || sample.coast < 1.6 || roll >= 0.04 + cluster * 0.3) return NONE;
-  return random() < 0.35 ? PROP.willowShrub : PROP.riverShrub;
+  return chooseBankShrub(sample, random);
 };

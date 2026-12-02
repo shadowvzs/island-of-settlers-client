@@ -23,6 +23,7 @@ export const CLEARED_BY_PAINT: ReadonlySet<number> = new Set<number>([
   PROP.sedge,
   PROP.berryBush,
   PROP.fern,
+  PROP.taro,
   PROP.sapling,
   PROP.broadleafShrub,
   PROP.fieldShrub,

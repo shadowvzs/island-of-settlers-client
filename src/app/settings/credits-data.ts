@@ -122,6 +122,17 @@ const MODELS: readonly CreditEntry[] = [
     usedFor: "Ferns in forests and jungles"
   },
   {
+    author: "Salman Ramezani",
+    authorUrl: `${SKETCHFAB}/Salman_3d_artist`,
+    changes: "three taro / elephant ear clumps cut from the pack, re-pivoted to their roots, " +
+      "rescaled and decimated, with a vertex coloured low detail level; the texture cropped onto a " +
+      "shared plant atlas with alpha blending replaced by alpha testing, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f`,
+    title: "Plants Ready",
+    usedFor: "Taro / elephant ear clumps on warm river banks and in wet forest"
+  },
+  {
     author: "planeta-elefante",
     authorUrl: `${SKETCHFAB}/planeta-elefante`,
     changes:
