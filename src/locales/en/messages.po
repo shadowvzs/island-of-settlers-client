@@ -76,86 +76,6 @@ msgstr ""
 #~ msgstr "Roman"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
-#~ msgid "content.building.cedarWoodcutter.role"
-#~ msgstr "Cuts cedar logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
-#~ msgid "content.building.hardwoodWoodcutter.role"
-#~ msgstr "Cuts colony hardwood trees into hardwood logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
-#~ msgid "content.building.mahoganyWoodcutter.role"
-#~ msgstr "Cuts mahogany logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
-#~ msgid "content.building.walnutWoodcutter.role"
-#~ msgstr "Cuts walnut logs"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:158
-#~ msgid "settlement.build.requiresTier"
-#~ msgstr "Needs material tier {tier}; this map allows tier {cap} at most"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
-#~ msgid "content.building.cedarForester.role"
-#~ msgstr "Plants colony cedar trees"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
-#~ msgid "content.building.mahoganyForester.role"
-#~ msgstr "Plants colony mahogany trees"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
-#~ msgid "content.building.walnutForester.role"
-#~ msgstr "Plants colony walnut trees"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
-#~ msgid "content.building.hardwoodForester.role"
-#~ msgstr "Plants hardwood trees on colonies"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
-#~ msgid "content.building.basaltQuarry.role"
-#~ msgstr "Quarries colony basalt deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
-#~ msgid "content.building.graniteQuarry.role"
-#~ msgstr "Quarries colony granite deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
-#~ msgid "content.building.limestoneQuarry.role"
-#~ msgstr "Quarries colony limestone deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
-#~ msgid "content.building.marbleQuarry.role"
-#~ msgstr "Quarries marble from colony deposits"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:470
-#~ msgid "domain.refusal.colonyMaterialProducers"
-#~ msgstr "This colony requires producers for its {wood} and {stone} resource pair"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:404
-#~ msgid "domain.refusal.specialistColony"
-#~ msgstr "This specialist requires a colony with its matching resource pair"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:162
-#~ msgid "settlement.build.tierBadge"
-#~ msgstr "Tier {tier}"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:931
 msgid "settlement.details.storage.sharedPooled"
 msgstr " · Available {available} · Held {held} · Incoming {incoming} · Stored {stored} / {capacity}"
@@ -8282,6 +8202,26 @@ msgstr "Cut"
 #: src/app/map-editor/messages.ts:2146
 msgid "mapEditor.rocks.hints.carved"
 msgstr "Cut carved into the formation."
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
+msgid "content.building.cedarWoodcutter.role"
+msgstr "Cuts cedar logs"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
+msgid "content.building.hardwoodWoodcutter.role"
+msgstr "Cuts colony hardwood trees into hardwood logs"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
+msgid "content.building.mahoganyWoodcutter.role"
+msgstr "Cuts mahogany logs"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
+msgid "content.building.walnutWoodcutter.role"
+msgstr "Cuts walnut logs"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1546
@@ -18761,9 +18701,29 @@ msgid "content.building.vineyard.role.nubian"
 msgstr "Plants coconut palms around the house and harvests their coconuts"
 
 #. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
+msgid "content.building.cedarForester.role"
+msgstr "Plants colony cedar trees"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
+msgid "content.building.mahoganyForester.role"
+msgstr "Plants colony mahogany trees"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
+msgid "content.building.walnutForester.role"
+msgstr "Plants colony walnut trees"
+
+#. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:153
 msgid "content.building.vineyard.role"
 msgstr "Plants grape vines around the house and harvests the grapes"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
+msgid "content.building.hardwoodForester.role"
+msgstr "Plants hardwood trees on colonies"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:77
@@ -19518,6 +19478,26 @@ msgstr "Purchase paid: a trade ship brings the wares."
 #: src/app/exploration/ui/messages.ts:120
 msgid "exploration.overlay.spyglassOn"
 msgstr "Put the spyglass away"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
+msgid "content.building.basaltQuarry.role"
+msgstr "Quarries colony basalt deposits"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
+msgid "content.building.graniteQuarry.role"
+msgstr "Quarries colony granite deposits"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
+msgid "content.building.limestoneQuarry.role"
+msgstr "Quarries colony limestone deposits"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
+msgid "content.building.marbleQuarry.role"
+msgstr "Quarries marble from colony deposits"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/quarry/rules.json:54

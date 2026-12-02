@@ -76,86 +76,6 @@ msgstr ""
 #~ msgstr "római"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
-#~ msgid "content.building.cedarWoodcutter.role"
-#~ msgstr "Cédrusrönköt vág"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
-#~ msgid "content.building.hardwoodWoodcutter.role"
-#~ msgstr "A kolónia keményfáit keményfarönkké vágja"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
-#~ msgid "content.building.mahoganyWoodcutter.role"
-#~ msgstr "Mahagónirönköt vág"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
-#~ msgid "content.building.walnutWoodcutter.role"
-#~ msgstr "Diófarönköt vág"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:158
-#~ msgid "settlement.build.requiresTier"
-#~ msgstr "Szükséges építőanyag-szint: {tier}; ez a térkép legfeljebb a(z) {cap}. szintet engedi"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
-#~ msgid "content.building.cedarForester.role"
-#~ msgstr "Cédrusfákat ültet a kolónián"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
-#~ msgid "content.building.mahoganyForester.role"
-#~ msgstr "Mahagónifákat ültet a kolónián"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
-#~ msgid "content.building.walnutForester.role"
-#~ msgstr "Diófákat ültet a kolónián"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
-#~ msgid "content.building.hardwoodForester.role"
-#~ msgstr "Keményfákat ültet a kolóniákon"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
-#~ msgid "content.building.basaltQuarry.role"
-#~ msgstr "A kolónia bazaltlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
-#~ msgid "content.building.graniteQuarry.role"
-#~ msgstr "A kolónia gránitlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
-#~ msgid "content.building.limestoneQuarry.role"
-#~ msgstr "A kolónia mészkőlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
-#~ msgid "content.building.marbleQuarry.role"
-#~ msgstr "Márványt fejt a kolónia lelőhelyeiből"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:470
-#~ msgid "domain.refusal.colonyMaterialProducers"
-#~ msgstr "A kolónia {wood} és {stone} nyersanyagpárjához termelőket igényel"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:404
-#~ msgid "domain.refusal.specialistColony"
-#~ msgstr "Ez a szakmunkás kolóniát igényel a hozzá tartozó nyersanyagpárral"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:162
-#~ msgid "settlement.build.tierBadge"
-#~ msgstr "{tier}. szint"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:931
 msgid "settlement.details.storage.sharedPooled"
 msgstr " · Elérhető: {available} · Lefoglalva: {held} (kimenő rakományhoz) · Beérkező: {incoming} (úton) · Raktáron: {stored} / {capacity}"
@@ -8282,6 +8202,26 @@ msgstr "Kivágás"
 #: src/app/map-editor/messages.ts:2146
 msgid "mapEditor.rocks.hints.carved"
 msgstr "Vágás kifaragva az alakzatba."
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
+msgid "content.building.cedarWoodcutter.role"
+msgstr "Cédrusrönköt vág"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
+msgid "content.building.hardwoodWoodcutter.role"
+msgstr "A kolónia keményfáit keményfarönkké vágja"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
+msgid "content.building.mahoganyWoodcutter.role"
+msgstr "Mahagónirönköt vág"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
+msgid "content.building.walnutWoodcutter.role"
+msgstr "Diófarönköt vág"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1546
@@ -18761,9 +18701,29 @@ msgid "content.building.vineyard.role.nubian"
 msgstr "Kókuszpálmákat ültet a ház köré, és leszedi a kókuszdiókat"
 
 #. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
+msgid "content.building.cedarForester.role"
+msgstr "Cédrusfákat ültet a kolónián"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
+msgid "content.building.mahoganyForester.role"
+msgstr "Mahagónifákat ültet a kolónián"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
+msgid "content.building.walnutForester.role"
+msgstr "Diófákat ültet a kolónián"
+
+#. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:153
 msgid "content.building.vineyard.role"
 msgstr "Szőlőtőkéket ültet a ház köré, és leszüreteli a szőlőt"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
+msgid "content.building.hardwoodForester.role"
+msgstr "Keményfákat ültet a kolóniákon"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:77
@@ -19518,6 +19478,26 @@ msgstr "Vétel fizetve: kereskedelmi hajó hozza az árut."
 #: src/app/exploration/ui/messages.ts:120
 msgid "exploration.overlay.spyglassOn"
 msgstr "Tedd el a távcsövet"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
+msgid "content.building.basaltQuarry.role"
+msgstr "A kolónia bazaltlelőhelyeit fejti"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
+msgid "content.building.graniteQuarry.role"
+msgstr "A kolónia gránitlelőhelyeit fejti"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
+msgid "content.building.limestoneQuarry.role"
+msgstr "A kolónia mészkőlelőhelyeit fejti"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
+msgid "content.building.marbleQuarry.role"
+msgstr "Márványt fejt a kolónia lelőhelyeiből"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/quarry/rules.json:54

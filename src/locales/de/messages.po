@@ -76,86 +76,6 @@ msgstr ""
 #~ msgstr "Römer"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
-#~ msgid "content.building.cedarWoodcutter.role"
-#~ msgstr "Schlägt Zedernstämme"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
-#~ msgid "content.building.hardwoodWoodcutter.role"
-#~ msgstr "Fällt die Hartholzbäume der Kolonie zu Hartholzstämmen"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
-#~ msgid "content.building.mahoganyWoodcutter.role"
-#~ msgstr "Schlägt Mahagonistämme"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
-#~ msgid "content.building.walnutWoodcutter.role"
-#~ msgstr "Schlägt Walnussstämme"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:158
-#~ msgid "settlement.build.requiresTier"
-#~ msgstr "Benötigt Materialstufe {tier}; diese Karte erlaubt höchstens Stufe {cap}"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
-#~ msgid "content.building.cedarForester.role"
-#~ msgstr "Pflanzt Zedern auf der Kolonie"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
-#~ msgid "content.building.mahoganyForester.role"
-#~ msgstr "Pflanzt Mahagonibäume auf der Kolonie"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
-#~ msgid "content.building.walnutForester.role"
-#~ msgstr "Pflanzt Walnussbäume auf der Kolonie"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
-#~ msgid "content.building.hardwoodForester.role"
-#~ msgstr "Pflanzt Hartholzbäume auf Kolonien"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
-#~ msgid "content.building.basaltQuarry.role"
-#~ msgstr "Baut die Basaltvorkommen der Kolonie ab"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
-#~ msgid "content.building.graniteQuarry.role"
-#~ msgstr "Baut die Granitvorkommen der Kolonie ab"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
-#~ msgid "content.building.limestoneQuarry.role"
-#~ msgstr "Baut die Kalksteinvorkommen der Kolonie ab"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
-#~ msgid "content.building.marbleQuarry.role"
-#~ msgstr "Bricht Marmor aus den Vorkommen der Kolonie"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:470
-#~ msgid "domain.refusal.colonyMaterialProducers"
-#~ msgstr "Diese Kolonie benötigt Produzenten für ihr Ressourcenpaar {wood} und {stone}"
-
-#. js-lingui-explicit-id
-#: src/shared/i18n/domain-refusal-messages.ts:404
-#~ msgid "domain.refusal.specialistColony"
-#~ msgstr "Dieser Spezialist benötigt eine Kolonie mit dem passenden Ressourcenpaar"
-
-#. js-lingui-explicit-id
-#: src/app/settlement-ui/messages.ts:162
-#~ msgid "settlement.build.tierBadge"
-#~ msgstr "Stufe {tier}"
-
-#. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:931
 msgid "settlement.details.storage.sharedPooled"
 msgstr " · Verfügbar {available} · Vorgemerkt {held} · Eingehend {incoming} · Gelagert {stored} / {capacity}"
@@ -8282,6 +8202,26 @@ msgstr "Ausschneiden"
 #: src/app/map-editor/messages.ts:2146
 msgid "mapEditor.rocks.hints.carved"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
+msgid "content.building.cedarWoodcutter.role"
+msgstr "Schlägt Zedernstämme"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
+msgid "content.building.hardwoodWoodcutter.role"
+msgstr "Fällt die Hartholzbäume der Kolonie zu Hartholzstämmen"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
+msgid "content.building.mahoganyWoodcutter.role"
+msgstr "Schlägt Mahagonistämme"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
+msgid "content.building.walnutWoodcutter.role"
+msgstr "Schlägt Walnussstämme"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1546
@@ -18761,9 +18701,29 @@ msgid "content.building.vineyard.role.nubian"
 msgstr "Pflanzt Kokospalmen rund um das Haus und erntet ihre Kokosnüsse"
 
 #. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
+msgid "content.building.cedarForester.role"
+msgstr "Pflanzt Zedern auf der Kolonie"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
+msgid "content.building.mahoganyForester.role"
+msgstr "Pflanzt Mahagonibäume auf der Kolonie"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
+msgid "content.building.walnutForester.role"
+msgstr "Pflanzt Walnussbäume auf der Kolonie"
+
+#. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:153
 msgid "content.building.vineyard.role"
 msgstr "Pflanzt Weinreben rund um das Haus und erntet die Trauben"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
+msgid "content.building.hardwoodForester.role"
+msgstr "Pflanzt Hartholzbäume auf Kolonien"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:77
@@ -19518,6 +19478,26 @@ msgstr "Kauf bezahlt: Ein Handelsschiff bringt die Waren."
 #: src/app/exploration/ui/messages.ts:120
 msgid "exploration.overlay.spyglassOn"
 msgstr "Fernrohr wegstecken"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
+msgid "content.building.basaltQuarry.role"
+msgstr "Baut die Basaltvorkommen der Kolonie ab"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
+msgid "content.building.graniteQuarry.role"
+msgstr "Baut die Granitvorkommen der Kolonie ab"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
+msgid "content.building.limestoneQuarry.role"
+msgstr "Baut die Kalksteinvorkommen der Kolonie ab"
+
+#. js-lingui-explicit-id
+#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
+msgid "content.building.marbleQuarry.role"
+msgstr "Bricht Marmor aus den Vorkommen der Kolonie"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/quarry/rules.json:54
