@@ -57,9 +57,10 @@ export const createRomanWareStockModels = (
     mergeWareShapeMeshes(model.root);
     const placement = romanWareStockPlacement(resident.slot, ware, scale);
     model.root.position.set(...placement.position); model.root.rotation.y = placement.yaw;
-    model.root.scale.setScalar(ware === "water" ? 1 / scale : placement.ratio);
+    if (ware === "water") model.root.scale.setScalar(1 / scale);
+    else model.root.scale.set(...placement.dimensions);
     resident.seat = { bottom: placement.bottom, meshBottom: reference.min.y, meshTop: reference.max.y,
-      ratio: placement.ratio };
+      verticalScale: placement.dimensions[1] };
     if (ware === "granite" && isIndigenousGraniteQuarry(recipe)) {
       // The irregular rock primitive is inset from its analytic recipe box. Seat its actual
       // lowest vertex on the authored rack, rather than leaving air beneath the displayed goods.

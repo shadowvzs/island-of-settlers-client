@@ -62,13 +62,28 @@ describe("material tier wares in the base Woodcutter and Quarry bays", () => {
     }
   });
 
-  it("keeps the base ware at its canonical size and shrinks only a larger tier ware", () => {
+  it("keeps the base ware at its canonical size and fits a larger tier ware", () => {
     const { recipe, scale } = getBuildingStockLayout(19, { level: 1, nation: "indigenous" });
-    const slot = getRomanWareStockSlots(recipe, scale).find(candidate => candidate.stock.wares?.includes("granite"))!;
+    const slot = getRomanWareStockSlots(recipe, scale).find(candidate => candidate.stock.wares?.includes("basalt"))!;
     const stone = romanWareStockPlacement(slot, "stone", scale);
-    const granite = romanWareStockPlacement(slot, "granite", scale);
-    expect(stone.ratio).toBeCloseTo(romanWareStockPlacement({ ...slot, stock: undefined }, "stone", scale).ratio, 10);
-    expect(granite.ratio).toBeLessThan(stone.ratio);
-    expect(granite.ratio).toBeGreaterThan(stone.ratio * .4);
+    const basalt = romanWareStockPlacement(slot, "basalt", scale);
+    expect(stone.dimensions).toEqual(romanWareStockPlacement({ ...slot, stock: undefined }, "stone", scale).dimensions);
+    expect(stone.stretched).toBe(false);
+    expect(basalt.dimensions[0]).toBeLessThan(stone.dimensions[0]);
+    expect(basalt.dimensions[0]).toBeGreaterThan(stone.dimensions[0] * .4);
+  });
+
+  it.each(NATIONS)("%s: tier stone fills the base slot's height, tier logs its length", nation => {
+    const placedHeight = (ware: string) => {
+      const { slot } = fullBay(19, nation, 1, ware).items[0]!;
+      const placement = romanWareStockPlacement(slot, ware, getBuildingStockLayout(19, { level: 1, nation }).scale);
+      return (placement.center[1] - placement.bottom) * 2;
+    };
+    const length = (ware: string) => {
+      const { box } = fullBay(17, nation, 1, ware).items[0]!;
+      return Math.max(box.max[0]! - box.min[0]!, box.max[2]! - box.min[2]!);
+    };
+    for (const ware of TIER_WARES[19]!) expect(placedHeight(ware), ware).toBeCloseTo(placedHeight("stone"), 3);
+    for (const ware of TIER_WARES[17]!) expect(length(ware), ware).toBeCloseTo(length("logs"), 2);
   });
 });

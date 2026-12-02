@@ -1,6 +1,6 @@
 import { RESOURCE_TIERS } from "@shared/catalog/balance";
 
-import type { BuildingPart, BuildingRecipe } from "./building-recipe";
+import type { BuildingPart, BuildingRecipe, Point3 } from "./building-recipe";
 import { stockWareDimensions } from "./ware-stock-envelope";
 
 type BayStock = Pick<NonNullable<BuildingPart["stock"]>, "kind" | "ware" | "wares">;
@@ -18,17 +18,26 @@ const TIER_OUTPUTS: Readonly<Record<number, { base: readonly string[]; wares: re
 export const isMaterialTierBay = (stock: BayStock | undefined) => !!stock && stock.kind !== "input" &&
   Object.values(TIER_OUTPUTS).some(outputs => outputs.base.includes(stock.ware) && !!stock.wares);
 
+/** The oriented axis a tier ware fills to the base ware's slot: a stone block's height; a log's length. */
+const filledAxis = (baseWare: string, baseSize: Point3) => {
+  if (TIER_OUTPUTS[19]!.base.includes(baseWare)) return 1;
+  return baseSize[0] >= baseSize[2] ? 0 : 2;
+};
+
 /**
- * The uniform scale (at most 1) of a tier ware shown in a tier bay: the bay is packed for its base ware, so a larger
- * tier ware (granite block, two-log bundle) shrinks into the base ware's oriented envelope. It keeps its own shape and
- * rests where the base ware rests, without reaching into its neighbours, the bench edge or the wall.
+ * The oriented per-axis scale ([x, y, z] after the slot's yaw) of a tier ware shown in a tier bay. The bay is packed
+ * for its base ware, so the tier ware's other axes shrink uniformly (at most 1) into the base ware's oriented envelope
+ * and keep its proportions; the filled axis (a stone block's height, a log bundle's length) matches the base ware's,
+ * so the tier ware reads as large as the base ware without reaching into its neighbours, the bench edge or the wall.
  */
 export const materialTierStockFit = (stock: BayStock | undefined, ware: string, scale: number, yaw: number,
-  horizontalSpan: readonly [number, number]) => {
-  if (!stock || ware === stock.ware || !isMaterialTierBay(stock)) return 1;
+  horizontalSpan: readonly [number, number]): Point3 => {
+  if (!stock || ware === stock.ware || !isMaterialTierBay(stock)) return [1, 1, 1];
   const base = stockWareDimensions(stock.ware, scale, yaw, horizontalSpan).size;
   const shown = stockWareDimensions(ware, scale, yaw, horizontalSpan).size;
-  return Math.min(1, ...base.map((size, axis) => size / shown[axis]!));
+  const filled = filledAxis(stock.ware, base);
+  const fitted = Math.min(1, ...base.flatMap((size, axis) => axis === filled ? [] : [size / shown[axis]!]));
+  return base.map((size, axis) => axis === filled ? size / shown[axis]! : fitted) as Point3;
 };
 
 /**

@@ -6,6 +6,7 @@ import { WORKER_SCALE } from "../workers/worker-dimensions";
 import type { BuildingPart, BuildingRecipe, Point3 } from "./building-recipe";
 import { getRomanPartBounds } from "./building-recipe-fit";
 import { isMaterialTierBay, materialTierStockFit } from "./material-tier-stock-recipes";
+import { eulerFromRotation, multiplyRotations, rotationFromEuler } from "./recipe-rotation";
 import { packBuildingStockBays } from "./stock-bay-packing";
 import { seatTanneryTableStock } from "./tannery-table-contact";
 
@@ -104,11 +105,17 @@ export interface RomanWareStockPlacementSlot {
 interface RomanWareStockPlacement {
   /** Height of the recipe box's underside: the slot floor or the top of the ware below. */
   bottom: number;
-  ratio: number; dimensions: Point3; yaw: number; center: Point3; position: Point3;
+  dimensions: Point3; yaw: number; center: Point3; position: Point3;
+  /** A tier fit scales the ware unevenly (`materialTierStockFit`). */
+  stretched: boolean;
 }
 
-/** `fit`: the bay's uniform tier fit, shared by the whole supporting column. */
-const placeWareStock = (slot: RomanWareStockPlacementSlot, ware: string, scale: number, fit: number):
+/** A tier fit given along the slot's oriented axes, turned into the ware model's own axes (`yaw`: its final turn). */
+const localTierFit = (fit: Point3, yaw: number): Point3 =>
+  Math.abs(DMath.sin(yaw)) > Math.abs(DMath.cos(yaw)) ? [fit[2], fit[1], fit[0]] : fit;
+
+/** `fit`: the bay's oriented tier fit (`materialTierStockFit`), shared by the whole supporting column. */
+const placeWareStock = (slot: RomanWareStockPlacementSlot, ware: string, scale: number, fit: Point3):
   RomanWareStockPlacement => {
   const parts = createWareRecipe(ware, true).parts;
   const bounds = parts.map(part => getRomanPartBounds(part));
@@ -125,16 +132,16 @@ const placeWareStock = (slot: RomanWareStockPlacementSlot, ware: string, scale: 
     Math.max(slot.horizontalSpan[0], slot.horizontalSpan[1]) * .1;
   if (ware !== "water" && directional && (slot.horizontalSpan[0] > slot.horizontalSpan[1]) !==
     (orientedX > orientedZ)) yaw += Math.PI / 2;
-  const ratio = WORKER_SCALE / scale * fit, cosine = DMath.cos(yaw), sine = DMath.sin(yaw);
+  const ratio = WORKER_SCALE / scale, cosine = DMath.cos(yaw), sine = DMath.sin(yaw);
   const dimensions: Point3 = ware === "water"
     ? [WATER_WARE_SCALE.x / scale, WATER_WARE_SCALE.y / scale, WATER_WARE_SCALE.z / scale]
-    : [ratio, ratio, ratio];
+    : localTierFit(fit, yaw).map(axisFit => ratio * axisFit) as Point3;
   const centerX = (minimum[0]! + maximum[0]!) * dimensions[0] / 2;
   const centerZ = (minimum[2]! + maximum[2]!) * dimensions[2] / 2;
   const height = (maximum[1]! - minimum[1]!) * dimensions[1];
   const support = slot.support ? placeWareStock(slot.support, ware, scale, fit) : undefined;
   const bottom = support ? support.center[1] + height / 2 : slot.bottom;
-  return { bottom, ratio, dimensions, yaw,
+  return { bottom, dimensions, stretched: fit.some(axisFit => axisFit !== fit[0]), yaw,
     center: [slot.center[0], bottom + (maximum[1]! - minimum[1]!) * dimensions[1] / 2,
       slot.center[2]] as Point3,
     position: [slot.center[0] - centerX * cosine - centerZ * sine,
@@ -151,20 +158,37 @@ export const romanWareStockPlacement = (slot: RomanWareStockPlacementSlot, ware:
   return placeWareStock(baseWare ? { ...slot, support: undefined } : slot, ware, scale, fit);
 };
 
+/**
+ * A ware part's size under the placement's axis scales. A turned part (a horizontal log) under a non-uniform tier fit
+ * scales each of its own axes by the length of that axis after the turn and the fit.
+ */
+const stretchedPartSize = (piece: BuildingPart, dimensions: Point3, stretched: boolean): Point3 => {
+  if (!piece.rotation || !stretched)
+    return piece.size.map((value, axis) => value * dimensions[axis]!) as Point3;
+  const turn = rotationFromEuler(piece.rotation);
+  return piece.size.map((value, axis) => value * DMath.hypot(turn[0][axis]! * dimensions[0],
+    turn[1][axis]! * dimensions[1], turn[2][axis]! * dimensions[2])) as Point3;
+};
+
+/** A part's rotation after the whole ware turns by `yaw` (a tier ware's tilted knots keep their real direction). */
+const yawedRotation = (rotation: Point3, yaw: number) =>
+  eulerFromRotation(multiplyRotations(rotationFromEuler([0, yaw, 0]), rotationFromEuler(rotation)));
+
 /** The ware model's parts seated at a canonical slot (shared by the renderer and the navigation sidecars). */
 export const seatRomanWareStockParts = (
   slot: RomanWareStockPlacementSlot & Pick<RomanWareStockSlot, "stock">,
   ware: string, scale: number, detailed: boolean
 ): BuildingPart[] => {
-  const { dimensions, position, yaw } = romanWareStockPlacement(slot, ware, scale);
+  const { dimensions, position, stretched, yaw } = romanWareStockPlacement(slot, ware, scale);
   const cosine = DMath.cos(yaw), sine = DMath.sin(yaw);
   return createWareRecipe(ware, detailed).parts.map(piece => {
     const [x, y, z] = piece.position;
     return { ...piece, stock: { ...slot.stock, ware },
       position: [position[0] + x * dimensions[0] * cosine + z * dimensions[2] * sine, position[1] + y * dimensions[1],
         position[2] - x * dimensions[0] * sine + z * dimensions[2] * cosine] as Point3,
-      size: piece.size.map((value, axis) => value * dimensions[axis]!) as Point3,
-      rotation: [piece.rotation?.[0] ?? 0, (piece.rotation?.[1] ?? 0) + yaw, piece.rotation?.[2] ?? 0] as Point3 };
+      size: stretchedPartSize(piece, dimensions, stretched),
+      rotation: stretched && piece.rotation ? yawedRotation(piece.rotation, yaw)
+        : [piece.rotation?.[0] ?? 0, (piece.rotation?.[1] ?? 0) + yaw, piece.rotation?.[2] ?? 0] as Point3 };
   });
 };
 

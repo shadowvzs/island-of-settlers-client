@@ -3,8 +3,8 @@ import type { Group } from "three";
 import { isMaterialTierBay } from "../../../render-common/buildings/material-tier-stock-recipes";
 import type { RomanWareStockSlot } from "../../../render-common/buildings/roman-ware-stock";
 
-/** The canonical placement's floor and ratio, and the actual mesh's vertical extent in the ware's own units. */
-export interface TierStockSeat { bottom: number; meshBottom: number; meshTop: number; ratio: number }
+/** The canonical placement's floor and vertical scale, and the actual mesh's vertical extent in the ware's units. */
+export interface TierStockSeat { bottom: number; meshBottom: number; meshTop: number; verticalScale: number }
 export interface TierStockResident {
   model?: { root: Group };
   seat?: TierStockSeat;
@@ -29,7 +29,7 @@ export const seatTierStockColumns = (residents: readonly TierStockResident[]) =>
     if (!model?.root.visible || !seat) continue;
     const support = slot.support && column.find(candidate => sameSlot(candidate.slot, slot.support!));
     const floor = (support && tops.get(support)) ?? seat.bottom;
-    if (ware !== slot.stock.ware) model.root.position.y = floor - seat.meshBottom * seat.ratio;
-    tops.set(resident, model.root.position.y + seat.meshTop * seat.ratio);
+    if (ware !== slot.stock.ware) model.root.position.y = floor - seat.meshBottom * seat.verticalScale;
+    tops.set(resident, model.root.position.y + seat.meshTop * seat.verticalScale);
   }
 };
