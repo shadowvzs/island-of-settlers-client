@@ -4409,11 +4409,6 @@ msgid "domain.ware.basalt"
 msgstr "Bazalt"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry.json:11
-msgid "domain.building.basaltQuarry"
-msgstr "Bazaltbánya"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1876
 msgid "mapEditor.road.basaltRoad"
 msgstr "Bazalt út"
@@ -6132,11 +6127,6 @@ msgid "mapEditor.option.regrowthSpecies.cedar"
 msgstr "Cédrus (explicit szerző)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester.json:11
-msgid "domain.building.cedarForester"
-msgstr "Cédruserdész"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:131
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:153
@@ -6159,11 +6149,6 @@ msgstr "Cédrusfűrésztelep"
 #: ../island-of-settlers-shared/src/catalog/data/music.json:395
 msgid "content.music.indigenous-fictional-cedar-shade-and-small-voices-03.name"
 msgstr "Cédrusárnyék és kis hangok"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter.json:11
-msgid "domain.building.cedarWoodcutter"
-msgstr "Cédrusfavágó"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2748
@@ -8212,26 +8197,6 @@ msgstr "Kivágás"
 #: src/app/map-editor/messages.ts:2163
 msgid "mapEditor.rocks.hints.carved"
 msgstr "Vágás kifaragva az alakzatba."
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
-msgid "content.building.cedarWoodcutter.role"
-msgstr "Cédrusrönköt vág"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
-msgid "content.building.hardwoodWoodcutter.role"
-msgstr "A kolónia keményfáit keményfarönkké vágja"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
-msgid "content.building.mahoganyWoodcutter.role"
-msgstr "Mahagónirönköt vág"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
-msgid "content.building.walnutWoodcutter.role"
-msgstr "Diófarönköt vág"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1546
@@ -11696,11 +11661,6 @@ msgid "domain.building.graniteMine"
 msgstr "Gránitbánya"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry.json:11
-msgid "domain.building.graniteQuarry"
-msgstr "Gránitbánya"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1878
 msgid "mapEditor.road.graniteRoad"
 msgstr "Gránit út"
@@ -12137,11 +12097,6 @@ msgid "mapEditor.option.regrowthSpecies.hardwood"
 msgstr "Keményfa (explicit szerző)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester.json:11
-msgid "domain.building.hardwoodForester"
-msgstr "Keményfaerdész"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:71
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:87
@@ -12159,11 +12114,6 @@ msgstr "Keményfadeszka"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodSawmill.json:11
 msgid "domain.building.hardwoodSawmill"
 msgstr "Keményfafűrésztelep"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter.json:11
-msgid "domain.building.hardwoodWoodcutter"
-msgstr "Keményfafavágó"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2746
@@ -13950,11 +13900,6 @@ msgid "mapEditor.rocks.materials.limestone"
 msgstr "Mészkő"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry.json:11
-msgid "domain.building.limestoneQuarry"
-msgstr "Mészkőbánya"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1879
 msgid "mapEditor.road.limestoneRoad"
 msgstr "Mészkő út"
@@ -14323,11 +14268,6 @@ msgid "mapEditor.option.regrowthSpecies.mahogany"
 msgstr "Mahagóni (explicit szerző)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester.json:11
-msgid "domain.building.mahoganyForester"
-msgstr "Mahagónierdész"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:251
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:241
@@ -14345,11 +14285,6 @@ msgstr "Mahagónideszka"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganySawmill.json:11
 msgid "domain.building.mahoganySawmill"
 msgstr "Mahagónifűrésztelep"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter.json:11
-msgid "domain.building.mahoganyWoodcutter"
-msgstr "Mahagónifavágó"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2751
@@ -14656,11 +14591,6 @@ msgstr "márvány"
 #: src/app/player-inventory/road-decoration-presentation.ts:23
 msgid "domain.ware.marble"
 msgstr "Márvány"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry.json:11
-msgid "domain.building.marbleQuarry"
-msgstr "Márványbánya"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1880
@@ -18726,29 +18656,9 @@ msgid "content.building.vineyard.role.nubian"
 msgstr "Kókuszpálmákat ültet a ház köré, és leszedi a kókuszdiókat"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
-msgid "content.building.cedarForester.role"
-msgstr "Cédrusfákat ültet a kolónián"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
-msgid "content.building.mahoganyForester.role"
-msgstr "Mahagónifákat ültet a kolónián"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
-msgid "content.building.walnutForester.role"
-msgstr "Diófákat ültet a kolónián"
-
-#. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:153
 msgid "content.building.vineyard.role"
 msgstr "Szőlőtőkéket ültet a ház köré, és leszüreteli a szőlőt"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
-msgid "content.building.hardwoodForester.role"
-msgstr "Keményfákat ültet a kolóniákon"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:77
@@ -19503,26 +19413,6 @@ msgstr "Vétel fizetve: kereskedelmi hajó hozza az árut."
 #: src/app/exploration/ui/messages.ts:120
 msgid "exploration.overlay.spyglassOn"
 msgstr "Tedd el a távcsövet"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
-msgid "content.building.basaltQuarry.role"
-msgstr "A kolónia bazaltlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
-msgid "content.building.graniteQuarry.role"
-msgstr "A kolónia gránitlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
-msgid "content.building.limestoneQuarry.role"
-msgstr "A kolónia mészkőlelőhelyeit fejti"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
-msgid "content.building.marbleQuarry.role"
-msgstr "Márványt fejt a kolónia lelőhelyeiből"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/quarry/rules.json:54
@@ -28663,11 +28553,6 @@ msgid "mapEditor.option.regrowthSpecies.walnut"
 msgstr "Dió (explicit szerző)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester.json:11
-msgid "domain.building.walnutForester"
-msgstr "Diófaerdész"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:191
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:197
@@ -28685,11 +28570,6 @@ msgstr "Diófadeszka"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/walnutSawmill.json:11
 msgid "domain.building.walnutSawmill"
 msgstr "Diófafűrésztelep"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter.json:11
-msgid "domain.building.walnutWoodcutter"
-msgstr "Diófafavágó"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2749

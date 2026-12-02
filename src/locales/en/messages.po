@@ -4414,11 +4414,6 @@ msgid "mapEditor.rocks.materials.basalt"
 msgstr "Basalt"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry.json:11
-msgid "domain.building.basaltQuarry"
-msgstr "Basalt quarry"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1880
 msgid "mapEditor.road.basaltRoad"
 msgstr "Basalt road"
@@ -6137,11 +6132,6 @@ msgid "mapEditor.option.regrowthSpecies.cedar"
 msgstr "Cedar (explicit authoring)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester.json:11
-msgid "domain.building.cedarForester"
-msgstr "Cedar forester"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:131
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:153
@@ -6164,11 +6154,6 @@ msgstr "Cedar sawmill"
 #: ../island-of-settlers-shared/src/catalog/data/music.json:395
 msgid "content.music.indigenous-fictional-cedar-shade-and-small-voices-03.name"
 msgstr "Cedar Shade and Small Voices"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter.json:11
-msgid "domain.building.cedarWoodcutter"
-msgstr "Cedar woodcutter"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2748
@@ -8217,26 +8202,6 @@ msgstr "Cut"
 #: src/app/map-editor/messages.ts:2167
 msgid "mapEditor.rocks.hints.carved"
 msgstr "Cut carved into the formation."
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarWoodcutter/rules.json:55
-msgid "content.building.cedarWoodcutter.role"
-msgstr "Cuts cedar logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter/rules.json:55
-msgid "content.building.hardwoodWoodcutter.role"
-msgstr "Cuts colony hardwood trees into hardwood logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter/rules.json:55
-msgid "content.building.mahoganyWoodcutter.role"
-msgstr "Cuts mahogany logs"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter/rules.json:55
-msgid "content.building.walnutWoodcutter.role"
-msgstr "Cuts walnut logs"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:1546
@@ -11701,11 +11666,6 @@ msgid "domain.building.graniteMine"
 msgstr "Granite mine"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry.json:11
-msgid "domain.building.graniteQuarry"
-msgstr "Granite quarry"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1882
 msgid "mapEditor.road.graniteRoad"
 msgstr "Granite road"
@@ -12142,11 +12102,6 @@ msgid "mapEditor.option.regrowthSpecies.hardwood"
 msgstr "Hardwood (explicit authoring)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester.json:11
-msgid "domain.building.hardwoodForester"
-msgstr "Hardwood forester"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:71
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:87
@@ -12164,11 +12119,6 @@ msgstr "Hardwood planks"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodSawmill.json:11
 msgid "domain.building.hardwoodSawmill"
 msgstr "Hardwood sawmill"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodWoodcutter.json:11
-msgid "domain.building.hardwoodWoodcutter"
-msgstr "Hardwood woodcutter"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2746
@@ -13955,11 +13905,6 @@ msgid "mapEditor.rocks.materials.limestone"
 msgstr "Limestone"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry.json:11
-msgid "domain.building.limestoneQuarry"
-msgstr "Limestone quarry"
-
-#. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1883
 msgid "mapEditor.road.limestoneRoad"
 msgstr "Limestone road"
@@ -14328,11 +14273,6 @@ msgid "mapEditor.option.regrowthSpecies.mahogany"
 msgstr "Mahogany (explicit authoring)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester.json:11
-msgid "domain.building.mahoganyForester"
-msgstr "Mahogany forester"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:251
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:241
@@ -14350,11 +14290,6 @@ msgstr "Mahogany planks"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganySawmill.json:11
 msgid "domain.building.mahoganySawmill"
 msgstr "Mahogany sawmill"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyWoodcutter.json:11
-msgid "domain.building.mahoganyWoodcutter"
-msgstr "Mahogany woodcutter"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2751
@@ -14661,11 +14596,6 @@ msgstr "marble"
 #: src/app/player-inventory/road-decoration-presentation.ts:23
 msgid "domain.ware.marble"
 msgstr "Marble"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry.json:11
-msgid "domain.building.marbleQuarry"
-msgstr "Marble quarry"
 
 #. js-lingui-explicit-id
 #: src/app/map-editor/messages.ts:1884
@@ -18731,29 +18661,9 @@ msgid "content.building.vineyard.role.nubian"
 msgstr "Plants coconut palms around the house and harvests their coconuts"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/cedarForester/rules.json:50
-msgid "content.building.cedarForester.role"
-msgstr "Plants colony cedar trees"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/mahoganyForester/rules.json:50
-msgid "content.building.mahoganyForester.role"
-msgstr "Plants colony mahogany trees"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester/rules.json:50
-msgid "content.building.walnutForester.role"
-msgstr "Plants colony walnut trees"
-
-#. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:153
 msgid "content.building.vineyard.role"
 msgstr "Plants grape vines around the house and harvests the grapes"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/hardwoodForester/rules.json:50
-msgid "content.building.hardwoodForester.role"
-msgstr "Plants hardwood trees on colonies"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/vineyard/rules.json:77
@@ -19508,26 +19418,6 @@ msgstr "Purchase paid: a trade ship brings the wares."
 #: src/app/exploration/ui/messages.ts:120
 msgid "exploration.overlay.spyglassOn"
 msgstr "Put the spyglass away"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/basaltQuarry/rules.json:54
-msgid "content.building.basaltQuarry.role"
-msgstr "Quarries colony basalt deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/graniteQuarry/rules.json:54
-msgid "content.building.graniteQuarry.role"
-msgstr "Quarries colony granite deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/limestoneQuarry/rules.json:54
-msgid "content.building.limestoneQuarry.role"
-msgstr "Quarries colony limestone deposits"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/marbleQuarry/rules.json:54
-msgid "content.building.marbleQuarry.role"
-msgstr "Quarries marble from colony deposits"
 
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/buildings/quarry/rules.json:54
@@ -28668,11 +28558,6 @@ msgid "mapEditor.option.regrowthSpecies.walnut"
 msgstr "Walnut (explicit authoring)"
 
 #. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutForester.json:11
-msgid "domain.building.walnutForester"
-msgstr "Walnut forester"
-
-#. js-lingui-explicit-id
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/offers.json:191
 #: ../island-of-settlers-shared/src/catalog/data/wares.json:197
@@ -28690,11 +28575,6 @@ msgstr "Walnut planks"
 #: ../island-of-settlers-shared/src/catalog/data/buildings/walnutSawmill.json:11
 msgid "domain.building.walnutSawmill"
 msgstr "Walnut sawmill"
-
-#. js-lingui-explicit-id
-#: ../island-of-settlers-shared/src/catalog/data/buildings/walnutWoodcutter.json:11
-msgid "domain.building.walnutWoodcutter"
-msgstr "Walnut woodcutter"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:2749
