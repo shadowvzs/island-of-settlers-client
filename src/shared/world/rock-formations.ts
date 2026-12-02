@@ -24,6 +24,14 @@ export interface TerraceParams {
   width: number;
 }
 
+/** One carve cut (map editor carve brush): a sphere of rock removed, relative to the formation centre and foot. */
+export interface FormationCut {
+  dx: number;
+  dy: number;
+  dz: number;
+  radius: number;
+}
+
 export interface FormationParams {
   /** Share of polygonal faces against round sides (0..1). */
   angular: number;
@@ -40,6 +48,8 @@ export interface FormationParams {
   crownPlants: number;
   /** Decorative trees on the crown and terraces (render only, never felled). */
   crownTrees: number;
+  /** Carve brush cuts (niches, overhang bites, caves), applied after every other shaping. */
+  cuts: readonly FormationCut[];
   faceCount: number;
   facetAmplitude: number;
   height: number;
@@ -65,7 +75,7 @@ type KindDefaults = Omit<FormationParams, "seed" | "x" | "z">;
 
 const COMMON = {
   capRadius: 0, crownPlants: 0.6, crownTile: "grass", crownTrees: 0, leanX: 0, leanZ: 0, passageAngle: 0,
-  passageHalfWidth: 1.75, passageSpring: 1.6, satellites: 0, terraces: []
+  cuts: [], passageHalfWidth: 1.75, passageSpring: 1.6, satellites: 0, terraces: []
 } as const;
 
 export const FORMATION_DEFAULTS: Readonly<Record<FormationKind, KindDefaults>> = {
@@ -122,6 +132,12 @@ export const isRockType = (value: unknown): value is RockType => ROCK_TYPES.incl
 const finiteIn = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= low && value <= high;
 
+/** Carve cuts per formation (each one costs an SDF term per sample). */
+export const MAX_FORMATION_CUTS = 64;
+
+const validCut = (cut: FormationCut) => finiteIn(cut.dx, -20, 20) && finiteIn(cut.dy, -2, 45) &&
+  finiteIn(cut.dz, -20, 20) && finiteIn(cut.radius, 0.2, 6);
+
 const validTerrace = (terrace: TerraceParams) => finiteIn(terrace.angle, -10, 10) &&
   finiteIn(terrace.heightShare, 0, 1) && finiteIn(terrace.reach, 0, 8) && finiteIn(terrace.width, 0, 8);
 
@@ -140,7 +156,8 @@ const validFormation = (formation: FormationParams, width: number, height: numbe
   finiteIn(formation.leanX, -0.5, 0.5) && finiteIn(formation.leanZ, -0.5, 0.5) &&
   finiteIn(formation.passageAngle, -10, 10) && finiteIn(formation.passageHalfWidth, 0.5, 4) &&
   finiteIn(formation.passageSpring, 0, 6) && Array.isArray(formation.terraces) && formation.terraces.length <= 4 &&
-  formation.terraces.every(validTerrace);
+  formation.terraces.every(validTerrace) && Array.isArray(formation.cuts) &&
+  formation.cuts.length <= MAX_FORMATION_CUTS && formation.cuts.every(validCut);
 
 /** Load-time check of the map content list (bounds, enums, counts). */
 export const validRockFormations = (value: unknown, width: number, height: number): value is FormationParams[] =>

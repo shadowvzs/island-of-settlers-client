@@ -33,6 +33,8 @@ export const createArch = (params: FormationParams, ground: GroundHeight,
   const spanFacets = createFacets(params.seed + 5, 1.6, 1.4);
   const spanDetail = createFacets(params.seed + 6, 0.6, 1.1);
   const passage = { halfWidth: params.passageHalfWidth, spring: params.passageSpring };
+  // carve brush cuts also bite into the span (the pillars already carry them)
+  const cuts = base(params, ground).cutters;
   const cutter = createArchCutter({
     ...passage, cx: params.x, cz: params.z, floor: foot - 0.05, halfLength: offset * 1.8, pointed: 0,
     seed: params.seed + 3, ux, uz
@@ -49,7 +51,9 @@ export const createArch = (params: FormationParams, ground: GroundHeight,
     const rightDistance = insideBounds(right, x, y, z, 0.8) ? right.sdf(x, y, z) : 1e3;
     let distance = smoothMin(smoothMin(leftDistance, rightDistance, 0.6), span, 0.9);
     distance = Math.max(distance, ground(x, z) - 1.6 - y);
-    return smoothMax(distance, -cutter(x, y, z), 0.25);
+    distance = smoothMax(distance, -cutter(x, y, z), 0.25);
+    for (const cut of cuts) distance = smoothMax(distance, -cut(x, y, z), 0.2);
+    return distance;
   };
   const reach = offset + params.baseRadius + 1.6;
   return {

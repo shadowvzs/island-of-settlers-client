@@ -52,4 +52,14 @@ describe("formation recipes", () => {
     expect(a.sdf(...probe)).toBe(b.sdf(...probe));
     expect(a.sdf(...probe)).not.toBe(c.sdf(...probe));
   });
+
+  it("carves the cuts out of the rock (a niche at the foot)", () => {
+    const params = createFormationParams("pillar", 0, 0, 4101);
+    const solid = createFormationSolid(params, flatGround);
+    const probe = [params.baseRadius - 0.6, solid.foot + 1.2, 0] as const;
+    expect(solid.sdf(...probe)).toBeLessThan(0);
+    const carved = createFormationSolid({ ...params, cuts: [{ dx: params.baseRadius, dy: 1.2, dz: 0, radius: 1.4 }] },
+      flatGround);
+    expect(carved.sdf(...probe)).toBeGreaterThan(0);
+  });
 });

@@ -14,12 +14,20 @@ import { bevelMax, clamp, createRandom, smoothMax, smoothMin, smoothstep, valueN
  * uneven beds, split crag, arch gate through a pillar pair.
  */
 
+/** The carve brush cuts as subtractive spheres (empty space is negative), placed relative to the foot. */
+export const carveCutters = (params: FormationParams, ground: GroundHeight): SignedDistance[] => {
+  const foot = ground(params.x, params.z);
+  return params.cuts.map((cut) => (x: number, y: number, z: number) =>
+    Math.hypot(x - params.x - cut.dx, y - foot - cut.dy, z - params.z - cut.dz) - cut.radius);
+};
+
 const columnSettings = (params: FormationParams, ground: GroundHeight): ColumnSettings => ({
   angular: params.angular, baseRadius: params.baseRadius, bevel: 0.4,
   blocks: { bedMax: 2.4, bedMin: 1.1, setback: 0.2, spacing: 1.35 }, centerX: params.x, centerZ: params.z,
-  crownRadius: params.crownRadius, cutters: [], faceCount: params.faceCount, facetAmplitude: params.facetAmplitude,
-  flare: 0.4, ground, height: params.height, jointCount: params.jointCount, leanX: params.leanX, leanZ: params.leanZ,
-  middleRadius: params.middleRadius, seed: params.seed, summit: params.summit, terraces: []
+  crownRadius: params.crownRadius, cutters: carveCutters(params, ground), faceCount: params.faceCount,
+  facetAmplitude: params.facetAmplitude, flare: 0.4, ground, height: params.height, jointCount: params.jointCount,
+  leanX: params.leanX, leanZ: params.leanZ, middleRadius: params.middleRadius, seed: params.seed,
+  summit: params.summit, terraces: []
 });
 
 const terraceShelves = (params: FormationParams, foot: number): ShelfOptions[] =>
