@@ -9,7 +9,8 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
 /**
  * TOOL-3 review of the Cliff brush's wall looks (terrain tiers plan v2, 3.5; owner 2026-12-02): on a generated seed
  * island, Sheer walls painted through the editor's Cliff brush on open meadow (a +2 plateau, +1 and +3 walls, a
- * boulder-style +2 plateau and a cliff / boulder pair meeting at one wall), captured on High and Minimal at gameplay
+ * boulder-style +2 plateau, a cliff / boulder pair meeting at one wall, +2 plateaus on soil, gravel and sand tops and
+ * a grass top repainted to sand after the cliff), captured on High and Minimal at gameplay
  * distance, close up and once oblique. One browser at a time (no parallel heavy jobs). Run from
  * island-of-settlers-client:
  *
@@ -29,16 +30,38 @@ interface Wall {
   style: "boulders" | "cliff";
 }
 
-/** The painted walls, spot by spot (the last spot holds a cliff and a boulder plateau touching each other). */
-const SPOTS: readonly (readonly Wall[])[] = [
-  [{ dx: 0, levels: 2, name: "cliff-2", radius: 5, roughness: 40, style: "cliff" }],
-  [{ dx: 0, levels: 1, name: "cliff-1", radius: 4, roughness: 40, style: "cliff" }],
-  [{ dx: 0, levels: 3, name: "cliff-3", radius: 4, roughness: 40, style: "cliff" }],
-  [{ dx: 0, levels: 2, name: "boulders-2", radius: 5, roughness: 40, style: "boulders" }],
-  [
-    { dx: -4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "cliff" },
-    { dx: 4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "boulders" }
-  ]
+/**
+ * A review spot: its walls, the ground tile painted over it first (splat material index; unset keeps the meadow) and
+ * the tile its top is repainted with after the cliff (the lip must follow the final top tile).
+ */
+interface Spot {
+  repaint?: number;
+  tile?: number;
+  walls: readonly Wall[];
+}
+
+/** Splat material indices (MATERIAL in world-data.ts) of the reviewed top tiles. */
+const TILE = { dirt: 3, gravel: 7, grass: 0, sand: 4 } as const;
+
+const sheer = (name: string, levels: number, radius = 4): Wall =>
+  ({ dx: 0, levels, name, radius, roughness: 40, style: "cliff" });
+
+/** The painted spots (the mixed spot holds a cliff and a boulder plateau touching each other). */
+const SPOTS: readonly Spot[] = [
+  { walls: [sheer("cliff-2", 2, 5)] },
+  { walls: [sheer("cliff-1", 1)] },
+  { walls: [sheer("cliff-3", 3)] },
+  { walls: [{ ...sheer("boulders-2", 2, 5), style: "boulders" }] },
+  {
+    walls: [
+      { dx: -4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "cliff" },
+      { dx: 4.3, levels: 2, name: "mixed", radius: 4, roughness: 0, style: "boulders" }
+    ]
+  },
+  { tile: TILE.dirt, walls: [sheer("dirt-2", 2)] },
+  { tile: TILE.gravel, walls: [sheer("gravel-2", 2)] },
+  { tile: TILE.sand, walls: [sheer("sand-2", 2)] },
+  { repaint: TILE.sand, tile: TILE.grass, walls: [sheer("repaint-2", 2)] }
 ];
 /** Camera zooms (iso camera; larger is closer); the oblique view turns and tilts the close camera. */
 const VIEWS = [["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35]] as const;
@@ -52,7 +75,7 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
       const cell = (z + dz) * world.cellsX + x + dx;
       // walkable land (trees allowed), no water or rock, gently sloped
       if (world.blocking[cell] === 1 || world.blocking[cell] === 2 ||
-        Math.abs(height(x + dx, z + dz) - height(x, z)) > 0.7) return false;
+        Math.abs(height(x + dx, z + dz) - height(x, z)) > 0.9) return false;
     }
     return true;
   };
@@ -66,7 +89,7 @@ const findSpots = (page: Page, count: number) => page.evaluate((wanted) => {
   const spots: [number, number][] = [];
   for (const candidate of candidates) {
     if (spots.length === wanted) break;
-    if (spots.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 16)) spots.push(candidate);
+    if (spots.every(([x, z]) => Math.hypot(x - candidate[0], z - candidate[1]) > 14)) spots.push(candidate);
   }
   if (spots.length < wanted) throw new Error(`only ${spots.length} open spots for cliffs`);
   return spots;
@@ -138,14 +161,38 @@ const centreOn = async (page: Page, x: number, z: number) => {
   throw new Error(`could not centre the camera on ${x}, ${z}`);
 };
 
-/** Paints every spot's walls (the camera moves to each), then leaves the editor. */
+/**
+ * Paints one ground tile over the spot's ground (every vertex within `radius`, or only the lifted top with `top`) and
+ * refreshes those terrain chunks, as the editor's tile paint does (review set-up, not the paint tool's UI).
+ */
+const paintTile = (page: Page, spot: readonly [number, number], tile: number, top: boolean) =>
+  page.evaluate(({ centre, material, onlyTop }) => {
+    const debug = (globalThis as any).__atmosphereLiveDebug;
+    const world = debug.world;
+    const stride = world.cellsX + 1, materials = world.splat.length / (stride * (world.cellsZ + 1));
+    const chunks = new Map<string, { chunkX: number; chunkZ: number }>();
+    for (let z = centre[1] - 10; z <= centre[1] + 10; z++) for (let x = centre[0] - 10; x <= centre[0] + 10; x++) {
+      const vertex = z * stride + x;
+      if (onlyTop ? (world.cliffLift?.[vertex] ?? 0) <= 0.5 : Math.hypot(x - centre[0], z - centre[1]) > 9) continue;
+      for (let channel = 0; channel < materials; channel++) world.splat[vertex * materials + channel] = 0;
+      world.splat[vertex * materials + material] = 255;
+      chunks.set(`${x >> 5},${z >> 5}`, { chunkX: x >> 5, chunkZ: z >> 5 });
+    }
+    debug.api.mapEdit.refreshChunks([...chunks.values()], false);
+  }, { centre: spot, material: tile, onlyTop: top });
+
+/** Paints every spot's tile and walls (the camera moves to each), repaints tops, then leaves the editor. */
 const paintSpots = async (page: Page, url: string, quality: string, spots: readonly [number, number][]) => {
   await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
   await openCliffBrush(page);
-  for (const [index, walls] of SPOTS.entries()) {
+  for (const [index, spot] of SPOTS.entries()) {
     const [x, z] = spots[index]!;
+    if (spot.tile !== undefined) await paintTile(page, [x, z], spot.tile, false);
     await centreOn(page, x, z);
-    for (const wall of walls) await paintWall(page, wall, x, z);
+    for (const wall of spot.walls) await paintWall(page, wall, x, z);
+  }
+  for (const [index, spot] of SPOTS.entries()) {
+    if (spot.repaint !== undefined) await paintTile(page, spots[index]!, spot.repaint, true);
   }
   await page.waitForTimeout(2000);
   await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
@@ -180,7 +227,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
     await pinScene(page, "day", true);
     const prefix = RENDERER === "webgl" ? quality : `${RENDERER}-${quality}`;
     for (const [index, [x, z]] of spots.entries()) {
-      const name = SPOTS[index]![0]!.name;
+      const name = SPOTS[index]!.walls[0]!.name;
       for (const [view, zoom, yaw, tilt] of VIEWS) {
         if (view === "oblique" && index !== 0) continue;
         await captureView(page, `${prefix}-${name}-${view}.png`, { centerX: x, centerZ: z, tilt, yaw, zoom });
