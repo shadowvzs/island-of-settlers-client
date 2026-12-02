@@ -11,6 +11,7 @@ import {
   int,
   max,
   mix,
+  mod,
   normalize,
   sin,
   smoothstep,
@@ -100,16 +101,21 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
   };
 
   /** Two-sample anti-tiling (Quilez, low-frequency variant); Minimal: one lookup. */
-  const samplePhotoPlaneDetailed = (map: TslNode, uv: TslNode): TslNode => {
-    const cell = valueNoise(uv.mul(0.21));
-    const turn = floor(cell.mul(8)).mul(0.785398);
+  /** GLSL `samplePhotoVariant`: rotation and offset constant per whole variant index (no smearing). */
+  const samplePhotoVariant = (map: TslNode, uv: TslNode, index: TslNode): TslNode => {
+    const turn = mod(index, 8).mul(0.785398);
     const cosine = cos(turn);
     const sine = sin(turn);
-    const shifted = rotate(cosine, sine, uv).add(vec2(cell.mul(17), cell.mul(31)));
-    const second = texture(map, shifted)
+    const offset = fract(vec2(index.mul(0.618034), index.mul(0.414214))).mul(31);
+    return texture(map, rotate(cosine, sine, uv).add(offset))
       .grad(rotate(cosine, sine, dFdx(uv)), rotate(cosine, sine, dFdy(uv)));
-    const blend = smoothstep(0.35, 0.65, valueNoise(uv.mul(0.37).add(11)));
-    return mix(lookup(map, uv), second, blend);
+  };
+  /** GLSL `samplePhotoPlane` (detailed): two neighbouring variants by a low-frequency index noise. */
+  const samplePhotoPlaneDetailed = (map: TslNode, uv: TslNode): TslNode => {
+    const index = valueNoise(uv.mul(0.21)).mul(8);
+    const base = floor(index);
+    return mix(samplePhotoVariant(map, uv, base), samplePhotoVariant(map, uv, base.add(1)),
+      smoothstep(0.2, 0.8, index.sub(base)));
   };
   const samplePhotoPlane = (map: TslNode, uv: TslNode): TslNode => detailed
     ? memoize(planeSamples, map, uv, () => samplePhotoPlaneDetailed(map, uv))
@@ -146,11 +152,11 @@ export const createRockPhotoNodes = (inputs: RockPhotoInputs) => {
     const dy = dFdy(uv);
     const first = texture(groundAlbedo, fract(uv)).depth(layer).grad(dx, dy).rgb;
     if (!detailed) return first;
-    const cell = valueNoise(uv.mul(0.5));
-    const turn = floor(cell.mul(4)).mul(1.570796);
+    const cell = floor(valueNoise(uv.mul(0.5)).mul(4));
+    const turn = cell.mul(1.570796);
     const cosine = cos(turn);
     const sine = sin(turn);
-    const shifted = rotate(cosine, sine, uv).add(vec2(cell.mul(13), cell.mul(7)));
+    const shifted = rotate(cosine, sine, uv).add(fract(vec2(cell.mul(0.618034), cell.mul(0.414214))).mul(13));
     const second = texture(groundAlbedo, fract(shifted)).depth(layer)
       .grad(rotate(cosine, sine, dx), rotate(cosine, sine, dy)).rgb;
     return mix(first, second, smoothstep(0.35, 0.65, valueNoise(uv.mul(0.9).add(5))));

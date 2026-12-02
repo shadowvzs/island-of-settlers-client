@@ -41,21 +41,28 @@ PhotoUv getPhotoUv(vec3 world, vec3 normal) {
 }
 
 /**
- * Two-sample anti-tiling (Quilez, low-frequency variant): a second lookup, rotated and offset per large
- * cell, blended in by low-frequency noise, so a long wall never shows the repeat. Minimal: one lookup.
+ * One anti-tiling variant of the texture: a rotation and offset that are constant per whole variant index (a
+ * continuous offset would slide the texture along the noise and smear it into streaks).
+ */
+vec4 samplePhotoVariant(sampler2D map, vec2 uv, float index) {
+  float turn = mod(index, 8.0) * 0.785398;
+  mat2 rotation = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+  vec2 offset = fract(vec2(index * 0.618034, index * 0.414214)) * 31.0;
+  return textureGrad(map, rotation * uv + offset, rotation * dFdx(uv), rotation * dFdy(uv));
+}
+
+/**
+ * Two-sample anti-tiling (Quilez, variation by index): a low-frequency noise picks a variant index per region and
+ * blends the two neighbouring variants, so a long wall never shows the repeat. Minimal: one lookup.
  */
 vec4 samplePhotoPlane(sampler2D map, vec2 uv) {
-  vec4 first = texture(map, uv);
 #ifdef ROCK_LITE
-  return first;
+  return texture(map, uv);
 #else
-  float cell = valueNoise(uv * 0.21);
-  float turn = floor(cell * 8.0) * 0.785398;
-  mat2 rotation = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
-  vec2 shifted = rotation * uv + vec2(cell * 17.0, cell * 31.0);
-  vec4 second = textureGrad(map, shifted, rotation * dFdx(uv), rotation * dFdy(uv));
-  float blend = smoothstep(0.35, 0.65, valueNoise(uv * 0.37 + 11.0));
-  return mix(first, second, blend);
+  float index = valueNoise(uv * 0.21) * 8.0;
+  float base = floor(index);
+  return mix(samplePhotoVariant(map, uv, base), samplePhotoVariant(map, uv, base + 1.0),
+    smoothstep(0.2, 0.8, index - base));
 #endif
 }
 
@@ -94,10 +101,10 @@ vec3 sampleCrownTile(int layer, vec2 xz) {
 #ifdef ROCK_LITE
   return first;
 #else
-  float cell = valueNoise(uv * 0.5);
-  float turn = floor(cell * 4.0) * 1.570796;
+  float cell = floor(valueNoise(uv * 0.5) * 4.0);
+  float turn = cell * 1.570796;
   mat2 rotation = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
-  vec2 shifted = rotation * uv + vec2(cell * 13.0, cell * 7.0);
+  vec2 shifted = rotation * uv + fract(vec2(cell * 0.618034, cell * 0.414214)) * 13.0;
   vec3 second = textureGrad(uGroundAlbedo, vec3(fract(shifted), float(layer)), rotation * dFdx(uv),
     rotation * dFdy(uv)).rgb;
   return mix(first, second, smoothstep(0.35, 0.65, valueNoise(uv * 0.9 + 5.0)));
