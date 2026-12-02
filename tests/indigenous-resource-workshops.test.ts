@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Mesh, Vector3 } from "three";
+import { Box3, Matrix4, Mesh, type Object3D, Vector3 } from "three";
 import { expect, it } from "vitest";
 
 import { BUILDING_CATALOG } from "../src/render-common/buildings/building-catalog";
@@ -208,6 +208,50 @@ it("seats the actual carried mineral shapes without floating or intersecting adj
       expect(right.center[0] - rightWidth / 2).toBeGreaterThan(left.center[0] + leftWidth / 2);
     }
   }
+});
+
+it("seats real tier stone mesh vertices on the bench and on the block below, mixed tiers too", () => {
+  // The retired granite specialist's rack is gone: tier stone rests in the base Quarry's stone places.
+  const materials = createPlainBuildingMaterials();
+  const definition = BUILDING_CATALOG.find(value => value.id === 19)!;
+  const lowest = (object: Object3D) => {
+    let minimum = Infinity;
+    object.traverse(child => {
+      if (!(child instanceof Mesh)) return;
+      const positions = child.geometry.getAttribute("position");
+      for (let index = 0; index < positions.count; index++)
+        minimum = Math.min(minimum, new Vector3().fromBufferAttribute(positions, index).applyMatrix4(child.matrixWorld).y);
+    });
+    return minimum;
+  };
+  try {
+    for (const detailed of [true, false]) for (const level of [1, 5] as const) {
+      const recipe = leveledBuildingRecipe(definition, "indigenous", detailed, level);
+      const stocked = (outputStock: Record<string, number>) => {
+        const model = createRomanBuilding(definition, materials, detailed, recipe, "indigenous");
+        model.update(0, { construction: 1, door: 0, inputStock: {}, outputStock, working: false });
+        model.root.updateMatrixWorld(true);
+        const items: Object3D[] = [];
+        model.root.traverse(child => { if (/^stock_output_\d_/.test(child.name)) items.push(child); });
+        const bySlot = (slot: number) => items.find(item => item.name.startsWith(`stock_output_${slot}_`))!;
+        return { bySlot, model };
+      };
+      // Ordinary stone is the bench reference: its block sits flush on the authored bench top.
+      const stone = stocked({ stone: 6 }), benchTop = lowest(stone.bySlot(0));
+      stone.model.dispose();
+      const tierStocks: Record<string, number>[] = [{ granite: 6 }, { basalt: 6 }, { marble: 6 }, { granite: 3, stone: 3 }];
+      for (const outputStock of tierStocks) {
+        const { bySlot, model } = stocked(outputStock);
+        try {
+          const label = `${Object.keys(outputStock).join("+")}/${detailed}/${level}`;
+          for (let slot = 0; slot < 6; slot++) {
+            const below = slot < 3 ? benchTop : new Box3().setFromObject(bySlot(slot - 3)).max.y;
+            expect(lowest(bySlot(slot)), `${label} slot ${slot}`).toBeCloseTo(below, 5);
+          }
+        } finally { model.dispose(); }
+      }
+    }
+  } finally { Object.values(materials).forEach(material => material.dispose()); }
 });
 
 it("preserves the timber door hinge and clears the whole moving leaf at all four rotations", () => {

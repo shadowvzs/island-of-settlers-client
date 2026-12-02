@@ -48,6 +48,17 @@ it.each([true, false])("keeps Japanese workshop and HQ window sightlines clear a
   } finally { material.dispose(); }
 });
 
+it("keeps the merged Japanese Forester free of a wall trellis, with its productive nursery stock", () => {
+  // The tier specialists' trellis art is retired; the base Forester (every tier) must not grow one.
+  for (const detailed of [true, false]) for (const level of [1, 3, 5] as const) {
+    const recipe = leveledBuildingRecipe(getBuildingDefinition(20), "japanese", detailed, level);
+    expect(recipe.parts.filter(part => !part.stock && !part.workyardAssembly && part.surface === "leaf" &&
+      part.position[2] < .8 && part.position[1] > .45)).toEqual([]);
+    expect(recipe.parts.some(part => part.workyardAssembly === "resource-20")).toBe(true);
+    expect(recipe.parts.some(part => part.shape === "forester-tree-sign")).toBe(true);
+  }
+});
+
 it("preserves all physical anchors and budgets, with one exact50%black material", () => {
   stubPaintCanvas();
   const materials = createPlainBuildingMaterials();
