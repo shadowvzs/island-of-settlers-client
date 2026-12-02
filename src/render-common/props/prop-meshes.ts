@@ -28,6 +28,7 @@ import {
   getUnderstoryFernShape
 } from "./plants/forest-plants";
 import { createMushrooms } from "./plants/mushrooms";
+import { createWorldFern } from "./plants/pack-plants";
 import {
   createReeds,
   createRiverShrub,
@@ -106,7 +107,7 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.willowShrub]: createWillowShrub,
   [PROP.sedge]: createSedge,
   [PROP.berryBush]: createBerryBush,
-  [PROP.fern]: createFern,
+  [PROP.fern]: createWorldFern,
   [PROP.sapling]: createSapling,
   [PROP.broadleafShrub]: createBroadleafShrub,
   [PROP.fieldShrub]: createFieldShrub,

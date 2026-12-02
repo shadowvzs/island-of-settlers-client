@@ -28,6 +28,11 @@ export interface PropMesh {
   normals: Float32Array;
   positions: Float32Array;
   radius: number;
+  /**
+   * Pack plants (pack-plant-kinds.ts): untextured (NO_UV) stand-in triangles over the same vertex
+   * buffer, drawn where no pack plant atlas is loaded (Minimal) and baked into the far impostors.
+   */
+  untexturedIndices?: Uint16Array;
   uvs: Float32Array;
   wind: Float32Array;
 }

@@ -30,9 +30,9 @@ import { createFormationIcons } from "./formation-icons";
 import { renderTileIcon } from "./ground-icons";
 import { renderHistoryIcon } from "./history-icons";
 import { toIconFiles } from "./icon-fit";
-import { createIconStudio, type IconStudio } from "./icon-studio";
+import { createIconStudio } from "./icon-studio";
 import { renderMapIcon } from "./map-icons";
-import { renderPropIcon } from "./prop-icons";
+import { createPropIcons } from "./prop-icons";
 import {
   renderAlpineMountainIcon,
   renderEraserIcon,
@@ -59,17 +59,17 @@ const TREE_BAND = "rgb(138 96 60)";
 type Renderer = () => HTMLCanvasElement | Promise<HTMLCanvasElement>;
 
 /** One icon per choice of a list, named by the catalog. */
-const forChoices = (choices: readonly ToolChoice[], render: (value: number) => HTMLCanvasElement) =>
+const forChoices = (choices: readonly ToolChoice[], render: (value: number) => ReturnType<Renderer>) =>
   choices.map(({ icon, value }): [string, Renderer] => [icon, () => render(value)]);
 
 /** Ground decoration models of the palette registry that have no stone icon: the prop mesh as drawn. */
-const forGroundDecorations = (studio: IconStudio) => {
+const forGroundDecorations = (renderPropIcon: (kind: number) => Promise<HTMLCanvasElement>) => {
   const stones = new Set(STONE_DOODAD_CHOICES.map(choice => choice.icon));
   return listDecorationEntries().flatMap((entry): [string, Renderer][] => {
     if (entry.source !== "ground") return [];
     const icon = toGroundDecorationIcon(entry.name);
     if (stones.has(icon)) return [];
-    return [[icon, () => renderPropIcon(studio, entry.propKind)]];
+    return [[icon, () => renderPropIcon(entry.propKind)]];
   });
 };
 
@@ -78,6 +78,7 @@ const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
   const studio = createIconStudio(createFoliageAtlas(FOLIAGE_SEED));
   const stones = createStoneIcons(studio);
   const formations = createFormationIcons(studio);
+  const { renderPropIcon } = createPropIcons(studio);
   const [animalModels] = await Promise.all([
     loadAnimalModels(),
     loadHardwoodMeshPayload(),
@@ -99,10 +100,10 @@ const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
     ...FORMATION_KINDS.map((kind): [string, Renderer] =>
       [`formation-${kind}`, () => formations.renderFormation(kind)]),
     [CLIFF_MODE_BUTTONS.remove.icon, renderCliffRemoveIcon],
-    ...forChoices(COVER_PLANT_MODELS, (kind) => renderPropIcon(studio, kind)),
-    ...forGroundDecorations(studio),
+    ...forChoices(COVER_PLANT_MODELS, renderPropIcon),
+    ...forGroundDecorations(renderPropIcon),
     [PLANT_REMOVER.icon, () => renderEraserIcon(PLANT_BAND)],
-    ...forChoices(TREE_CHOICES, (kind) => renderPropIcon(studio, kind)),
+    ...forChoices(TREE_CHOICES, renderPropIcon),
     [TREE_REMOVER.icon, () => renderEraserIcon(TREE_BAND)],
     ...forChoices(ANIMAL_CHOICES, animals.renderAnimal)
   ];

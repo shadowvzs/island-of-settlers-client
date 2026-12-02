@@ -5,6 +5,7 @@ import { getMatureMeshId } from "../../render-common/growth/stage-meshes";
 import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { getTreeSpecies } from "../../render-common/props/island-trees";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
+import { isPackPlantKind } from "../../render-common/props/pack-plant-kinds";
 import type { PropInstances } from "../../render-common/props/prop-instances";
 import { getMeshKind } from "../../render-common/props/prop-meshes";
 import { createDynamicPropLayer, type DynamicPropLayer,NO_CHOP } from "./three-dynamic-props";
@@ -27,15 +28,21 @@ const countMeshSlots = (instances: PropInstances) => {
  * trees (wind, sun shadows), small instanced layers per mesh written every frame from the trees'
  * state: standing ones as placed or grown mature; felled and growing ones are left to the felling
  * and growth layers. Rebuilt when the placed set changes. They stay full meshes at every zoom
- * (no impostor, a few hundred at most).
+ * (no impostor, a few hundred at most). Pack plants bind the pack atlas when it is loaded
+ * (`packUniforms`); without it their meshes arrive as untextured stand-ins.
  */
-export const createThreePlacedProps = (meshes: PropMesh[], uniforms: Record<string, IUniform>) => {
+export const createThreePlacedProps = (meshes: PropMesh[], uniforms: Record<string, IUniform>,
+  packUniforms: Record<string, IUniform> | null) => {
   const group = new Group();
   const casters = new Group();
-  const materials = {
-    depth: createPropDepthMaterial(uniforms, true),
-    main: createPropMaterial(uniforms, false, true)
-  };
+  const createMaterials = (source: Record<string, IUniform>) => ({
+    depth: createPropDepthMaterial(source, true),
+    main: createPropMaterial(source, false, true)
+  });
+  const plainMaterials = createMaterials(uniforms);
+  const packMaterials = packUniforms ? createMaterials(packUniforms) : null;
+  const materialsFor = (meshId: number) =>
+    (packMaterials && isPackPlantKind(getMeshKind(meshId)) ? packMaterials : plainMaterials);
   let layers = new Map<number, DynamicPropLayer>();
   let current: PropInstances | null = null;
 
@@ -44,6 +51,7 @@ export const createThreePlacedProps = (meshes: PropMesh[], uniforms: Record<stri
     current = instances;
     layers = new Map(
       [...countMeshSlots(instances)].map(([meshId, capacity]) => {
+        const materials = materialsFor(meshId);
         const layer = createDynamicPropLayer(
           meshes[meshId]!,
           capacity,

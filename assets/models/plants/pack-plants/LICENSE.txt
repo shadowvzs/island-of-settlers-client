@@ -1,0 +1,11 @@
+Pack plants (fern, taro / elephant ear, tropical herb) of Island of Settlers.
+
+Fern: "Realistic Fern Plant Bush" by misty-wind (https://sketchfab.com/misty-wind)
+  https://sketchfab.com/3d-models/realistic-fern-plant-bush-467e72a68a2f416981e656096b7e3be0
+Taro and herb: "Plants Ready" by Salman Ramezani (https://sketchfab.com/Salman_3d_artist)
+  https://sketchfab.com/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f
+
+Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
+Changes: fern cards moved onto a shared atlas with their colour lifted; taro and herb cut out of the
+plant grid, re-pivoted to their roots and simplified to High and Minimal levels (Minimal colours
+baked into the vertices); one 1024 x 1024 KTX2 atlas for all three.

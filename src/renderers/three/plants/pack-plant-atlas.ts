@@ -1,0 +1,62 @@
+import { type IUniform, NoColorSpace, type Texture } from "three";
+import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+
+import { isPackPlantKind } from "../../../render-common/props/pack-plant-kinds";
+import { createSeasonalPropMaterials } from "../seasonal-prop-materials";
+
+/**
+ * GPU side of the pack plant atlas (assets/textures/plants, TOOL-2 KTX2; pack-plant-model.ts):
+ * the albedo (display colour with the fern card alpha) and the leaf normal map, loaded only on
+ * presets that draw the textured pack plants (not Minimal, whose meshes keep their untextured
+ * stand-ins). Both are sampled raw, like the painted foliage atlas they stand in for.
+ */
+export interface PackPlantAtlas {
+  albedo: Texture;
+  dispose: () => void;
+  normal: Texture;
+}
+
+const textureUrl = (map: "albedo" | "normal") =>
+  new URL(`../../../../assets/textures/plants/pack-plants-${map}.high.ktx2`, import.meta.url).href;
+
+const prepare = (texture: Texture, anisotropy: number) => {
+  texture.colorSpace = NoColorSpace;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+export const loadPackPlantAtlas = async (loader: KTX2Loader, anisotropy: number): Promise<PackPlantAtlas> => {
+  const [albedo, normal] = await Promise.all([
+    loader.loadAsync(textureUrl("albedo")),
+    loader.loadAsync(textureUrl("normal"))
+  ]);
+  return {
+    albedo: prepare(albedo, anisotropy),
+    dispose: () => {
+      albedo.dispose();
+      normal.dispose();
+    },
+    normal: prepare(normal, anisotropy)
+  };
+};
+
+/** Vegetation uniforms with the pack atlas in place of the painted foliage atlas (shared otherwise). */
+export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas) => ({
+  ...uniforms,
+  uLeafAtlas: { value: atlas.albedo },
+  uLeafNormals: { value: atlas.normal }
+});
+
+/**
+ * Vegetation prop materials per kind: the pack plant kinds get their own (same programs, the pack
+ * atlas bound) where the atlas is loaded; every other kind, and every kind without it, the plain ones.
+ */
+export const createPackAwarePropMaterials = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas | null,
+  choppable = false) => {
+  const plain = createSeasonalPropMaterials(uniforms, choppable);
+  const packUniforms = atlas ? createPackPlantUniforms(uniforms, atlas) : null;
+  const pack = packUniforms ? createSeasonalPropMaterials(packUniforms, choppable) : null;
+  const forKind = (kind: number) => (pack && isPackPlantKind(kind) ? pack : plain).forKind(kind);
+  return { forKind, packUniforms };
+};

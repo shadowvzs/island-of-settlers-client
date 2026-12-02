@@ -31,7 +31,7 @@ it("disposes both instanced meshes (instance matrix) and both detail indices of 
 
 it("releases the previous placed-prop layers when a forester's planting rebuilds the set", () => {
   // Every mesh id resolves (a placed tree also reserves its mature mesh).
-  const placed = createThreePlacedProps(new Array(4096).fill(PROP_MESH), {});
+  const placed = createThreePlacedProps(new Array(4096).fill(PROP_MESH), {}, null);
   const instances = allocatePropInstances(1);
   instances.scale.fill(1); instances.stretch.fill(1);
   placed.setInstances(instances);

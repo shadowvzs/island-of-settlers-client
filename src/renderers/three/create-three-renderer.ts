@@ -87,6 +87,7 @@ import {
 import { getGrassFade } from "./grass-fade";
 import { createThreeGrassRing, type GrassRingFrame } from "./grass-ring/three-grass-ring";
 import { createImpostorWarmup } from "./impostor-warmup";
+import { loadPackPlantAtlas } from "./plants/pack-plant-atlas";
 import { getRendererContextOptions } from "./renderer-context-options";
 import { trackRendererSharedListeners } from "./renderer-shared-listeners";
 import { createSeasonUniformWriter } from "./season-uniforms";
@@ -390,6 +391,8 @@ const createThreeRendererWithOptions = async (input: RendererInput,
     firstFrame: firstFrame.drawn,
     grass: grassBuild,
     impostorWarmup: createImpostorWarmup(renderer, loopPresentation ?? ownPresentation!),
+    packPlantAtlas: quality.liteGround ? Promise.resolve(null)
+      : loadPackPlantAtlas(workerTextures, Math.min(4, renderer.capabilities.getMaxAnisotropy())),
     treeViewAtlasMiB: quality.treeViewAtlasMiB,
     treeViews: quality.treeViewImpostors,
     seasonalLeafCapacity: getSeasonLeafCapacity(quality.weatherParticles, quality.grassSamples),

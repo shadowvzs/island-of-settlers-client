@@ -19,6 +19,7 @@ import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
   allocatePropInstances, buildPropInstances, getPropInstanceHeight, type PropInstances
 } from "../../render-common/props/prop-instances";
+import { withoutPackTexture } from "../../render-common/props/pack-plant-kinds";
 import { PROP_MESH_SEED } from "../../render-common/props/prop-mesh-seed";
 import { COVER, getMeshKind } from "../../render-common/props/prop-meshes";
 import { createTreeLookup } from "../../render-common/props/tree-lookup";
@@ -31,7 +32,8 @@ import type { CellRegion } from "../../shared/world/grid-geometry";
 import { PROP_REMOVED, type WorldData } from "../../shared/world/world-data";
 import { getGrassRange } from "./grass-range";
 import type { LayerWarmup } from "./impostor-warmup";
-import { createSeasonalPropMaterials, needsBareWoodDetail } from "./seasonal-prop-materials";
+import { createPackAwarePropMaterials, type PackPlantAtlas } from "./plants/pack-plant-atlas";
+import { needsBareWoodDetail } from "./seasonal-prop-materials";
 import { createContactShadows } from "./three-contact-shadows";
 import { createDeferredImpostors } from "./three-deferred-impostors";
 import { createThreeFelling } from "./three-felling";
@@ -61,11 +63,14 @@ export const prefetchThreeVegetation = ({ builders }: RendererPrefetch) => {
   void builders.propMeshes(PROP_MESH_SEED);
 };
 
-/** Impostors exist for trees and world plants: bake just those (sparse, keeps the mesh ids). */
+/**
+ * Impostors exist for trees and world plants: bake just those (sparse, keeps the mesh ids). The
+ * bake samples the painted foliage atlas only, so pack plants bake their untextured stand-in.
+ */
 const keepImpostorMeshes = (meshes: PropMesh[]) => {
   const kept: PropMesh[] = [];
   meshes.forEach((mesh, meshId) => {
-    if (isImpostorKind(getMeshKind(meshId))) kept[meshId] = mesh;
+    if (isImpostorKind(getMeshKind(meshId))) kept[meshId] = withoutPackTexture(mesh);
   });
   return kept;
 };
@@ -151,6 +156,8 @@ export const createThreeVegetation = async (
     grass: Promise<PropInstances>;
     /** Uploads and links the far-zoom impostors in leftover frame time before they show. */
     impostorWarmup?: LayerWarmup;
+    /** The pack plant atlas (High to Low); null draws the pack plants' untextured stand-ins (Minimal). */
+    packPlantAtlas: Promise<PackPlantAtlas | null>;
     /** R15a view atlas memory budget (MiB) of the preset. */
     treeViewAtlasMiB?: number;
     /** R15a possessed far trees as hemispherical view impostors ("off" keeps the iso sprites). */
@@ -164,7 +171,9 @@ export const createThreeVegetation = async (
   }
 ) => {
   const fog = createVertexFog(world);
-  const meshes = await content.builders.propMeshes(PROP_MESH_SEED);
+  const sourceMeshes = await content.builders.propMeshes(PROP_MESH_SEED);
+  const packAtlas = await content.packPlantAtlas;
+  const meshes = packAtlas ? sourceMeshes : sourceMeshes.map(withoutPackTexture);
   const leafAtlas = { normalPixels: foliageAtlas.normal, pixels: foliageAtlas.color, size: foliageAtlas.width };
   const bake = content.firstFrame.then(() =>
     content.builders.bakeSprites(getSeasonalImpostorName(content.visualWinter === true), keepImpostorMeshes(meshes),
@@ -185,7 +194,7 @@ export const createThreeVegetation = async (
   casterMask.minFilter = NearestFilter;
   casterMask.magFilter = NearestFilter;
   casterMask.needsUpdate = true;
-  const propMaterials = createSeasonalPropMaterials(uniforms);
+  const propMaterials = createPackAwarePropMaterials(uniforms, packAtlas);
   const props = profileStep("three prop instanced meshes", () =>
     createThreePropMeshes(
       meshes,
@@ -265,7 +274,7 @@ export const createThreeVegetation = async (
       visualWinter: content.visualWinter
     })
   );
-  const placed = createThreePlacedProps(meshes, uniforms);
+  const placed = createThreePlacedProps(meshes, uniforms, propMaterials.packUniforms);
   const contactShadows = profileStep("three contact shadows", () =>
     createContactShadows(propInstances, meshes, uniforms)
   );
@@ -516,6 +525,7 @@ export const createThreeVegetation = async (
     dispose: () => {
       for (const layer of farTrees) layer.dispose();
       formationVegetation.dispose();
+      packAtlas?.dispose();
     },
     grassCount: grassInstances.count,
     hideForRefraction,

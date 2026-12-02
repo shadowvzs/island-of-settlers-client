@@ -19,7 +19,8 @@ interface OriginalBudget {
 }
 // Re-captured 2026-11-17 after shore-shells (116ca87c1) appended 40 sea-snail and open-shell meshes
 // (240 -> 280) and the later tree, plant and shell revisions changed existing geometry;
-// the budgets still pin every shipped vertex, triangle, bound and atlas mip exactly.
+// the budgets still pin every shipped vertex, triangle, bound and atlas mip exactly. Re-captured
+// 2026-12-02 for the pack plants (fern pack cards with its procedural stand-in, four fern variants).
 const original = JSON.parse(readFileSync(new URL(
   "./fixtures/vegetation-original-budgets-2026-11-02.json", import.meta.url
 ), "utf8")) as { meshCount: number; reports: OriginalBudget[]; atlas: { width: number; height: number;

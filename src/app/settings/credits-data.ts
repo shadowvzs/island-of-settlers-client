@@ -111,6 +111,17 @@ const MODELS: readonly CreditEntry[] = [
     usedFor: "Cattails at lake and river shores"
   },
   {
+    author: "misty-wind",
+    authorUrl: `${SKETCHFAB}/misty-wind`,
+    changes: "the four fern card meshes re-pivoted to their roots and rescaled, alpha blending " +
+      "replaced by alpha-tested cards, the texture moved onto a shared plant atlas with its colour " +
+      "lifted to a vivid green, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/realistic-fern-plant-bush-467e72a68a2f416981e656096b7e3be0`,
+    title: "Realistic Fern Plant Bush",
+    usedFor: "Ferns in forests and jungles"
+  },
+  {
     author: "planeta-elefante",
     authorUrl: `${SKETCHFAB}/planeta-elefante`,
     changes:
