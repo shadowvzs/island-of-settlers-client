@@ -43,6 +43,8 @@ export interface MapContent {
   tileOverride?: Uint8Array;
   /** Cliff brush wall mask per cell (1: a cliff wall, `BLOCKING.cliff`; terrain tiers plan v2, 3.3). */
   cliffWall?: Uint8Array;
+  /** Look of each cliff wall cell (CLIFF_STYLES index: 0 a continuous rock face, 1 a boulder band); render only. */
+  cliffStyle?: Uint8Array;
   /**
    * Signed height per vertex the Cliff brush added (levels x 1.1): absolute-height rules (mountain rock,
    * massif, snow) read `height - cliffLift`, so a raised top stays ordinary land (cliff-relief.ts).

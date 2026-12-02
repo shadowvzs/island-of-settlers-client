@@ -10,10 +10,12 @@ import {
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
 import {
-  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
+  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, RAISE_BRUSH_STEP,
+  WATER_DEPTH_EPSILON
 } from "./constants";
 
 export type CliffMode = typeof CLIFF_MODES[number];
+export type CliffStyle = typeof CLIFF_STYLES[number];
 
 /** One stroke's Cliff brush settings (the panel fields, read at the press). */
 export interface CliffBrushSettings {
@@ -26,6 +28,8 @@ export interface CliffBrushSettings {
   seed: number;
   /** Auto: height per dab at the dab's centre. */
   strength: number;
+  /** How the stroke's walls look (cliff face or boulder band). */
+  style: CliffStyle;
 }
 
 /** What one dab changed (the terrain batch refreshes these cells). */

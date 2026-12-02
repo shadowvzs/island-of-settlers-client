@@ -5,6 +5,7 @@ import { isAuthoredObjectCounter, validAuthoredObjectIds } from "../authored-obj
 import { colonyResourcePair, isColonyResourceTier } from "../colony-resource-tiers";
 import { MAX_CLIFF_LIFT } from "../constants";
 import { isAuthoredRiverList } from "../editing/authored-rivers";
+import { CLIFF_STYLES } from "../editing/cliffs/constants";
 import { isGeneratedRiverList } from "../editing/generated-river-types";
 import { type RiverWaterSuppression, validateRiverSuppressionBudget } from "../editing/river-water-suppression";
 import { validEnvironmentDefaults } from "../environment-defaults";
@@ -214,9 +215,10 @@ const hasValidZoneIds = (mineZone: LayerArray, zoneCount: number) =>
   mineZone.every((id) => id <= zoneCount);
 
 /** Content checks the renderers rely on: known prop types, mine zone ids with a record. */
-/** Cliff wall cells are 0 or 1; the lift is a finite height within the brush's reach. */
+/** Cliff wall cells are 0 or 1, styles a known look; the lift is a finite height within the brush's reach. */
 const hasValidCliffLayers = (layers: Map<string, LayerArray>) =>
   !layers.get("cliffWall")?.some(value => value > 1) &&
+  !layers.get("cliffStyle")?.some(value => value >= CLIFF_STYLES.length) &&
   !layers.get("cliffLift")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT);
 
 export const checkMapContent = (layers: Map<string, LayerArray>, header: MapHeader) => {

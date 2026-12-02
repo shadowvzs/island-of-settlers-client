@@ -101,7 +101,7 @@ const createTerrainRevision = (world: WorldData) => {
   for (const layer of [
     "heights", "normals", "waterSurface", "waterDepth", "flow", "coastDistance", "riverDistance",
     "splat", "themeWeights", "ambientOcclusion", "sunShadow", "heightLevels", "moisture", "wetRock",
-    "lakeWater", "cliffLift"
+    "lakeWater", "cliffLift", "cliffStyle"
   ] as const) hash.view(layer, world[layer]);
   hash.json("waterfalls", world.waterfalls);
   return hash.digest();

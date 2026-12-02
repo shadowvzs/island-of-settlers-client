@@ -1,5 +1,5 @@
-import type { CliffBrushSettings } from "../../shared/world/editing/cliffs/cliff-stroke";
-import { CLIFF_BRUSH_LIMITS, CLIFF_MODES } from "../../shared/world/editing/cliffs/constants";
+import type { CliffBrushSettings, CliffStyle } from "../../shared/world/editing/cliffs/cliff-stroke";
+import { CLIFF_BRUSH_LIMITS, CLIFF_MODES, CLIFF_STYLES } from "../../shared/world/editing/cliffs/constants";
 import { CLIFF_MODE_BUTTONS, CLIFF_ROUGHNESS_PERCENT } from "./constants";
 import { type EditorState, isSameTool } from "./editor-store";
 import { toValueAsNumber } from "./section-store";
@@ -11,6 +11,8 @@ export interface CliffBrushFields {
   roughness: string;
   seed: string;
   strength: string;
+  /** A CLIFF_STYLES id (the wall style select). */
+  style: string;
 }
 
 export const createDefaultCliffFields = (seed: number): CliffBrushFields => ({
@@ -18,8 +20,11 @@ export const createDefaultCliffFields = (seed: number): CliffBrushFields => ({
   radius: String(CLIFF_BRUSH_LIMITS.radius.fallback),
   roughness: String(CLIFF_BRUSH_LIMITS.roughness.fallback * CLIFF_ROUGHNESS_PERCENT),
   seed: String(seed),
-  strength: String(CLIFF_BRUSH_LIMITS.strength.fallback)
+  strength: String(CLIFF_BRUSH_LIMITS.strength.fallback),
+  style: CLIFF_STYLES[0]
 });
+
+const isCliffStyle = (value: string): value is CliffStyle => CLIFF_STYLES.includes(value as CliffStyle);
 
 /** The mode buttons, pressed while their mode is the armed Cliff brush. */
 export const toCliffModeRows = (tool: EditorState["tool"]) => CLIFF_MODES.map((mode, index) => ({
@@ -49,8 +54,9 @@ export const toCliffSettings = (fields: CliffBrushFields, modeIndex: number, fli
   const roughness = toValueAsNumber(fields.roughness) / CLIFF_ROUGHNESS_PERCENT;
   const strength = toValueAsNumber(fields.strength);
   const seed = toValueAsNumber(fields.seed);
-  if (!mode || !areValidFields(levels, radius, roughness, strength, seed)) return null;
-  return { levels: flip ? -levels : levels, mode, radius, roughness, seed, strength };
+  const { style } = fields;
+  if (!mode || !isCliffStyle(style) || !areValidFields(levels, radius, roughness, strength, seed)) return null;
+  return { levels: flip ? -levels : levels, mode, radius, roughness, seed, strength, style };
 };
 
 /** The brush ring's radius: the size field, its default while invalid. */

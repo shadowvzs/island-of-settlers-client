@@ -1,7 +1,7 @@
-import { type CellRegion, expandRegion, forEachRegionCell, isRegionEmpty } from "../../grid-geometry";
+import { type CellRegion, expandRegion, forEachRegionCell, isInRegion, isRegionEmpty } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
 import type { CliffStroke } from "./cliff-stroke";
-import { CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
+import { CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
 
 /** Lowest and highest corner and whether a corner is wet, of one cell. */
 const readCorners = (world: WorldData, x: number, z: number) => {
@@ -60,16 +60,31 @@ const isNewWall = (world: WorldData, stroke: CliffStroke, x: number, z: number) 
   stroke.settings.mode === "sheer" ? isSheerWall(world, stroke, x, z) : isAutoWall(world, x, z);
 
 /**
+ * The style of a cell after the stroke: new walls and walls the dabs touched take the stroke's style, other walls
+ * keep theirs, ground without a wall goes back to 0 (cliff).
+ */
+const getWallStyle = (stroke: CliffStroke, wasWall: boolean, wall: boolean, previous: number, x: number,
+  z: number) => {
+  if (!wall) return 0;
+  if (wasWall && !isInRegion(stroke.region, x, z)) return previous;
+  return CLIFF_STYLES.indexOf(stroke.settings.style);
+};
+
+/**
  * On stroke release (never while brushing): the wall mask of the stroke's cells plus a margin, in a fixed
- * row-major scan (deterministic). Returns the derived cells (empty when the stroke changed nothing).
+ * row-major scan (deterministic), and the wall style of those cells. Returns the derived cells (empty when the
+ * stroke changed nothing).
  */
 export const updateCliffWalls = (world: WorldData, stroke: CliffStroke): CellRegion => {
   if (isRegionEmpty(stroke.region)) return stroke.region;
   const cells = expandRegion(world, stroke.region, CLIFF_WALL_MARGIN);
   const walls = (world.cliffWall ??= new Uint8Array(world.cellsX * world.cellsZ));
+  const styles = (world.cliffStyle ??= new Uint8Array(world.cellsX * world.cellsZ));
   forEachRegionCell(world, cells, (cell, x, z) => {
-    const wall = walls[cell] === 1 ? keepsWall(world, x, z) : isNewWall(world, stroke, x, z);
+    const wasWall = walls[cell] === 1;
+    const wall = wasWall ? keepsWall(world, x, z) : isNewWall(world, stroke, x, z);
     walls[cell] = wall ? 1 : 0;
+    styles[cell] = getWallStyle(stroke, wasWall, wall, styles[cell]!, x, z);
   });
   return cells;
 };

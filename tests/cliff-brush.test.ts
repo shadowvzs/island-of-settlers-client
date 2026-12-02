@@ -21,7 +21,9 @@ import { huntingWorld } from "./helpers/hunting-world";
 
 const CENTRE = { x: 32, z: 32 };
 
-const SHEER: CliffBrushSettings = { levels: 1, mode: "sheer", radius: 6, roughness: 0.4, seed: 7, strength: 0.2 };
+const SHEER: CliffBrushSettings = {
+  levels: 1, mode: "sheer", radius: 6, roughness: 0.4, seed: 7, strength: 0.2, style: "cliff"
+};
 
 /** A private copy of the flat 64-cell hunting world: dry ground at height 2, sea level -1, no scenario. */
 const flatWorld = () => {
@@ -34,6 +36,7 @@ const flatWorld = () => {
   world.scenario = undefined;
   world.cliffLift = undefined;
   world.cliffWall = undefined;
+  world.cliffStyle = undefined;
   world.settlementGroundClearance = undefined;
   return world;
 };
@@ -56,6 +59,14 @@ const brushStroke = (world: WorldData, state: TerrainEditState, settings: CliffB
 
 const blockingAt = (world: WorldData, x: number, z: number) => getCellTerrain(world, world, x, z).blocking;
 const wallCount = (world: WorldData) => world.cliffWall?.reduce((sum, value) => sum + value, 0) ?? 0;
+/** Wall cells per CLIFF_STYLES index: [cliff faces, boulder bands]. */
+const styleCounts = (world: WorldData) => {
+  const counts = [0, 0];
+  world.cliffWall?.forEach((wall, cell) => {
+    if (wall) counts[world.cliffStyle?.[cell] ?? 0]! += 1;
+  });
+  return counts;
+};
 
 /** Cells along the +x ray from the centre: the first wall cell and the cells inside/outside it. */
 const scanRay = (world: WorldData) => {
@@ -195,6 +206,45 @@ describe("cliff layers", () => {
     applyWorldDiff(world, state, diff, "after");
     expect(wallCount(world)).toBeGreaterThan(0);
     expect(world.blocking[wall.z * world.cellsX + wall.wall]).toBe(BLOCKING.cliff);
+  });
+
+  it("write the stroke's wall style, keep other walls' style and mix both styles on one map", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    brushStroke(world, state, { ...SHEER, levels: 2, radius: 4 }, [{ x: 20, z: 32 }]);
+    const [faces] = styleCounts(world);
+    brushStroke(world, state, { ...SHEER, levels: 2, radius: 4, style: "boulders" }, [{ x: 44, z: 32 }]);
+    expect(faces).toBeGreaterThan(0);
+    expect(styleCounts(world)).toEqual([faces, expect.any(Number)]);
+    expect(styleCounts(world)[1]).toBeGreaterThan(0);
+    expect(world.cliffStyle!.every((style, cell) => style === 0 || world.cliffWall![cell] === 1)).toBe(true);
+  });
+
+  it.each(["map", "game"] as const)("keep the wall style through a %s save and load", async profile => {
+    const world = flatWorld();
+    brushStroke(world, createTerrainEditState(), { ...SHEER, levels: 2, style: "boulders" }, [CENTRE]);
+    const input = { animals: [], name: "cliff styles", savedAt: 0, source: "test" };
+    const loaded = (await readMapFile(await writeMapFile(world, input, { profile }))).world;
+    expect(loaded.cliffStyle).toEqual(world.cliffStyle);
+    expect(styleCounts(loaded)[1]).toBeGreaterThan(0);
+  });
+
+  it("restore the wall style by undo and redo", () => {
+    const world = flatWorld();
+    const state = createTerrainEditState();
+    brushStroke(world, state, { ...SHEER, levels: 2 }, [CENTRE]);
+    const before = world.cliffStyle!.slice();
+    const snapshot = createWorldSnapshot(world, state);
+    const { sculpts } = planStroke(world, { ...SHEER, levels: 1, style: "boulders" }, [CENTRE]);
+    snapshot.capture({ cells: getTerrainApplyRegion(world, state, [], [], sculpts) });
+    applyStampChanges(world, state, [], null, [], sculpts);
+    const after = world.cliffStyle!.slice();
+    expect(after).not.toEqual(before);
+    const diff = snapshot.diff()!;
+    applyWorldDiff(world, state, diff, "before");
+    expect(world.cliffStyle).toEqual(before);
+    applyWorldDiff(world, state, diff, "after");
+    expect(world.cliffStyle).toEqual(after);
   });
 
   it("report buildable land a ring of walls cuts off from the start", () => {

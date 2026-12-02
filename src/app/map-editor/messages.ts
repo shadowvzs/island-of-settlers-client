@@ -1999,7 +1999,12 @@ export const MAP_EDITOR_MESSAGES = {
       radius: msg({ id: "mapEditor.cliffs.fields.radius", message: "Size" }),
       roughness: msg({ id: "mapEditor.cliffs.fields.roughness", message: "Edge roughness (%)" }),
       seed: msg({ id: "mapEditor.cliffs.fields.seed", message: "Seed" }),
-      strength: msg({ id: "mapEditor.cliffs.fields.strength", message: "Auto strength" })
+      strength: msg({ id: "mapEditor.cliffs.fields.strength", message: "Auto strength" }),
+      style: msg({ id: "mapEditor.cliffs.fields.style", message: "Wall style" })
+    },
+    styles: {
+      boulders: msg({ id: "mapEditor.cliffs.styles.boulders", message: "Boulders" }),
+      cliff: msg({ id: "mapEditor.cliffs.styles.cliff", message: "Cliff" })
     },
     hints: {
       applied: msg({ id: "mapEditor.cliffs.hints.applied", message: "Cliff applied." }),

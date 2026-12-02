@@ -1,9 +1,9 @@
 import { CLIFF_BRUSH_LIMITS } from "../../../shared/world/editing/cliffs/constants";
 import type { CliffBrushEditor } from "../cliff-brush-editor";
-import { CLIFF_ROUGHNESS_PERCENT } from "../constants";
+import { CLIFF_ROUGHNESS_PERCENT, CLIFF_STYLE_OPTIONS } from "../constants";
 import type { EditorStore } from "../editor-store";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
-import { ActionButton, ActionRow, AuthoringControls, EditorSection, NumberField } from "./fields";
+import { ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, NumberField } from "./fields";
 import { useCliffBrushSection } from "./use-cliff-brush-section";
 
 const { levels, radius, strength } = CLIFF_BRUSH_LIMITS;
@@ -26,13 +26,14 @@ interface CliffBrushSectionProps {
   editor: CliffBrushEditor;
   store: EditorStore;
 }
-/** The Cliff brush (owner Q18): mode, size, level step, Auto strength, edge roughness and seed. */
+/** The Cliff brush (owner Q18): mode, wall style, size, level step, Auto strength, edge roughness and seed. */
 export const CliffBrushSection = ({ editor, store }: CliffBrushSectionProps) => {
   const { field, modeRows } = useCliffBrushSection(editor, store);
   return (
     <EditorSection info={M.cliffs.help} title={M.cliffs.section}>
       <ModeButtons rows={modeRows} onPick={editor.pick} />
       <AuthoringControls>
+        <ChoiceField {...field("style")} label={M.cliffs.fields.style} options={CLIFF_STYLE_OPTIONS} />
         <NumberField {...field("radius")} label={M.cliffs.fields.radius} max={radius.max} min={radius.min} required
           step="1" />
         <NumberField {...field("levels")} label={M.cliffs.fields.levels} max={levels.max} min={levels.min} required

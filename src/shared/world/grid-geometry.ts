@@ -28,6 +28,10 @@ export const isRegionEmpty = (region: CellRegion) =>
   region.minX > region.maxX || region.minZ > region.maxZ;
 
 /** The region clamped to the grid's cells. */
+/** Whether the cell lies inside the (inclusive) region. */
+export const isInRegion = (region: CellRegion, x: number, z: number) =>
+  x >= region.minX && x <= region.maxX && z >= region.minZ && z <= region.maxZ;
+
 export const clampRegion = (grid: GridSize, region: CellRegion): CellRegion => ({
   maxX: Math.min(grid.cellsX - 1, region.maxX),
   maxZ: Math.min(grid.cellsZ - 1, region.maxZ),

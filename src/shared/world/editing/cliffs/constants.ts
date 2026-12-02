@@ -1,6 +1,12 @@
 /** The Cliff brush's edge modes (terrain tiers plan v2, 2.4 B-mode; owner Q18). */
 export const CLIFF_MODES = ["sheer", "auto"] as const;
 
+/**
+ * Wall looks a stroke writes into `cliffStyle` (owner 2026-12-02), saved per cell by index: 0 a continuous rock face
+ * (the wall skirt), 1 the boulder band. Gameplay is identical: both block.
+ */
+export const CLIFF_STYLES = ["cliff", "boulders"] as const;
+
 /** The Cliff brush fields: bounds and defaults. */
 export const CLIFF_BRUSH_LIMITS = Object.freeze({
   levels: { fallback: 1, max: 8, min: -8 },
