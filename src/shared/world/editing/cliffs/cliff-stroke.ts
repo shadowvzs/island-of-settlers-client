@@ -70,8 +70,14 @@ export const createCliffStroke = (world: WorldData, settings: CliffBrushSettings
   settings
 });
 
+/** A seeded, roughened dab outline: the Sheer dab's and the raised terrain remover's. */
+export interface CliffOutline {
+  noise: Noise2;
+  settings: Pick<CliffBrushSettings, "radius" | "roughness">;
+}
+
 /** Outer reach of a Sheer dab (its widest perturbed radius). */
-const getSheerReach = (settings: CliffBrushSettings) =>
+export const getSheerReach = (settings: CliffOutline["settings"]) =>
   settings.radius * (1 + settings.roughness * CLIFF_EDGE_NOISE.amplitude);
 
 /** The Auto dab as an ordinary raise/lower brush (the existing raise brush code). */
@@ -94,7 +100,7 @@ export const getCliffDabRegion = (world: WorldData, settings: CliffBrushSettings
 };
 
 /** Whether the vertex lies inside the dab's seeded, roughened outline. */
-const isInsideSheerDab = (stroke: CliffStroke, point: GroundPoint, x: number, z: number) => {
+export const isInsideSheerDab = (stroke: CliffOutline, point: GroundPoint, x: number, z: number) => {
   const { radius, roughness } = stroke.settings;
   const wobble = stroke.noise(x * CLIFF_EDGE_NOISE.frequency, z * CLIFF_EDGE_NOISE.frequency);
   const reach = radius * (1 + roughness * CLIFF_EDGE_NOISE.amplitude * wobble);
@@ -120,7 +126,7 @@ const listFreshSheerVertices = (world: WorldData, stroke: CliffStroke, point: Gr
 };
 
 /** Writes a vertex height with the terrain tool's base, stamp arrays and water depth in sync (as brushes do). */
-const writeVertexHeight = (world: WorldData, state: TerrainEditState, vertex: number, height: number) => {
+export const writeVertexHeight = (world: WorldData, state: TerrainEditState, vertex: number, height: number) => {
   world.heights[vertex] = height;
   state.base!.heights[vertex] = height;
   state.rise![vertex] = 0;

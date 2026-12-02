@@ -1,3 +1,5 @@
+import { PROP } from "../../world-data";
+
 /** The Cliff brush's edge modes (terrain tiers plan v2, 2.4 B-mode; owner Q18). */
 export const CLIFF_MODES = ["sheer", "auto"] as const;
 
@@ -59,3 +61,18 @@ export const CLIFF_PROTECTED_HALO = 1;
 
 /** Water depth change (height units) below which a lifted vertex counts as unchanged water. */
 export const WATER_DEPTH_EPSILON = 0.00001;
+
+/**
+ * Rock props the raised terrain remover takes away (owner 2026-12-02): the decorative small stones and pebble
+ * patches. Large rocks stay: quarries cut them as their stone (settlement-resources.ts), so they are a resource.
+ */
+export const CLIFF_REMOVER_ROCK_PROPS: ReadonlySet<number> = new Set<number>([PROP.smallRock, PROP.pebbles]);
+
+/** A lift smaller than this (height units) counts as no lift: the vertex is original ground. */
+export const LIFT_EPSILON = 0.0001;
+
+/** Passes of the remover's spike clean-up (a kept lifted vertex left almost alone by a dab is restored too). */
+export const SPIKE_PASSES = 2;
+
+/** Axis neighbours on original ground from which a kept lifted vertex counts as a spike. */
+export const SPIKE_FLAT_NEIGHBOURS = 3;

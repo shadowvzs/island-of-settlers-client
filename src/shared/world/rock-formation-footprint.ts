@@ -1,6 +1,6 @@
 import { createFormationSolid } from "../../render-common/formations/formation-recipes";
 import { sampleSmooth } from "./grid-geometry";
-import { rockFormations, type FormationParams } from "./rock-formations";
+import { type FormationParams, rockFormations } from "./rock-formations";
 import type { WorldData } from "./world-data";
 
 /**
@@ -24,20 +24,42 @@ const isRockCell = (solid: ReturnType<typeof createFormationSolid>, ground: (x: 
   return PROBE_HEIGHTS.some((height) => solid.sdf(x, foot + height, z) < 0);
 });
 
-/** Marks the cells one formation blocks (inside its bounds only). */
-export const markFormationFootprint = (world: FootprintWorld, formation: FormationParams, footprint: Uint8Array) => {
+type CellTest = (cellX: number, cellZ: number) => boolean;
+
+/**
+ * Whether a cell the formation blocks passes `wanted` (cells inside its bounds only; `wanted` runs first, so a
+ * cheap test skips the SDF probes). With `visit` every such cell is visited, else the scan stops at the first.
+ */
+const findFormationCell = (world: FootprintWorld, formation: FormationParams, wanted: CellTest,
+  visit?: (cellX: number, cellZ: number) => void) => {
   const ground = (x: number, z: number) => sampleSmooth(world, world.heights, x, z);
   const solid = createFormationSolid(formation, ground);
   const minX = Math.max(0, Math.floor(solid.bounds.min[0]));
   const maxX = Math.min(world.cellsX - 1, Math.floor(solid.bounds.max[0]));
   const minZ = Math.max(0, Math.floor(solid.bounds.min[2]));
   const maxZ = Math.min(world.cellsZ - 1, Math.floor(solid.bounds.max[2]));
+  let found = false;
   for (let cellZ = minZ; cellZ <= maxZ; cellZ++) {
     for (let cellX = minX; cellX <= maxX; cellX++) {
-      if (isRockCell(solid, ground, cellX, cellZ)) footprint[cellZ * world.cellsX + cellX] = 1;
+      if (!wanted(cellX, cellZ) || !isRockCell(solid, ground, cellX, cellZ)) continue;
+      found = true;
+      if (!visit) return true;
+      visit(cellX, cellZ);
     }
   }
+  return found;
 };
+
+/** Marks the cells one formation blocks (inside its bounds only). */
+export const markFormationFootprint = (world: FootprintWorld, formation: FormationParams, footprint: Uint8Array) => {
+  findFormationCell(world, formation, () => true, (cellX, cellZ) => {
+    footprint[cellZ * world.cellsX + cellX] = 1;
+  });
+};
+
+/** Whether the formation blocks a cell that `inside` accepts (the raised terrain remover's touch test). */
+export const doesFormationBlockAny = (world: FootprintWorld, formation: FormationParams, inside: CellTest) =>
+  findFormationCell(world, formation, inside);
 
 /** The whole footprint layer of the world's formations (undefined when the map has none). */
 export const createFormationFootprint = (world: FootprintWorld): Uint8Array | undefined => {

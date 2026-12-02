@@ -1,4 +1,5 @@
 import { FOLIAGE_SEED } from "../app/asset-seeds";
+import { CLIFF_MODE_BUTTONS } from "../app/map-editor/constants";
 import {
   ANIMAL_CHOICES,
   COVER_PLANT_MODELS,
@@ -24,6 +25,7 @@ import { listDecorationEntries } from "../shared/world/editing/decoration-regist
 import { FORMATION_KINDS } from "../shared/world/rock-formations";
 import { MATERIAL_COUNT } from "../shared/world/world-data";
 import { createAnimalIcons } from "./animal-icons";
+import { renderCliffRemoveIcon } from "./cliff-icons";
 import { createFormationIcons } from "./formation-icons";
 import { renderTileIcon } from "./ground-icons";
 import { renderHistoryIcon } from "./history-icons";
@@ -96,6 +98,7 @@ const listIcons = async (): Promise<[string, Renderer, boolean][]> => {
     ...forChoices(STONE_DOODAD_CHOICES, stones.renderStone),
     ...FORMATION_KINDS.map((kind): [string, Renderer] =>
       [`formation-${kind}`, () => formations.renderFormation(kind)]),
+    [CLIFF_MODE_BUTTONS.remove.icon, renderCliffRemoveIcon],
     ...forChoices(COVER_PLANT_MODELS, (kind) => renderPropIcon(studio, kind)),
     ...forGroundDecorations(studio),
     [PLANT_REMOVER.icon, () => renderEraserIcon(PLANT_BAND)],

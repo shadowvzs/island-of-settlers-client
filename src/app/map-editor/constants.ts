@@ -1,20 +1,32 @@
 import type { MessageDescriptor } from "@lingui/core";
 
 import type { CliffMode } from "../../shared/world/editing/cliffs/cliff-stroke";
-import { CLIFF_STYLES } from "../../shared/world/editing/cliffs/constants";
+import { CLIFF_MODES, CLIFF_STYLES } from "../../shared/world/editing/cliffs/constants";
 import { MAP_EDITOR_MESSAGES as M } from "./messages";
 import type { FieldOption } from "./section-store";
 
 /** The Cliff brush's roughness field is in percent of the 0..1 setting. */
 export const CLIFF_ROUGHNESS_PERCENT = 100;
 
-/** The Cliff brush mode buttons: Sheer (whole levels at once) and Auto cliff (soft, walls on release). */
-export const CLIFF_MODE_BUTTONS: Readonly<Record<CliffMode, {
+/** The Cliff brush's remover mode: erases Cliff brush tiers, formations and rock props (owner 2026-12-02). */
+export const CLIFF_REMOVE_MODE = "remove";
+
+/** The Cliff brush buttons in panel order; the index is the armed "cliff" tool's value. */
+export const CLIFF_BRUSH_MODES = [...CLIFF_MODES, CLIFF_REMOVE_MODE] as const;
+
+export type CliffBrushMode = CliffMode | typeof CLIFF_REMOVE_MODE;
+
+/**
+ * The Cliff brush mode buttons: Sheer (whole levels at once), Auto cliff (soft, walls on release) and Remove raised
+ * terrain (tiers back to their ground, formations and rock props away).
+ */
+export const CLIFF_MODE_BUTTONS: Readonly<Record<CliffBrushMode, {
   caption: MessageDescriptor;
   icon: string;
   label: MessageDescriptor;
 }>> = {
   auto: { caption: M.cliffs.captions.auto, icon: "terrain-raise", label: M.cliffs.actions.auto },
+  remove: { caption: M.cliffs.captions.remove, icon: "cliff-remove", label: M.cliffs.actions.remove },
   sheer: { caption: M.cliffs.captions.sheer, icon: "formation-butte", label: M.cliffs.actions.sheer }
 };
 

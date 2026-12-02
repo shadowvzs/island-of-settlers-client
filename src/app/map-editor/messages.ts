@@ -1983,7 +1983,7 @@ export const MAP_EDITOR_MESSAGES = {
   cliffs: {
     help: msg({
       id: "mapEditor.cliffs.help",
-      message: "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Buildings, roads and flags are never moved, and ground is never lowered below the sea."
+      message: "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Buildings, roads and flags are never moved, and ground is never lowered below the sea. Remove returns Cliff brush ground in the painted area to its original height and clears the rock formations, small stones and pebbles there; trees, plants, quarry rocks and deposits stay."
     }),
     section: msg({ id: "mapEditor.cliffs.section", message: "Cliff brush" }),
     actions: {
@@ -1992,6 +1992,10 @@ export const MAP_EDITOR_MESSAGES = {
         message: "Auto cliff: soft raise or lower; steep drops become walls on release"
       }),
       newSeed: msg({ id: "mapEditor.cliffs.actions.newSeed", message: "New seed: another edge outline" }),
+      remove: msg({
+        id: "mapEditor.cliffs.actions.remove",
+        message: "Remove raised terrain: paint to return Cliff brush tiers to their ground and clear rock formations, small stones and pebbles there"
+      }),
       sheer: msg({
         id: "mapEditor.cliffs.actions.sheer",
         message: "Sheer: raise or lower by whole levels with a cliff wall at the edge"
@@ -2000,6 +2004,7 @@ export const MAP_EDITOR_MESSAGES = {
     captions: {
       auto: msg({ id: "mapEditor.cliffs.captions.auto", message: "Auto cliff" }),
       newSeed: msg({ id: "mapEditor.cliffs.captions.newSeed", message: "New seed" }),
+      remove: msg({ id: "mapEditor.cliffs.captions.remove", message: "Remove" }),
       sheer: msg({ id: "mapEditor.cliffs.captions.sheer", message: "Sheer" })
     },
     fields: {
@@ -2023,6 +2028,18 @@ export const MAP_EDITOR_MESSAGES = {
       invalid: msg({
         id: "mapEditor.cliffs.hints.invalid",
         message: "Check the Cliff brush fields: size 1–16, a whole level step other than 0, strength 0.05–0.5, roughness 0–100 and a whole seed."
+      }),
+      removeClick: msg({
+        id: "mapEditor.cliffs.hints.removeClick",
+        message: "Paint over raised or lowered Cliff brush ground to return it to its original height; release to finish."
+      }),
+      removed: msg({
+        id: "mapEditor.cliffs.hints.removed",
+        message: "Raised terrain removed ({formations} formations, {rocks} rocks)."
+      }),
+      removeNothing: msg({
+        id: "mapEditor.cliffs.hints.removeNothing",
+        message: "No Cliff brush terrain, formation or loose rock here to remove."
       }),
       unreachable: msg({
         id: "mapEditor.cliffs.hints.unreachable",

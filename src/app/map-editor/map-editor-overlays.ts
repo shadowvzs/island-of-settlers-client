@@ -24,7 +24,7 @@ import { createOreEditor } from "./ore-editor";
 import { createOriginalFeatureSelector } from "./original-feature-selector";
 import { createPatrolEditor } from "./patrol-editor";
 import { createRiverEditor } from "./river-editor";
-import { createRockFormationEditor } from "./rock-formation-editor";
+import { createRockFormationEditor, type RefreshFormations } from "./rock-formation-editor";
 import { createCatapultMarkerSelection } from "./scenario-catapult-helpers";
 import { createScenarioEditor } from "./scenario-editor";
 import { createScenarioOverlay } from "./scenario-overlay";
@@ -111,9 +111,10 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   });
   const scenarioRoads = createScenarioRoadEditor(world, store, history, onEdit, viewport, renderer, i18n);
   const marbleEditor = createMarbleEditor(world, store, history, onEdit);
-  const cliffBrush = createCliffBrushEditor(world, store, terrain);
-  const rockFormations = createRockFormationEditor(world, store, history, onEdit,
-    formations => refreshFormationChunks(world, renderer.mapEdit, formations));
+  const refreshFormations: RefreshFormations = formations =>
+    refreshFormationChunks(world, renderer.mapEdit, formations);
+  const cliffBrush = createCliffBrushEditor(world, store, terrain, refreshFormations);
+  const rockFormations = createRockFormationEditor(world, store, history, onEdit, refreshFormations);
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
   const scriptWindow = createScriptWindow(viewport, { i18n, mapExits: library.campaignExits, onEdit,
     onTestPlay: library.testPlay, store, world });

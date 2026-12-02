@@ -4,7 +4,7 @@ import type { CliffStroke } from "./cliff-stroke";
 import { CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
 
 /** Lowest and highest corner and whether a corner is wet, of one cell. */
-const readCorners = (world: WorldData, x: number, z: number) => {
+export const readCorners = (world: WorldData, x: number, z: number) => {
   const stride = world.cellsX + 1, corner = z * stride + x;
   const vertices = [corner, corner + 1, corner + stride, corner + stride + 1];
   let low = Infinity, high = -Infinity, wet = false;

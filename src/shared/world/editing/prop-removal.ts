@@ -80,7 +80,7 @@ const getPropCell = (world: WorldData, index: number) =>
  * Removes the props that pass `wanted` and stand where `inside` says; returns them and the
  * cells where removed meadow stones stood (their stones are rebuilt).
  */
-const removeWhere = (
+export const removePropsWhere = (
   world: WorldData,
   wanted: (index: number) => boolean,
   inside: (index: number) => boolean
@@ -100,7 +100,7 @@ const removeWhere = (
 /** The small props (CLEARED_BY_PAINT) standing on the cells the brush paints, removed. */
 export const clearPaintedProps = (world: WorldData, brush: Brush) => {
   const cells = new Set(listPaintedCells(world, brush).map(({ cell }) => cell));
-  return removeWhere(
+  return removePropsWhere(
     world,
     (index) => CLEARED_BY_PAINT.has(world.props.types[index]!),
     (index) => cells.has(getPropCell(world, index))
@@ -116,7 +116,7 @@ export const removePropsInBrush = (
   brush: Brush,
   wanted: (index: number) => boolean
 ) =>
-  removeWhere(world, wanted, (index) => {
+  removePropsWhere(world, wanted, (index) => {
     const { x, z } = world.props;
     return DMath.hypot(x[index]! - brush.x, z[index]! - brush.z) <= brush.radius;
   });
