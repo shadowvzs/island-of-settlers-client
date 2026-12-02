@@ -283,7 +283,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   const drawnGround = (x: number, z: number) => {
     const height = sampleSmooth(world, world.heights, x, z), breakDistance = at(grid.signedTop, x, z);
     if (breakDistance > 0) return Math.min(height, at(grid.low, x, z));
-    return breakDistance > -DRAWN_DIP_REACH ? at(grid.high, x, z) - EDGE_DIP : height;
+    return breakDistance > -DRAWN_DIP_REACH ? at(grid.lip, x, z) - EDGE_DIP : height;
   };
   const slab = (x: number, y: number, z: number, lite: boolean) => {
     const wall = at(grid.wallDistance, x, z);
@@ -293,8 +293,10 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const band = 1 - smoothstep(SKIRT_BAND_FADE[0], SKIRT_BAND_FADE[1], wall);
     const breakDistance = at(grid.signedTop, x, z);
     const shapeRise = getShapeRise(rise);
-    const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((high - y) / shapeRise, 0, 1),
-      high - y, lite);
+    // the drawn lip (never over the top's own ground) sets the calm under it and the slab's top
+    const lip = at(grid.lip, x, z);
+    const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((lip - y) / shapeRise, 0, 1),
+      lip - y, lite);
     const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK);
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut
@@ -304,7 +306,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     const ground = at(grid.ground, x, z);
     const capRelease = smoothstep(TOP_CAP_DROP[0], TOP_CAP_DROP[1], high - ground) * (rise + SKIRT_SINK);
     const groundCap = ground - SKIRT_SINK + Math.max(0, breakDistance + TOP_CAP_REACH) * TOP_CAP_SLOPE + capRelease;
-    const top = Math.min(high - SKIRT_SINK - tuckFall, groundCap) - (1 - band) * (rise + SKIRT_SINK);
+    const top = Math.min(lip - SKIRT_SINK - tuckFall, groundCap) - (1 - band) * (rise + SKIRT_SINK);
     // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
     const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
     const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
@@ -314,7 +316,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   return {
     liteSdf: (x, y, z) => slab(x, y, z, true) * FIELD_SCALE,
     bounds, breakDistance: (x, z) => at(grid.signedTop, x, z),
-    depthUnderTop: (x, y, z) => at(grid.high, x, z) - y,
+    depthUnderTop: (x, y, z) => at(grid.lip, x, z) - y,
     topPoint: (x, z) => {
       const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
       const towardZ = at(grid.signedTop, x, z - 0.25) - at(grid.signedTop, x, z + 0.25);

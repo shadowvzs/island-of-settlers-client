@@ -120,7 +120,7 @@ export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: n
     const drawnX = x + out[0]!, drawnZ = z + out[1]!;
     // the top runs level over the slab's top; its outermost row dips into the shoulder, where the rock takes over
     const dip = place === "rim" ? EDGE_DIP : 0;
-    if (isTop) out[2] = (groundY - at(grid.high, drawnX, drawnZ) + dip) * band;
+    if (isTop) out[2] = (groundY - at(grid.lip, drawnX, drawnZ) + dip) * band;
     // the lowest part of the wall lies down on the foot level, under the slab's face (level ground into the rock)
     if (place === "foot") out[2] = (groundY - at(grid.low, drawnX, drawnZ)) * band;
   };

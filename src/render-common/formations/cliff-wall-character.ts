@@ -33,6 +33,8 @@ const STRATA_FADE: readonly [number, number] = [2.2, 3.4];
 /** Recess (world units) under a stratum's ledge at its strongest, and the share of the bed it reaches down. */
 const STRATUM_RECESS = 0.3;
 const STRATUM_RECESS_SPAN: readonly [number, number] = [0.3, 0.92];
+/** Minimal's stratum ledge crease (world units): its coarse lattice draws a sharp one as notched glyphs. */
+const LITE_STRATUM_CREASE = 0.5;
 /** Height (world units) over which one bed's buttress pattern blends into the next one's under its ledge. */
 const STRATUM_BLEND = 0.35;
 /** Fracture plane amplitude (world units) and lattice scale (cells): a few broad slanted planes per wall. */
@@ -108,7 +110,8 @@ export const createWallCharacter = (seed: number): WallCharacter => {
       const crease = lite ? LITE_LEDGE_CREASE : LEDGE_CREASE;
       const short = buttressAt(x, y, z, style, 0) + ledgeAt(x, z, rise, crease);
       const tall = smoothstep(STRATA_FADE[0], STRATA_FADE[1], above);
-      const form = tall > 0 ? short * (1 - tall) + strataAt(x, y, z, above, style, crease) * tall : short;
+      const strataCrease = lite ? LITE_STRATUM_CREASE : LEDGE_CREASE;
+      const form = tall > 0 ? short * (1 - tall) + strataAt(x, y, z, above, style, strataCrease) * tall : short;
       return form + FRACTURE_DEPTH * style.fracture * fractures(x, y, z);
     },
     styleAt

@@ -46,6 +46,11 @@ export interface SkirtGrid {
    * within their vertices next to Cliff brush walls, so these are the true top and foot); the ground elsewhere.
    */
   high: Float32Array;
+  /**
+   * The drawn lip level: `high`, but never over the top's own ground just inside the edge (capLipByTop). The drawn
+   * top, the slab's top and what grows on it stand at it; the wall's shape and the top test keep `high`.
+   */
+  lip: Float32Array;
   low: Float32Array;
   rows: number;
   /**
@@ -133,7 +138,7 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    columns, gradientX, gradientZ, ground, high: ground, low: ground, rows, signedTop: ground,
+    columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rows, signedTop: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
@@ -141,13 +146,20 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number)
   const levels = readWallLevels(world, grid, ground);
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
   const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop };
-  return { ...shaped, high: capHighByTop(world, shaped) };
+  return { ...shaped, lip: capLipByTop(world, shaped) };
 };
 
 /** Cells inside the break line where the top's own ground sets the drawn lip level (past the moved edge rows). */
 const TOP_GROUND_DEPTH = 1.1;
 /** Break distance (cells) out to which the lip level is capped (the band of the skirt and its moved terrain). */
 const TOP_CAP_SPAN = 3;
+/** Least share of the wall's rise the inner ground must stand at to cap the lip (top ground, not a notch's floor). */
+const TOP_CAP_MIN_SHARE = 0.5;
+/** Offsets (cells) along the edge and further inward of the inner ground samples. */
+const TOP_SAMPLE_OFFSETS = [-0.75, 0, 0.75];
+const TOP_SAMPLE_DEPTHS = [0, 0.45, 0.9];
+/** Most the cap lowers the lip (world units): a dished top, never a lip sunk under the rough top's teeth. */
+const TOP_CAP_MAX_DROP = 0.6;
 /** Projection steps onto the curve inside the break line. */
 const TOP_PROJECTION_STEPS = 3;
 
@@ -173,13 +185,25 @@ const projectOnBreak = (grid: SkirtGrid, x: number, z: number, target: number) =
  * corner (an uneven or dished top, a prop's settled ground) would otherwise get a raised turf rim along the lip with the
  * slab's rock teeth along its inner side and a bowl inside it. The top then runs on, continuous, out to the lip.
  */
-const capHighByTop = (world: CliffWorld, grid: SkirtGrid) => grid.high.map((high, index) => {
-  const breakDistance = grid.signedTop[index]!;
-  if (Math.abs(breakDistance) > TOP_CAP_SPAN || high - grid.low[index]! <= 0) return high;
+const capLipByTop = (world: CliffWorld, grid: SkirtGrid) => grid.high.map((high, index) => {
+  const breakDistance = grid.signedTop[index]!, low = grid.low[index]!;
+  if (Math.abs(breakDistance) > TOP_CAP_SPAN || high - low <= 0) return high;
   const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
   const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
   const [topX, topZ] = projectOnBreak(grid, x, z, -TOP_GROUND_DEPTH);
-  return Math.min(high, sampleSmooth(world, world.heights, topX, topZ));
+  // the highest inner ground over a patch along the edge and inward over the render quad next to the moved edge rows:
+  // a low vertex of a rough top never pulls the lip down, a higher one beside it never stands over the drawn top
+  const length = Math.hypot(topX - x, topZ - z) || 1;
+  const [inX, inZ] = [(topX - x) / length, (topZ - z) / length];
+  let top = -Infinity;
+  for (const along of TOP_SAMPLE_OFFSETS) for (const inward of TOP_SAMPLE_DEPTHS) {
+    top = Math.max(top, sampleSmooth(world, world.heights, topX - inZ * along + inX * inward,
+      topZ + inX * along + inZ * inward));
+  }
+  // only a top's own ground caps it: a projection into a notch of a rough outline (or past a narrow top) reads foot
+  // ground, which would sink the lip into a hole
+  if (top < low + (high - low) * TOP_CAP_MIN_SHARE) return high;
+  return Math.max(Math.min(high, top), high - TOP_CAP_MAX_DROP);
 });
 
 /** Grid steps the drawn lip and foot levels are averaged over (one cell). */

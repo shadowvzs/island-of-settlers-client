@@ -59,7 +59,7 @@ export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
     const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
     if (breakDistance <= -EDGE_REACH || breakDistance > UPRIGHT_REACH[1]) return undefined;
     point.grows = breakDistance <= TOP_OFFSET;
-    point.topLevel = sampleSkirtGrid(grid, grid.high, x, z);
+    point.topLevel = sampleSkirtGrid(grid, grid.lip, x, z);
     return point;
   };
 };

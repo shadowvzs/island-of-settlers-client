@@ -129,18 +129,25 @@ describe("cliff wall skirt", () => {
   it("never stands over a dished top's own ground: no raised turf rim, no rock teeth along the lip", () => {
     const world = plateauWorld(2);
     const stride = world.cellsX + 1;
-    // the top sinks 0.8 toward its middle (an uneven top, settled ground under props)
+    // the top sinks 1.6 toward its middle, from past its edge (an uneven top, settled ground under props)
     for (let z = 0; z <= world.cellsZ; z += 1) for (let x = 0; x <= world.cellsX; x += 1) {
       const vertex = z * stride + x;
-      world.heights[vertex] = world.heights[vertex]! - 0.8 * Math.max(0, 1 - Math.hypot(x - 32, z - 32) / 5);
+      world.heights[vertex] = world.heights[vertex]! - 1.6 * Math.max(0, 1 - Math.hypot(x - 32, z - 32) / 9);
     }
     const field = createCliffSkirtField(world, { overlap: 1.2, rect: WHOLE })!;
-    /** The top's own ground 1.1 cells inside the break line (past the moved edge rows), straight in from a point. */
+    /** The highest top ground 1.1 to 2 cells inside the break line, within 0.75 cells along the edge. */
     const innerTop = (x: number, z: number) => {
       const towardX = field.breakDistance(x - 0.25, z) - field.breakDistance(x + 0.25, z);
       const towardZ = field.breakDistance(x, z - 0.25) - field.breakDistance(x, z + 0.25);
-      const reach = (field.breakDistance(x, z) + 1.1) / Math.hypot(towardX, towardZ);
-      return sampleSmooth(world, world.heights, x + towardX * reach, z + towardZ * reach);
+      const length = Math.hypot(towardX, towardZ);
+      const [inX, inZ] = [towardX / length, towardZ / length];
+      const reach = field.breakDistance(x, z) + 1.1;
+      let highest = -Infinity;
+      for (const along of [-0.75, 0, 0.75]) for (const inward of [0, 0.45, 0.9]) {
+        highest = Math.max(highest, sampleSmooth(world, world.heights, x + inX * (reach + inward) - inZ * along,
+          z + inZ * (reach + inward) + inX * along));
+      }
+      return highest;
     };
     const check = (positions: Float32Array | number[], edge: number) => {
       for (let vertex = 0; vertex < positions.length; vertex += 3) {
