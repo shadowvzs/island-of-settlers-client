@@ -24,7 +24,8 @@ export const showsSmallRocks = (zoom: number, isIsoView: boolean) =>
   !isIsoView || zoom >= SMALL_ROCK_MIN_ZOOM;
 
 /** Stone groups with their own meshes per chunk (rebuilt after map edits). */
-export type StoneGroup = "meadow" | "mine";
+/** Separately rebuilt stone groups: meadow stones, mine chips and rock formations (plan v2 Goal B). */
+export type StoneGroup = "formation" | "meadow" | "mine";
 
 /** One draw call worth of rock: `small` meshes (rubble, pebbles) follow the distance LOD. */
 export interface IslandRockMesh {
