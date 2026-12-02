@@ -13,7 +13,7 @@ import { valueNoise2 } from "./sdf-math";
 /** Grid spacing (cells). */
 export const SKIRT_GRID_STEP = 0.25;
 /** Cells searched around a point for face cells: farther points read this distance (outside every skirt). */
-export const SKIRT_WALL_SEARCH = 3;
+const SKIRT_WALL_SEARCH = 3;
 /** Share of a wall's rise under its lip level that still counts as the top (the break of the edge). */
 export const BREAK_SHARE = 0.06;
 /** Grid steps searched for the break line around a point. */

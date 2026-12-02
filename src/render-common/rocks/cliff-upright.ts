@@ -1,8 +1,10 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
-import { createCliffSkirtField, EDGE_DIP, SKIRT_BAND_FADE, SKIRT_GRID_PAD } from "../formations/cliff-skirt-field";
-import { BREAK_SHARE, createSkirtGrid, sampleSkirtGrid } from "../formations/cliff-skirt-grid";
+import {
+  type CliffSkirtField, createCliffSkirtField, EDGE_DIP, SKIRT_BAND_FADE
+} from "../formations/cliff-skirt-field";
+import { BREAK_SHARE, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
 
@@ -54,13 +56,14 @@ const TARGET_OFFSET: Record<VertexPlace, number> = {
 export type CliffUpright = (x: number, z: number, groundY: number, out: Float32Array) => void;
 
 /**
- * Cliff upright of a region's render vertices `spacing` apart (their neighbours tell the top's outermost row), or
- * undefined without face walls.
+ * The skirt field of a terrain chunk's region (its upright terrain and its cull share it), or null where no face wall
+ * reaches the region.
  */
-export const createCliffUpright = (world: WorldData, region: VertexRegion, spacing: number)
-  : CliffUpright | undefined => {
-  if (!hasCliffCells(world, isCliffFaceCell)) return undefined;
-  const grid = createSkirtGrid(world, region, SKIRT_GRID_PAD);
+export const createChunkCliffField = (world: WorldData, region: VertexRegion) =>
+  hasCliffCells(world, isCliffFaceCell) ? createCliffSkirtField(world, { overlap: 1, rect: region }) : null;
+
+/** Cliff upright of render vertices `spacing` apart (their neighbours tell the top's outermost row) on a skirt grid. */
+export const createCliffUpright = (world: WorldData, grid: SkirtGrid, spacing: number): CliffUpright => {
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
   /** Whether a top vertex borders ground under the break level, diagonals too (the top's outermost render row). */
   const isRim = (x: number, z: number, breakLevel: number) => NEIGHBOURS.some(([dx, dz]) =>
@@ -117,13 +120,9 @@ const CULL_DEPTH = 0.02;
 
 /**
  * Which drawn terrain triangles the slab hides (rendering only): every vertex inside the detailed and the lite slab.
- * The open edge the cull leaves then always lies inside the rock, so no slit or hole shows at any camera angle. Null
- * where no face wall reaches the region.
+ * The open edge the cull leaves then always lies inside the rock, so no slit or hole shows at any camera angle.
  */
-export const createCliffSlabCull = (world: WorldData, region: VertexRegion, positions: Float32Array) => {
-  if (!hasCliffCells(world, isCliffFaceCell)) return null;
-  const field = createCliffSkirtField(world, { overlap: 1, rect: region });
-  if (!field) return null;
+export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Array) => {
   const flags = new Int8Array(positions.length / 3).fill(-1);
   const isInside = (vertex: number) => {
     if (flags[vertex]! >= 0) return flags[vertex] === 1;

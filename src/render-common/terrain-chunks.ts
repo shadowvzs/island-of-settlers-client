@@ -7,7 +7,7 @@ import {
   type SurfaceMode,
   type VertexAttributes
 } from "./chunk-sampling";
-import { createCliffSlabCull } from "./rocks/cliff-upright";
+import { createChunkCliffField, createCliffSlabCull } from "./rocks/cliff-upright";
 import {
   appendStepVertices,
   createWaterStepSplitter,
@@ -147,7 +147,9 @@ export const buildChunk = (
   const originZ = chunkZ * CHUNK_CELLS;
   const region = { maxX: originX + columns / RENDER_SUBDIVISION, maxZ: originZ + rows / RENDER_SUBDIVISION,
     minX: originX, minZ: originZ };
-  const sample = createVertexSampler(world, fog, mode, preview, region);
+  // the cliff wall skirt: the terrain wall stands upright in it and the triangles it hides are left out
+  const cliffField = mode === "terrain" && !preview ? createChunkCliffField(world, region) : null;
+  const sample = createVertexSampler(world, fog, mode, preview, region, cliffField);
   for (let row = 0; row <= rows; row += 1) {
     for (let column = 0; column <= columns; column += 1) {
       const local = row * (columns + 1) + column;
@@ -163,8 +165,7 @@ export const buildChunk = (
   const steps = mode === "water"
     ? createWaterStepSplitter(attributes, snapWaterSteps(world, attributes, vertexCount))
     : null;
-  // the cliff wall skirt hides the terrain wall under it: those triangles are left out (rocks/cliff-upright.ts)
-  const hides = mode === "terrain" && !preview ? createCliffSlabCull(world, region, attributes.positions) : null;
+  const hides = cliffField ? createCliffSlabCull(cliffField, attributes.positions) : null;
   const indices = buildIndices(attributes, columns, rows, steps, hides);
   if (indices.length === 0) return null;
   const extra = steps?.extra ?? [];

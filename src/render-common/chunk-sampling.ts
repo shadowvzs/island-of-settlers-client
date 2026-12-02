@@ -10,6 +10,7 @@ import { sampleStillWater } from "../shared/world/still-water";
 import { isRandomTilePlacementEnabled } from "../shared/world/tile-materials";
 import { FOG, MATERIAL, MATERIAL_COUNT, type WorldData } from "../shared/world/world-data";
 import { getCanopyField, getLitterField, LITTER_CHANNELS } from "./canopy-field";
+import type { CliffSkirtField } from "./formations/cliff-skirt-field";
 import { getGroundZoneField, GROUND_ZONE_CHANNELS } from "./ground-zone-field";
 import { getMineVertexField, type MineVertexField } from "./mine-field";
 import { type CliffUpright,createCliffUpright } from "./rocks/cliff-upright";
@@ -318,14 +319,16 @@ const applyFaceUpright = (
 /**
  * Creates a sampler that fills one render vertex at fractional world coordinates; `preview`
  * leaves the rock contact band out (map editor: an instant look at new heights). `region` (the
- * chunk's vertices) enables the upright rock faces of the terrain surface.
+ * chunk's vertices) enables the upright rock faces of the terrain surface, `cliffField` (its cliff skirt) the upright
+ * cliff-face walls.
  */
 export const createVertexSampler = (
   world: WorldData,
   fog: Float32Array,
   mode: SurfaceMode,
   preview = false,
-  region?: VertexRegion
+  region?: VertexRegion,
+  cliffField?: CliffSkirtField | null
 ) => {
   const bilinear: Bilinear = { i00: 0, i01: 0, i10: 0, i11: 0, w00: 0, w01: 0, w10: 0, w11: 0 };
   const canopy = getCanopyField(world);
@@ -335,8 +338,7 @@ export const createVertexSampler = (
   const theme = createThemeSampler(world, world.themeWeights);
   const mine = getMineVertexField(world);
   const upright = getFaceUpright(world, mode, preview, region);
-  const cliffUpright = mode === "terrain" && !preview && region
-    ? createCliffUpright(world, region, 1 / RENDER_SUBDIVISION) : undefined;
+  const cliffUpright = cliffField ? createCliffUpright(world, cliffField.grid, 1 / RENDER_SUBDIVISION) : undefined;
   const levelCliffGround = createCliffLeveller(world, mode);
   const surface = mode === "terrain" ? getSurfaceMask(world, preview) : undefined;
   const shift = new Float32Array(2);

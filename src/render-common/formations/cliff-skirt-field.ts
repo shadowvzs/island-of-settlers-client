@@ -20,9 +20,9 @@ import { clamp, hash3, roundMax, smoothstep, valueNoise2 } from "./sdf-math";
  */
 
 /** Horizontal margin (world units) of the face outside the break line: above every LOD's error. */
-export const SKIRT_MARGIN = 0.24;
+const SKIRT_MARGIN = 0.24;
 /** How far under the top level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
-export const SKIRT_SINK = 0.045;
+const SKIRT_SINK = 0.045;
 /** How far (cells) the slab reaches inward under the top, past the break line (its tuck). */
 const SKIRT_TUCK = 0.5;
 /** Fall of the slab top's tuck per cell inward of the break line: under the top, crossing its dipped edge row. */
@@ -47,7 +47,7 @@ const SHELL_DEPTH = 0.4;
 /** Distance (cells) to a face cell over which the slab fades out (style changes, wall ends). */
 export const SKIRT_BAND_FADE: readonly [number, number] = [1.2, 2];
 /** Grid padding (cells) around a rect: every window the grid reads stays whole inside it (seamless chunks). */
-export const SKIRT_GRID_PAD = 5;
+const SKIRT_GRID_PAD = 5;
 /** Distance (cells) where the solid stops. */
 const BAND_LIMIT = 2.4;
 /** Field value beyond the band. */
@@ -63,7 +63,7 @@ const FIELD_SCALE = 0.8;
 /** Materials laid down in beds (plan Q6: bedding only for sedimentary rock). */
 const SEDIMENTARY: readonly RockType[] = ["beddedRock", "limestone", "redSandstone", "sandstone"];
 /** Wall material when the map sets no default (plan Q19). */
-export const CLIFF_DEFAULT_ROCK: RockType = "granite";
+const CLIFF_DEFAULT_ROCK: RockType = "granite";
 /** Fixed bed sequence range, so every chunk sees the same beds. */
 const BED_RANGE: [number, number] = [-24, 64];
 
@@ -85,6 +85,8 @@ export interface CliffSkirtField {
   topPoint: (x: number, z: number) => readonly [number, number];
   /** Signed horizontal distance (cells) to the break line: negative over the top. */
   breakDistance: (x: number, z: number) => number;
+  /** The ground facts the field reads (the chunk's upright terrain shares them: cliff-upright.ts). */
+  grid: SkirtGrid;
   /** Drawn ground height: the heightfield, or the foot level in front of a break line (the wall stands upright). */
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
@@ -281,7 +283,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
       if (length < 1e-4) return [x, z] as const;
       const reach = (at(grid.signedTop, x, z) + TOP_TILE_REACH) / length;
       return [x + towardX * reach, z + towardZ * reach] as const;
-    }, distance, ground: drawnGround, heightOnWall, rockType,
+    }, distance, grid, ground: drawnGround, heightOnWall, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
     edgeAt: (x, y, z) => Math.max(Math.min(1, joints(x, y, z) * 2.5), 1 - smoothstep(0.03, 0.14, blocks(x, y, z).edge)),
     toneAt: (x, y, z) => blocks(x, y, z).tone
