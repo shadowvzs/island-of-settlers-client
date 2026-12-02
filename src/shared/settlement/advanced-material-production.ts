@@ -8,10 +8,6 @@ import type {
   ProductionRule, ResourceTarget, SettlementActor, SettlementBuilding, SettlementContext
 } from "./settlement-types";
 
-/**
- * The colony material tiers 1..4 a Forester, Woodcutter or Quarry can work (owner 2026-12-02: the twelve tier
- * specialists merged into them); every timber tier is sawn by the shared Sawmill (33).
- */
 /** A colony material tier's tree species (`<wood>Tree`, a prop kind). */
 type MaterialTree = "hardwoodTree" | "cedarTree" | "walnutTree" | "mahoganyTree";
 interface MaterialTierGroup {
@@ -21,6 +17,10 @@ interface MaterialTierGroup {
   tier: ColonyResourceTier;
   tree: MaterialTree;
 }
+/**
+ * The colony material tiers 1..4 a Forester, Woodcutter or Quarry can work (owner 2026-12-02: the twelve tier
+ * specialists merged into them); every timber tier is sawn by the shared Sawmill (33).
+ */
 export const MATERIAL_TIER_GROUPS: readonly MaterialTierGroup[] = Object.freeze(RESOURCE_TIERS
   .filter(pair => pair.tier > 0)
   .map(({ logs, planks, stone, tier, wood }) => Object.freeze({ logs, planks, stone: stone as ColonyStone,
