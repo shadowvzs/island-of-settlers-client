@@ -14,6 +14,11 @@ export type FormationKind = "arch" | "butte" | "crag" | "hoodoo" | "pillar";
 export type Summit = "irregular" | "plateau" | "pointed";
 /** Rock material ids of `assets/textures/rocks/rock-materials.json` (owner Q19: selectable, map default). */
 export type RockType = "beddedRock" | "granite" | "limestone" | "mossyStone" | "redSandstone" | "sandstone";
+/**
+ * Every photo rock material of the manifest: the selectable ones and the palette defaults only the island's own rock
+ * takes (boulders, loose stones, cliff walls without an authored material).
+ */
+export type PhotoRockType = RockType | "basalt" | "greyBoulder";
 
 export interface TerraceParams {
   /** Facing direction around the formation (radians). */

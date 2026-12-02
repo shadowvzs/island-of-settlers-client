@@ -1,7 +1,8 @@
 import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
-import type { RockType } from "../../shared/world/rock-formations";
+import type { PhotoRockType } from "../../shared/world/rock-formations";
+import { type GroundPaletteContext, type IslandRockWorld, resolveIslandRockType } from "../ground-palette";
 import {
   createSkirtGrid, sampleSkirtGrid, SKIRT_GRID_STEP, type SkirtGrid, type SkirtRect
 } from "./cliff-skirt-grid";
@@ -65,17 +66,15 @@ const MIN_RISE = 0.3;
 /** Scale of the meshed field (block and facet relief make it change a little faster than a true distance). */
 const FIELD_SCALE = 0.8;
 /** Materials laid down in beds (plan Q6: bedding only for sedimentary rock). */
-const SEDIMENTARY: readonly RockType[] = ["beddedRock", "limestone", "redSandstone", "sandstone"];
-/** Wall material when the map sets no default (plan Q19). */
-const CLIFF_DEFAULT_ROCK: RockType = "granite";
+const SEDIMENTARY: readonly PhotoRockType[] = ["beddedRock", "limestone", "redSandstone", "sandstone"];
 /** Fixed bed sequence range, so every chunk sees the same beds. */
 const BED_RANGE: [number, number] = [-24, 64];
 
-type SkirtWorld = GridSize & {
+type SkirtWorld = GridSize & IslandRockWorld & {
   cliffStyle?: Uint8Array;
   cliffWall?: Uint8Array;
+  expeditionTheme?: GroundPaletteContext["expeditionTheme"];
   heights: Float32Array;
-  rockMaterialDefault?: RockType;
   seed: number;
 };
 
@@ -95,7 +94,7 @@ export interface CliffSkirtField {
   ground: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
   heightOnWall: (x: number, y: number, z: number) => number;
-  rockType: RockType;
+  rockType: PhotoRockType;
   /** The skirt solid at true scale (baked occlusion). */
   distance: SignedDistance;
   /** The meshed field (scaled, see FIELD_SCALE). */
@@ -187,7 +186,7 @@ const createSkirtJoints = (world: SkirtWorld, grid: SkirtGrid, seed: number): Jo
 };
 
 /** Joint-bounded blocks: tall jointed columns in massive rock, thin uneven dipping beds in sedimentary rock. */
-const createSkirtBlocks = (rockType: RockType, seed: number) => {
+const createSkirtBlocks = (rockType: PhotoRockType, seed: number) => {
   const bedded = SEDIMENTARY.includes(rockType);
   return createBlockField({
     bedMax: bedded ? 1.5 : 6, bedMin: bedded ? 0.45 : 3, chamfer: 0.09, dipX: bedded ? 0.05 : 0,
@@ -230,7 +229,9 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
   const bounds = createBounds(grid, rect, overlap);
   if (!bounds) return null;
   const seed = deriveSeed(world.seed, "cliff-skirt");
-  const rockType = world.rockMaterialDefault ?? CLIFF_DEFAULT_ROCK;
+  // the map's default material, else the island's own rock (plan Q19); the renderer picks the material with the
+  // player's nation too, the bedding here reads the palette without it
+  const rockType = resolveIslandRockType(world, { expeditionTheme: world.expeditionTheme });
   const broad = createFacets(seed + 1, 1.4, 1.8);
   const fine = createFacets(seed + 2, 0.5, 1.3);
   const blocks = createSkirtBlocks(rockType, seed + 3);

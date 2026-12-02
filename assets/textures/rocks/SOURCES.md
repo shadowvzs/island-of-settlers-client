@@ -9,3 +9,5 @@ Sources, all Poly Haven, CC0 1.0 (downloaded 2026-12-02):
 - `redSandstone`: Poly Haven rock_face (https://polyhaven.com/a/rock_face)
 - `mossyStone`: Poly Haven mossy_rock (https://polyhaven.com/a/mossy_rock)
 - `beddedRock`: Poly Haven dry_riverbed_rock (https://polyhaven.com/a/dry_riverbed_rock)
+- `greyBoulder`: Poly Haven rock_boulder_dry (https://polyhaven.com/a/rock_boulder_dry)
+- `basalt`: Poly Haven dark_rock_02 (https://polyhaven.com/a/dark_rock_02)

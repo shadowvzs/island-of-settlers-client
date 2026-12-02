@@ -4,13 +4,13 @@ import {
   createGroundPaletteMatrices,
   fillGroundPaletteMatrices,
   type GroundPaletteContext,
-  getIslandRockType,
+  getIslandThemeShares,
   getRockPropTint,
+  resolveIslandRockType,
   resolveThemePalettes
 } from "../../render-common/ground-palette";
-import { THEME_COUNT } from "../../shared/world/generation/island-themes";
 import type { GroundPalette } from "../../shared/world/ground-palette";
-import type { RockType } from "../../shared/world/rock-formations";
+import type { PhotoRockType } from "../../shared/world/rock-formations";
 import type { WorldData } from "../../shared/world/world-data";
 
 type PaletteUniforms = Record<"uClimatePalette" | "uRockPalette" | "uSandPalette" | "uSoilPalette", IUniform<Matrix4>>
@@ -18,21 +18,6 @@ type PaletteUniforms = Record<"uClimatePalette" | "uRockPalette" | "uSandPalette
 type PaletteWorld = Pick<WorldData, "groundPalette"> & Partial<Pick<WorldData, "themeWeights">>;
 
 const scratch = createGroundPaletteMatrices();
-const themeShares = new WeakMap<object, number[]>();
-
-/** The island's share of each theme slot (mean of the vertex theme weights), cached per weight field. */
-const getThemeShares = (world: PaletteWorld) => {
-  const weights = world.themeWeights;
-  if (!weights?.length) return [1, 0, 0, 0];
-  const cached = themeShares.get(weights);
-  if (cached) return cached;
-  const sums = new Array<number>(THEME_COUNT).fill(0);
-  for (let index = 0; index < weights.length; index += 1) sums[index % THEME_COUNT]! += weights[index]!;
-  const total = sums.reduce((sum, value) => sum + value, 0) || 1;
-  const shares = sums.map(value => value / total);
-  themeShares.set(weights, shares);
-  return shares;
-};
 
 const fillUniforms = (uniforms: PaletteUniforms, world: PaletteWorld, context: GroundPaletteContext) => {
   const palettes = resolveThemePalettes(world.groundPalette, context);
@@ -41,7 +26,7 @@ const fillUniforms = (uniforms: PaletteUniforms, world: PaletteWorld, context: G
   uniforms.uSoilPalette.value.fromArray(scratch.soil);
   uniforms.uRockPalette.value.fromArray(scratch.rock);
   uniforms.uClimatePalette.value.fromArray(scratch.climate);
-  uniforms.uRockPropTint.value.fromArray(getRockPropTint(palettes, getThemeShares(world)));
+  uniforms.uRockPropTint.value.fromArray(getRockPropTint(palettes, getIslandThemeShares(world)));
 };
 
 /** The ground palette uniforms (GROUND-PALETTE), filled with the island's automatic or chosen palette. */
@@ -58,12 +43,6 @@ export const createGroundPaletteUniforms = (world: PaletteWorld, context: Ground
   return uniforms;
 };
 
-/** The photo rock material of the island's boulders and loose stones (see getIslandRockType). */
-export const resolveIslandRockType = (world: PaletteWorld & Pick<WorldData, "rockMaterialDefault">,
-  context: GroundPaletteContext) =>
-  getIslandRockType(resolveThemePalettes(world.groundPalette, context), getThemeShares(world),
-    world.rockMaterialDefault);
-
 const samePalette = (a: GroundPalette | undefined, b: GroundPalette) =>
   a?.rock === b.rock && a?.sand === b.sand && a?.soil === b.soil;
 
@@ -73,7 +52,7 @@ const samePalette = (a: GroundPalette | undefined, b: GroundPalette) =>
  * boulder rock material only when the choice changed.
  */
 export const createGroundPaletteSync = (uniforms: PaletteUniforms, world: WorldData,
-  context: GroundPaletteContext, onRockType: (rockType: RockType) => void = () => {}) => {
+  context: GroundPaletteContext, onRockType: (rockType: PhotoRockType) => void = () => {}) => {
   const seen: GroundPalette = { ...world.groundPalette };
   let seenDefault = world.rockMaterialDefault;
   return () => {

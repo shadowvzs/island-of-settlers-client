@@ -4,7 +4,7 @@ import type { Nation } from "../../../island-of-settlers-shared/src/nations";
 import type { ExpeditionTheme } from "../shared/settlement/island-discovery-policy";
 import { ISLAND_THEMES, type IslandTheme, THEME_COUNT } from "../shared/world/generation/island-themes";
 import type { GroundPalette, RockPaletteId, SandPaletteId, SoilPaletteId } from "../shared/world/ground-palette";
-import type { RockType } from "../shared/world/rock-formations";
+import type { PhotoRockType, RockType } from "../shared/world/rock-formations";
 
 /**
  * Ground palette tints (GROUND-PALETTE, owner 2026-11-17), shared by the GLSL grounds (full, lite) and the
@@ -48,13 +48,13 @@ export const SOIL_TINTS: Record<SoilPaletteId, readonly [number, number, number]
 /**
  * Rock tints (step 5): multipliers of the rock and the grey apron of the gentle mountain rock (the walls' grey stone
  * about 104/106/109), so the beds and grain stay. `lava` lays the basalt tile over the gentler rock. `photo` is the
- * photo rock material (rock-materials.json) of the island's boulders and loose stones in that palette; grey takes
- * granite like the cliff walls' default, basalt has no dark photo set yet and takes granite too.
+ * photo rock material (rock-materials.json) of the island's boulders, loose stones and unauthored cliff walls in
+ * that palette.
  */
-interface RockTint { rgb: readonly [number, number, number]; lava: number; photo: RockType; }
+interface RockTint { rgb: readonly [number, number, number]; lava: number; photo: PhotoRockType; }
 
 export const ROCK_TINTS: Record<RockPaletteId, RockTint> = {
-  grey: { rgb: [1, 1, 1], lava: 0, photo: "granite" },
+  grey: { rgb: [1, 1, 1], lava: 0, photo: "greyBoulder" },
   /** Red sandstone of the Nubian and Persian deserts (about 158/94/66). */
   redSandstone: { rgb: [1.32, 0.86, 0.6], lava: 0, photo: "redSandstone" },
   /** Golden sandstone / ochre limestone (about 150/128/88). */
@@ -62,7 +62,7 @@ export const ROCK_TINTS: Record<RockPaletteId, RockTint> = {
   /** Cream limestone (about 123/120/107): warm, clearly darker than snow (the tile is already pale). */
   limestone: { rgb: [1.18, 1.13, 0.98], lava: 0, photo: "limestone" },
   /** Dark basalt (about 52/52/55) with the basalt tile on the gentle rock. */
-  basalt: { rgb: [0.5, 0.49, 0.5], lava: 1, photo: "granite" }
+  basalt: { rgb: [0.5, 0.49, 0.5], lava: 1, photo: "basalt" }
 };
 
 interface ClimatePalette {
@@ -139,11 +139,11 @@ export const getRockPropTint = (palettes: readonly ClimatePalette[], shares: rea
     sum + ROCK_TINTS[palette.rock].rgb[channel]! * (shares[theme] ?? 0), 0)) as [number, number, number];
 
 /**
- * Photo rock material of the island's boulders and loose stones: the map's default rock material (the one its
- * cliff walls and new formations take), else the photo of the rock palette with the largest theme share.
+ * Photo rock material of the island's boulders, loose stones and unauthored cliff walls: the map's default rock
+ * material (the one new formations take), else the photo of the rock palette with the largest theme share.
  */
 export const getIslandRockType = (palettes: readonly ClimatePalette[], shares: readonly number[],
-  rockMaterialDefault?: RockType): RockType => {
+  rockMaterialDefault?: RockType): PhotoRockType => {
   if (rockMaterialDefault) return rockMaterialDefault;
   let dominant = 0;
   shares.forEach((share, theme) => {
@@ -151,6 +151,34 @@ export const getIslandRockType = (palettes: readonly ClimatePalette[], shares: r
   });
   return ROCK_TINTS[palettes[dominant]!.rock].photo;
 };
+
+const themeShares = new WeakMap<object, number[]>();
+
+/** The island's share of each theme slot (mean of the vertex theme weights), cached per weight field. */
+export const getIslandThemeShares = (world: { themeWeights?: ArrayLike<number> }) => {
+  const weights = world.themeWeights;
+  if (!weights?.length) return [1, 0, 0, 0];
+  const cached = themeShares.get(weights);
+  if (cached) return cached;
+  const sums = new Array<number>(THEME_COUNT).fill(0);
+  for (let index = 0; index < weights.length; index += 1) sums[index % THEME_COUNT]! += weights[index]!;
+  const total = sums.reduce((sum, value) => sum + value, 0) || 1;
+  const shares = sums.map(value => value / total);
+  themeShares.set(weights, shares);
+  return shares;
+};
+
+/** What the island rock material reads of the world. */
+export interface IslandRockWorld {
+  groundPalette?: GroundPalette;
+  rockMaterialDefault?: RockType;
+  themeWeights?: ArrayLike<number>;
+}
+
+/** The photo rock material of the island's own rock (see getIslandRockType). */
+export const resolveIslandRockType = (world: IslandRockWorld, context: GroundPaletteContext) =>
+  getIslandRockType(resolveThemePalettes(world.groundPalette, context), getIslandThemeShares(world),
+    world.rockMaterialDefault);
 
 /** Column-major 4×4 palette matrices of the ground (one column per theme). */
 export interface GroundPaletteMatrices {

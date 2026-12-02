@@ -2,11 +2,11 @@ import { NoColorSpace, RepeatWrapping, type Texture } from "three";
 import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 
 import rockMaterials from "../../../assets/textures/rocks/rock-materials.json";
-import type { RockType } from "../../shared/world/rock-formations";
+import type { PhotoRockType } from "../../shared/world/rock-formations";
 
 /**
  * GPU textures of the selectable photo rock materials (plan v2, Q19): loaded lazily, only the materials a map
- * actually uses, at the quality tier of the preset (High 1024², Minimal 256²; KTX2 / Basis).
+ * actually uses, at the quality tier of the preset (High 1024², Minimal 512²: sharp up close too; KTX2 / Basis).
  */
 export interface RockPhotoTextures {
   albedo: Texture;
@@ -31,8 +31,8 @@ const prepare = (texture: Texture, anisotropy: number) => {
 };
 
 export const createRockPhotoLibrary = (loader: KTX2Loader, tier: RockPhotoTier, anisotropy: number) => {
-  const loaded = new Map<RockType, Promise<RockPhotoTextures>>();
-  const load = (id: RockType): Promise<RockPhotoTextures> => {
+  const loaded = new Map<PhotoRockType, Promise<RockPhotoTextures>>();
+  const load = (id: PhotoRockType): Promise<RockPhotoTextures> => {
     const cached = loaded.get(id);
     if (cached) return cached;
     const entry = rockMaterials.materials.find((material) => material.id === id);

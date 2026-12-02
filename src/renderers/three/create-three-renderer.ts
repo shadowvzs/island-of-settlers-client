@@ -14,6 +14,7 @@ import { type EnvironmentState, getSunShadowWeight } from "../../render-common/e
 import { EXPLORATION_FIELD_OF_VIEW } from "../../render-common/exploration/exploration-frame";
 import { createFirstFrameSignal } from "../../render-common/first-frame-signal";
 import { markFrameStage, markRenderPass } from "../../render-common/frame-profiler";
+import { resolveIslandRockType } from "../../render-common/ground-palette";
 import { describeGround } from "../../render-common/ground-shader-variant";
 import { clampHighlights, NEUTRAL_HIGHLIGHTS } from "../../render-common/highlights";
 import { profileAsync, profileStep } from "../../render-common/load-profile";
@@ -95,9 +96,7 @@ import { createThreeStoneDeposits } from "./settlement/three-stone-deposits";
 import { acquireWareMaterials } from "./settlement/ware-material-cache";
 import { describeShadowTiming } from "./shadow-light-cameras";
 import { createSkyEnvironment } from "./sky-environment";
-import {
-  createGroundPaletteSync, createGroundPaletteUniforms, resolveIslandRockType
-} from "./three-ground-palette";
+import { createGroundPaletteSync, createGroundPaletteUniforms } from "./three-ground-palette";
 import { createRuinScorchSync } from "./three-ground-scorch";
 import { createRendererIceFloes, hasIceFloeScene } from "./three-ice-floes";
 import { createThreeLightning, GROUND_STRIKE_SECONDS } from "./three-lightning";

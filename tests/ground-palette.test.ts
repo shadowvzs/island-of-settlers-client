@@ -1,6 +1,7 @@
 import { DataTexture } from "three";
 import { describe, expect, it } from "vitest";
 
+import rockMaterials from "../assets/textures/rocks/rock-materials.json";
 import { withPaletteField } from "../src/app/map-editor/ground-palette-editor";
 import {
   createGroundPaletteMatrices, fillGroundPaletteMatrices, getIslandRockType, resolveThemePalettes, ROCK_TINTS,
@@ -34,6 +35,8 @@ describe("ground palette (GROUND-PALETTE)", () => {
     expect(getIslandRockType(palettes, desert)).toBe("redSandstone");
     expect(getIslandRockType(palettes, [1, 0, 0, 0])).toBe(ROCK_TINTS[palettes[0]!.rock].photo);
     expect(getIslandRockType(palettes, desert, "limestone")).toBe("limestone");
+    const shipped = new Set(rockMaterials.materials.map(material => material.id));
+    expect(Object.values(ROCK_TINTS).every(tint => shipped.has(tint.photo))).toBe(true);
   });
 
   it("chooses the rock and the climate shares (step 5): sandstone deserts, basalt and heather in the north", () => {

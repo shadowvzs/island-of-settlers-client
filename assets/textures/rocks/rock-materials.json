@@ -6,6 +6,8 @@
     { "id": "sandstone", "set": "rock_pitted_mossy", "gain": 0.85, "saturation": 1.12, "scale": 7, "sharp": false },
     { "id": "redSandstone", "set": "rock_face", "gain": 1.665, "saturation": 1.12, "scale": 3.5, "sharp": false },
     { "id": "mossyStone", "set": "mossy_rock", "gain": 1.145, "saturation": 1.12, "scale": 3.5, "sharp": true },
-    { "id": "beddedRock", "set": "dry_riverbed_rock", "gain": 1.385, "saturation": 1.12, "scale": 3.5, "sharp": true }
+    { "id": "beddedRock", "set": "dry_riverbed_rock", "gain": 1.385, "saturation": 1.12, "scale": 3.5, "sharp": true },
+    { "id": "greyBoulder", "set": "rock_boulder_dry", "gain": 0.75, "saturation": 0.45, "scale": 3.5, "sharp": true },
+    { "id": "basalt", "set": "dark_rock_02", "gain": 1.7, "saturation": 0.3, "scale": 3.5, "sharp": true }
   ]
 }

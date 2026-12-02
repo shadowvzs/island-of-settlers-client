@@ -14,9 +14,11 @@ import { clampByte, type PhotoMap, readMap, writePng } from "./photo-tiles";
  *   npx tsx tools/assets/rock-material-tiles.ts <sources folder> <png output folder>
  * The sources folder holds one sub-folder per Poly Haven set as downloaded (1k PNG: `<set>_diff_1k.png`,
  * `_nor_gl_1k.png`, `_arm_1k.png`, `_disp_1k.png`). Raw downloads and the PNGs never enter the repository; then
- *   npm run ktx2 -- <png folder>/*-albedo.png --tier high|medium|minimal --out assets/textures/rocks
- *   npm run ktx2 -- <png folder>/*-surface.png --linear --mode uastc --tier ... --out assets/textures/rocks
- * (in island-of-settlers-asset-tools).
+ *   npm run ktx2 -- <png folder>/*-albedo.png --tier high --mode uastc --out <ktx folder>
+ *   npm run ktx2 -- <png folder>/*-albedo.png --tier medium --out <ktx folder>
+ *   npm run ktx2 -- <png folder>/*-surface.png --linear --mode uastc --tier high|medium --out <ktx folder>
+ * (in island-of-settlers-asset-tools). The game's Minimal tier is the 512² `medium` output renamed to
+ * `<id>-<map>.minimal.ktx2` (owner 2026-12-02: photo rock stays sharp up close on Minimal too).
  */
 const SIZE = 1024;
 
