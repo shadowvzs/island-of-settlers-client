@@ -20,9 +20,10 @@ const PLACE_ACTIONS: Readonly<Record<FormationKind, EditorText>> = {
   pillar: M.rocks.actions.placePillar
 };
 
-/** The palette buttons: caption (kind name), full label (tooltip) and kind. */
+/** The palette buttons: caption (kind name), icon (render of the real mesh), full label (tooltip) and kind. */
 export const FORMATION_KIND_BUTTONS = FORMATION_PALETTE.map(kind => ({
   caption: M.rocks.kinds[kind],
+  icon: `formation-${kind}`,
   kind,
   label: PLACE_ACTIONS[kind]
 }));

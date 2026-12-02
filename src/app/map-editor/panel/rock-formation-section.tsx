@@ -23,7 +23,7 @@ interface KindPaletteProps {
 const KindPalette = ({ rows, onPick }: KindPaletteProps) => (
   <ActionRow>
     {rows.map(row => (
-      <ActionButton caption={row.caption} key={row.kind} label={row.label} pressed={row.pressed}
+      <ActionButton caption={row.caption} icon={row.icon} key={row.kind} label={row.label} pressed={row.pressed}
         onClick={() => onPick(row.kind)} />
     ))}
   </ActionRow>
