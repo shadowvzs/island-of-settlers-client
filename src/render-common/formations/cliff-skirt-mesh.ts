@@ -210,10 +210,12 @@ export interface CliffSkirtMesh {
   rockType: CliffSkirtField["rockType"];
 }
 
-/** Depth under the top (world units) within which the lite slab's vertices are locked (and fitted). */
+/** Depth under the top (world units) within which the slab's lip is meshed smooth (not feature-fitted). */
+const LIP_UNFITTED = 0.25;
+/** Depth under the top (world units) within which the slab's rim vertices are locked. */
 const RIM_LOCK_DEPTH = 0.2;
 
-/** Width (cells) inside the lip over which the lite slab's rim is locked (the level top farther in is a plane). */
+/** Width (cells) inside the lip over which the slab's rim is locked (the level top farther in is a plane). */
 const RIM_LOCK_REACH = 0.35;
 
 /** Whether a point lies on the slab's rim: near the top level, at the lip (where the drawn top's edge row meets it). */
@@ -231,17 +233,18 @@ const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtFiel
 const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
   layerAt: GroundLayerAt) => {
   const { cell } = CLIFF_SKIRT_DETAIL;
-  // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02); the calm lite slab
-  // fits only its rim, so its top meets the dipped top's edge as exactly as the detailed one
-  const sharpenAt = lite ? (x: number, y: number, z: number) => isOnRim(field, x, y, z)
-    : (x: number, y: number, z: number) => y > field.ground(x, z) + SHARP_CLEARANCE;
+  // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02); the lip is not fitted:
+  // its thin rounding lies under a lattice cell, where a fitted edge zigzags into teeth along the top
+  const sharpenAt = lite ? () => false
+    : (x: number, y: number, z: number) => y > field.ground(x, z) + SHARP_CLEARANCE &&
+      field.depthUnderTop(x, y, z) > LIP_UNFITTED;
   const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
     sharpen: true, sharpenAt
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
   const lock = lockJoins(mesh.position, rect);
-  // the lite slab keeps its rim exact (its coarse simplification may not lower the edge under the top)
-  if (lite) lockRim(lock, mesh.position, field);
+  // the rim stays exact (simplification may not lift the level top through the drawn top or notch the lip)
+  lockRim(lock, mesh.position, field);
   return { ...bakeSkirtMasks(field, mesh, terrain, layerAt, lite), lock, meshed, mesh };
 };
 
