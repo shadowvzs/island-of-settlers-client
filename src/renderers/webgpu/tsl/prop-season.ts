@@ -4,6 +4,7 @@ import {
   AUTUMN_LEAF_LUMA,
   AUTUMN_LUMA_RANGE,
   AUTUMN_PALETTES,
+  AUTUMN_SHARES,
   BARE_CROWN_TONE,
   DORMANT_KEEP,
   DORMANT_SPRITE_HAZE,
@@ -68,11 +69,30 @@ const isBroadleaf = (uv: TslNode): TslNode => {
   return sentinel.or(uv.x.greaterThan(-0.5).and(inNeedles.or(inPalms).not()));
 };
 
-const autumnToneOf = (seasonClass: SeasonClass, pick: TslNode): TslNode => {
-  const [base, hot, pale] = AUTUMN_PALETTES[seasonClass].map(toVec3);
+/** GLSL getAutumnTone: rgb the tone by the variety pick, a 1 where the leaf stays green. */
+const autumnToneOf = (seasonClass: SeasonClass, pick: TslNode, variety: TslNode): TslNode => {
+  const [base, hot, pale, brown] = AUTUMN_PALETTES[seasonClass].map(toVec3);
+  const share = AUTUMN_SHARES[seasonClass];
   const lean = pick.x.sub(0.5).mul(0.35);
-  const tone = mix(base, hot, step(lean.add(0.62), pick.y));
-  return mix(tone, pale, step(lean.mul(0.5).add(0.88), pick.y));
+  const warm = mix(base, hot, step(lean.add(1 - share.hot - share.pale), variety));
+  const turned = mix(warm, pale, step(lean.mul(0.5).add(1 - share.pale), variety));
+  const withered: TslNode = step(share.brown + share.green, variety).oneMinus();
+  const green: TslNode = step(share.green, variety).oneMinus();
+  return vec4(mix(turned, brown, withered), green);
+};
+
+/** GLSL autumn of turnAutumn: the leaf turns towards its tone unless it stays green. */
+const turnAutumnOf = (albedo: TslNode, tone: TslNode, light: TslNode, pick: TslNode, season: TslNode) => {
+  const start = pick.y.mul(0.55).add(pick.x.mul(0.15));
+  const turned = smoothstep(start, start.add(0.3), season.x).mul(tone.w.oneMinus());
+  return mix(albedo, tone.xyz.mul(light), turned);
+};
+
+/** GLSL getAutumnVariety: a library leaf near its plant's tone with a per-leaf spread, else the cluster pick. */
+const autumnVarietyOf = (pick: TslNode, library: TslNode): TslNode => {
+  const spread = fract(pick.y.mul(31.7).add(pick.x.mul(7.3))).sub(0.5);
+  const leaf = clamp(pick.x.mul(0.75).add(0.12).add(spread.mul(0.35)), 0, 1);
+  return library.greaterThan(0.5).select(leaf, pick.y);
 };
 
 const springToneOf = (seasonClass: SeasonClass, pick: TslNode): TslNode => {
@@ -128,9 +148,8 @@ export const createSeasonFoliage = (bindings: UniformBindings, seasonClass: Seas
   return (albedo: TslNode, uv: TslNode, pick: TslNode, library: TslNode): { albedo: TslNode; keep: TslNode } => {
     const species = createSpeciesPicker(uv, seasonClass, library);
     const light = leafLightOf(albedo);
-    const start = pick.y.mul(0.55).add(pick.x.mul(0.15));
-    const autumnTone = species.select(of => autumnToneOf(of, pick)).mul(light);
-    const autumn = mix(albedo, autumnTone, smoothstep(start, start.add(0.3), season.x));
+    const variety = autumnVarietyOf(pick, library);
+    const autumn = turnAutumnOf(albedo, species.select(of => autumnToneOf(of, pick, variety)), light, pick, season);
     const dryTone = mix(dry, tan, step(0.6, fract(pick.y.mul(7).add(pick.x.mul(3))))).mul(light);
     const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()));
     const young = species.select(of => springToneOf(of, pick)).mul(light.min(1));
@@ -157,9 +176,8 @@ const selectByClass = (seasonClass: TslNode, of: (species: SeasonClass) => TslNo
 const createSeasonTurn = (season: TslNode, budMode: TslNode, [dry, tan]: TslNode[]) =>
   (albedo: TslNode, seasonClass: TslNode, pick: TslNode): TslNode => {
     const light = leafLightOf(albedo);
-    const start = pick.y.mul(0.55).add(pick.x.mul(0.15));
-    const autumnTone = selectByClass(seasonClass, of => autumnToneOf(of, pick)).mul(light);
-    const autumn = mix(albedo, autumnTone, smoothstep(start, start.add(0.3), season.x));
+    const tone = selectByClass(seasonClass, of => autumnToneOf(of, pick, pick.y));
+    const autumn = turnAutumnOf(albedo, tone, light, pick, season);
     const dryTone = mix(dry, tan, step(0.6, fract(pick.y.mul(7).add(pick.x.mul(3))))).mul(light);
     const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()));
     const notCherry = seasonClass.equal(SEASON_CLASS.cherry).select(0, 1);

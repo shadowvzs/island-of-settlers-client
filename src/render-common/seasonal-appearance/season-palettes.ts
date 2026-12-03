@@ -14,18 +14,42 @@ export type SeasonClass = (typeof SEASON_CLASS)[keyof typeof SEASON_CLASS];
 export const SEASON_CLASS_COUNT = 7;
 
 /**
- * Autumn tones per class: base (most clusters), hot (deeper red/orange clusters), pale (late, yellowish
- * clusters). Albedo colours before the light: vivid and readable at gameplay distance, not neon. The
- * leaf texture's luminance is kept, so veins and folds survive the recolour.
+ * Autumn tones per class: base (most leaves), hot (deeper red), pale (yellow) and brown (withered).
+ * Albedo colours before the light: readable at gameplay distance, not neon. The leaf texture's
+ * luminance is kept, so veins and folds survive the recolour.
  */
-export const AUTUMN_PALETTES: Readonly<Record<SeasonClass, readonly [Rgb, Rgb, Rgb]>> = {
-  [SEASON_CLASS.none]: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
-  [SEASON_CLASS.oak]: [[0.80, 0.38, 0.10], [0.66, 0.20, 0.07], [0.78, 0.58, 0.20]],
-  [SEASON_CLASS.birch]: [[0.96, 0.78, 0.16], [0.95, 0.60, 0.10], [0.86, 0.86, 0.36]],
-  [SEASON_CLASS.cherry]: [[0.80, 0.14, 0.10], [0.92, 0.40, 0.10], [0.72, 0.22, 0.28]],
-  [SEASON_CLASS.walnut]: [[0.90, 0.76, 0.20], [0.84, 0.56, 0.14], [0.66, 0.70, 0.28]],
-  [SEASON_CLASS.hardwood]: [[0.82, 0.44, 0.14], [0.70, 0.26, 0.10], [0.84, 0.62, 0.24]],
-  [SEASON_CLASS.shrub]: [[0.84, 0.40, 0.07], [0.70, 0.18, 0.05], [0.86, 0.64, 0.12]]
+export const AUTUMN_PALETTES: Readonly<Record<SeasonClass, readonly [Rgb, Rgb, Rgb, Rgb]>> = {
+  [SEASON_CLASS.none]: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+  [SEASON_CLASS.oak]: [[0.80, 0.38, 0.10], [0.66, 0.20, 0.07], [0.78, 0.58, 0.20], [0.50, 0.30, 0.14]],
+  [SEASON_CLASS.birch]: [[0.96, 0.78, 0.16], [0.95, 0.60, 0.10], [0.86, 0.86, 0.36], [0.50, 0.30, 0.14]],
+  [SEASON_CLASS.cherry]: [[0.80, 0.14, 0.10], [0.92, 0.40, 0.10], [0.72, 0.22, 0.28], [0.50, 0.30, 0.14]],
+  [SEASON_CLASS.walnut]: [[0.90, 0.76, 0.20], [0.84, 0.56, 0.14], [0.66, 0.70, 0.28], [0.50, 0.30, 0.14]],
+  [SEASON_CLASS.hardwood]: [[0.82, 0.44, 0.14], [0.70, 0.26, 0.10], [0.84, 0.62, 0.24], [0.50, 0.30, 0.14]],
+  [SEASON_CLASS.shrub]: [[0.62, 0.42, 0.18], [0.52, 0.22, 0.12], [0.66, 0.58, 0.28], [0.42, 0.30, 0.17]]
+};
+
+/**
+ * Share of the leaves per autumn tone (hot, pale, brown) and of those still green when the plant has
+ * turned; the rest take the base tone. Each plant leans redder or yellower (its own pick), so a
+ * shrub row is a natural mix of yellow, orange, red and brown with some green left.
+ */
+export interface AutumnShares {
+  brown: number;
+  green: number;
+  hot: number;
+  pale: number;
+}
+
+const TREE_AUTUMN: AutumnShares = { brown: 0, green: 0, hot: 0.26, pale: 0.12 };
+
+export const AUTUMN_SHARES: Readonly<Record<SeasonClass, AutumnShares>> = {
+  [SEASON_CLASS.none]: TREE_AUTUMN,
+  [SEASON_CLASS.oak]: TREE_AUTUMN,
+  [SEASON_CLASS.birch]: TREE_AUTUMN,
+  [SEASON_CLASS.cherry]: TREE_AUTUMN,
+  [SEASON_CLASS.walnut]: TREE_AUTUMN,
+  [SEASON_CLASS.hardwood]: TREE_AUTUMN,
+  [SEASON_CLASS.shrub]: { brown: 0.14, green: 0.18, hot: 0.2, pale: 0.26 }
 };
 
 /**

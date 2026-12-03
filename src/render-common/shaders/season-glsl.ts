@@ -2,6 +2,7 @@ import {
   AUTUMN_LEAF_LUMA,
   AUTUMN_LUMA_RANGE,
   AUTUMN_PALETTES,
+  AUTUMN_SHARES,
   DORMANT_KEEP,
   BARE_CROWN_TONE,
   DORMANT_SPRITE_HAZE,
@@ -27,6 +28,10 @@ const glslVec3 = (tone: Rgb) => `vec3(${tone.map(glslFloat).join(", ")})`;
 const classIndices = Array.from({ length: SEASON_CLASS_COUNT }, (_, index) => index as SeasonClass);
 const toneTable = (tones: (seasonClass: SeasonClass) => readonly Rgb[]) =>
   classIndices.map(seasonClass => tones(seasonClass).map(glslVec3).join(", ")).join(",\n  ");
+const shareTable = () => classIndices.map((seasonClass) => {
+  const { brown, green, hot, pale } = AUTUMN_SHARES[seasonClass];
+  return `vec4(${[hot, pale, brown, green].map(glslFloat).join(", ")})`;
+}).join(", ");
 
 /**
  * Per-tree and per-cluster picks for the season tint (vertex stage, SEASONAL programs only): x the
@@ -63,7 +68,9 @@ const SEASON_TONES_GLSL = `
 #ifndef SEASON_TONES
 #define SEASON_TONES
 ${SEASON_UNIFORM_GLSL}
-const vec3 AUTUMN_TONES[${SEASON_CLASS_COUNT * 3}] = vec3[](${toneTable(seasonClass => AUTUMN_PALETTES[seasonClass])});
+const vec3 AUTUMN_TONES[${SEASON_CLASS_COUNT * 4}] = vec3[](${toneTable(seasonClass => AUTUMN_PALETTES[seasonClass])});
+/** Per class: x hot, y pale, z brown, w still-green leaf shares (AUTUMN_SHARES). */
+const vec4 AUTUMN_SHARES[${SEASON_CLASS_COUNT}] = vec4[](${shareTable()});
 const vec3 SPRING_TONES[${SEASON_CLASS_COUNT * 2}] = vec3[](${toneTable(seasonClass => SPRING_PALETTES[seasonClass])});
 const float DORMANT_KEEP[${SEASON_CLASS_COUNT}] = float[](${classIndices.map(index => glslFloat(DORMANT_KEEP[index]))
     .join(", ")});
@@ -76,20 +83,28 @@ float getLeafLight(vec3 albedo) {
     ${glslFloat(AUTUMN_LUMA_RANGE[1])});
 }
 
-/** The autumn tone of a cluster: mostly base, some hot, a few pale; each tree shifts the mix. */
-vec3 getAutumnTone(int seasonClass, vec2 pick) {
-  int first = seasonClass * 3;
-  float lean = (pick.x - 0.5) * 0.35;
+/**
+ * The autumn tone of a leaf or cluster by its \`variety\` pick (rgb) and whether it stays green (a):
+ * base, hot and pale by the class shares, each tree leaning to its own mix; brown and green at the
+ * low end.
+ */
+vec4 getAutumnTone(int seasonClass, float tree, float variety) {
+  int first = seasonClass * 4;
+  vec4 share = AUTUMN_SHARES[seasonClass];
+  float lean = (tree - 0.5) * 0.35;
   vec3 tone = AUTUMN_TONES[first];
-  tone = mix(tone, AUTUMN_TONES[first + 1], step(0.62 + lean, pick.y));
-  return mix(tone, AUTUMN_TONES[first + 2], step(0.88 + lean * 0.5, pick.y));
+  tone = mix(tone, AUTUMN_TONES[first + 1], step(1.0 - share.x - share.y + lean, variety));
+  tone = mix(tone, AUTUMN_TONES[first + 2], step(1.0 - share.y + lean * 0.5, variety));
+  tone = mix(tone, AUTUMN_TONES[first + 3], 1.0 - step(share.z + share.w, variety));
+  return vec4(tone, 1.0 - step(share.w, variety));
 }
 
-vec3 turnAutumn(vec3 albedo, int seasonClass, vec2 pick) {
+vec3 turnAutumn(vec3 albedo, int seasonClass, vec2 pick, float variety) {
   if (uSeason.x <= 0.0) return albedo;
   float start = pick.y * 0.55 + pick.x * 0.15;
   float turned = smoothstep(start, start + 0.3, uSeason.x);
-  return mix(albedo, getAutumnTone(seasonClass, pick) * getLeafLight(albedo), turned);
+  vec4 tone = getAutumnTone(seasonClass, pick.x, variety);
+  return mix(albedo, tone.rgb * getLeafLight(albedo), turned * (1.0 - tone.a));
 }
 
 /** 0 while the leaves fall (autumn -> winter), 1 once the spring weight starts the bud-out. */
@@ -122,8 +137,9 @@ vec3 turnMonsoon(vec3 albedo, int seasonClass) {
   return mix(albedo, lush, uSeason.w);
 }
 
-vec3 turnSeason(vec3 albedo, int seasonClass, vec2 pick) {
-  vec3 seasonal = turnSpring(turnDormant(turnAutumn(albedo, seasonClass, pick), pick), seasonClass, pick);
+vec3 turnSeason(vec3 albedo, int seasonClass, vec2 pick, float variety) {
+  vec3 autumn = turnAutumn(albedo, seasonClass, pick, variety);
+  vec3 seasonal = turnSpring(turnDormant(autumn, pick), seasonClass, pick);
   return turnMonsoon(seasonal, seasonClass);
 }
 
@@ -189,12 +205,24 @@ float getSeasonFoliageKeep(vec2 uv, vec4 pick, bool libraryLeaf) {
   return getFoliageKeep(seasonClass, pick);
 }
 
+/**
+ * The autumn tone pick: a library leaf sits near its plant's own tone with a per-leaf spread, so
+ * each shrub has a dominant colour with its neighbouring tones mixed in leaf by leaf (its turn
+ * order stays pick.y); clusters use their cluster pick.
+ */
+float getAutumnVariety(vec2 pick, bool libraryLeaf) {
+  if (!libraryLeaf) return pick.y;
+  float spread = fract(pick.y * 31.7 + pick.x * 7.3) - 0.5;
+  return clamp(pick.x * 0.75 + 0.12 + spread * 0.35, 0.0, 1.0);
+}
+
 /** rgb: the season albedo; a: the leaf keep (multiplies the coverage). */
 vec4 applySeasonFoliage(vec3 albedo, vec2 uv, vec4 pick, bool libraryLeaf) {
   if (isSummerLook()) return vec4(albedo, 1.0);
   int seasonClass = getSeasonClass(uv, libraryLeaf);
   if (seasonClass == ${SEASON_CLASS.none}) return vec4(albedo, 1.0);
-  return vec4(turnSeason(albedo, seasonClass, pick.xy), getFoliageKeep(seasonClass, pick));
+  vec3 turned = turnSeason(albedo, seasonClass, pick.xy, getAutumnVariety(pick.xy, libraryLeaf));
+  return vec4(turned, getFoliageKeep(seasonClass, pick));
 }
 `;
 
@@ -213,7 +241,7 @@ vec4 applySeasonSprite(vec3 albedo, float seasonClass, float leafClass, float ph
   float leaf = max(step(0.75, leafClass), smoothstep(0.01, 0.06, albedo.g - max(albedo.r, albedo.b)));
   if (leaf <= 0.0) return vec4(albedo, 1.0);
   vec2 pick = vec2(fract(phase * 0.6180339 + 0.37), valueNoise(texel * 0.09));
-  vec3 turned = turnSeason(albedo, int(seasonClass + 0.5), pick);
+  vec3 turned = turnSeason(albedo, int(seasonClass + 0.5), pick, pick.y);
   float clinging = getDormantKeep(${glslFloat(DORMANT_SPRITE_KEEP)}, pick.y, valueNoise(texel * 0.6));
   vec3 haze = BARE_CROWN_TONE * clamp(getLeafLight(albedo), 0.6, 1.0);
   float open = step(valueNoise(texel * 0.35), uSeason.y * ${glslFloat(DORMANT_SPRITE_HAZE)}) * (1.0 - clinging);
