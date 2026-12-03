@@ -60,7 +60,7 @@ describe("pack plant detail levels", () => {
     expect(shrubs).toHaveLength(WOODY_SHRUB_VARIANT_COUNT);
     for (const shrub of shrubs.slice(0, LIBRARY_SHRUB_VARIANT_COUNT)) {
       const high = [...shrub.indices];
-      expect(triangles(shrub.indices)).toBeLessThanOrEqual(2000);
+      expect(triangles(shrub.indices)).toBeLessThanOrEqual(3000);
       expect(high.some((index) => shrub.uvs[index * 2] === NO_UV[0])).toBe(true);
       expect(high.filter((index) => shrub.uvs[index * 2]! >= 0).every((index) =>
         shrub.uvs[index * 2]! >= leaf.u0 && shrub.uvs[index * 2]! <= leaf.u1)).toBe(true);

@@ -17,6 +17,12 @@ import type { FoliagePoint, ShrubGraph } from "./shrub-graph";
 /** Leaf light by depth in the crown: this dark at the centre, 1 at the outside, lifted on top. */
 const DEPTH_LIGHT = { inner: 0.65, top: 0.12 } as const;
 /**
+ * Leaf gain of the light level over the detailed level's tint: its flat cards lack the detailed
+ * crown's lit leaf faces and read 12-18 % darker at the zoom switch (High 1.3); after tone mapping
+ * this gain closes most of that gap.
+ */
+const LIGHT_LEVEL_GAIN = 1.24;
+/**
  * Cards: size per cluster radius; four cards per cluster, alternately an inner card (based this
  * share towards the crown centre, steep) and an outer one (at the cluster, leaning out), rising at
  * these angles above level, their planes a quarter of a half turn apart.
@@ -117,5 +123,5 @@ export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves:
   const style: VertexStyle = { color: () => leaves.base, flutter: 1 };
   for (const points of groupByPrimary(graph)) addClusterCards(builder, points, crown, leaves.cell, style, random);
   const mesh = shapePlantMesh(builder.finish({ contactRadius: 0.36, flex: 0.35 }), "shrub", variant);
-  return shadeByDepth(mesh, leaves.tint);
+  return shadeByDepth(mesh, scale(leaves.tint, LIGHT_LEVEL_GAIN));
 };

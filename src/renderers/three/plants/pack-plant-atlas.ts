@@ -72,31 +72,44 @@ export const loadPlantBakePixels = async (): Promise<PlantBakePixels> => {
 };
 
 /**
- * Back light through the plant atlas leaves (shrubs, ferns, herbs): their dense, low crowns glowed
- * lime against the sun at the trees' full strength (1).
+ * Back light through the pack plant kinds' leaves (shrubs, ferns, herbs, also the kept procedural
+ * shrubs on the painted atlas): their dense, low crowns glowed lime against the sun at the trees'
+ * full strength (1).
  */
 const PLANT_LEAF_TRANSLUCENCY = 0.4;
 
-/** Vegetation uniforms with the pack atlas in place of the painted foliage atlas (shared otherwise). */
-export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas) => ({
+/** Vegetation uniforms with the plant leaves' back light (shared otherwise). */
+export const withPlantTranslucency = (uniforms: Record<string, IUniform>) => ({
   ...uniforms,
-  uLeafAtlas: { value: atlas.albedo },
-  uLeafNormals: { value: atlas.normal },
   uLeafTranslucency: { value: PLANT_LEAF_TRANSLUCENCY }
 });
 
+/** Vegetation uniforms with the pack atlas in place of the painted foliage atlas (shared otherwise). */
+export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas) => ({
+  ...withPlantTranslucency(uniforms),
+  uLeafAtlas: { value: atlas.albedo },
+  uLeafNormals: { value: atlas.normal }
+});
+
 /**
- * Vegetation prop materials per kind (and per mesh): the pack plant kinds (the meshes sampling the plant
- * atlas) get their own (same programs, the pack atlas bound) where the atlas is loaded; every other kind,
- * and every kind without it, the plain ones.
+ * Vegetation prop materials per kind (and per mesh): the pack plant kinds' meshes sampling the plant
+ * atlas get their own (same programs, the pack atlas bound) where the atlas is loaded; their other
+ * meshes (the kept procedural shrubs, the stand-ins without the atlas) the painted atlas with the
+ * plant back light; every other kind the plain ones.
  */
 export const createPackAwarePropMaterials = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas | null,
   choppable = false) => {
   const plain = createSeasonalPropMaterials(uniforms, choppable);
+  const plantPlain = createSeasonalPropMaterials(withPlantTranslucency(uniforms), choppable);
   const packUniforms = atlas ? createPackPlantUniforms(uniforms, atlas) : null;
   const pack = packUniforms ? createSeasonalPropMaterials(packUniforms, choppable) : null;
-  const forKind = (kind: number) => (pack && isPackPlantKind(kind) ? pack : plain).forKind(kind);
-  /** Per mesh: the kept procedural shrubs among the pack kinds draw with the plain materials. */
-  const forMesh = (kind: number, meshId: number) => (pack && usesPlantAtlas(meshId) ? pack : plain).forKind(kind);
+  const forKind = (kind: number) => {
+    if (!isPackPlantKind(kind)) return plain.forKind(kind);
+    return (pack ?? plantPlain).forKind(kind);
+  };
+  const forMesh = (kind: number, meshId: number) => {
+    if (!isPackPlantKind(kind)) return plain.forKind(kind);
+    return (pack && usesPlantAtlas(meshId) ? pack : plantPlain).forKind(kind);
+  };
   return { forKind, forMesh, packUniforms };
 };

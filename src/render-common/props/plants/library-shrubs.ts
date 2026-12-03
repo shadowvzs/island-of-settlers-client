@@ -43,10 +43,10 @@ const PROCEDURAL_LIGHT_LEAVES: LightLevelLeaves = { base: CARD_TINTS.forest, cel
   tint: [1, 1, 1] };
 /**
  * Individual leaves per library shrub (4 triangles each, besides 650-850 of the kept wood), fewer
- * where its wood leaves less of the detailed level's triangle budget.
+ * where its wood leaves less of the detailed level's triangle budget (owner, about 3k close up).
  */
-const LEAF_COUNT = 290;
-const DETAILED_TRIANGLES = 1980;
+const LEAF_COUNT = 500;
+const DETAILED_TRIANGLES = 3000;
 const LEAF_TRIANGLES = 4;
 
 /**
