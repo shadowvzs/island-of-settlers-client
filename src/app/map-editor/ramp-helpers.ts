@@ -1,0 +1,82 @@
+import { DIAGONAL_RISE, EASED_PEAK } from "../../shared/world/editing/ramps/constants";
+import { createRampCentreline, thinRampPath } from "../../shared/world/editing/ramps/ramp-path";
+import {
+  DEFAULT_RAMP, RAMP_LIMITS, RAMP_PROFILES, RAMP_RISE, type RampParams, type RampPoint, type RampProfile
+} from "../../shared/world/ramps";
+import { editorMessage, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { type FieldOption, toValueAsNumber } from "./section-store";
+
+/** The ramp fields (a section snapshot) and the placed ramp list's view. */
+export interface RampFields {
+  landing: string;
+  options: readonly FieldOption[];
+  /** A RAMP_PROFILES id. */
+  profile: string;
+  /** The selected ramp's id, "" when none. */
+  selected: string;
+  width: string;
+}
+
+/** The settings a new or edited ramp takes from the fields. */
+export type RampSettings = Pick<RampParams, "landing" | "profile" | "width">;
+
+export const createDefaultRampFields = (): RampFields => ({
+  landing: String(DEFAULT_RAMP.landing), options: [], profile: DEFAULT_RAMP.profile, selected: "",
+  width: String(DEFAULT_RAMP.width)
+});
+
+export const RAMP_PROFILE_OPTIONS: readonly FieldOption[] =
+  RAMP_PROFILES.map(profile => ({ label: M.ramps.profiles[profile], value: profile }));
+
+const isWithin = (value: number, limits: { max: number; min: number }) =>
+  Number.isFinite(value) && value >= limits.min && value <= limits.max;
+
+const isRampProfile = (value: string): value is RampProfile => RAMP_PROFILES.includes(value as RampProfile);
+
+/** The fields' settings, or null when one is out of bounds. */
+export const toRampSettings = (fields: RampFields): RampSettings | null => {
+  const width = toValueAsNumber(fields.width), landing = toValueAsNumber(fields.landing);
+  if (!isWithin(width, RAMP_LIMITS.width) || !isWithin(landing, RAMP_LIMITS.landing)) return null;
+  if (!isRampProfile(fields.profile)) return null;
+  return { landing, profile: fields.profile, width };
+};
+
+/** The fields showing a ramp's settings. */
+export const toRampFields = (ramp: RampParams): Pick<RampFields, "landing" | "profile" | "width"> =>
+  ({ landing: String(ramp.landing), profile: ramp.profile, width: String(ramp.width) });
+
+/** The placed ramp list: one option per ramp, by its id. */
+export const toRampOptions = (ramps: readonly RampParams[]): FieldOption[] => ramps.map((ramp, index) => ({
+  label: editorMessage(M.ramps.option, { number: index + 1 }), value: String(ramp.id)
+}));
+
+/** A free ramp id (one past the highest). */
+export const nextRampId = (ramps: readonly RampParams[]) => ramps.reduce((id, ramp) => Math.max(id, ramp.id + 1), 0);
+
+/** Least spacing (cells) of a stored path's points (a freehand drag records many more). */
+const PATH_SPACING = 0.75;
+
+/** A drawn path as stored: thinned, within the point limit. */
+export const toStoredPath = (path: readonly RampPoint[]) =>
+  thinRampPath(path, PATH_SPACING, RAMP_LIMITS.maxPoints).map(point => ({ x: point.x, z: point.z }));
+
+/** How much steeper a cell's corner range reads than the grade along the path's overall direction. */
+const getDirectionRise = (path: readonly RampPoint[]) => {
+  const first = path[0]!, last = path[path.length - 1]!;
+  const spanX = Math.abs(last.x - first.x), spanZ = Math.abs(last.z - first.z), span = Math.hypot(spanX, spanZ);
+  return span > 0 ? Math.min(DIAGONAL_RISE, (spanX + spanZ) / span) : 1;
+};
+
+/**
+ * The live read-out while drawing (plan 3.2): the path's length, the drop and the length needed for a buildable
+ * (20 deg) and a road-only (33 deg) ramp, by the profile's peak grade and the path's direction.
+ */
+export const getRampReadout = (path: readonly RampPoint[], drop: number, settings: RampSettings) => {
+  const line = createRampCentreline(path);
+  const peak = (settings.profile === "eased" ? EASED_PEAK : 1) * getDirectionRise(path);
+  const needed = (rise: number) => 2 * settings.landing + (drop * peak) / rise;
+  return editorMessage(M.ramps.hints.length, {
+    buildable: needed(RAMP_RISE.buildable).toFixed(1), drop: drop.toFixed(1),
+    length: (line?.length ?? 0).toFixed(1), road: needed(RAMP_RISE.road).toFixed(1)
+  });
+};

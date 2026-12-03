@@ -20,6 +20,7 @@ import {
   TilesSection, TreesSection
 } from "./palette-sections";
 import { CoastSection, ScopedRestoreSection } from "./reshape-sections";
+import { RampSection } from "./ramp-section";
 import { RockFormationSection } from "./rock-formation-section";
 import { ScenarioMapSection, ScenarioUnitsSection } from "./scenario-sections";
 import { ReliefSection, TerrainBrushSection } from "./terrain-brush-sections";
@@ -44,9 +45,10 @@ const TerrainTab = ({ coast, generatedFeatures, generatedTransforms, originalFea
 );
 
 /** Cliffs & Rocks (owner Q18): its own tools; the Terrain tab stays unchanged. */
-const RocksTab = ({ cliffBrush, rockFormations, store }: TabProps) => (
+const RocksTab = ({ cliffBrush, ramps, rockFormations, store }: TabProps) => (
   <>
     <CliffBrushSection editor={cliffBrush} store={store} />
+    <RampSection editor={ramps} store={store} />
     <RockFormationSection editor={rockFormations} store={store} />
   </>
 );

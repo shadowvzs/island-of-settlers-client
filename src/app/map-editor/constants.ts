@@ -43,6 +43,12 @@ export const ARCH_SPAN_TOOL = "rockArchSpan";
  * The two-point arch guide: ground samples of its line and end rings (ring radius in world units), colours and stroke
  * width (CSS px).
  */
+/** The ramp tool's ghost (screen space): its path line and the slope heat map fills (plan 3.2). */
+export const RAMP_GUIDE = Object.freeze({
+  heat: { buildable: "rgb(70 200 95 / 45%)", refused: "rgb(230 60 50 / 55%)", road: "rgb(240 200 40 / 50%)" },
+  lineWidth: 2, outlineColour: "rgb(0 0 0 / 45%)", pathColour: "#f6f1de", refusedColour: "#ff8a7a"
+} as const);
+
 export const ARCH_SPAN_GUIDE = Object.freeze({
   clampedColour: "#ff8a7a", colour: "#f6f1de", lineSegments: 24, lineWidth: 2, outlineColour: "rgb(0 0 0 / 45%)",
   ringRadius: 0.6, ringSegments: 32

@@ -29,6 +29,8 @@ export type EditorToolKind =
   | "mineRemover"
   | "ore"
   | "plantRemover"
+  /** Cliffs & Rocks: draws a ramp path from a cliff top down to the ground (one mode, value 0). */
+  | "ramp"
   | "resetGround"
   /** Cliffs & Rocks: an arch placed by two clicks, pillar A then pillar B. */
   | "rockArchSpan"

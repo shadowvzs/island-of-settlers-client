@@ -24,6 +24,7 @@ import type { NavigationOverlay } from "./navigation-overlay";
 import type { OreEditor } from "./ore-editor";
 import type { OriginalFeatureSelector } from "./original-feature-selector";
 import type { PatrolEditor } from "./patrol-editor";
+import type { RampEditor } from "./ramp-editor";
 import type { RiverEditor } from "./river-editor";
 import type { RockFormationEditor } from "./rock-formation-editor";
 import type { ScenarioEditor } from "./scenario-editor";
@@ -57,6 +58,8 @@ export interface EditorPanelControllers {
   ore: OreEditor;
   originalFeatures: OriginalFeatureSelector;
   patrol: PatrolEditor;
+  /** The Ramp tool of the Cliffs & Rocks tab. */
+  ramps: RampEditor;
   /** In-page replacement generation; absent keeps the generator's reload path. */
   replacement?: (choice: import("../map-generator/helpers").IslandChoice, seed?: number) => void;
   river: RiverEditor;

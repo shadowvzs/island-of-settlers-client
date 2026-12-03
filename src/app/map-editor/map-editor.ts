@@ -34,6 +34,7 @@ import { createEditorOverlays } from "./map-editor-overlays";
 import { createEditorStampHandler } from "./map-editor-stamp";
 import { recordPlacedAnimals } from "./map-library";
 import { editorMessage, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { createRampPreview } from "./ramp-preview";
 import type { RegenerateSeedWorld } from "./seed-generation-worker";
 import { createTerrainStroke } from "./terrain-stroke";
 import { createTerrainTool, type TerrainToolOptions } from "./terrain-tool";
@@ -44,6 +45,8 @@ const BRUSH_SPACING = 0.35;
 const PLACE_SPACING = 2.5;
 /** Drag spacing of the carve brush (cells); the carver keeps its cuts radius × 0.6 apart itself. */
 const CARVE_SPACING = 0.1;
+/** Drag spacing of the ramp tool's freehand path (cells; the stored path is thinned again). */
+const RAMP_SPACING = 0.5;
 
 /** What the editor's saves add besides the world: placed animals, stamps and the content catalog version. */
 const toAuthoredSaveInput = (animals: readonly PlacedAnimal[], terrain: TerrainEditState | null) =>
@@ -173,6 +176,8 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const preview = createBrushPreview({ renderer, viewport, world });
   /** The two-point arch tool's line and pillar rings (a 2D overlay, nothing drawn without a pending pillar). */
   const archSpanPreview = createArchSpanPreview({ renderer, viewport, world });
+  /** The ramp tool's path and slope heat map (a 2D overlay, nothing drawn without the armed tool). */
+  const rampPreview = createRampPreview({ renderer, viewport, world });
   /** The selected decoration's ground ring (a 2D overlay, so it costs no extra pass on Minimal). */
   const decorationHighlight = createBrushPreview({ color: SELECTION_RING_COLOR, lineWidth: 3, renderer, viewport,
     world });
@@ -245,7 +250,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const {
     cliffBrush, coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
     generatedFeatures, generatedTransforms, groundPalette, harbourSpotOverlay, marbleEditor, navigationOverlay,
-    oreEditor, originalFeatures, patrolEditor, riverEditor, rockFormations, scenarioEditor, scenarioOverlay,
+    oreEditor, originalFeatures, patrolEditor, ramps, riverEditor, rockFormations, scenarioEditor, scenarioOverlay,
     scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, tileRuleOverlay, vegetationRegrowth
   } = overlays;
   let panel: ReturnType<typeof createEditorPanel> | undefined;
@@ -282,7 +287,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       coast: coastReshape, decorationPalette, decorations: decorationEditor, environment: environmentDefaults,
       fishing: fishingWater,
       generatedFeatures, generatedTransforms, groundPalette, history, library, marble: marbleEditor,
-      navigation: navigationOverlay, ore: oreEditor, originalFeatures, patrol: patrolEditor,
+      navigation: navigationOverlay, ore: oreEditor, originalFeatures, patrol: patrolEditor, ramps,
       replacement: options.onGenerateMap, river: riverEditor,
       roads: scenarioRoads, rockFormations, scenario: scenarioEditor, scenarioSpace, scopedRestore,
       script: scriptWindow, store,
@@ -315,6 +320,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
     onEdit,
     onPropsRemoved: options.onPropsRemoved,
     onTreesPlaced: options.onTreesPlaced,
+    ramps,
     refresher,
     riverEditor,
     rockFormations,
@@ -333,7 +339,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
   const input = createEditorInput({
     canvas: viewport.querySelector("canvas") ?? viewport,
     isActive, onCancel: store.clearTool,
-    onEscape: () => rockFormations.archSpan.cancel(),
+    onEscape: () => rockFormations.archSpan.cancel() || ramps.cancel(),
     onHover: (point, ctrl) => {
       pointer.hover = point;
       pointer.ctrl = ctrl;
@@ -343,6 +349,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       riverEditor.finish();
       terrainStroke.finish(pointer.hover);
       cliffBrush.finish();
+      ramps.finish();
       refresher.finishStroke();
       history.endStroke();
     },
@@ -350,13 +357,17 @@ export const createMapEditor = (options: MapEditorOptions) => {
     spacing: () => {
       const { brushSize, tool } = store.getState();
       if (tool?.kind === "rockCarve") return CARVE_SPACING;
+      if (tool?.kind === "ramp") return RAMP_SPACING;
       if (tool?.kind === "cliff") return Math.max(0.5, cliffBrush.getRadius() * BRUSH_SPACING);
       return isBrushTool(tool) ? Math.max(0.5, brushSize * BRUSH_SPACING) : PLACE_SPACING;
     }
   });
 
   const frameLoop = createEditorFrameLoop({
-    drawGuides: hover => archSpanPreview.draw(rockFormations.archSpan.getPreview(hover)),
+    drawGuides: hover => {
+      archSpanPreview.draw(rockFormations.archSpan.getPreview(hover));
+      rampPreview.draw(ramps.getGhost(hover));
+    },
     decorationEditor,
     decorationHighlight,
     getEnabled: () => enabled,
@@ -398,6 +409,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       preview.dispose();
       decorationHighlight.dispose();
       archSpanPreview.dispose();
+      rampPreview.dispose();
       for (const canvas of viewport.querySelectorAll(".map-editor-overlay")) canvas.remove();
       visibilityListeners.clear();
     },

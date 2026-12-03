@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCliffBrushEditor } from "../src/app/map-editor/cliff-brush-editor";
+import { createRampEditor } from "../src/app/map-editor/ramp-editor";
 import { createCoastReshapeEditor } from "../src/app/map-editor/coast-reshape-editor";
 import { createDecorationEditor } from "../src/app/map-editor/decoration-editor";
 import { createDecorationPaletteEditor } from "../src/app/map-editor/decoration-palette-editor";
@@ -201,6 +202,7 @@ const createControllers = (): EditorPanelControllers => {
   return {
     catalogWarning: null,
     cliffBrush: createCliffBrushEditor(world, store, terrain, noop),
+    ramps: createRampEditor(world, store, history, terrain, noop),
     close: noop,
     coast: createCoastReshapeEditor(world, viewport, renderer, terrain, history, store, noop, noop),
     decorationPalette: createDecorationPaletteEditor(world, store, history, decorations, noop),

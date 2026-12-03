@@ -25,6 +25,7 @@ import { createOreEditor } from "./ore-editor";
 import { createOriginalFeatureSelector } from "./original-feature-selector";
 import { createPatrolEditor } from "./patrol-editor";
 import { createRiverEditor } from "./river-editor";
+import { createRampEditor } from "./ramp-editor";
 import { createRockFormationEditor, type RefreshFormations } from "./rock-formation-editor";
 import { createCatapultMarkerSelection } from "./scenario-catapult-helpers";
 import { createScenarioEditor } from "./scenario-editor";
@@ -117,6 +118,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   const cliffBrush = createCliffBrushEditor(world, store, terrain, refreshFormations);
   const rockFormations = createRockFormationEditor(world, store, history, onEdit, refreshFormations,
     () => listBuildingSites(world, options.editor.getSettlementBuildings?.() ?? []));
+  const ramps = createRampEditor(world, store, history, terrain, onEdit);
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
   const scriptWindow = createScriptWindow(viewport, { i18n, mapExits: library.campaignExits, onEdit,
     onTestPlay: library.testPlay, store, world });
@@ -165,6 +167,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     oreEditor,
     originalFeatures,
     patrolEditor,
+    ramps,
     riverEditor,
     rockFormations,
     scenarioEditor,
