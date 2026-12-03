@@ -37,8 +37,8 @@ describe("pack plant detail levels", () => {
   });
 
   it.each([
-    ["taro", PROP.taro, [800, 1500]],
-    ["broadleaf herb", PROP.broadleafHerb, [500, 1100]]
+    ["taro", PROP.taro, [2500, 3000]],
+    ["broadleaf herb", PROP.broadleafHerb, [600, 1100]]
   ] as const)("gives %s a textured High level and an untextured Minimal / far level", (_, kind, high) => {
     expect(isPackPlantKind(kind)).toBe(true);
     for (const mesh of variantsOf(kind)) {
