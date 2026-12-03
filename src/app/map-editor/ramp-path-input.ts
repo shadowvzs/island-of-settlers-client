@@ -12,9 +12,10 @@ const pathLength = (points: readonly RampPoint[]) =>
 
 /**
  * The ramp tool's path input (plan 3.2; touch: tap points): a press and drag draws a freehand path, finished on
- * release; short presses place click points, and a click on the last point again finishes them.
+ * release; short presses place click points, and a click on the last point again finishes them. `layDrag` turns a
+ * drag's raw picks into its path (ramp-drag-plane.ts).
  */
-export const createRampPathInput = () => {
+export const createRampPathInput = (layDrag: (points: readonly RampPoint[]) => RampPoint[] = points => [...points]) => {
   let clicks: RampPoint[] = [];
   let drag: RampPoint[] | null = null;
 
@@ -31,7 +32,7 @@ export const createRampPathInput = () => {
     if (!pressed) return null;
     if (pathLength(pressed) >= DRAG_LENGTH) {
       clicks = [];
-      return pressed;
+      return layDrag(pressed);
     }
     const point = pressed[0]!, last = clicks[clicks.length - 1];
     if (last && clicks.length >= 2 && distanceBetween(last, point) <= FINISH_REACH) {
@@ -45,7 +46,7 @@ export const createRampPathInput = () => {
 
   /** The path the ghost shows: the drag, else the click points up to the pointer. */
   const getPreview = (hover: RampPoint | null) => {
-    if (drag && pathLength(drag) >= DRAG_LENGTH) return drag;
+    if (drag && pathLength(drag) >= DRAG_LENGTH) return layDrag(drag);
     if (clicks.length === 0) return null;
     return hover ? [...clicks, hover] : clicks;
   };

@@ -20,8 +20,6 @@ const QUALITIES = (process.env.RAMP_QUALITIES ?? "high,minimal").split(",");
 
 /** A plateau with one ramp: the path's points are offsets (cells) from the spot, from the top down to the meadow. */
 interface Spot {
-  /** Draw the path by clicking its points (then the last again) instead of one drag. */
-  clicks?: boolean;
   levels: number;
   /** The Surface tile field's choice (its label); unset keeps the default. */
   tile?: string;
@@ -33,7 +31,7 @@ interface Spot {
 /** The +3 ramp bends a little on its way down (the stored path is smoothed: no kinks). */
 const SPOTS: readonly Spot[] = [
   { levels: 1, name: "ramp-1", tile: "Pebble shore", path: [[0, 0], [4, 0.3], [8, 0]], radius: 6 },
-  { clicks: true, levels: 3, name: "ramp-3", path: [[0, 0], [5, 0.6], [10, 2], [17, 2.5]], radius: 7 }
+  { levels: 3, name: "ramp-3", path: [[0, 0], [5, 0.6], [10, 2], [17, 2.5]], radius: 7 }
 ];
 const SPOT_ROOM = 14;
 const GRASS = 0;
@@ -127,15 +125,6 @@ const dragThrough = async (page: Page, points: readonly { x: number; z: number }
   await page.mouse.up();
 };
 
-/** Clicks ground points one by one (the Ramp tool's click path: the last point clicked again finishes it). */
-const clickThrough = async (page: Page, points: readonly { x: number; z: number }[]) => {
-  for (const point of points) {
-    const screen = await projectGround(page, point.x, point.z);
-    await page.mouse.click(screen.x, screen.y);
-    await page.waitForTimeout(150);
-  }
-};
-
 /**
  * Levels the meadow (the plateau and its ramp run) with the editor's Flatten brush at the spot's height, in two
  * halves (one view cannot show the whole run right of the panel).
@@ -193,9 +182,7 @@ const drawRamp = async (page: Page, spot: Spot, x: number, z: number) => {
   await panel.getByRole("button", { name: /^Draw a ramp/ }).click();
   await panel.getByRole("spinbutton", { name: "Width (3–8 cells)" }).fill("4");
   await panel.getByRole("combobox", { name: "Surface tile" }).selectOption({ label: spot.tile ?? "Dirt" });
-  const points = spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz }));
-  if (spot.clicks) await clickThrough(page, [...points, points[points.length - 1]!]);
-  else await dragThrough(page, points);
+  await dragThrough(page, spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })));
   await waitForTerrain(page, `${spot.name} ramp`);
   if (process.env.RAMP_DEBUG) {
     console.log(await describeRamp(page, spot, x, z));
@@ -259,11 +246,26 @@ const walkUp = async (page: Page, quality: string, ends: ReturnType<typeof rampE
   }
 };
 
+/** RAMP_DEBUG: the props (type, offset) within 3 cells of a ramp's upper corner, and the formations near it. */
+const describeCorner = (page: Page, x: number, z: number) => page.evaluate(({ cx, cz }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world, props = world.props, near: string[] = [];
+  for (let index = 0; index < props.count; index += 1) {
+    const dx = props.x[index] - cx, dz = props.z[index] - cz;
+    if (Math.hypot(dx, dz) < 3) near.push(`type ${props.types[index]} at ${dx.toFixed(1)},${dz.toFixed(1)}`);
+  }
+  const formations = (world.rockFormations ?? []).filter((formation: { x: number; z: number }) =>
+    Math.hypot(formation.x - cx, formation.z - cz) < 12).length;
+  return JSON.stringify({ formations, near });
+}, { cx: x, cz: z });
+
 /** A spot's overview views, then close views of its ramp's two upper corners at the lip. */
 const captureSpot = async (page: Page, quality: string, spot: Spot, [x, z]: readonly [number, number]) => {
   for (const [view, zoom, yaw, tilt] of VIEWS) {
     const camera = { centerX: x + spot.radius + 3, centerZ: z, tilt, yaw, zoom };
     await captureView(page, `${quality}-${spot.name}-${view}.png`, camera);
+  }
+  if (process.env.RAMP_DEBUG) for (const [side, offset] of CORNER_SIDES) {
+    console.log(`${quality} ${spot.name} ${side}`, await describeCorner(page, x + spot.radius, z + offset));
   }
   for (const [side, offset] of CORNER_SIDES) for (const [view, zoom, yaw, tilt] of CORNER_VIEWS) {
     const camera = { centerX: x + spot.radius, centerZ: z + offset, tilt, yaw, zoom };

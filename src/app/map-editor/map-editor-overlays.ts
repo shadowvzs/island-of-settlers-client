@@ -118,7 +118,8 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   const cliffBrush = createCliffBrushEditor(world, store, terrain, refreshFormations);
   const rockFormations = createRockFormationEditor(world, store, history, onEdit, refreshFormations,
     () => listBuildingSites(world, options.editor.getSettlementBuildings?.() ?? []));
-  const ramps = createRampEditor(world, store, history, terrain, onEdit);
+  const ramps = createRampEditor(world, store, history, terrain,
+    (x, y, z) => renderer.projectToViewport(x, y, z), onEdit);
   const scenarioEditor = createScenarioEditor(world, store, history, onEdit, library.play);
   const scriptWindow = createScriptWindow(viewport, { i18n, mapExits: library.campaignExits, onEdit,
     onTestPlay: library.testPlay, store, world });

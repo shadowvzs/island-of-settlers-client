@@ -202,7 +202,7 @@ const createControllers = (): EditorPanelControllers => {
   return {
     catalogWarning: null,
     cliffBrush: createCliffBrushEditor(world, store, terrain, noop),
-    ramps: createRampEditor(world, store, history, terrain, noop),
+    ramps: createRampEditor(world, store, history, terrain, (x, y) => ({ x, y }), noop),
     close: noop,
     coast: createCoastReshapeEditor(world, viewport, renderer, terrain, history, store, noop, noop),
     decorationPalette: createDecorationPaletteEditor(world, store, history, decorations, noop),

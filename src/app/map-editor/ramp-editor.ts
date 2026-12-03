@@ -1,12 +1,15 @@
+import { isCliffWallCell } from "../../shared/world/cliff-relief";
 import { countUnreachableBuildable } from "../../shared/world/editing/cliffs/cliff-reachability";
 import { checkRampChange, createRampSculpt } from "../../shared/world/editing/ramps/ramp-sculpt";
 import { getRampRegion } from "../../shared/world/editing/ramps/ramp-window";
+import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { listRamps, RAMP_LIMITS, type RampParams, type RampPoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import { REFUSAL_HINTS } from "./editor-catalog";
 import type { EditorHistory } from "./editor-history";
 import { type EditorStore, isSameTool } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
+import { layDragOnRampPlane, type ProjectPoint } from "./ramp-drag-plane";
 import { type RampGhost, toPlacedGhost, toPlanGhost } from "./ramp-ghost";
 import {
   createDefaultRampFields, getRampReadout, nextRampId, type RampSettings, toRampFields, toRampOptions,
@@ -26,9 +29,13 @@ export const RAMP_TOOL = "ramp";
  * rebuild are the Cliff brush's own); a refused change never reaches the world.
  */
 export const createRampEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
-  terrain: TerrainTool, onEdit: () => boolean | void) => {
+  terrain: TerrainTool, project: ProjectPoint, onEdit: () => boolean | void) => {
   const section = createSectionStore(createDefaultRampFields());
-  const path = createRampPathInput();
+  const ground = {
+    heightAt: (x: number, z: number) => sampleSmooth(world, world.heights, x, z),
+    isWall: (x: number, z: number) => isCliffWallCell(world, Math.floor(x), Math.floor(z))
+  };
+  const path = createRampPathInput(points => layDragOnRampPlane(points, ground, project));
   let preview: { key: string; ghost: RampGhost } | null = null;
 
   const isArmed = () => isSameTool(store.getState().tool, RAMP_TOOL, 0);
