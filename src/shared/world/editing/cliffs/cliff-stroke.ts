@@ -10,8 +10,8 @@ import {
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
 import {
-  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, MAX_CLIFF_TOP_HEIGHT,
-  RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
+  CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, LIFT_EPSILON,
+  MAX_CLIFF_TOP_HEIGHT, RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
 } from "./constants";
 
 export type CliffMode = typeof CLIFF_MODES[number];
@@ -168,6 +168,19 @@ export const stepStrokeVertex = (world: WorldData, state: TerrainEditState, stro
   lift[vertex] = lift[vertex]! + raised - height;
   noteChanged(stroke, vertex, height);
   return writeVertexHeight(world, state, vertex, raised);
+};
+
+/**
+ * Moves a vertex the ledge rule settles (a lower tier's one-vertex tip, a pocket between two upper walls) to
+ * `height`; its lift follows the move. Returns whether water changed.
+ */
+export const moveStrokeVertex = (world: WorldData, state: TerrainEditState, stroke: CliffStroke, vertex: number,
+  height: number) => {
+  const lift = ensureLift(world), start = world.heights[vertex]!;
+  const remaining = lift[vertex]! - (start - height);
+  lift[vertex] = Math.abs(remaining) <= LIFT_EPSILON ? 0 : remaining;
+  noteChanged(stroke, vertex, start);
+  return writeVertexHeight(world, state, vertex, height);
 };
 
 /**

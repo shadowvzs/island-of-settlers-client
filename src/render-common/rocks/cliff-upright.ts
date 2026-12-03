@@ -178,10 +178,26 @@ export const createCliffUpright = (world: WorldData, grids: readonly SkirtGrid[]
 
 /** How far inside both slabs (field units) a terrain vertex must lie to be culled. */
 const CULL_DEPTH = 0.02;
+/** Least upward share of a terrain triangle's normal from which it is a top (always drawn: terrain wins on tops). */
+const TOP_UPWARD = 0.7;
+/** Corners inside the slab from which an overhanging (slightly down-facing) wall triangle is hidden. */
+const OVERHANG_INSIDE = 2;
+
+/** Upward share (normal y; negative for a triangle the upright folded over) of a drawn terrain triangle. */
+const upwardOf = (positions: Float32Array, a: number, b: number, c: number) => {
+  const ax = positions[a * 3]!, ay = positions[a * 3 + 1]!, az = positions[a * 3 + 2]!;
+  const ux = positions[b * 3]! - ax, uy = positions[b * 3 + 1]! - ay, uz = positions[b * 3 + 2]! - az;
+  const vx = positions[c * 3]! - ax, vy = positions[c * 3 + 1]! - ay, vz = positions[c * 3 + 2]! - az;
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const length = Math.hypot(nx, ny, nz);
+  return length === 0 ? 0 : ny / length;
+};
 
 /**
- * Which drawn terrain triangles the slab hides (rendering only): every vertex inside the detailed and the lite slab.
- * The open edge the cull leaves then always lies inside the rock, so no slit or hole shows at any camera angle.
+ * Which drawn terrain triangles the slab hides (rendering only): steep upright wall triangles with every vertex inside
+ * the detailed and the lite slab, overhanging ones mostly inside it, and tops the upright folded over (facing down).
+ * A top triangle is always drawn (terrain wins on tops: the slab's top keeps under it), so no hole opens where a slab
+ * top dips; the open edge the cull leaves lies inside the rock at any camera angle.
  */
 export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Array) => {
   const flags = new Int8Array(positions.length / 3).fill(-1);
@@ -192,5 +208,12 @@ export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Ar
     flags[vertex] = Number(inside);
     return inside;
   };
-  return (a: number, b: number, c: number) => isInside(a) && isInside(b) && isInside(c);
+  return (a: number, b: number, c: number) => {
+    const upward = upwardOf(positions, a, b, c);
+    // a top the upright folded over (facing down) is never ground: the tops and the slab cover it
+    if (upward <= -TOP_UPWARD) return true;
+    const inside = Number(isInside(a)) + Number(isInside(b)) + Number(isInside(c));
+    // an overhanging wall triangle mostly in the rock pokes its edge out past a corner of the slab: the slab draws it
+    return upward < 0 ? inside >= OVERHANG_INSIDE : upward < TOP_UPWARD && inside === 3;
+  };
 };

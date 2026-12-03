@@ -1,7 +1,9 @@
 import { type CellRegion, expandRegion, forEachRegionCell, isInRegion, isRegionEmpty } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
 import type { CliffStroke } from "./cliff-stroke";
-import { CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
+import {
+  CLIFF_MIN_DROP, CLIFF_SHORE_HEIGHT, CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE, LIFT_EPSILON
+} from "./constants";
 
 /** Lowest and highest corner and whether a corner is wet, of one cell. */
 export const readCorners = (world: WorldData, x: number, z: number) => {
@@ -44,14 +46,27 @@ const isAutoWall = (world: WorldData, x: number, z: number) => {
   return getLocalDrop(world, x, z) >= minimumDrop;
 };
 
+/** How a vertex ended the stroke against its start: 1 moved up, -1 moved down, 0 where it began. */
+const readStrokeMove = (world: WorldData, stroke: CliffStroke, vertex: number) => {
+  const start = stroke.origin.get(vertex);
+  if (start === undefined || !stroke.changed.has(vertex)) return 0;
+  const move = world.heights[vertex]! - start;
+  if (Math.abs(move) <= LIFT_EPSILON) return 0;
+  return Math.sign(move);
+};
+
 /**
- * Sheer's rule for one cell: on the stroke's outline (a corner it lifted and one it did not) with a corner rise of at
- * least 1.0. Natural steps inside the painted area stay ordinary ground (they are not the stroke's wall).
+ * Sheer's rule for one cell: on the stroke's outline (a corner it moved and one it did not move the same way: a ledge
+ * tip the ledge rule dropped beside a lifted corner too) with a corner rise of at least 1.0. Natural steps inside the
+ * painted area stay ordinary ground (they are not the stroke's wall).
  */
 const isSheerWall = (world: WorldData, stroke: CliffStroke, x: number, z: number) => {
   const { high, low, vertices } = readCorners(world, x, z);
-  const lifted = vertices.filter(vertex => stroke.changed.has(vertex)).length;
-  return high - low >= CLIFF_WALL_RISE.sheer && lifted > 0 && lifted < vertices.length;
+  if (high - low < CLIFF_WALL_RISE.sheer) return false;
+  const moves = vertices.map(vertex => readStrokeMove(world, stroke, vertex));
+  const up = moves.filter(move => move > 0).length, down = moves.filter(move => move < 0).length;
+  if (up + down === 0) return false;
+  return up < vertices.length && down < vertices.length;
 };
 
 /** A wall cell stays a wall (hysteresis) until its corner rise falls below 0.9. */

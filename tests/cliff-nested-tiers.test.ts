@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { type CliffSkirtField, createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
@@ -5,8 +7,11 @@ import { sampleSkirtGrid } from "../src/render-common/formations/cliff-skirt-gri
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
 import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
 import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
+import { isAnyCliffWallCell, measureCliffDistance } from "../src/shared/world/cliff-relief";
+import { isInLevelWindow } from "../src/shared/world/editing/cliffs/cliff-ledges";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
+import { deriveSeed } from "../src/shared/world/rng";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
 import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
@@ -22,6 +27,42 @@ const terraceWorld = () => {
   brushStroke(world, state, { ...SHEER, levels: 5, radius: 7 }, [{ x: 32, z: 32 }]);
   brushStroke(world, state, { ...SHEER, levels: 3, radius: 4 }, [{ x: 29.5, z: 32 }]);
   brushStroke(world, state, { ...SHEER, levels: 4, radius: 3.5 }, [{ x: 35, z: 32 }]);
+  return world;
+};
+
+/** The review island's world seed (the editor derives the Cliff brush's seed from it). */
+const REVIEW_WORLD_SEED = 123;
+
+const TERRACE_FIXTURE_URL = new URL("./fixtures/terrace-3-ground.json", import.meta.url);
+const TERRACE_FIXTURE = JSON.parse(readFileSync(TERRACE_FIXTURE_URL, "utf8")) as
+  { heights: number[][]; origin: [number, number]; spot: [number, number] };
+
+/** The review spot's centre (world cells). */
+const REAL_SPOT = TERRACE_FIXTURE.spot;
+
+/** The 64-cell test world's centre. */
+const TEST_CENTRE = [32, 32] as const;
+
+/**
+ * Terrace-3 replayed exactly as reviewed: the review spot's own ground (tests/fixtures/terrace-3-ground.json: a level
+ * room that rolls down past its south foot) at its own place on a 128-cell world, the editor's brush seed and strokes.
+ */
+const realTerraceWorld = () => {
+  const { heights, origin, spot } = TERRACE_FIXTURE;
+  const world = flatWorld(128), state = createTerrainEditState(), stride = world.cellsX + 1;
+  // the heights as reviewed (the Sheer brush snaps to whole cliff levels): the room's level all round the fixture
+  world.heights.fill(heights[spot[1] - origin[1]]![spot[0] - origin[0]]!);
+  heights.forEach((row, dz) => row.forEach((height, dx) => {
+    world.heights[(origin[1] + dz) * stride + origin[0] + dx] = height;
+  }));
+  world.seed = REVIEW_WORLD_SEED;
+  // the review island's sea level: its south foot runs down to the shore (no wall on the beach)
+  world.seaLevel = 0;
+  world.waterSurface.fill(0);
+  const brush = { ...SHEER, seed: deriveSeed(REVIEW_WORLD_SEED, "cliff-brush") }, [x, z] = spot;
+  brushStroke(world, state, { ...brush, levels: 5, radius: 7 }, [{ x, z }]);
+  brushStroke(world, state, { ...brush, levels: 3, radius: 4 }, [{ x: x - 2.5, z }]);
+  brushStroke(world, state, { ...brush, levels: 4, radius: 3.5 }, [{ x: x + 3, z }]);
   return world;
 };
 
@@ -55,12 +96,16 @@ const roughStackWorld = () => {
   return world;
 };
 
+/** Distance (cells) from a wall cell within which grass roots are checked (the skirt grid's wall search). */
+const CLIFF_BAND = 3;
+
 /**
  * Grass blade roots (the ring's samples blended bilinearly, as the blade shader does) that do not stand on the drawn
  * level ground under them: hanging down a face, floating over a notch or rooted in the rock.
  */
-const findStrayGrassRoots = (world: WorldData) => {
-  const scene = mergeScenes(sceneOf(collectTerrain(world)), sceneOf(collectSkirts(world).full));
+const findStrayGrassRoots = (world: WorldData, [centreX, centreZ]: readonly [number, number]) => {
+  const scene = mergeScenes(sceneOf(collectTerrain(world, [centreX, centreZ])),
+    sceneOf(collectSkirts(world, [centreX, centreZ]).full));
   const sample = createGrassRingGroundSampler(world), spacing = GRASS_RING_SAMPLE_SPACING;
   const samples = new Map<string, Float32Array>();
   const sampleAt = (column: number, row: number) => {
@@ -75,7 +120,9 @@ const findStrayGrassRoots = (world: WorldData) => {
   };
   const stray: string[] = [];
   let roots = 0;
-  for (let z = 20; z <= 44; z += 0.21) for (let x = 20; x <= 44; x += 0.21) {
+  for (let z = centreZ - 12; z <= centreZ + 12; z += 0.21) for (let x = centreX - 12; x <= centreX + 12; x += 0.21) {
+    // the walls' band only: the real ground's own steep knolls (no cliff) are not the skirt's ground
+    if (measureCliffDistance(world, x, z, CLIFF_BAND, isAnyCliffWallCell) >= CLIFF_BAND) continue;
     const column = Math.floor(x / spacing), row = Math.floor(z / spacing);
     const fx = x / spacing - column, fz = z / spacing - row;
     const corners = [sampleAt(column, row), sampleAt(column + 1, row), sampleAt(column, row + 1),
@@ -100,30 +147,44 @@ const highestLip = (field: CliffSkirtField, x: number, z: number) =>
 const FACE_STEP = 0.5;
 const FACE_RISE = 0.6;
 
-/** Points up the faces of the terrace's wall cells (between each cell's lowest and highest corner). */
-const listFacePoints = (world: WorldData) => {
-  const stride = world.cellsX + 1, points: Vec3[] = [];
-  for (let cellZ = 22; cellZ < 42; cellZ += 1) for (let cellX = 22; cellX < 42; cellX += 1) {
-    const corner = cellZ * stride + cellX;
-    const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
-    const low = Math.min(...heights), high = Math.max(...heights);
-    if (high - low < 1) continue;
-    for (let dz = FACE_STEP / 2; dz < 1; dz += FACE_STEP) for (let dx = FACE_STEP / 2; dx < 1; dx += FACE_STEP) {
-      for (let y = low + FACE_RISE / 2; y < high; y += FACE_RISE) points.push([cellX + dx, y, cellZ + dz]);
-    }
+/** Points up one wall cell's face (between the cell's lowest and highest corner). */
+const addCellFacePoints = (world: WorldData, cellX: number, cellZ: number, points: Vec3[]) => {
+  const stride = world.cellsX + 1, corner = cellZ * stride + cellX;
+  const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
+  const low = Math.min(...heights), high = Math.max(...heights);
+  if (high - low < 1) return;
+  for (let dz = FACE_STEP / 2; dz < 1; dz += FACE_STEP) for (let dx = FACE_STEP / 2; dx < 1; dx += FACE_STEP) {
+    for (let y = low + FACE_RISE / 2; y < high; y += FACE_RISE) points.push([cellX + dx, y, cellZ + dz]);
+  }
+};
+
+/** Points up the faces of the terrace's wall cells, within ten cells of its centre. */
+const listFacePoints = (world: WorldData, [centreX, centreZ]: readonly [number, number]) => {
+  const points: Vec3[] = [];
+  for (let cellZ = centreZ - 10; cellZ < centreZ + 10; cellZ += 1) {
+    for (let cellX = centreX - 10; cellX < centreX + 10; cellX += 1) addCellFacePoints(world, cellX, cellZ, points);
   }
   return points;
 };
+
+/** Depth (field units) inside the rock from which a face point is one the rock must cover. */
+const SOLID_DEPTH = 0.04;
 
 /**
  * View rays (every VIEW_DIRECTIONS tilt and yaw, from 30 units back) aimed at the ground around the terrace's stack
  * and up its walls' faces that show the background or an interior (a ledge's foot, a slit along a seam between
  * steps, a wall's end, a see-through notch in a face's relief).
  */
-const findHoles = (world: WorldData, set: "full" | "lite") => {
-  const scene = mergeScenes(sceneOf(collectTerrain(world)), sceneOf(collectSkirts(world)[set]));
-  const targets: Vec3[] = listFacePoints(world);
-  for (let x = 22; x <= 42; x += 0.23) for (let z = 22; z <= 42; z += 0.23) {
+const findHoles = (world: WorldData, set: "full" | "lite", centre: readonly [number, number]) => {
+  const scene = mergeScenes(sceneOf(collectTerrain(world, centre)), sceneOf(collectSkirts(world, centre)[set]));
+  const [centreX, centreZ] = centre;
+  const field = createCliffSkirtField(world, { overlap: 1.2, rect: {
+    maxX: centreX + 16, maxZ: centreZ + 16, minX: centreX - 16, minZ: centreZ - 16
+  } })!;
+  // only face points the rock covers (a point past a face's relief is open air: it may show the sky)
+  const sdf = set === "lite" ? field.liteSdf : field.sdf;
+  const targets: Vec3[] = listFacePoints(world, centre).filter(([x, y, z]) => sdf(x, y, z) < -SOLID_DEPTH);
+  for (let x = centreX - 10; x <= centreX + 10; x += 0.23) for (let z = centreZ - 10; z <= centreZ + 10; z += 0.23) {
     targets.push([x, sampleSmooth(world, world.heights, x, z), z]);
   }
   const holes: string[] = [];
@@ -137,8 +198,9 @@ const findHoles = (world: WorldData, set: "full" | "lite") => {
 };
 
 /**
- * Share of view rays the detailed set may still show a hole on: a fold of its fitted relief where a one-cell sliver
- * of a lower step stands against an upper wall's corner (a pixel or two; Minimal shows none).
+ * Share of view rays the detailed set may still show a hole on: a fold of its fitted relief at a one-vertex jog of a
+ * wall's outline or where a one-cell sliver of a lower step stands against an upper wall's corner (a pixel or two;
+ * Minimal shows none).
  */
 const FULL_HOLE_SHARE = 1e-4;
 
@@ -169,7 +231,40 @@ const findNarrowSteps = (world: WorldData) => {
   return narrow;
 };
 
+/**
+ * Lower tiers' top vertices next to an upper tier (within a vertex) with their own lip under two cells away and no
+ * 2x2-cell window at their level: a ledge too narrow to draw, or a corner where two walls touch at one vertex.
+ */
+/** Height difference from which two vertices stand on different tiers (half a cliff level: tiers follow the ground). */
+const TIER_STEP = 0.55;
+
+const findNarrowLedges = (world: WorldData) => {
+  const stride = world.cellsX + 1, narrow: string[] = [];
+  const heightOf = (vertex: number) => world.heights[vertex]!;
+  const hasNear = (x: number, z: number, reach: number, test: (height: number) => boolean) => {
+    for (let dz = -reach; dz <= reach; dz += 1) for (let dx = -reach; dx <= reach; dx += 1) {
+      if (test(world.heights[(z + dz) * stride + x + dx]!)) return true;
+    }
+    return false;
+  };
+  for (let z = 3; z < world.cellsZ - 3; z += 1) for (let x = 3; x < world.cellsX - 3; x += 1) {
+    const vertex = z * stride + x, level = world.heights[vertex]!;
+    if (!(world.cliffLift![vertex]! > 0.01)) continue;
+    const underWall = hasNear(x, z, 1, height => height > level + TIER_STEP);
+    if (!underWall || !hasNear(x, z, 2, height => height < level - TIER_STEP)) {
+      continue;
+    }
+    if (!isInLevelWindow(world, heightOf, x, z, level)) narrow.push(`${x},${z}`);
+  }
+  return narrow;
+};
+
 describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
+  it.each([["terrace", terraceWorld], ["real terrace", realTerraceWorld], ["rough stack", roughStackWorld]] as const)(
+    "leaves no ledge under two cells and no corner where two walls touch at one vertex (%s)", (_, createWorld) => {
+      expect(findNarrowLedges(createWorld())).toEqual([]);
+    });
+
   it("leaves no pillar or sliver narrower than two cells on a lower top (Sheer strokes over lifted ground)", () => {
     expect(findNarrowSteps(terraceWorld())).toEqual([]);
   });
@@ -179,17 +274,24 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     expect(field.grids.length).toBeGreaterThanOrEqual(2);
   });
 
-  it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(
+  it.each([
+    ["terrace", terraceWorld, TEST_CENTRE], ["real terrace", realTerraceWorld, REAL_SPOT],
+    ["rough stack", roughStackWorld, TEST_CENTRE]
+  ] as const)(
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
-    (_, createWorld) => {
-      const { roots, stray } = findStrayGrassRoots(createWorld());
+    (_, createWorld, centre) => {
+      const { roots, stray } = findStrayGrassRoots(createWorld(), centre);
       expect(roots).toBeGreaterThan(5000);
       expect(stray, stray.slice(0, 12).join("  ")).toEqual([]);
     }, 120_000);
 
-  it.each(["full", "lite"] as const)(
-    "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s set)", set => {
-      const { holes, rays } = findHoles(terraceWorld(), set);
+  it.each([
+    ["terrace", terraceWorld, "full", TEST_CENTRE], ["terrace", terraceWorld, "lite", TEST_CENTRE],
+    ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT]
+  ] as const)(
+    "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s, %s set)",
+    (_, createWorld, set, centre) => {
+      const { holes, rays } = findHoles(createWorld(), set, centre);
       const allowed = set === "lite" ? 0 : Math.floor(rays * FULL_HOLE_SHARE);
       expect(holes.length, holes.slice(0, 8).join("  ")).toBeLessThanOrEqual(allowed);
     }, 300_000);

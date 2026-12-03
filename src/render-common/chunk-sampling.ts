@@ -317,6 +317,27 @@ const applyFaceUpright = (
 };
 
 /**
+ * The drawn position of a terrain render vertex (the chunk sampler's own moves: the face and Cliff brush uprights),
+ * for meshes fitted to the terrain as drawn (the cliff skirt's top under the turf).
+ */
+export const createTerrainPositionSampler = (world: WorldData, region: VertexRegion, cliffField: CliffSkirtField) => {
+  const attributes = createVertexAttributes(1), shift = new Float32Array(2), offset = new Float32Array(3);
+  const upright = getFaceUpright(world, "terrain", false, region);
+  const cliffUpright = createCliffUpright(world, cliffField.grids, 1 / RENDER_SUBDIVISION);
+  return (x: number, z: number, out: Float32Array) => {
+    const { positions } = attributes;
+    positions[0] = x;
+    positions[1] = sampleSmooth(world, world.heights, x, z);
+    positions[2] = z;
+    if (upright?.active) applyFaceUpright(upright, world, attributes, 0, shift);
+    applyCliffUpright(cliffUpright, attributes, 0, x, z, offset);
+    out[0] = positions[0]!;
+    out[1] = positions[1]!;
+    out[2] = positions[2]!;
+  };
+};
+
+/**
  * Creates a sampler that fills one render vertex at fractional world coordinates; `preview`
  * leaves the rock contact band out (map editor: an instant look at new heights). `region` (the
  * chunk's vertices) enables the upright rock faces of the terrain surface, `cliffField` (its cliff skirt) the upright

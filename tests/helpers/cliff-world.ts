@@ -14,9 +14,9 @@ export const SHEER: CliffBrushSettings = {
   levels: 1, mode: "sheer", radius: 6, roughness: 0.4, seed: 7, strength: 0.2, style: "cliff"
 };
 
-/** A private copy of the flat 64-cell hunting world: dry ground at height 2, sea level -1, no scenario. */
-export const flatWorld = () => {
-  const world = structuredClone(huntingWorld());
+/** A private copy of the flat hunting world (64 cells): dry ground at height 2, sea level -1, no scenario. */
+export const flatWorld = (size = 64) => {
+  const world = structuredClone(huntingWorld(size));
   world.waterDepth.fill(0);
   world.waterSurface.fill(world.seaLevel);
   world.riverDistance.fill(64);

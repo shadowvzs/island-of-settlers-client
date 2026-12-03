@@ -22,7 +22,7 @@ import { clamp, hash3, roundMax, smoothMin, smoothstep, valueNoise2 } from "./sd
 /** Horizontal margin (world units) of the face outside the break line: above every LOD's error. */
 const SKIRT_MARGIN = 0.24;
 /** How far under the top level the slab's top lies (z-fight rule: at least 0.04 under the top ground). */
-const SKIRT_SINK = 0.045;
+export const SKIRT_SINK = 0.045;
 /** How far (cells) the slab reaches inward under the top, past the break line (its tuck). */
 const SKIRT_TUCK = 0.5;
 /** Fall of the slab top's tuck per cell inward of the break line: under the top, crossing its dipped edge row. */
@@ -118,6 +118,11 @@ export interface CliffSkirtField {
    * nested tiers the lowest step's (a lower step's face under a narrow ledge is not buried by the upper foot).
    */
   ground: (x: number, z: number) => number;
+  /**
+   * The largest lip level difference (world units) around a point within one step's walls: a tier corner, where a low
+   * wall's end meets a taller wall standing on the same foot (the slab's top steps up there).
+   */
+  lipStep: (x: number, z: number) => number;
   /** 0 at the wall's foot .. 1 at its lip, or a reference wall's height over the foot on a taller wall. */
   heightOnWall: (x: number, y: number, z: number) => number;
   rockType: RockType;
@@ -422,6 +427,21 @@ const createDepthUnderTop = (layers: readonly SkirtLayer[], ownerAt: ReturnType<
     return depth === Infinity ? ownerDepth : depth;
   };
 
+/** Offsets (cells) around a point over which the lip step is read. */
+const LIP_STEP_REACH = 0.5;
+
+/** The largest lip level difference around a point within any step's band (see CliffSkirtField.lipStep). */
+const createLipStep = (layers: readonly SkirtLayer[]) => (x: number, z: number) => {
+  let step = 0;
+  for (const { at, grid } of layers) {
+    if (at(grid.wallDistance, x, z) >= BAND_LIMIT) continue;
+    const highs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) =>
+      at(grid.high, x + dx! * LIP_STEP_REACH, z + dz! * LIP_STEP_REACH));
+    step = Math.max(step, Math.max(...highs) - Math.min(...highs));
+  }
+  return step;
+};
+
 /** The skirt field of one chunk rect, or null when no face wall lies within reach of it. */
 export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOptions): CliffSkirtField | null => {
   const { overlap, rect } = options;
@@ -460,6 +480,7 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     depthUnderTop: createDepthUnderTop(layers, ownerAt),
     distance, grids, ground: lowestGround,
     heightOnWall: (x, y, z) => ownerAt(x, y, z).heightOnWall(x, y, z),
+    lipStep: createLipStep(layers),
     liteSdf: (x, y, z) => union(x, y, z, true) * FIELD_SCALE, rockType,
     sdf: (x, y, z) => distance(x, y, z) * FIELD_SCALE,
     topPoint: (x, z) => stepAt(x, z).topPoint(x, z),

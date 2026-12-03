@@ -1,9 +1,11 @@
+import { CLIFF_LEVEL_HEIGHT } from "../../constants";
 import { type CellRegion, expandRegion, isRegionEmpty } from "../../grid-geometry";
 import type { WorldData } from "../../world-data";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
+import { resolveNarrowLedges } from "./cliff-ledges";
 import { isCliffProtectedVertex } from "./cliff-protection";
 import { addNarrowStepVertices, addSpikeVertices, findSheerDents } from "./cliff-spikes";
-import { type CliffStroke, stepStrokeVertex, writeVertexHeight } from "./cliff-stroke";
+import { type CliffStroke, moveStrokeVertex, stepStrokeVertex, writeVertexHeight } from "./cliff-stroke";
 import {
   clearCliffWallProps, type CliffWallPropChanges, hasQuarryRockIn, planQuarryRockMoves
 } from "./cliff-wall-props";
@@ -64,6 +66,16 @@ const restoreRockCells = (world: WorldData, state: TerrainEditState, stroke: Cli
   return { restored, waterChanged };
 };
 
+/** Rounds of the ledge, narrow step and teeth rules (one's change can leave work for another). */
+const SETTLE_ROUNDS = 8;
+/** Share of a stroke's raised vertices the ledge rule may return to widen ledges. */
+const WIDEN_SHARE = 0.15;
+
+/** A lowering stroke's ledge result (only a raise leaves ledges on lower tiers' tops). */
+const NO_LEDGES = {
+  dropped: new Set<number>(), filled: new Set<number>(), merged: new Set<number>(), widened: new Set<number>()
+} as const;
+
 /**
  * Sheer teeth (2026-12-02 review): a vertex the stroke lifted that stands alone (three axis neighbours unlifted) or
  * as a one-vertex-wide sliver, as a wobbly outline leaves on uneven ground, goes back to its ground: no isolated
@@ -71,18 +83,42 @@ const restoreRockCells = (world: WorldData, state: TerrainEditState, stroke: Cli
  * either, and no pit or pocket is left inside a raised top. Returns whether water changed.
  */
 const dropSheerTeeth = (world: WorldData, state: TerrainEditState, stroke: CliffStroke) => {
-  const teeth = new Set<number>();
+  const stride = world.cellsX + 1;
   const keeps = (x: number, z: number) => isCliffProtectedVertex(world, stroke.protectedVertices, x, z);
+  // a vertex a ledge rule moved stays where it went (no rule turns it back: the rounds settle)
+  const settled = new Set<number>();
+  const keepsSettled = (x: number, z: number) => settled.has(z * stride + x) || keeps(x, z);
   let waterChanged = false;
+  const raise = (vertex: number) => {
+    waterChanged = stepStrokeVertex(world, state, stroke, vertex) || waterChanged;
+  };
+  const restore = (vertex: number) => {
+    waterChanged = restoreStrokeVertex(world, state, stroke, vertex) === true || waterChanged;
+  };
+  const moveTo = (vertex: number, height: number) => {
+    waterChanged = moveStrokeVertex(world, state, stroke, vertex, height) || waterChanged;
+  };
+  // widenings return at most a share of the stroke's raised vertices (the stroke's tier stays what was drawn)
+  const widenBudget = { left: Math.floor(stroke.origin.size * WIDEN_SHARE) };
   // a raise leaves no pit or pocket in its new top: the dents go up with it
-  if (stroke.settings.levels > 0) {
-    for (const vertex of findSheerDents(world, stroke.origin, keeps)) {
-      waterChanged = stepStrokeVertex(world, state, stroke, vertex) || waterChanged;
-    }
+  if (stroke.settings.levels > 0) for (const vertex of findSheerDents(world, stroke.origin, keeps)) raise(vertex);
+  for (let round = 0; round < SETTLE_ROUNDS; round += 1) {
+    // a raise on a lower tier's top leaves no ledge under two cells: widened or merged into one wall
+    const ledges = stroke.settings.levels > 0
+      ? resolveNarrowLedges(world, {
+        keeps: keepsSettled, moveTo, origin: stroke.origin, restore,
+        step: stroke.settings.levels * CLIFF_LEVEL_HEIGHT, widenBudget
+      })
+      : NO_LEDGES;
+    // a filled pocket stays open to the next round's ledge rule (a corner it leaves goes up with the wall)
+    const moved = [...ledges.dropped, ...ledges.merged, ...ledges.widened];
+    for (const vertex of moved) settled.add(vertex);
+    const teeth = new Set<number>();
+    addNarrowStepVertices(world, stroke.origin, teeth, keepsSettled);
+    addSpikeVertices(world, () => stroke.changed, teeth, keepsSettled);
+    for (const vertex of teeth) restore(vertex);
+    if (moved.length + ledges.filled.size + teeth.size === 0) break;
   }
-  addNarrowStepVertices(world, stroke.origin, teeth, keeps);
-  addSpikeVertices(world, () => stroke.changed, teeth, keeps);
-  for (const vertex of teeth) waterChanged = restoreStrokeVertex(world, state, stroke, vertex) === true || waterChanged;
   return waterChanged;
 };
 

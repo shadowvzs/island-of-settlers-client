@@ -2,10 +2,11 @@ import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { toGroundVariantTile } from "../../shared/world/ground-variants";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
 import { toByte } from "../color";
+import { createDrawnTerrainTop } from "../rocks/drawn-terrain-top";
 import { packTintByte, type RockMeshData } from "../rocks/rock-mesh";
 import { getWetness, type RockTerrain } from "../rocks/rock-terrain";
 import { getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
-import { type CliffSkirtField, createCliffSkirtField, LIP_OFFSET } from "./cliff-skirt-field";
+import { type CliffSkirtField, createCliffSkirtField, LIP_OFFSET, SKIRT_SINK } from "./cliff-skirt-field";
 import type { SkirtRect } from "./cliff-skirt-grid";
 import { sdfOcclusion, simplifyTo } from "./formation-mesh";
 import type { SdfBounds } from "./sdf-field";
@@ -212,6 +213,11 @@ export interface CliffSkirtMesh {
 
 /** Depth under the top (world units) within which the slab's lip is meshed smooth (not feature-fitted). */
 const LIP_UNFITTED = 0.25;
+/**
+ * Lip step (world units) from which a tier corner is meshed smooth: the slab's top steps up there within a lattice
+ * cell, where fitted vertices fold over (a hole through the corner).
+ */
+const CORNER_UNFITTED = 1;
 /** Depth under the top (world units) within which the slab's rim vertices are locked. */
 const RIM_LOCK_DEPTH = 0.2;
 
@@ -229,19 +235,43 @@ const lockRim = (lock: Uint8Array, position: Float32Array, field: CliffSkirtFiel
   }
 };
 
+/** Least upward share of a skirt vertex's normal that makes it part of a top (rock under the turf). */
+const TOP_FACING = 0.5;
+/** Height (world units) over the drawn top within which an up-facing skirt vertex is pressed under it. */
+const TOP_CLAMP_REACH = 0.5;
+
+type DrawnTop = ReturnType<typeof createDrawnTerrainTop>;
+
+/**
+ * Presses the slab's up-facing vertices over a top under the drawn terrain there (its own render triangles, less the
+ * sink): terrain wins on tops, no rock pokes through the turf and no back face shows past it. Faces and the upper
+ * walls standing on a ledge keep their shape (they do not face up, or stand far over the ledge).
+ */
+const pressUnderDrawnTop = (mesh: SdfMesh, field: CliffSkirtField, drawnTop: DrawnTop) => {
+  const { normal, position } = mesh;
+  for (let vertex = 0; vertex < position.length / 3; vertex += 1) {
+    const x = position[vertex * 3]!, y = position[vertex * 3 + 1]!, z = position[vertex * 3 + 2]!;
+    if (normal[vertex * 3 + 1]! < TOP_FACING || field.breakDistance(x, z) >= 0) continue;
+    const top = drawnTop(x, z);
+    if (top === undefined || y <= top - SKIRT_SINK || y > top + TOP_CLAMP_REACH) continue;
+    position[vertex * 3 + 1] = top - SKIRT_SINK;
+  }
+};
+
 /** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
 const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
-  layerAt: GroundLayerAt) => {
+  layerAt: GroundLayerAt, drawnTop: DrawnTop) => {
   const { cell } = CLIFF_SKIRT_DETAIL;
   // cliff faces are jointed rock in every material (crisp joints and facets, owner 2026-12-02); the lip is not fitted:
   // its thin rounding lies under a lattice cell, where a fitted edge zigzags into teeth along the top
   const sharpenAt = lite ? () => false
     : (x: number, y: number, z: number) => y > field.ground(x, z) + SHARP_CLEARANCE &&
-      field.depthUnderTop(x, y, z) > LIP_UNFITTED;
+      field.depthUnderTop(x, y, z) > LIP_UNFITTED && field.lipStep(x, z) < CORNER_UNFITTED;
   const meshed = meshSignedDistance(lite ? field.liteSdf : field.sdf, alignBounds(field.bounds, cell), cell, {
     sharpen: true, sharpenAt
   });
   const mesh = compactMesh(meshed, keepOwnedVisible(meshed, field, rect));
+  pressUnderDrawnTop(mesh, field, drawnTop);
   const lock = lockJoins(mesh.position, rect);
   // the rim stays exact (simplification may not lift the level top through the drawn top or notch the lip)
   lockRim(lock, mesh.position, field);
@@ -308,9 +338,9 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const field = createCliffSkirtField(world, { overlap: CHUNK_OVERLAP, rect });
   if (!field) return null;
   const { errors, trianglesPerCell } = CLIFF_SKIRT_DETAIL;
-  const layerAt = createGroundLayerSampler(world);
-  const detailed = meshSkirtPart(field, terrain, rect, false, layerAt);
-  const coarse = meshSkirtPart(field, terrain, rect, true, layerAt);
+  const layerAt = createGroundLayerSampler(world), drawnTop = createDrawnTerrainTop(world, rect, field);
+  const detailed = meshSkirtPart(field, terrain, rect, false, layerAt, drawnTop);
+  const coarse = meshSkirtPart(field, terrain, rect, true, layerAt, drawnTop);
   if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
   const { lock, mesh } = detailed;
   // even triangles: a sliver folded over on the level top would show as a pinhole

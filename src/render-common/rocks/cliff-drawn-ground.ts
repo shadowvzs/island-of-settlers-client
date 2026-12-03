@@ -1,4 +1,5 @@
 import { hasCliffCells, isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
+import { CLIFF_LEVEL_HEIGHT } from "../../shared/world/constants";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import { sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
@@ -52,6 +53,28 @@ const createBlockGrids = (world: WorldData) => {
   };
 };
 
+/** Height (world units) from a step's lip and foot within which ground stands on neither (a middle tier's). */
+const LOWER_TIER_DROP = CLIFF_LEVEL_HEIGHT * 0.5;
+
+/** Whether a cell has a corner on a tier between a step's foot and its lip (a three-tier junction cell). */
+const hasMiddleTierCorner = (world: WorldData, x: number, z: number, low: number, lip: number) => {
+  const stride = world.cellsX + 1, cellX = Math.min(world.cellsX - 1, Math.floor(x));
+  const corner = Math.min(world.cellsZ - 1, Math.floor(z)) * stride + cellX;
+  return [corner, corner + 1, corner + stride, corner + stride + 1].some(vertex =>
+    world.heights[vertex]! > low + LOWER_TIER_DROP && world.heights[vertex]! < lip - LOWER_TIER_DROP);
+};
+
+/**
+ * Whether ground inside a step's break line belongs to a three-tier junction (a lower tier's strip runs into the
+ * step's corner): off the step's face cells its own top stands at its lip, never a tier under it; in a face cell
+ * with a corner on the middle tier the corner rock's lip rolls over it.
+ */
+const isJunctionGround = (world: WorldData, grid: SkirtGrid, x: number, z: number, height: number,
+  levels: { lip: number; low: number }) => {
+  if (sampleSkirtGrid(grid, grid.wallDistance, x, z) > 0) return height < levels.lip - LOWER_TIER_DROP;
+  return hasMiddleTierCorner(world, x, z, levels.low, levels.lip);
+};
+
 /**
  * The drawn ground of a world (a pure function of it: create a new one after map edits). Top ground out to the
  * top's moved edge row stands at the drawn top level; past it to the end of the moved foot it is hidden.
@@ -72,6 +95,18 @@ export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
       if (breakDistance <= -EDGE_REACH || breakDistance > UPRIGHT_REACH[1]) continue;
       const low = sampleSkirtGrid(grid, grid.low, x, z), high = sampleSkirtGrid(grid, grid.high, x, z);
       if (grids.length > 1 && (height < low - NESTED_SPAN || height > high + NESTED_SPAN)) continue;
+      const lip = sampleSkirtGrid(grid, grid.lip, x, z);
+      // a lower tier's ground in a step's corner (a three-tier junction): the step's corner rock may stand over it,
+      // so nothing grows there (no blade in the rock, none floating at the step's lip)
+      const junction = grids.length > 1 && breakDistance <= TOP_OFFSET &&
+        isJunctionGround(world, grid, x, z, height, { lip, low });
+      if (junction) {
+        nearest = 0;
+        found = true;
+        point.grows = false;
+        point.level = height;
+        continue;
+      }
       const grows = breakDistance <= TOP_OFFSET, hidden = found && !point.grows;
       if (grows && (hidden || Math.abs(breakDistance) >= nearest)) continue;
       nearest = Math.abs(breakDistance);
@@ -80,7 +115,7 @@ export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
       // over the hidden skirt: the level of the side it lies nearer (the top's near the lip, the foot's near the
       // foot), so blades fading toward it stay on their own ground
       const nearFoot = !grows && breakDistance > (TOP_OFFSET + UPRIGHT_REACH[1]) / 2;
-      point.level = nearFoot ? low : sampleSkirtGrid(grid, grid.lip, x, z);
+      point.level = nearFoot ? low : lip;
     }
     return found ? point : undefined;
   };
