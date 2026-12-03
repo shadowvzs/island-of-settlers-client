@@ -6,10 +6,12 @@ import {
   AUTUMN_PALETTES,
   AUTUMN_SHARES,
   BARE_CROWN_TONE,
+  DORMANT_DRY,
   DORMANT_KEEP,
   DORMANT_SPRITE_HAZE,
-  DORMANT_SPRITE_KEEP,
   DORMANT_TONES,
+  getSpriteDormantKeep,
+  keepsDormantLeaves,
   MONSOON_DEEPEN,
   MONSOON_SATURATION,
   SEASON_CLASS,
@@ -18,7 +20,9 @@ import {
   SPRING_PALETTES
 } from "../../../render-common/seasonal-appearance/season-palettes";
 import { LEAF_DATA_BASE, SEASONAL_LEAF_U_RANGE } from "../../../render-common/props/mesh-builder";
+import { FERN_LIE_DOWN } from "../../../render-common/shaders/season-glsl";
 import { EVERGREEN_REGIONS, SEASON_SPECIES_REGIONS } from "../../../render-common/trees/foliage-atlas";
+import { propVertexAttribute } from "./prop-instance";
 import { bindVector, type UniformBindings } from "./uniform-bindings";
 
 type TslNode = any; // TSL's generated types do not model the proxied node methods.
@@ -138,9 +142,10 @@ const createDormantKeep = (season: TslNode, budMode: TslNode) =>
 /**
  * TSL twin of SEASON_FOLIAGE_GLSL `applySeasonFoliage` for one material class (its uSeasonClass is
  * fixed per material, so the palettes are constants here): the season albedo and the dormant leaf keep.
+ * With `leafShape` (SEASON_LEAF_SHAPE) a library leaf stays whole: its vertex stage shrinks it.
  */
 export const createSeasonFoliage = (bindings: UniformBindings, seasonClass: SeasonClass,
-  valueNoise: NoiseNode) => {
+  valueNoise: NoiseNode, leafShape = false) => {
   const season = bindVector(bindings, "uSeason", 4);
   const budMode = smoothstep(0, 0.3, season.z);
   const dormantKeep = createDormantKeep(season, budMode);
@@ -151,12 +156,14 @@ export const createSeasonFoliage = (bindings: UniformBindings, seasonClass: Seas
     const variety = autumnVarietyOf(pick, library);
     const autumn = turnAutumnOf(albedo, species.select(of => autumnToneOf(of, pick, variety)), light, pick, season);
     const dryTone = mix(dry, tan, step(0.6, fract(pick.y.mul(7).add(pick.x.mul(3))))).mul(light);
-    const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()));
+    const dryness = species.select(of => float(DORMANT_DRY[of]));
+    const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()).mul(dryness));
     const young = species.select(of => springToneOf(of, pick)).mul(light.min(1));
     const spring = mix(dormant, young, season.z.mul(species.isCherry.oneMinus()));
     const monsoon = mix(spring, monsoonToneOf(spring), season.w.mul(species.isCherry.oneMinus()));
     const kept = species.select(of => float(DORMANT_KEEP[of]));
-    const keep = dormantKeep(kept, pick.y, valueNoise(pick.zw));
+    const dropped = dormantKeep(kept, pick.y, valueNoise(pick.zw));
+    const keep = leafShape ? library.greaterThan(0.5).select(float(1), dropped) : dropped;
     const broadleaf = isBroadleaf(uv).or(library.greaterThan(0.5));
     return {
       albedo: broadleaf.select(monsoon, albedo),
@@ -172,14 +179,23 @@ const selectByClass = (seasonClass: TslNode, of: (species: SeasonClass) => TslNo
   SEASON_CLASSES.slice(1).reduce((chosen: TslNode, species) =>
     seasonClass.equal(species).select(of(species), chosen), of(SEASON_CLASSES[0]!));
 
+/** SEASON_SPRITE_GLSL getSpriteTonePick: texel clusters, or the plant's own tone for leaf-keeping plants. */
+const spriteTonePickOf = (seasonClass: TslNode, pick: TslNode): TslNode => {
+  const plant = clamp(pick.x.mul(0.75).add(0.12).add(pick.y.sub(0.5).mul(0.1)), 0, 1);
+  const plantTone = selectByClass(seasonClass, of => float(keepsDormantLeaves(of) ? 1 : 0));
+  return vec2(pick.x, mix(pick.y, plant, plantTone));
+};
+
 /** SEASON_TONES_GLSL `turnSeason` for a run-time class: autumn, dormant, spring, monsoon. */
 const createSeasonTurn = (season: TslNode, budMode: TslNode, [dry, tan]: TslNode[]) =>
-  (albedo: TslNode, seasonClass: TslNode, pick: TslNode): TslNode => {
+  (albedo: TslNode, seasonClass: TslNode, clusterPick: TslNode): TslNode => {
     const light = leafLightOf(albedo);
+    const pick = spriteTonePickOf(seasonClass, clusterPick);
     const tone = selectByClass(seasonClass, of => autumnToneOf(of, pick, pick.y));
     const autumn = turnAutumnOf(albedo, tone, light, pick, season);
     const dryTone = mix(dry, tan, step(0.6, fract(pick.y.mul(7).add(pick.x.mul(3))))).mul(light);
-    const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()));
+    const dryness = selectByClass(seasonClass, of => float(DORMANT_DRY[of]));
+    const dormant = mix(autumn, dryTone, season.y.mul(budMode.oneMinus()).mul(dryness));
     const notCherry = seasonClass.equal(SEASON_CLASS.cherry).select(0, 1);
     const young = selectByClass(seasonClass, of => springToneOf(of, pick)).mul(light.min(1));
     const spring = mix(dormant, young, season.z.mul(notCherry));
@@ -202,11 +218,33 @@ export const createSeasonSprite = (bindings: UniformBindings, valueNoise: NoiseN
     const leaf = max(step(0.75, leafClass), green).mul(seasonClass.greaterThan(0.5).select(1, 0));
     const pick = vec2(fract(phase.mul(0.6180339).add(0.37)), valueNoise(texel.mul(0.09)));
     const turned = turn(albedo, seasonClass, pick);
-    const clinging = dormantKeep(float(DORMANT_SPRITE_KEEP), pick.y, valueNoise(texel.mul(0.6)));
+    const spriteKeep = selectByClass(seasonClass, of => float(getSpriteDormantKeep(of)));
+    const clinging = dormantKeep(spriteKeep, pick.y, valueNoise(texel.mul(0.6)));
     const haze = toVec3(BARE_CROWN_TONE).mul(clamp(leafLightOf(albedo), 0.6, 1));
     const open = step(valueNoise(texel.mul(0.35)), season.y.mul(DORMANT_SPRITE_HAZE)).mul(clinging.oneMinus());
     const crown = mix(haze, turned, clinging);
     const keep: TslNode = float(1).sub(open.mul(step(0.5, leaf)));
     return vec4(mix(albedo, crown, leaf), keep);
+  };
+};
+
+/**
+ * TSL twin of SEASON_LEAF_SHAPE_GLSL `shapeSeasonLeaf` for one material class: a library leaf shrinks
+ * to its pivot as it drops and grows back from it in the bud-out; fern fronds lie down as they dry.
+ * Other vertices keep their position.
+ */
+export const createSeasonLeafShape = (bindings: UniformBindings, seasonClass: SeasonClass,
+  valueNoise: NoiseNode) => {
+  const season = bindVector(bindings, "uSeason", 4);
+  const budMode = smoothstep(0, 0.3, season.z);
+  const dormantKeep = createDormantKeep(season, budMode);
+  return (position: TslNode, phase: TslNode): TslNode => {
+    const leafData = propVertexAttribute("leafData");
+    const { library, pick } = createLeafSeasonPick(leafData, position, phase, valueNoise);
+    const size = dormantKeep(float(DORMANT_KEEP[seasonClass]), pick.y, valueNoise(pick.zw));
+    const shrunk = mix(leafData.xyz, position, size);
+    const lying = season.y.mul(budMode.oneMinus()).mul(FERN_LIE_DOWN).oneMinus();
+    const shaped = seasonClass === SEASON_CLASS.fern ? shrunk.mul(vec3(1, lying, 1)) : shrunk;
+    return library.greaterThan(0.5).select(shaped, position);
   };
 };

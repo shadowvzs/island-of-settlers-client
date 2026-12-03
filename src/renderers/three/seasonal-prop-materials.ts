@@ -20,16 +20,18 @@ interface SeasonalMaterials {
  * Vegetation prop materials per season class (A1, D1): one colour and one sun-depth material per class
  * that occurs, created on first use (same programs, their own uSeasonClass); class 0 keeps the plain
  * programs. The depth material is per class because dormant crowns drop their leaves from the shadow too.
+ * `leafShape` (High) shrinks dropping library leaves to their pivot instead of cutting them out.
  */
-export const createSeasonalPropMaterials = (uniforms: Record<string, IUniform>, choppable = false) => {
+export const createSeasonalPropMaterials = (uniforms: Record<string, IUniform>, choppable = false,
+  leafShape = false) => {
   const byClass = new Map<SeasonClass, SeasonalMaterials>();
   const forKind = (kind: number) => {
     const seasonClass = getSeasonClass(kind);
     const known = byClass.get(seasonClass);
     if (known) return known;
     const created = {
-      depth: createPropDepthMaterial(uniforms, choppable, seasonClass),
-      main: createPropMaterial(uniforms, false, choppable, seasonClass)
+      depth: createPropDepthMaterial(uniforms, choppable, seasonClass, leafShape),
+      main: createPropMaterial(uniforms, false, choppable, seasonClass, false, leafShape)
     };
     byClass.set(seasonClass, created);
     return created;

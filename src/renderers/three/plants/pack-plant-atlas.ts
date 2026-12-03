@@ -95,14 +95,15 @@ export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atla
  * Vegetation prop materials per kind (and per mesh): the pack plant kinds' meshes sampling the plant
  * atlas get their own (same programs, the pack atlas bound) where the atlas is loaded; their other
  * meshes (the kept procedural shrubs, the stand-ins without the atlas) the painted atlas with the
- * plant back light; every other kind the plain ones.
+ * plant back light; every other kind the plain ones. `leafShape` (High): the plant atlas leaves
+ * shrink and regrow at their pivots through the seasons.
  */
 export const createPackAwarePropMaterials = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas | null,
-  choppable = false) => {
+  choppable = false, leafShape = false) => {
   const plain = createSeasonalPropMaterials(uniforms, choppable);
   const plantPlain = createSeasonalPropMaterials(withPlantTranslucency(uniforms), choppable);
   const packUniforms = atlas ? createPackPlantUniforms(uniforms, atlas) : null;
-  const pack = packUniforms ? createSeasonalPropMaterials(packUniforms, choppable) : null;
+  const pack = packUniforms ? createSeasonalPropMaterials(packUniforms, choppable, leafShape) : null;
   const forKind = (kind: number) => {
     if (!isPackPlantKind(kind)) return plain.forKind(kind);
     return (pack ?? plantPlain).forKind(kind);

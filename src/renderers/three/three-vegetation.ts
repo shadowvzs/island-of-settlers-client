@@ -247,7 +247,7 @@ export const createThreeVegetation = async (
   casterMask.minFilter = NearestFilter;
   casterMask.magFilter = NearestFilter;
   casterMask.needsUpdate = true;
-  const propMaterials = createPackAwarePropMaterials(uniforms, packAtlas);
+  const propMaterials = createPackAwarePropMaterials(uniforms, packAtlas, false, !spritePolicy.lodShrubs);
   const props = profileStep("three prop instanced meshes", () =>
     createThreePropMeshes(
       meshes,

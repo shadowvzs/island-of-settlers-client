@@ -44,6 +44,8 @@ export interface PropVertexOptions {
   bindings: UniformBindings;
   choppable: boolean;
   isGrass: boolean;
+  /** SEASON_LEAF_SHAPE: the season shape of a prop-space vertex (library leaves shrink and regrow). */
+  leafShape?: (position: TslNode, phase: TslNode) => TslNode;
   liveFog: LiveFog;
   /** The global season can snow (SEASON_SNOW): the field-cover tufts thin and grey under its cover. */
   seasonSnow?: boolean;
@@ -159,9 +161,10 @@ export const createPropVertex = (options: PropVertexOptions): PropVaryingSources
   const coverKeep = tuftSnow ? grassCoverKeep.mul(tuftSnow.keep) : grassCoverKeep;
   const grassKeep = bloom ? coverKeep.mul(bloom) : coverKeep;
   const fade = isGrass ? bindScalar(bindings, "uGrassFade") : float(1);
-  const sway = wind.flutterOffset(position, phase, time).mul(weights.y)
-    .add(wind.branchSway(position, phase, time, windVector).mul(weights.x));
-  let local: TslNode = position.add(sway).mul(vec3(1, fade, 1)).mul(grassKeep);
+  const shaped = options.leafShape ? options.leafShape(position, phase) : position;
+  const sway = wind.flutterOffset(shaped, phase, time).mul(weights.y)
+    .add(wind.branchSway(shaped, phase, time, windVector).mul(weights.x));
+  let local: TslNode = shaped.add(sway).mul(vec3(1, fade, 1)).mul(grassKeep);
   let localNormal: TslNode = normal;
   let standing: TslNode = float(1);
   if (choppable) {

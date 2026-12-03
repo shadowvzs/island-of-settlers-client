@@ -4,6 +4,7 @@ import { decodeDataUrl, type GlbFile, readAccessor, readGlb } from "../../glb-re
 import type { PropMesh } from "../mesh-builder";
 import { toPlantAtlasUv } from "./leaf-library";
 import { shaded, type ShadeOptions } from "./plant-colors";
+import { createLeafAttribute, type LeafRecord } from "./shrub-leaves";
 
 /**
  * Pack ferns from the shipped model (assets/models/plants/pack-plants, built by
@@ -21,6 +22,51 @@ interface PackLevel {
   uvs: Float32Array;
 }
 
+/** A pack level's vertices grouped by connected card (one fern frond each) and the cards' ranges. */
+interface CardOrder {
+  level: PackLevel;
+  /** Vertex range [first, last) of every card. */
+  ranges: [number, number][];
+}
+
+const findRoot = (parents: Int32Array, vertex: number) => {
+  let root = vertex;
+  while (parents[root] !== root) root = parents[root]!;
+  return root;
+};
+
+/** Connected card of every vertex (union of the triangles' corners). */
+const getCards = (level: PackLevel) => {
+  const count = level.positions.length / 3;
+  const parents = Int32Array.from({ length: count }, (_, vertex) => vertex);
+  for (let index = 0; index < level.indices.length; index += 3) {
+    const root = findRoot(parents, level.indices[index]!);
+    parents[findRoot(parents, level.indices[index + 1]!)] = root;
+    parents[findRoot(parents, level.indices[index + 2]!)] = root;
+  }
+  return Array.from({ length: count }, (_, vertex) => findRoot(parents, vertex));
+};
+
+/** The level with its vertices reordered card by card, so each frond is one vertex range. */
+const orderByCard = (level: PackLevel): CardOrder => {
+  const cards = getCards(level);
+  const order = cards.map((_, vertex) => vertex).sort((a, b) => cards[a]! - cards[b]! || a - b);
+  const remap = new Int32Array(order.length);
+  order.forEach((vertex, at) => { remap[vertex] = at; });
+  const pick = (source: Float32Array, size: number) => Float32Array.from({ length: source.length },
+    (_, at) => source[order[Math.floor(at / size)]! * size + (at % size)]!);
+  const ranges: [number, number][] = [];
+  order.forEach((vertex, at) => {
+    if (at === 0 || cards[vertex] !== cards[order[at - 1]!]) ranges.push([at, at + 1]);
+    else ranges[ranges.length - 1]![1] = at + 1;
+  });
+  return {
+    level: { indices: level.indices.map((index) => remap[index]!), normals: pick(level.normals, 3),
+      positions: pick(level.positions, 3), uvs: pick(level.uvs, 2) },
+    ranges
+  };
+};
+
 export type PackPlantName = "fern";
 
 /** Look of one pack plant variant on the island. */
@@ -34,7 +80,7 @@ export interface PackPlantStyle {
   shade: ShadeOptions;
 }
 
-let variants: ReadonlyMap<string, PackLevel> | null = null;
+let variants: ReadonlyMap<string, CardOrder> | null = null;
 
 const readLevel = (file: GlbFile, primitive: GlbFile["json"]["meshes"][number]["primitives"][number]) => {
   const { NORMAL: normals, POSITION: positions, TEXCOORD_0: uvs } = primitive.attributes;
@@ -49,7 +95,7 @@ const readLevel = (file: GlbFile, primitive: GlbFile["json"]["meshes"][number]["
 const loadVariants = () => {
   if (variants) return variants;
   const file = readGlb(decodeDataUrl(packPlantsGlb));
-  variants = new Map(file.json.meshes.map((mesh) => [mesh.name!, readLevel(file, mesh.primitives[0]!)]));
+  variants = new Map(file.json.meshes.map((mesh) => [mesh.name!, orderByCard(readLevel(file, mesh.primitives[0]!))]));
   return variants;
 };
 
@@ -136,18 +182,39 @@ const finishMesh = (merged: MergedArrays, levels: Pick<PropMesh, "indices" | "un
 const emptyArrays = (): MergedArrays => ({ colors: [], normals: [], positions: [], uvs: [], wind: [] });
 
 /**
- * A pack plant prop mesh: the textured level as `indices` and the given procedural stand-in over
- * the same vertex buffer (`untexturedIndices`, NO_UV), drawn where no pack atlas is loaded; the
- * textured level is cheap enough for every zoom.
+ * Season data of the cards (PropMesh.leaves): each card turns, dries and regrows as one leaf, pivoted
+ * at its lowest vertex (the frond's foot); the outer, wider-reaching cards turn first.
+ */
+const createCardRecords = (positions: Float32Array, ranges: [number, number][]): LeafRecord[] => {
+  const reachOf = (vertex: number) => Math.hypot(positions[vertex * 3]!, positions[vertex * 3 + 2]!);
+  const cards = ranges.map(([first, last]) => {
+    let pivot = first;
+    let reach = 0;
+    for (let vertex = first; vertex < last; vertex += 1) {
+      if (positions[vertex * 3 + 1]! < positions[pivot * 3 + 1]!) pivot = vertex;
+      reach = Math.max(reach, reachOf(vertex));
+    }
+    return { first, last, pivot, reach };
+  });
+  const widest = Math.max(0.01, ...cards.map((card) => card.reach));
+  return cards.map(({ first, last, pivot, reach }, index) =>
+    ({ depth: 1 - reach / widest, first, id: index % 255, last, pivot, twig: 1 }));
+};
+
+/**
+ * A pack plant prop mesh: the textured level as `indices` with per-card season data and the given
+ * procedural stand-in over the same vertex buffer (`untexturedIndices`, NO_UV), drawn where no pack
+ * atlas is loaded; the textured level is cheap enough for every zoom.
  */
 export const createPackPlantMesh = (name: PackPlantName, variant: number, random: Random,
   style: PackPlantStyle, standIn: PropMesh): PropMesh => {
-  const source = getSource(name, variant);
-  const scale = style.height / getSourceHeight(source);
+  const { level, ranges } = getSource(name, variant);
+  const scale = style.height / getSourceHeight(level);
   const merged = emptyArrays();
-  const indices = appendLevel(merged, source, scale, random, style);
+  const indices = appendLevel(merged, level, scale, random, style);
   const untexturedIndices = appendStandIn(merged, standIn);
   const height = Math.max(style.height, standIn.height);
-  const contactRadius = getRadius(source.positions) * scale * 0.55;
-  return finishMesh(merged, { indices, untexturedIndices }, height, contactRadius);
+  const contactRadius = getRadius(level.positions) * scale * 0.55;
+  const mesh = finishMesh(merged, { indices, untexturedIndices }, height, contactRadius);
+  return { ...mesh, leaves: createLeafAttribute(mesh, createCardRecords(mesh.positions, ranges)) };
 };

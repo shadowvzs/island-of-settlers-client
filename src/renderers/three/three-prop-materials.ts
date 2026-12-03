@@ -20,7 +20,11 @@ import {
   PROP_SHADING_GLSL,
   WIND_GLSL
 } from "../../render-common/shaders/prop-glsl";
-import { SEASON_FOLIAGE_GLSL, SEASON_PICK_VERTEX_GLSL } from "../../render-common/shaders/season-glsl";
+import {
+  SEASON_FOLIAGE_GLSL,
+  SEASON_LEAF_SHAPE_GLSL,
+  SEASON_PICK_VERTEX_GLSL
+} from "../../render-common/shaders/season-glsl";
 import {
   PROP_SNOW_GLSL,
   SEASON_GROUND_UNIFORMS_GLSL,
@@ -99,6 +103,9 @@ ${PROP_CHOP_GLSL}
 #ifdef SEASONAL
 ${SEASON_PICK_VERTEX_GLSL}
 out vec4 vSeasonPick;
+#ifdef SEASON_LEAF_SHAPE
+${SEASON_LEAF_SHAPE_GLSL}
+#endif
 #endif
 #ifdef SPRING_BLOOM
 ${SEASON_UNIFORM_GLSL}
@@ -136,9 +143,17 @@ void main() {
   vUv = uv;
   vLibraryLeaf = step(${LEAF_DATA_BASE - 0.5}, leafData.w);
   float phase = instanceData.x;
+  vec3 shaped = position;
+#ifdef SEASONAL
+  vSeasonPick = vLibraryLeaf > 0.5 ? getLeafSeasonPick(leafData, getSeasonPick(position, phase).x)
+    : getSeasonPick(position, phase);
+#ifdef SEASON_LEAF_SHAPE
+  if (vLibraryLeaf > 0.5) shaped = shapeSeasonLeaf(position, leafData.xyz, vSeasonPick);
+#endif
+#endif
   float fade = mix(1.0, uGrassFade, uIsGrass);
-  vec3 sway = flutterOffset(position, phase, uTime) * wind.y + branchSway(position, phase, uTime) * wind.x;
-  vec3 local = (position + sway) * vec3(1.0, fade, 1.0) * grassKeep;
+  vec3 sway = flutterOffset(shaped, phase, uTime) * wind.y + branchSway(shaped, phase, uTime) * wind.x;
+  vec3 local = (shaped + sway) * vec3(1.0, fade, 1.0) * grassKeep;
   vec3 localNormal = normal;
   float standing = 1.0;
 #ifdef PROP_CHOP
@@ -168,10 +183,6 @@ void main() {
   vColor = mix(SPRING_BUD * instanceTint, vColor, smoothstep(0.35, 1.0, bloom));
 #endif
   vInstance = instanceData.yzw;
-#ifdef SEASONAL
-  vSeasonPick = vLibraryLeaf > 0.5 ? getLeafSeasonPick(leafData, getSeasonPick(position, phase).x)
-    : getSeasonPick(position, phase);
-#endif
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
@@ -312,11 +323,12 @@ export const getWinterDefines = (uniforms: Record<string, IUniform>, grass = fal
 });
 
 const getDefines = (choppable: boolean, winter: Record<string, string>, grass = false, seasonal = false,
-  bloom = false) => ({
+  bloom = false, leafShape = false) => ({
   ...(bloom ? { SPRING_BLOOM: "" } : {}),
   ...(choppable ? { PROP_CHOP: "" } : {}),
   ...(grass ? { GRASS_COVER: "" } : {}),
   ...(seasonal ? { SEASONAL: "" } : {}),
+  ...(seasonal && leafShape ? { SEASON_LEAF_SHAPE: "" } : {}),
   ...winter
 });
 
@@ -324,17 +336,21 @@ const getDefines = (choppable: boolean, winter: Record<string, string>, grass = 
  * Leaves use alpha to coverage (MSAA): soft, sorted-free leaf edges. A season class other than 0
  * (season-palettes.ts) compiles the GPU season tint (SEASONAL); the shared uSeason uniform drives it.
  * `springBloom` (spring meadow flowers) opens each instance with the spring weight (SPRING_BLOOM).
+ * `leafShape` (High) shrinks dropping library leaves to their pivot and grows them back in spring
+ * (SEASON_LEAF_SHAPE); without it they are cut out whole.
  */
 export const createPropMaterial = (
   uniforms: Record<string, IUniform>,
   isGrass: boolean,
   choppable = false,
   seasonClass: SeasonClass = 0,
-  springBloom = false
+  springBloom = false,
+  leafShape = false
 ) =>
   new RawShaderMaterial({
     alphaToCoverage: !isGrass,
-    defines: getDefines(choppable, getWinterDefines(uniforms, isGrass), isGrass, seasonClass > 0, springBloom),
+    defines: getDefines(choppable, getWinterDefines(uniforms, isGrass), isGrass, seasonClass > 0, springBloom,
+      leafShape),
     fragmentShader: PROP_FRAGMENT_GLSL,
     glslVersion: GLSL3,
     side: DoubleSide,
@@ -353,10 +369,11 @@ export const createPropMaterial = (
 export const createPropDepthMaterial = (
   uniforms: Record<string, IUniform>,
   choppable = false,
-  seasonClass: SeasonClass = 0
+  seasonClass: SeasonClass = 0,
+  leafShape = false
 ) =>
   new RawShaderMaterial({
-    defines: getDefines(choppable, getWinterDefines(uniforms), false, seasonClass > 0),
+    defines: getDefines(choppable, getWinterDefines(uniforms), false, seasonClass > 0, false, leafShape),
     fragmentShader: DEPTH_FRAGMENT_GLSL,
     glslVersion: GLSL3,
     side: DoubleSide,

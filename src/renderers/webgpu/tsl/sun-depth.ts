@@ -6,7 +6,7 @@ import type { SeasonClass } from "../../../render-common/seasonal-appearance/sea
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { propVertexAttribute } from "./prop-instance";
-import { createLeafSeasonPick, createSeasonFoliage } from "./prop-season";
+import { createLeafSeasonPick, createSeasonFoliage, createSeasonLeafShape } from "./prop-season";
 import { isLeafAtlasUv } from "./prop-surface";
 import { createPropFogHiding, createPropVertex } from "./prop-vertex";
 import { createWinterNodes, propFoliageKindOf } from "./prop-winter";
@@ -56,9 +56,12 @@ export const isRockDepthMaterial = (material: Material) => {
 const createPropDiscard = (bindings: UniformBindings, source: ShaderSource, noiseTexture: Texture) => {
   const { valueNoise } = createNoiseNodes(noiseTexture);
   const liveFog = createLiveFogSampler(bindings);
+  const leafShape = source.defines?.SEASON_LEAF_SHAPE !== undefined;
+  const seasonClass = source.uniforms!.uSeasonClass?.value as SeasonClass;
   const vertex = createPropVertex({
-    bindings, choppable: source.defines?.PROP_CHOP !== undefined, isGrass: false, liveFog, valueNoise,
-    wind: createWindNodes(valueNoise)
+    bindings, choppable: source.defines?.PROP_CHOP !== undefined, isGrass: false,
+    leafShape: leafShape ? createSeasonLeafShape(bindings, seasonClass, valueNoise) : undefined, liveFog,
+    valueNoise, wind: createWindNodes(valueNoise)
   });
   const world = varying(vertex.world, "vWorld") as TslNode;
   const instance = varying(vertex.instance, "vInstance") as TslNode;
@@ -76,8 +79,7 @@ const createPropDiscard = (bindings: UniformBindings, source: ShaderSource, nois
   }
   if (source.defines?.SEASONAL !== undefined) {
     const pick = varying(leafSeason.pick, "vSeasonPick");
-    const season = createSeasonFoliage(bindings, source.uniforms!.uSeasonClass!.value as SeasonClass,
-      valueNoise)(vec3(1), uv, pick, library);
+    const season = createSeasonFoliage(bindings, seasonClass, valueNoise, leafShape)(vec3(1), uv, pick, library);
     dropped = dropped.or(season.keep.lessThan(0.5));
   }
   return { clip: vertex.clip, dropped };

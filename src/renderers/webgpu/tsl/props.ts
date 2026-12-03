@@ -9,7 +9,7 @@ import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
 import { propVertexAttribute } from "./prop-instance";
-import { createLeafSeasonPick, createSeasonFoliage } from "./prop-season";
+import { createLeafSeasonPick, createSeasonFoliage, createSeasonLeafShape } from "./prop-season";
 import { createPropSurface } from "./prop-surface";
 import { createPropFogHiding, createPropVertex } from "./prop-vertex";
 import { createWinterNodes, propFoliageKindOf } from "./prop-winter";
@@ -68,8 +68,11 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
   const isGrass = (source.uniforms!.uIsGrass!.value as number) > 0.5;
   const { fbm3, valueNoise } = createNoiseNodes(noiseTexture);
   const liveFog = createLiveFogSampler(bindings);
+  const leafShape = source.defines?.SEASON_LEAF_SHAPE !== undefined;
+  const seasonClass = source.uniforms!.uSeasonClass?.value as SeasonClass;
   const sources = createPropVertex({
-    bindings, choppable: source.defines?.PROP_CHOP !== undefined, isGrass, liveFog,
+    bindings, choppable: source.defines?.PROP_CHOP !== undefined, isGrass,
+    leafShape: leafShape ? createSeasonLeafShape(bindings, seasonClass, valueNoise) : undefined, liveFog,
     seasonSnow: source.defines?.SEASON_SNOW !== undefined && source.defines?.GRASS_COVER !== undefined,
     springBloom: source.defines?.SPRING_BLOOM !== undefined, valueNoise,
     wind: createWindNodes(valueNoise)
@@ -103,8 +106,8 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
     const library = varying(leafSeason.library, "vLibraryLeaf") as TslNode;
     if (source.defines?.SEASONAL !== undefined) {
       const pick = varying(leafSeason.pick, "vSeasonPick");
-      const season = createSeasonFoliage(bindings, source.uniforms!.uSeasonClass!.value as SeasonClass,
-        valueNoise)(leaf.albedo, leafUv, pick, library);
+      const season = createSeasonFoliage(bindings, seasonClass, valueNoise, leafShape)(leaf.albedo, leafUv, pick,
+        library);
       leaf.albedo = season.albedo;
       leaf.coverage = leaf.coverage.mul(season.keep);
     }

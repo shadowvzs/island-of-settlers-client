@@ -5,13 +5,15 @@ type Rgb = readonly [number, number, number];
 /**
  * Foliage season classes (A1, seasons plan 11): one per prop material, so the shader knows the species
  * where the atlas cannot tell (walnut shares the oak sprays, mahogany the hardwood leaves). 0 never
- * changes: evergreens, tropical trees, buildings and everything placed by game state.
+ * changes: evergreens, tropical trees (taro, herb), buildings and everything placed by game state.
+ * `shrub` are the deciduous shrubs, `mildShrub` the evergreen-ish ones (a mild autumn tint, most
+ * leaves kept), `fern` the fronds that brown and lie down.
  */
 export const SEASON_CLASS = {
-  none: 0, oak: 1, birch: 2, cherry: 3, walnut: 4, hardwood: 5, shrub: 6
+  none: 0, oak: 1, birch: 2, cherry: 3, walnut: 4, hardwood: 5, shrub: 6, mildShrub: 7, fern: 8
 } as const;
 export type SeasonClass = (typeof SEASON_CLASS)[keyof typeof SEASON_CLASS];
-export const SEASON_CLASS_COUNT = 7;
+export const SEASON_CLASS_COUNT = 9;
 
 /**
  * Autumn tones per class: base (most leaves), hot (deeper red), pale (yellow) and brown (withered).
@@ -25,7 +27,9 @@ export const AUTUMN_PALETTES: Readonly<Record<SeasonClass, readonly [Rgb, Rgb, R
   [SEASON_CLASS.cherry]: [[0.80, 0.14, 0.10], [0.92, 0.40, 0.10], [0.72, 0.22, 0.28], [0.50, 0.30, 0.14]],
   [SEASON_CLASS.walnut]: [[0.90, 0.76, 0.20], [0.84, 0.56, 0.14], [0.66, 0.70, 0.28], [0.50, 0.30, 0.14]],
   [SEASON_CLASS.hardwood]: [[0.82, 0.44, 0.14], [0.70, 0.26, 0.10], [0.84, 0.62, 0.24], [0.50, 0.30, 0.14]],
-  [SEASON_CLASS.shrub]: [[0.62, 0.42, 0.18], [0.52, 0.22, 0.12], [0.66, 0.58, 0.28], [0.42, 0.30, 0.17]]
+  [SEASON_CLASS.shrub]: [[0.62, 0.42, 0.18], [0.52, 0.22, 0.12], [0.66, 0.58, 0.28], [0.42, 0.30, 0.17]],
+  [SEASON_CLASS.mildShrub]: [[0.46, 0.50, 0.20], [0.55, 0.45, 0.18], [0.56, 0.56, 0.24], [0.42, 0.36, 0.18]],
+  [SEASON_CLASS.fern]: [[0.62, 0.46, 0.20], [0.58, 0.32, 0.14], [0.66, 0.58, 0.26], [0.42, 0.30, 0.16]]
 };
 
 /**
@@ -49,7 +53,9 @@ export const AUTUMN_SHARES: Readonly<Record<SeasonClass, AutumnShares>> = {
   [SEASON_CLASS.cherry]: TREE_AUTUMN,
   [SEASON_CLASS.walnut]: TREE_AUTUMN,
   [SEASON_CLASS.hardwood]: TREE_AUTUMN,
-  [SEASON_CLASS.shrub]: { brown: 0.14, green: 0.18, hot: 0.2, pale: 0.26 }
+  [SEASON_CLASS.shrub]: { brown: 0.14, green: 0.18, hot: 0.2, pale: 0.26 },
+  [SEASON_CLASS.mildShrub]: { brown: 0.06, green: 0.4, hot: 0.12, pale: 0.2 },
+  [SEASON_CLASS.fern]: { brown: 0.25, green: 0.25, hot: 0.2, pale: 0.15 }
 };
 
 /**
@@ -63,7 +69,24 @@ export const DORMANT_KEEP: Readonly<Record<SeasonClass, number>> = {
   [SEASON_CLASS.cherry]: 0.04,
   [SEASON_CLASS.walnut]: 0.04,
   [SEASON_CLASS.hardwood]: 0.03,
-  [SEASON_CLASS.shrub]: 0.08
+  [SEASON_CLASS.shrub]: 0.08,
+  [SEASON_CLASS.mildShrub]: 0.85,
+  [SEASON_CLASS.fern]: 1
+};
+/**
+ * How far the kept leaves dry to the dormant tones per class: the mild shrubs keep most of their
+ * leaves with the autumn tint (a little browner), everything else dries fully.
+ */
+export const DORMANT_DRY: Readonly<Record<SeasonClass, number>> = {
+  [SEASON_CLASS.none]: 1,
+  [SEASON_CLASS.oak]: 1,
+  [SEASON_CLASS.birch]: 1,
+  [SEASON_CLASS.cherry]: 1,
+  [SEASON_CLASS.walnut]: 1,
+  [SEASON_CLASS.hardwood]: 1,
+  [SEASON_CLASS.shrub]: 1,
+  [SEASON_CLASS.mildShrub]: 0.2,
+  [SEASON_CLASS.fern]: 1
 };
 /** Dry clinging leaves: russet brown and pale tan (albedo, luminance kept like the autumn tones). */
 export const DORMANT_TONES: readonly [Rgb, Rgb] = [[0.50, 0.30, 0.14], [0.62, 0.46, 0.26]];
@@ -73,6 +96,16 @@ export const DORMANT_TONES: readonly [Rgb, Rgb] = [[0.50, 0.30, 0.14], [0.62, 0.
  * twig haze (BARE_CROWN_TONE, about DORMANT_SPRITE_HAZE of its texels), the way a bare crown reads from afar.
  */
 export const DORMANT_SPRITE_KEEP = 0.08;
+
+/** Classes that keep most leaves when dormant (mild shrubs, ferns): no bare-crown haze on their sprites. */
+export const keepsDormantLeaves = (seasonClass: SeasonClass) => DORMANT_KEEP[seasonClass] >= 0.5;
+
+/**
+ * The dormant keep of a sprite: a class that keeps its leaves keeps its own share, the rest a few
+ * dry clusters (DORMANT_SPRITE_KEEP).
+ */
+export const getSpriteDormantKeep = (seasonClass: SeasonClass) =>
+  keepsDormantLeaves(seasonClass) ? DORMANT_KEEP[seasonClass] : DORMANT_SPRITE_KEEP;
 export const DORMANT_SPRITE_HAZE = 0.55;
 export const BARE_CROWN_TONE: Rgb = [0.30, 0.25, 0.20];
 
@@ -87,7 +120,9 @@ export const SPRING_PALETTES: Readonly<Record<SeasonClass, readonly [Rgb, Rgb]>>
   [SEASON_CLASS.cherry]: [[0.40, 0.58, 0.20], [0.50, 0.60, 0.24]],
   [SEASON_CLASS.walnut]: [[0.44, 0.58, 0.22], [0.52, 0.56, 0.26]],
   [SEASON_CLASS.hardwood]: [[0.40, 0.58, 0.20], [0.48, 0.60, 0.24]],
-  [SEASON_CLASS.shrub]: [[0.42, 0.60, 0.20], [0.50, 0.62, 0.25]]
+  [SEASON_CLASS.shrub]: [[0.42, 0.60, 0.20], [0.50, 0.62, 0.25]],
+  [SEASON_CLASS.mildShrub]: [[0.42, 0.60, 0.20], [0.50, 0.62, 0.25]],
+  [SEASON_CLASS.fern]: [[0.44, 0.62, 0.20], [0.52, 0.64, 0.24]]
 };
 
 /**
@@ -109,11 +144,12 @@ const CLASS_BY_KIND: Readonly<Partial<Record<number, SeasonClass>>> = {
   [PROP.hardwoodTree]: SEASON_CLASS.hardwood,
   [PROP.bush]: SEASON_CLASS.shrub,
   [PROP.berryBush]: SEASON_CLASS.shrub,
-  [PROP.broadleafShrub]: SEASON_CLASS.shrub,
+  [PROP.broadleafShrub]: SEASON_CLASS.mildShrub,
   [PROP.fieldShrub]: SEASON_CLASS.shrub,
-  [PROP.riverShrub]: SEASON_CLASS.shrub,
-  [PROP.willowShrub]: SEASON_CLASS.shrub,
-  [PROP.sapling]: SEASON_CLASS.shrub
+  [PROP.riverShrub]: SEASON_CLASS.mildShrub,
+  [PROP.willowShrub]: SEASON_CLASS.mildShrub,
+  [PROP.sapling]: SEASON_CLASS.shrub,
+  [PROP.fern]: SEASON_CLASS.fern
 };
 
 /** The season class of a world prop kind (conifer, cedar, palm, mahogany and the rest: none). */

@@ -3,11 +3,13 @@ import {
   AUTUMN_LUMA_RANGE,
   AUTUMN_PALETTES,
   AUTUMN_SHARES,
-  DORMANT_KEEP,
   BARE_CROWN_TONE,
+  DORMANT_DRY,
+  DORMANT_KEEP,
   DORMANT_SPRITE_HAZE,
-  DORMANT_SPRITE_KEEP,
   DORMANT_TONES,
+  getSpriteDormantKeep,
+  keepsDormantLeaves,
   MONSOON_DEEPEN,
   MONSOON_SATURATION,
   SEASON_CLASS,
@@ -74,6 +76,8 @@ const vec4 AUTUMN_SHARES[${SEASON_CLASS_COUNT}] = vec4[](${shareTable()});
 const vec3 SPRING_TONES[${SEASON_CLASS_COUNT * 2}] = vec3[](${toneTable(seasonClass => SPRING_PALETTES[seasonClass])});
 const float DORMANT_KEEP[${SEASON_CLASS_COUNT}] = float[](${classIndices.map(index => glslFloat(DORMANT_KEEP[index]))
     .join(", ")});
+const float DORMANT_DRY[${SEASON_CLASS_COUNT}] = float[](${classIndices.map(index => glslFloat(DORMANT_DRY[index]))
+    .join(", ")});
 const vec3 DORMANT_TONES[2] = vec3[](${DORMANT_TONES.map(glslVec3).join(", ")});
 
 /** The leaf texture's luminance relative to an ordinary summer leaf (kept by every recolour). */
@@ -112,9 +116,9 @@ float getBudMode() {
   return smoothstep(0.0, 0.3, uSeason.z);
 }
 
-/** Dormant: the clinging leaves dry to russet or tan; the buds of the bud-out are never dry. */
-vec3 turnDormant(vec3 albedo, vec2 pick) {
-  float dry = uSeason.y * (1.0 - getBudMode());
+/** Dormant: the clinging leaves dry to russet or tan (by class); the buds of the bud-out are never dry. */
+vec3 turnDormant(vec3 albedo, int seasonClass, vec2 pick) {
+  float dry = uSeason.y * (1.0 - getBudMode()) * DORMANT_DRY[seasonClass];
   if (dry <= 0.0) return albedo;
   vec3 tone = mix(DORMANT_TONES[0], DORMANT_TONES[1], step(0.6, fract(pick.y * 7.0 + pick.x * 3.0)));
   return mix(albedo, tone * getLeafLight(albedo), dry);
@@ -139,7 +143,7 @@ vec3 turnMonsoon(vec3 albedo, int seasonClass) {
 
 vec3 turnSeason(vec3 albedo, int seasonClass, vec2 pick, float variety) {
   vec3 autumn = turnAutumn(albedo, seasonClass, pick, variety);
-  vec3 seasonal = turnSpring(turnDormant(autumn, pick), seasonClass, pick);
+  vec3 seasonal = turnSpring(turnDormant(autumn, seasonClass, pick), seasonClass, pick);
   return turnMonsoon(seasonal, seasonClass);
 }
 
@@ -193,7 +197,11 @@ int getSeasonClass(vec2 uv, bool libraryLeaf) {
   return int(uSeasonClass + 0.5);
 }
 
-float getFoliageKeep(int seasonClass, vec4 pick) {
+/** The leaf keep; with SEASON_LEAF_SHAPE a library leaf stays whole (its vertex stage shrinks it). */
+float getFoliageKeep(int seasonClass, vec4 pick, bool libraryLeaf) {
+#ifdef SEASON_LEAF_SHAPE
+  if (libraryLeaf) return 1.0;
+#endif
   return getDormantKeep(DORMANT_KEEP[seasonClass], pick.y, valueNoise(pick.zw));
 }
 
@@ -202,7 +210,7 @@ float getSeasonFoliageKeep(vec2 uv, vec4 pick, bool libraryLeaf) {
   if (uSeason.y <= 0.0) return 1.0;
   int seasonClass = getSeasonClass(uv, libraryLeaf);
   if (seasonClass == ${SEASON_CLASS.none}) return 1.0;
-  return getFoliageKeep(seasonClass, pick);
+  return getFoliageKeep(seasonClass, pick, libraryLeaf);
 }
 
 /**
@@ -222,7 +230,28 @@ vec4 applySeasonFoliage(vec3 albedo, vec2 uv, vec4 pick, bool libraryLeaf) {
   int seasonClass = getSeasonClass(uv, libraryLeaf);
   if (seasonClass == ${SEASON_CLASS.none}) return vec4(albedo, 1.0);
   vec3 turned = turnSeason(albedo, seasonClass, pick.xy, getAutumnVariety(pick.xy, libraryLeaf));
-  return vec4(turned, getFoliageKeep(seasonClass, pick));
+  return vec4(turned, getFoliageKeep(seasonClass, pick, libraryLeaf));
+}
+`;
+
+/** Share of its height a fern frond loses as it dries and lies down (dormant). */
+export const FERN_LIE_DOWN = 0.65;
+
+/**
+ * SEASON_LEAF_SHAPE (High, vertex stage): a library leaf shrinks to its pivot as it drops and grows
+ * back from it in the bud-out, rather than being cut out whole; fern fronds lie down as they dry.
+ * Needs NOISE_GLSL and the leaf's season pick (getLeafSeasonPick).
+ */
+export const SEASON_LEAF_SHAPE_GLSL = `
+${SEASON_TONES_GLSL}
+uniform float uSeasonClass;
+vec3 shapeSeasonLeaf(vec3 position, vec3 pivot, vec4 pick) {
+  int seasonClass = int(uSeasonClass + 0.5);
+  float size = getDormantKeep(DORMANT_KEEP[seasonClass], pick.y, valueNoise(pick.zw));
+  vec3 shaped = mix(pivot, position, size);
+  if (seasonClass != ${SEASON_CLASS.fern}) return shaped;
+  float dry = uSeason.y * (1.0 - getBudMode());
+  return vec3(shaped.x, shaped.y * (1.0 - ${glslFloat(FERN_LIE_DOWN)} * dry), shaped.z);
 }
 `;
 
@@ -236,13 +265,30 @@ vec4 applySeasonFoliage(vec3 albedo, vec2 uv, vec4 pick, bool libraryLeaf) {
 export const SEASON_SPRITE_GLSL = `
 ${SEASON_TONES_GLSL}
 const vec3 BARE_CROWN_TONE = ${glslVec3(BARE_CROWN_TONE)};
+const float SPRITE_DORMANT_KEEP[${SEASON_CLASS_COUNT}] = float[](${classIndices
+    .map(index => glslFloat(getSpriteDormantKeep(index))).join(", ")});
+const float SPRITE_PLANT_TONE[${SEASON_CLASS_COUNT}] = float[](${classIndices
+    .map(index => glslFloat(keepsDormantLeaves(index) ? 1 : 0)).join(", ")});
+
+/**
+ * The tone pick of a sprite texel (x the plant, y the cluster): crowns by texel clusters; plants that
+ * keep their leaves (mild shrubs, ferns) by their own tone with a slight texel spread, as their leaves
+ * are too small for clusters.
+ */
+vec2 getSpriteTonePick(int seasonClass, vec2 pick) {
+  float plant = clamp(pick.x * 0.75 + 0.12 + (pick.y - 0.5) * 0.1, 0.0, 1.0);
+  return vec2(pick.x, mix(pick.y, plant, SPRITE_PLANT_TONE[seasonClass]));
+}
+
 vec4 applySeasonSprite(vec3 albedo, float seasonClass, float leafClass, float phase, vec2 texel) {
   if (isSummerLook() || seasonClass < 0.5) return vec4(albedo, 1.0);
   float leaf = max(step(0.75, leafClass), smoothstep(0.01, 0.06, albedo.g - max(albedo.r, albedo.b)));
   if (leaf <= 0.0) return vec4(albedo, 1.0);
+  int spriteClass = int(seasonClass + 0.5);
   vec2 pick = vec2(fract(phase * 0.6180339 + 0.37), valueNoise(texel * 0.09));
-  vec3 turned = turnSeason(albedo, int(seasonClass + 0.5), pick, pick.y);
-  float clinging = getDormantKeep(${glslFloat(DORMANT_SPRITE_KEEP)}, pick.y, valueNoise(texel * 0.6));
+  vec2 tonePick = getSpriteTonePick(spriteClass, pick);
+  vec3 turned = turnSeason(albedo, spriteClass, tonePick, tonePick.y);
+  float clinging = getDormantKeep(SPRITE_DORMANT_KEEP[spriteClass], pick.y, valueNoise(texel * 0.6));
   vec3 haze = BARE_CROWN_TONE * clamp(getLeafLight(albedo), 0.6, 1.0);
   float open = step(valueNoise(texel * 0.35), uSeason.y * ${glslFloat(DORMANT_SPRITE_HAZE)}) * (1.0 - clinging);
   vec3 crown = mix(haze, turned, clinging);
