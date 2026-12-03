@@ -53,7 +53,7 @@ export const createWoodyShrubVariant = (random: Random, variant: number): PropMe
 
 /**
  * Berry bush: the red-barked dome with smaller leaves than the woody shrub, its berries on the outer
- * twig ends (leaves up to 2550 triangles, berries on top: under 3k close up); the light level keeps
+ * twig ends (leaves up to 2300 triangles, rounded berries on top: under 3k close up); the light level keeps
  * a few berries too.
  */
 const BERRY_RECIPE: LibraryShrubRecipe = {
@@ -62,7 +62,7 @@ const BERRY_RECIPE: LibraryShrubRecipe = {
   grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
   extras: LIBRARY_BERRIES,
   leafing: { count: 420, length: 0.13 },
-  triangles: 2550
+  triangles: 2300
 };
 
 export const createLibraryBerryBush = (random: Random, variant: number): PropMesh =>

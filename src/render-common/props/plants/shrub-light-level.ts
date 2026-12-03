@@ -14,14 +14,18 @@ import type { FoliagePoint, ShrubGraph } from "./shrub-graph";
  * and the kept procedural woody shrub, and the depth shading they use.
  */
 
-/** Leaf light by depth in the crown: this dark at the centre, 1 at the outside, lifted on top. */
-const DEPTH_LIGHT = { inner: 0.65, top: 0.12 } as const;
+/**
+ * Leaf light by depth in the crown: this dark at the centre, 1 at the outside, lifted on top (less on
+ * the light level, whose sunlit top cards read lime).
+ */
+const DEPTH_LIGHT = { inner: 0.65, lightTop: 0.04, top: 0.12 } as const;
 /**
  * Leaf gain of the light level over the detailed level's tint: its flat cards lack the detailed
- * crown's lit leaf faces and read 12-18 % darker at the zoom switch (High 1.3); after tone mapping
- * this gain closes most of that gap.
+ * crown's lit leaf faces and read 12-18 % darker at the zoom switch (High 1.3). Like the detailed
+ * level's single leaves it lifts blue most, so the brighter cards keep their green instead of
+ * turning yellow-green.
  */
-const LIGHT_LEVEL_GAIN = 1.24;
+const LIGHT_LEVEL_GAIN: Vec3 = [1.2, 1.2, 1.45];
 /**
  * Cards: size per cluster radius; four cards per cluster, alternately an inner card (based this
  * share towards the crown centre, steep) and an outer one (at the cluster, leaning out), rising at
@@ -65,7 +69,7 @@ const positionOf = (mesh: PropMesh, vertex: number): Vec3 =>
   [mesh.positions[vertex * 3]!, mesh.positions[vertex * 3 + 1]!, mesh.positions[vertex * 3 + 2]!];
 
 /** Leaf vertices tinted and darkened by their depth in the crown (wood keeps its colour). */
-export const shadeByDepth = (mesh: PropMesh, tint: Vec3) => {
+export const shadeByDepth = (mesh: PropMesh, tint: Vec3, top: number = DEPTH_LIGHT.top) => {
   const leaves: number[] = [];
   for (let vertex = 0; vertex < mesh.positions.length / 3; vertex += 1) {
     if (isLeafVertex(mesh, vertex)) leaves.push(vertex);
@@ -77,7 +81,7 @@ export const shadeByDepth = (mesh: PropMesh, tint: Vec3) => {
   for (const vertex of leaves) {
     const outside = Math.min(1, reachOf(vertex) / radius);
     const above = Math.max(0, mesh.positions[vertex * 3 + 1]! - centre[1]) / radius;
-    const light = DEPTH_LIGHT.inner + (1 - DEPTH_LIGHT.inner) * outside + DEPTH_LIGHT.top * above;
+    const light = DEPTH_LIGHT.inner + (1 - DEPTH_LIGHT.inner) * outside + top * above;
     for (let axis = 0; axis < 3; axis += 1) {
       mesh.colors[vertex * 3 + axis] = mesh.colors[vertex * 3 + axis]! * tint[axis]! * light;
     }
@@ -153,5 +157,7 @@ export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves:
   options.extras?.(builder, graph, random);
   const { contactRadius, flex } = options;
   const mesh = shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant);
-  return shadeByDepth(mesh, scale(leaves.tint, LIGHT_LEVEL_GAIN));
+  const [red, green, blue] = leaves.tint;
+  const gain: Vec3 = [red * LIGHT_LEVEL_GAIN[0], green * LIGHT_LEVEL_GAIN[1], blue * LIGHT_LEVEL_GAIN[2]];
+  return shadeByDepth(mesh, gain, DEPTH_LIGHT.lightTop);
 };

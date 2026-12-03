@@ -21,9 +21,15 @@ const BERRY_COLORS: Vec3[] = [
  * this many clusters (the twigs follow the primaries round the crown).
  */
 const OUTER_TWIG_REACH = 0.55;
-const BERRY_CLUSTERS = 8;
+const BERRY_CLUSTERS = 6;
+/** Berry tessellation: the previous shrub's (stand-in), and the rounded leaf library berries. */
+const PREVIOUS_BERRY = { rings: 2, sides: 4 } as const;
+const ROUND_BERRY = { rings: 3, sides: 6 } as const;
+const ROUND_LIGHT_BERRY = { rings: 3, sides: 5 } as const;
 /** Light level berry size, and where on its card cluster's outer card it sits (share of the card size). */
-const LIGHT_BERRY = { length: 0.04, out: 0.35, radius: 0.022 } as const;
+const LIGHT_BERRY = { length: 0.046, out: 0.35, radius: 0.026 } as const;
+/** Light level berries: at most this many card clusters carry one (Minimal triangle budget). */
+const LIGHT_BERRY_CLUSTERS = 5;
 
 /** Branch graph recipe of the berry bush (also the leaf library berry bush's skeleton). */
 export const BERRY_BUSH_SHAPE: ShrubShape = {
@@ -46,7 +52,8 @@ const BERRY_BUSH_FOLIAGE: CardFoliage = { cell: LEAF_SPRAY_RECTS[3]!, size: [0.1
 const getBerryColor = (variant: number) => BERRY_COLORS[variant % BERRY_COLORS.length]!;
 
 /** Two to four berries on short stalks at a twig end (never loose in the air). */
-const addBerryCluster = (builder: MeshBuilder, tip: Attach, color: Vec3, random: Random) => {
+const addBerryCluster = (builder: MeshBuilder, tip: Attach, color: Vec3, random: Random,
+  berry: { rings: number; sides: number } = PREVIOUS_BERRY) => {
   const berries = 2 + Math.floor(random() * 2);
   for (let index = 0; index < berries; index += 1) {
     const direction = normalize(add(horizontal(random() * Math.PI * 2), [0, -0.6, 0]));
@@ -59,7 +66,7 @@ const addBerryCluster = (builder: MeshBuilder, tip: Attach, color: Vec3, random:
     addSpindle(
       builder,
       getTip(stalk),
-      { axis: direction, length: 0.03, profile: roundProfile(0.017), rings: 2, sides: 4 },
+      { axis: direction, length: 0.03, profile: roundProfile(0.017), ...berry },
       shaded(color, random, BASE_SHADE, 0.2)
     );
   }
@@ -103,24 +110,22 @@ const getOuterTwigEnds = (graph: ShrubGraph) => {
 };
 
 /**
- * Leaf library berry bush berries: stalked clusters on the outer twig ends (detailed); a pair on
- * every card cluster's outer card (light level: the twig ends lie inside its cards).
+ * Leaf library berry bush berries: stalked clusters on the outer twig ends (detailed); one berry
+ * on the outer card of up to five card clusters (light level: the twig ends lie inside its cards).
  */
 export const LIBRARY_BERRIES: { detailed: ShrubExtras; light: ShrubExtras } = {
   detailed: (builder, graph, random, shape) => {
     const color = getBerryColor(shape);
-    for (const end of getOuterTwigEnds(graph)) addBerryCluster(builder, end, color, random);
+    for (const end of getOuterTwigEnds(graph)) addBerryCluster(builder, end, color, random, ROUND_BERRY);
   },
   light: (builder, graph, random, shape) => {
     const color = getBerryColor(shape);
-    for (const cluster of getCardClusters(graph)) {
+    for (const cluster of getCardClusters(graph).slice(0, LIGHT_BERRY_CLUSTERS)) {
       const position = add(cluster.centre, scale(cluster.outward, cluster.size * LIGHT_BERRY.out));
-      const spot = { path: cluster.path, position };
-      for (let berry = 0; berry < 2; berry += 1) {
-        const axis = normalize(add(horizontal(random() * Math.PI * 2), [0, -0.6, 0]));
-        addSpindle(builder, spot, { axis, length: LIGHT_BERRY.length, profile: roundProfile(LIGHT_BERRY.radius),
-          rings: 2, sides: 3 }, shaded(color, random, BASE_SHADE, 0.2));
-      }
+      const axis = normalize(add(horizontal(random() * Math.PI * 2), [0, -0.6, 0]));
+      const profile = roundProfile(LIGHT_BERRY.radius);
+      const berry = { axis, length: LIGHT_BERRY.length, profile, ...ROUND_LIGHT_BERRY };
+      addSpindle(builder, { path: cluster.path, position }, berry, shaded(color, random, BASE_SHADE, 0.2));
     }
   }
 };
