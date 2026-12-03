@@ -49,11 +49,6 @@ export interface LightLevelBody {
   flex: number;
 }
 
-/** A light level's shrub: its body and the parts it keeps besides the cards (berries). */
-interface LightLevelOptions extends LightLevelBody {
-  extras?: (builder: MeshBuilder, graph: ShrubGraph, random: Random) => void;
-}
-
 /** Leaf cards of a light level: atlas cell, vertex colour and the gain the depth shading applies. */
 export interface LightLevelLeaves {
   base: Vec3;
@@ -102,7 +97,7 @@ const groupByPrimary = (graph: ShrubGraph) => {
 };
 
 /** A light level card cluster: its centre, path, card size and the direction it faces out. */
-export interface CardCluster {
+interface CardCluster {
   away: Vec3;
   centre: Vec3;
   outward: Vec3;
@@ -111,7 +106,7 @@ export interface CardCluster {
 }
 
 /** The light level's card clusters of a shrub graph (one per primary with foliage). */
-export const getCardClusters = (graph: ShrubGraph): CardCluster[] => {
+const getCardClusters = (graph: ShrubGraph): CardCluster[] => {
   const crown = centreOf(graph.foliage);
   return groupByPrimary(graph).map((points) => {
     const centre = centreOf(points);
@@ -145,7 +140,7 @@ const addClusterCards = (builder: MeshBuilder, cluster: CardCluster, cell: Atlas
 
 /** The light level of a woody shrub graph (see the module comment). */
 export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves: LightLevelLeaves,
-  random: Random, options: LightLevelOptions) => {
+  random: Random, options: LightLevelBody) => {
   const builder = new MeshBuilder();
   const bark = shaded(options.bark, random);
   for (const stem of graph.primaries) {
@@ -155,7 +150,6 @@ export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves:
   }
   const style: VertexStyle = { color: () => leaves.base, flutter: 1 };
   for (const cluster of getCardClusters(graph)) addClusterCards(builder, cluster, leaves.cell, style, random);
-  options.extras?.(builder, graph, random);
   const { contactRadius, flex } = options;
   const mesh = shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant);
   const [red, green, blue] = leaves.tint;
@@ -176,7 +170,7 @@ const alongPath = (stem: Stem, step: number): Stem => {
  * (shrub-leaves.ts), so it keeps its open, twiggy form.
  */
 export const buildLeafLightLevel = (graph: ShrubGraph, variant: number, leafing: ShrubLeafing,
-  gain: Vec3, random: Random, options: LightLevelOptions) => {
+  gain: Vec3, random: Random, options: LightLevelBody) => {
   const builder = new MeshBuilder();
   const bark = shaded(options.bark, random);
   const addLightStem = (stem: Stem, radius: number, step: number) =>
@@ -185,7 +179,6 @@ export const buildLeafLightLevel = (graph: ShrubGraph, variant: number, leafing:
   for (const stem of graph.secondaries) addLightStem(stem, LOD_STEM_RADIUS * 0.45, 3);
   // Without the many short twigs (most of its cost) the leaves sit along the drawn stems.
   const records = addShrubLeaves(builder, { ...graph, twigs: [] }, leafing, random);
-  options.extras?.(builder, graph, random);
   const { contactRadius, flex } = options;
   const mesh = shadeByDepth(shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant), gain,
     DEPTH_LIGHT.lightTop);

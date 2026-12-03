@@ -4524,7 +4524,7 @@ msgstr "Berries"
 #. js-lingui-explicit-id
 #: ../island-of-settlers-shared/src/catalog/data/plants.json:290
 msgid "mapEditor.option.decoration.berryBush"
-msgstr "Berry bush"
+msgstr "Red-barked shrub"
 
 #. js-lingui-explicit-id
 #: src/app/settlement-ui/messages.ts:771

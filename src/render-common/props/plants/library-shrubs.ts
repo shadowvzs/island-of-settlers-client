@@ -2,7 +2,7 @@ import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import type { PropMesh } from "../mesh-builder";
 import { LIBRARY_SHRUB_VARIANT_COUNT } from "../pack-plant-kinds";
-import { BERRY_BUSH_SHAPE, createBerryBush, LIBRARY_BERRIES } from "./berry-bush";
+import { BERRY_BUSH_SHAPE, createBerryBush } from "./berry-bush";
 import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "./broadleaf-shrub";
 import { createFieldShrub, getFieldShrubShape } from "./field-shrub";
 import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
@@ -55,22 +55,26 @@ export const createWoodyShrubVariant = (random: Random, variant: number): PropMe
     ? createLibraryShrub(WOODY_RECIPE, random, variant % SHAPE_VARIANTS)
     : createProceduralWoodyShrub(random, (variant - LIBRARY_SHRUB_VARIANT_COUNT) % SHAPE_VARIANTS);
 
+/** Red-barked shrub leaf: a small fresh green oval, about the painted spray's leaf size. */
+const RED_BARKED_LEAF: ShrubLeaf = { cell: getLeafCell("glossyGreen"), posture: UPRIGHT_POSTURE, width: 1 };
+
 /**
- * Berry bush: the red-barked dome with smaller leaves than the woody shrub, its berries on the outer
- * twig ends (leaves up to 2300 triangles, rounded berries on top: under 3k close up); the light level keeps
- * a few berries too.
+ * Red-barked shrub (PROP.berryBush, fruitless): its open, twiggy red-barked dome keeps its form, with
+ * many small oval leaves along the fine twigs; the light level keeps the stems with fewer, larger
+ * leaves.
  */
-const BERRY_RECIPE: LibraryShrubRecipe = {
+const RED_BARKED_RECIPE: LibraryShrubRecipe = {
   body: { bark: BARK.red, contactRadius: 0.32, flex: 0.4 },
   build: createBerryBush,
   grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
-  extras: LIBRARY_BERRIES,
-  leafing: { count: 420, leaf: GLOSSY_LEAF, length: 0.13 },
-  triangles: 2300
+  leafGain: [0.95, 0.95, 1.05],
+  leafing: { count: 600, leaf: RED_BARKED_LEAF, length: 0.05 },
+  sparseLight: { count: 100, scale: 1.7 },
+  triangles: 3000
 };
 
 export const createLibraryBerryBush = (random: Random, variant: number): PropMesh =>
-  createLibraryShrub(BERRY_RECIPE, random, variant);
+  createLibraryShrub(RED_BARKED_RECIPE, random, variant);
 
 /**
  * Broadleaf shrub (jungle understory): its short stems carry rosettes of large glossy leaves

@@ -24,9 +24,6 @@ import {
 /** Adds a shrub's leaves (or other parts) on its branch graph. */
 export type ShrubFoliageRecipe = (builder: MeshBuilder, graph: ShrubGraph, random: Random) => void;
 
-/** Adds a shrub shape's other parts (berries) on its branch graph. */
-export type ShrubExtras = (builder: MeshBuilder, graph: ShrubGraph, random: Random, shape: number) => void;
-
 /** A leaf library shrub kind (see the module comment). */
 export interface LibraryShrubRecipe {
   /** Wind and contact of the light level (the detailed level's own). */
@@ -35,8 +32,6 @@ export interface LibraryShrubRecipe {
   build: (random: Random, shape: number, addFoliage?: ShrubFoliageRecipe) => PropMesh;
   /** Its branch graph, grown from the same random sequence as `build` starts with. */
   grow: (shape: number, random: Random) => ShrubGraph;
-  /** Parts besides the leaves (berries) of the detailed and the light level, per shape. */
-  extras?: { detailed: ShrubExtras; light: ShrubExtras };
   /** Species colour of the detailed leaves over the shape tint (default: the deep green glossy leaf's). */
   leafGain?: Vec3;
   leafing: ShrubLeafing;
@@ -138,7 +133,6 @@ const buildDetailed = (recipe: LibraryShrubRecipe, random: Random, shape: number
     const room = Math.floor((recipe.triangles - builder.triangleCount) / LEAF_TRIANGLES);
     const leafing = { ...recipe.leafing, count: Math.min(recipe.leafing.count, room) };
     records = addShrubLeaves(builder, graph, leafing, leafRandom);
-    recipe.extras?.detailed(builder, graph, leafRandom, shape);
   };
   const mesh = shadeByDepth(recipe.build(random, shape, addLeaves), getLeafGain(recipe, shape));
   return { ...mesh, leaves: createLeafAttribute(mesh, records) };
@@ -153,8 +147,7 @@ const getLeafGain = (recipe: LibraryShrubRecipe, shape: number): Vec3 => {
 
 /** The light level: crossed twig cards, or sparse flat leaves for the open shrubs. */
 const buildLight = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Random, shape: number) => {
-  const options = { ...recipe.body, extras: (builder: MeshBuilder, lightGraph: ShrubGraph, lightRandom: Random) =>
-    recipe.extras?.light(builder, lightGraph, lightRandom, shape) };
+  const options = recipe.body;
   if (recipe.sparseLight) {
     const { count, scale } = recipe.sparseLight;
     const leafing = { ...recipe.leafing, count, flat: true, length: recipe.leafing.length * scale };

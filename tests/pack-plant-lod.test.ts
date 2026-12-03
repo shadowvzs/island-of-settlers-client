@@ -55,7 +55,7 @@ describe("pack plant detail levels", () => {
 
   it.each([
     ["woody shrub", PROP.bush, LIBRARY_SHRUB_VARIANT_COUNT, 130, "glossyDark"],
-    ["berry bush", PROP.berryBush, 3, 280, "glossyDark"],
+    ["red-barked shrub", PROP.berryBush, 3, 400, "glossyGreen"],
     ["broadleaf shrub", PROP.broadleafShrub, 3, 130, "glossyDark"],
     ["field shrub", PROP.fieldShrub, 3, 300, "herbLeaf"],
     ["river shrub", PROP.riverShrub, 3, 520, "herbLeaf"],

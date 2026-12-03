@@ -24,7 +24,7 @@ interface OriginalBudget {
 // variants; three taro and two broadleaf herb variants, herb clumps in the jungle cover).
 // Re-captured 2026-12-03 for the woody shrub: four leaf library and two kept procedural variants (310 -> 313).
 // Re-captured 2026-12-03 for the woody shrub close-up budget (owner, about 3k triangles, ~500 leaves)
-// and the leaf library berry bush and broadleaf shrub.
+// and the leaf library red-barked shrub (PROP.berryBush) and broadleaf shrub.
 const original = JSON.parse(readFileSync(new URL(
   "./fixtures/vegetation-original-budgets-2026-11-02.json", import.meta.url
 ), "utf8")) as { meshCount: number; reports: OriginalBudget[]; atlas: { width: number; height: number;
