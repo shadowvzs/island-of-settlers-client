@@ -421,17 +421,24 @@ const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array
  * Lattice cell and fraction of a world coordinate on a grid axis (clamped to the grid). The fraction comes from the
  * world coordinate alone and the origin is a whole index, so every chunk's grid reads a point bit for bit alike.
  */
-const toLattice = (value: number, origin: number, size: number) => {
-  const steps = value / SKIRT_GRID_STEP, whole = Math.floor(steps);
-  const cell = whole - Math.round(origin / SKIRT_GRID_STEP);
-  if (cell < 0) return [0, 0] as const;
-  if (cell >= size - 1) return [size - 2, 1] as const;
-  return [cell, steps - whole] as const;
+const toLatticeCell = (value: number, origin: number, size: number) => {
+  const cell = Math.floor(value / SKIRT_GRID_STEP) - Math.round(origin / SKIRT_GRID_STEP);
+  return Math.min(Math.max(cell, 0), size - 2);
 };
 
-/** Bilinear value of a grid layer at a world point (clamped to the grid; seamless across chunks, see toLattice). */
+/** The fraction across the lattice cell toLatticeCell picks (0 before the grid, 1 past it). */
+const toLatticeFraction = (value: number, origin: number, size: number) => {
+  const steps = value / SKIRT_GRID_STEP, whole = Math.floor(steps);
+  const cell = whole - Math.round(origin / SKIRT_GRID_STEP);
+  if (cell < 0) return 0;
+  return cell >= size - 1 ? 1 : steps - whole;
+};
+
+/** Bilinear value of a grid layer at a world point (clamped to the grid; seamless across chunks, see toLatticeCell). */
 export const sampleSkirtGrid = (grid: SkirtGrid, values: Float32Array, x: number, z: number) => {
-  const [column, fu] = toLattice(x, grid.x0, grid.columns), [row, fv] = toLattice(z, grid.z0, grid.rows);
+  // allocation-free (the skirt field reads the grids a few dozen times per sample)
+  const column = toLatticeCell(x, grid.x0, grid.columns), fu = toLatticeFraction(x, grid.x0, grid.columns);
+  const row = toLatticeCell(z, grid.z0, grid.rows), fv = toLatticeFraction(z, grid.z0, grid.rows);
   const index = row * grid.columns + column;
   const top = values[index]! + (values[index + 1]! - values[index]!) * fu;
   const below = index + grid.columns;

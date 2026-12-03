@@ -86,6 +86,8 @@ const SOLID_TOP_REACH: readonly [number, number] = [0.5, 1];
 const FULL_RELIEF_RISE = 2.2;
 /** Outward flare (cells) of a full-height wall's face at its foot: the farthest any height of the face stands out. */
 const FOOT_FLARE = 0.18;
+/** The farthest (cells) a face stands out past its break line: the lip offset and the full foot flare. */
+const FACE_LIMIT = LIP_OFFSET + FOOT_FLARE;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
 const MIN_RISE = 0.3;
 /** Scale of the meshed field (block and facet relief make it change a little faster than a true distance). */
@@ -364,6 +366,13 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     // reaches down to that ground instead of hanging there as a sheet or arch
     return Math.max(body, floorAt(x, z, low) - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
+  /** A cheap lower bound of `slab` (the face never stands out past FACE_LIMIT; the rounded top only adds). */
+  const slabBound = (x: number, y: number, z: number) => {
+    const wall = at(grid.wallDistance, x, z);
+    if (wall >= BAND_LIMIT) return OUTSIDE_BAND;
+    const floor = floorAt(x, z, at(grid.low, x, z));
+    return Math.max(at(grid.signedTop, x, z) - FACE_LIMIT, floor - SHELL_DEPTH - y, wall - BAND_LIMIT);
+  };
   const topPoint = (x: number, z: number) => {
     const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
     const towardZ = at(grid.signedTop, x, z - 0.25) - at(grid.signedTop, x, z + 0.25);
@@ -372,7 +381,7 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     const reach = (at(grid.signedTop, x, z) + TOP_TILE_REACH) / length;
     return [x + towardX * reach, z + towardZ * reach] as const;
   };
-  return { at, drawnGround, grid, heightOnWall, joints, slab, topPoint };
+  return { at, drawnGround, grid, heightOnWall, joints, slab, slabBound, topPoint };
 };
 
 type SkirtLayer = ReturnType<typeof createSkirtLayer>;
@@ -389,16 +398,51 @@ const STEP_WELD_DEPTH: readonly [number, number] = [0.15, 0.5];
  * The union of the steps' slabs, welded along their seams (a quadratic smooth minimum of the two nearest, eased out
  * toward the lip so no slab rises over the top it bounds).
  */
-const createWeldedUnion = (layers: readonly SkirtLayer[]) => (x: number, y: number, z: number, lite: boolean) => {
-  let first = OUTSIDE_BAND, second = OUTSIDE_BAND;
-  let nearest: SkirtLayer | undefined, next: SkirtLayer | undefined;
-  for (const layer of layers) {
-    const value = layer.slab(x, y, z, lite);
-    if (value < first) [second, next, first, nearest] = [first, nearest, value, layer];
-    else if (value < second) [second, next] = [value, layer];
-  }
-  const gap = second - first;
-  if (!nearest || !next || gap >= STEP_WELD) return first;
+const createWeldedUnion = (layers: readonly SkirtLayer[]) => {
+  if (layers.length === 1) return layers[0]!.slab;
+  const sortByBound = createBoundOrder(layers);
+  return (x: number, y: number, z: number, lite: boolean) => {
+    const { bounds, order } = sortByBound(x, y, z);
+    let first = OUTSIDE_BAND, second = OUTSIDE_BAND;
+    let nearest: SkirtLayer | undefined, next: SkirtLayer | undefined;
+    for (const index of order) {
+      // a slab at least this far changes neither the nearest two nor the weld (no weld past STEP_WELD)
+      if (bounds[index]! >= Math.min(second, first + STEP_WELD)) break;
+      const layer = layers[index]!, value = layer.slab(x, y, z, lite);
+      if (value < first) [second, next, first, nearest] = [first, nearest, value, layer];
+      else if (value < second) [second, next] = [value, layer];
+    }
+    if (!nearest || !next) return first;
+    return weldNearest(x, y, z, first, second, nearest, next);
+  };
+};
+
+/**
+ * The layers by their slab's lower bound at a point, nearest first (insertion sort of a few steps, no allocation):
+ * the union evaluates a slab only while it can still change the result.
+ */
+const createBoundOrder = (layers: readonly SkirtLayer[]) => {
+  const bounds = new Float64Array(layers.length), order = layers.map((_, index) => index);
+  const sorted = { bounds, order };
+  return (x: number, y: number, z: number) => {
+    for (let index = 0; index < layers.length; index += 1) {
+      bounds[index] = layers[index]!.slabBound(x, y, z);
+      order[index] = index;
+    }
+    for (let index = 1; index < order.length; index += 1) {
+      const moved = order[index]!;
+      let slot = index;
+      for (; slot > 0 && bounds[order[slot - 1]!]! > bounds[moved]!; slot -= 1) order[slot] = order[slot - 1]!;
+      order[slot] = moved;
+    }
+    return sorted;
+  };
+};
+
+/** The nearest two slabs' union: a quadratic smooth minimum along their seam, eased out toward the lip. */
+const weldNearest = (x: number, y: number, z: number, first: number, second: number, nearest: SkirtLayer,
+  next: SkirtLayer) => {
+  if (second - first >= STEP_WELD) return first;
   const underLip = Math.min(nearest.at(nearest.grid.lip, x, z), next.at(next.grid.lip, x, z)) - y;
   const radius = STEP_WELD * smoothstep(STEP_WELD_DEPTH[0], STEP_WELD_DEPTH[1], underLip);
   return radius > 0 ? smoothMin(first, second, radius) : first;
