@@ -71,11 +71,18 @@ export const loadPlantBakePixels = async (): Promise<PlantBakePixels> => {
   return { pixels: new Uint8Array(data.buffer), size };
 };
 
+/**
+ * Back light through the plant atlas leaves (shrubs, ferns, herbs): their dense, low crowns glowed
+ * lime against the sun at the trees' full strength (1).
+ */
+const PLANT_LEAF_TRANSLUCENCY = 0.4;
+
 /** Vegetation uniforms with the pack atlas in place of the painted foliage atlas (shared otherwise). */
 export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas) => ({
   ...uniforms,
   uLeafAtlas: { value: atlas.albedo },
-  uLeafNormals: { value: atlas.normal }
+  uLeafNormals: { value: atlas.normal },
+  uLeafTranslucency: { value: PLANT_LEAF_TRANSLUCENCY }
 });
 
 /**

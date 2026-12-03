@@ -188,6 +188,8 @@ ${PROP_FOG_GLSL}
 ${SUN_SHADOW_GLSL}
 ${LEAF_GLSL}
 ${SURFACE_COLOR_OUTPUT_GLSL}
+uniform float uLeafTranslucency;
+#define LEAF_TRANSLUCENCY uLeafTranslucency
 ${TREE_SHADING_GLSL}
 ${BIRCH_SHADING_GLSL}
 ${CONIFER_SHADING_GLSL}
@@ -335,6 +337,7 @@ export const createPropMaterial = (
       uGrassHoleShape: { value: new Vector4(1, 3, 16, 1) },
       uGrassRange: { value: new Vector4(0, 0, GRASS_RANGE_OFF, GRASS_RANGE_OFF) },
       uIsGrass: { value: isGrass ? 1 : 0 },
+      uLeafTranslucency: uniforms.uLeafTranslucency ?? { value: 1 },
       uSeasonClass: { value: seasonClass }
     },
     vertexShader: PROP_VERTEX_GLSL

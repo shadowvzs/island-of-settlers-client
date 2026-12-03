@@ -29,6 +29,8 @@ type NoiseNode = (point: TslNode) => TslNode;
 export interface PropSurfaceOptions extends BarkLight {
   highlight: TslNode;
   leafNormals: Texture;
+  /** LEAF_TRANSLUCENCY: back light share through the leaves (1 when unset). */
+  leafTranslucency?: TslNode;
   /** 1 under an orthographic camera (GLSL `projectionMatrix[3][3] > 0.5`). */
   orthographic: TslNode;
   sunColor: TslNode;
@@ -71,11 +73,12 @@ const createCardFacing = (orthographic: TslNode, viewDirection: TslNode) => (wor
 };
 
 /** PROP_SHADING_GLSL + LEAF_LIGHT_GLSL: the prop light, back light through leaves and their sheen. */
-export type PropLightOptions =
-  Pick<PropSurfaceOptions, "highlight" | "lightSurface" | "sunColor" | "sunDirection" | "viewDirection">;
+export type PropLightOptions = Pick<PropSurfaceOptions,
+  "highlight" | "leafTranslucency" | "lightSurface" | "sunColor" | "sunDirection" | "viewDirection">;
 
 export const createPropLight = (options: PropLightOptions, backLightWeight: TslNode) => {
   const { highlight, lightSurface, sunColor, sunDirection, viewDirection } = options;
+  const translucency = options.leafTranslucency ?? float(1);
 
   const lightProp = (albedo: TslNode, normal: TslNode, sunVisibility: TslNode, xz: TslNode): TslNode => {
     const backLight = max(dot(normal.negate(), sunDirection), 0).mul(sunVisibility).mul(0.18)
@@ -87,7 +90,7 @@ export const createPropLight = (options: PropLightOptions, backLightWeight: TslN
     const facingSun = max(dot(viewDirection, sunDirection).negate(), 0);
     const through = max(dot(normal.negate(), sunDirection), 0)
       .mul(facingSun.pow(2).mul(0.75).add(0.25)).mul(backLightWeight);
-    const glow = albedo.mul(vec3(1.1, 1.25, 0.5)).mul(through).mul(0.5);
+    const glow = albedo.mul(vec3(1.1, 1.25, 0.5)).mul(through).mul(0.5).mul(translucency);
     const sheen = max(dot(normal, normalize(sunDirection.add(viewDirection))), 0).pow(24);
     const extra = glow.add(vec3(0.9, 1, 0.82).mul(sheen).mul(0.05).mul(highlight))
       .mul(sunColor).mul(sunVisibility);

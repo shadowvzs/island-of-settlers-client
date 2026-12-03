@@ -85,6 +85,7 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
     ambient: bindVector(bindings, "uAmbientSky", 3).add(bindVector(bindings, "uAmbientGround", 3)),
     highlight: bindScalar(bindings, "uHighlight"),
     leafNormals: source.uniforms!.uLeafNormals!.value as Texture,
+    leafTranslucency: bindScalar(bindings, "uLeafTranslucency", 1),
     lightSurface: lighting.lightSurface,
     orthographic: createOrthographicFlag(),
     sunColor, sunDirection, valueNoise, viewDirection

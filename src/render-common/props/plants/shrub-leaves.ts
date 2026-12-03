@@ -18,6 +18,8 @@ import type { ShrubGraph } from "./shrub-graph";
 
 /** The deep green glossy leaf (vein contrast, darker edges); lighter leaves are value shifts of it. */
 const LEAF_CELL = getLeafCell("glossyDark");
+/** Share of the cell kept clear at each edge of a leaf card's uvs. */
+const UV_INSET = 0.025;
 /** Largest leaf length (world units, mid-stem); share at the stem base and tip; random variance. */
 const LEAF_LENGTH = 0.17;
 const LEAF_END_SHARE = 0.6;
@@ -115,6 +117,19 @@ const getLeafPose = (site: LeafSite, outside: number, random: Random): LeafPose 
   return { direction, face: rotateAbout(flat, direction, roll), length };
 };
 
+/**
+ * Uv inside the leaf cell, inset from its edges: the leaf fills its cell, and the neighbouring
+ * cells' leaves bled into the card edges as dark specks in the mips.
+ */
+const toCellUv = (u: number, v: number): [number, number] => {
+  const across = UV_INSET + (1 - 2 * UV_INSET) * u;
+  const along = UV_INSET + (1 - 2 * UV_INSET) * v;
+  return [
+    LEAF_CELL.u0 + (LEAF_CELL.u1 - LEAF_CELL.u0) * across,
+    LEAF_CELL.v0 + (LEAF_CELL.v1 - LEAF_CELL.v0) * along
+  ];
+};
+
 /** One folded leaf card: rows base / tip, columns left edge / midrib / right edge; the tip curls. */
 const addLeaf = (builder: MeshBuilder, pivot: Vec3, pose: LeafPose, crown: Vec3, value: number,
   path: number) => {
@@ -134,8 +149,7 @@ const addLeaf = (builder: MeshBuilder, pivot: Vec3, pose: LeafPose, crown: Vec3,
       const radial = normalize(subtract(position, crown));
       const normal = normalize(add(add(scale(blade, 1 - CROWN_NORMAL), scale(radial, CROWN_NORMAL)),
         [0, NORMAL_LIFT, 0]));
-      const uv: [number, number] = [LEAF_CELL.u0 + (LEAF_CELL.u1 - LEAF_CELL.u0) * u,
-        LEAF_CELL.v0 + (LEAF_CELL.v1 - LEAF_CELL.v0) * v];
+      const uv = toCellUv(u, v);
       builder.addVertex(position, normal, style, uv, { flutter: v, path: path + v * pose.length * 0.6 });
     }
   }

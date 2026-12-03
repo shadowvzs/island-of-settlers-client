@@ -43,14 +43,18 @@ vec3 perturbLeafNormal(vec3 normal, vec3 world, vec2 uv) {
 
 /**
  * Leaves: sun through the blade when it shines from behind (strongest towards the sun), plus a
- * restrained waxy sheen. Needs PROP_SHADING_GLSL for lightProp/getBackLightWeight.
+ * restrained waxy sheen. Needs PROP_SHADING_GLSL for lightProp/getBackLightWeight. LEAF_TRANSLUCENCY
+ * scales the back light (1 unless the including shader defines it, e.g. as a material uniform).
  */
 export const LEAF_LIGHT_GLSL = `
+#ifndef LEAF_TRANSLUCENCY
+#define LEAF_TRANSLUCENCY 1.0
+#endif
 vec3 lightLeaf(vec3 albedo, vec3 normal, float sunVisibility, vec2 xz) {
   float facingSun = max(-dot(uViewDirection, uSunDirection), 0.0);
   float through = max(dot(-normal, uSunDirection), 0.0) * (0.25 + pow(facingSun, 2.0) * 0.75)
     * getBackLightWeight();
-  vec3 glow = albedo * vec3(1.1, 1.25, 0.5) * through * 0.5;
+  vec3 glow = albedo * vec3(1.1, 1.25, 0.5) * through * 0.5 * LEAF_TRANSLUCENCY;
   float sheen = pow(max(dot(normal, normalize(uSunDirection + uViewDirection)), 0.0), 24.0);
   vec3 extra = (glow + vec3(0.9, 1.0, 0.82) * sheen * 0.05 * uHighlight) * uSunColor * sunVisibility;
   return lightProp(albedo, normal, sunVisibility, xz) + extra;

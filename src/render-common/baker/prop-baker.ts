@@ -1,7 +1,9 @@
+import { PROP } from "../../shared/world/world-data";
 import type { BakeLeafAtlas } from "../content-builders";
 import { ISO_GLSL, VIEW_DIRECTION } from "../iso-projection";
 import { profileStep } from "../load-profile";
 import type { PropMesh } from "../props/mesh-builder";
+import { getMeshKind } from "../props/prop-mesh-layout";
 import { LEAF_NORMAL_GLSL } from "../shaders/leaf-glsl";
 import { FOLIAGE_KIND_GLSL } from "../shaders/winter-glsl";
 import { dilateColor, downsample } from "./atlas-image";
@@ -117,15 +119,11 @@ vec4 sampleBakeLeaf() {
   if (uPlantMesh) return texture(uPlantAtlas, vUv);
   return texture(uLeafAtlas, vUv);
 }
-/**
- * Plant atlas leaves in a sprite: the 3D plant darkens its crown by sun self-shadowing and relief
- * that the flat sprite lacks, so the baked leaf colour is darkened, with less blue, to match its
- * warm fresh green (measured against the High plant at the same zoom).
- */
-const vec3 PLANT_SPRITE_TINT = vec3(0.84, 0.84, 0.66);
+/** Plant atlas leaves in a sprite: the leaf colour per plant (getPlantSpriteTint). */
+uniform vec3 uPlantSpriteTint;
 vec3 getBakeAlbedo(vec4 leaf) {
   vec3 albedo = vColor * leaf.rgb;
-  if (uPlantMesh && isLeafAtlasUv(vUv)) return albedo * PLANT_SPRITE_TINT;
+  if (uPlantMesh && isLeafAtlasUv(vUv)) return albedo * uPlantSpriteTint;
   return albedo;
 }
 /** Plant atlas leaves are broadleaf cards: its uvs do not follow the painted atlas regions. */
@@ -226,6 +224,18 @@ const toFrame = (entry: LayoutEntry, width: number, height: number): SpriteFrame
   };
 };
 
+/**
+ * Plant atlas leaf colour in a sprite, matched to the 3D plant at the same zoom. The light level of
+ * the LOD shrubs and the fern are darkened, with less blue, to their warm green (the 3D crown's
+ * self-shadowing that the flat sprite lacks); the broad taro and herb blades lose their relief and
+ * sun in the flat bake and are lifted instead (they read too dark on Minimal).
+ */
+const DARKENED_SPRITE_TINT = [0.84, 0.84, 0.66];
+const LIFTED_SPRITE_TINT = [1.08, 1.2, 1.4];
+const LIFTED_SPRITE_KINDS: ReadonlySet<number> = new Set([PROP.broadleafHerb, PROP.taro]);
+const getPlantSpriteTint = (meshId: number) =>
+  LIFTED_SPRITE_KINDS.has(getMeshKind(meshId)) ? LIFTED_SPRITE_TINT : DARKENED_SPRITE_TINT;
+
 interface BakeContext {
   gl: WebGL2RenderingContext;
   meshes: PropMesh[];
@@ -240,6 +250,7 @@ const drawEntry = (context: BakeContext, entry: LayoutEntry) => {
   gl.uniform2f(uniform("uOffset"), entry.x + entry.pivotX, entry.y + entry.pivotY);
   gl.uniform1f(uniform("uBendScale"), 1 / getLargestBend(context.meshes[entry.meshId]!));
   gl.uniform1i(uniform("uPlantMesh"), context.plantMeshes.has(entry.meshId) ? 1 : 0);
+  gl.uniform3fv(uniform("uPlantSpriteTint"), getPlantSpriteTint(entry.meshId));
   gl.bindVertexArray(vao);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 };
