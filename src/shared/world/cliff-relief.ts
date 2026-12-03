@@ -1,6 +1,6 @@
 import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
-import { isRampCell } from "./ramps";
+import { isRampCell, RAMP_CELL, RAMP_HIDDEN_WALL } from "./ramps";
 
 /** What the relief reads: the heights and the Cliff brush's per-vertex lift (absent: no cliffs). */
 export interface ReliefInputs {
@@ -32,11 +32,23 @@ export const createReliefHeights = (inputs: ReliefInputs): Float32Array => {
 export const isCliffWallCell = (world: GridSize & { cliffWall?: Uint8Array }, cellX: number, cellZ: number) =>
   world.cliffWall?.[cellZ * world.cellsX + cellX] === 1;
 
-type CliffLayers = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array };
+type CliffLayers = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array; rampCell?: Uint8Array };
 
-/** Whether a cell is a cliff wall drawn as a continuous rock face (the wall skirt), not as a boulder band. */
+/**
+ * Whether a wall cell a ramp hides lies in the ramp's shoulder (not its walkable surface): the wall's rock still
+ * stands there for the eye, following the shoulder's eased ground down to the ramp (it wraps the ramp's side).
+ */
+export const isShoulderWallCell = (world: CliffLayers, cell: number) =>
+  world.cliffWall?.[cell] === RAMP_HIDDEN_WALL && world.rampCell?.[cell] === RAMP_CELL.shoulder;
+
+/**
+ * Whether a cell is drawn as a continuous rock face (the wall skirt), not as a boulder band: a cliff wall, or a hidden
+ * wall in a ramp's shoulder (render only: gameplay reads the saved wall mask).
+ */
 export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
-  world.cliffWall?.[cell] === 1 && (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE;
+  (world.cliffWall?.[cell] === 1 || isShoulderWallCell(world, cell)) &&
+  (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE;
+
 
 /** Whether a cell is a cliff wall drawn as a band of boulders. */
 export const isCliffBoulderCell = (world: CliffLayers, cell: number) =>

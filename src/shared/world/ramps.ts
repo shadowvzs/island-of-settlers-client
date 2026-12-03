@@ -80,11 +80,22 @@ export const listRamps = (world: { ramps?: RampParams[] }): readonly RampParams[
 export const isRampCell = (world: { rampCell?: Uint8Array }, cell: number) =>
   (world.rampCell?.[cell] ?? RAMP_CELL.none) !== RAMP_CELL.none;
 
-/** Whether a world point lies on a ramp cell (clamped to the map): the cliff upright and drawn ground leave it. */
-export const isRampPoint = (world: { cellsX: number; cellsZ: number; rampCell?: Uint8Array }, x: number,
-  z: number) => {
-  if (!world.rampCell) return false;
+type RampLayer = { cellsX: number; cellsZ: number; rampCell?: Uint8Array };
+
+/** The `rampCell` value of the cell under a world point (clamped to the map). */
+const readRampCellAt = (world: RampLayer, x: number, z: number) => {
   const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
   const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
-  return isRampCell(world, cellZ * world.cellsX + cellX);
+  return world.rampCell?.[cellZ * world.cellsX + cellX] ?? RAMP_CELL.none;
 };
+
+/** Whether a world point lies on a ramp cell (clamped to the map). */
+export const isRampPoint = (world: RampLayer, x: number, z: number) =>
+  readRampCellAt(world, x, z) !== RAMP_CELL.none;
+
+/**
+ * Whether a world point lies on a ramp's walkable surface: the cliff skirt, its upright and drawn ground leave it (the
+ * wall rock wrapping the ramp's shoulders stops at it).
+ */
+export const isRampSurfacePoint = (world: RampLayer, x: number, z: number) =>
+  readRampCellAt(world, x, z) === RAMP_CELL.surface;

@@ -1,6 +1,6 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
-import { isRampPoint } from "../../shared/world/ramps";
+import { isRampSurfacePoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
@@ -214,7 +214,7 @@ export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Ar
   const isOnRamp = (a: number, b: number, c: number) => {
     const x = (positions[a * 3]! + positions[b * 3]! + positions[c * 3]!) / 3;
     const z = (positions[a * 3 + 2]! + positions[b * 3 + 2]! + positions[c * 3 + 2]!) / 3;
-    return isRampPoint(world, x, z);
+    return isRampSurfacePoint(world, x, z);
   };
   return (a: number, b: number, c: number) => {
     if (isOnRamp(a, b, c)) return false;
