@@ -1,4 +1,6 @@
+import { isBesideOpenRamp, isOpenRampPoint } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
+import { isRampSurfacePoint } from "../../shared/world/ramps";
 import { deriveSeed } from "../../shared/world/rng";
 import type { RockType } from "../../shared/world/rock-formations";
 import { type GroundPaletteContext, type IslandRockWorld, resolveIslandRockType } from "../ground-palette";
@@ -38,6 +40,16 @@ const TOP_CAP_SLOPE = 6;
  * its lip is capped, ground far under it is the hidden terrain wall of a tall face (the slab must stand there).
  */
 const TOP_CAP_DROP: readonly [number, number] = [0.8, 1.2];
+/** Distance (cells) from a ramp's surface where a wall's rock ends, its rounding and its fractured relief. */
+const RAMP_END_GAP = 0.12;
+const RAMP_END_ROUNDING = 0.2;
+const RAMP_END_RELIEF = Object.freeze({ broad: 0.22, fine: 0.08, lite: 0.18 } as const);
+/**
+ * Distances (cells) from a ramp's surface over which a wall's end turns into a block, and how much deeper (cells)
+ * the block reaches under its top than the slab's tuck: past the top's moved edge rows (cliff-upright.ts).
+ */
+const RAMP_BLOCK_REACH: readonly [number, number] = [1.4, 2];
+const RAMP_BLOCK_DEPTH = 1;
 /** Width (cells) over which the tuck's fall eases in (no crease the mesher's fitted vertices could fold at). */
 const TUCK_EASE = 0.1;
 /**
@@ -111,6 +123,7 @@ type SkirtWorld = GridSize & IslandRockWorld & {
   cliffWall?: Uint8Array;
   expeditionTheme?: GroundPaletteContext["expeditionTheme"];
   heights: Float32Array;
+  rampCell?: Uint8Array;
   seed: number;
 };
 
@@ -287,9 +300,17 @@ type LedgeAt = (x: number, z: number) => number;
  * in the slab), the dipped edge row's level along its inside, the heightfield farther in.
  */
 const readDrawnGround = (world: SkirtWorld, grid: SkirtGrid, x: number, z: number) => {
-  const height = sampleSmooth(world, world.heights, x, z), breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
+  const height = sampleSmooth(world, world.heights, x, z);
+  // a ramp's walkable surface keeps its heightfield (cliff-upright.ts moves none of it)
+  if (isRampSurfacePoint(world, x, z)) return height;
+  const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
   if (breakDistance > 0) return Math.min(height, sampleSkirtGrid(grid, grid.low, x, z));
-  return breakDistance > -DRAWN_DIP_REACH ? sampleSkirtGrid(grid, grid.lip, x, z) - EDGE_DIP : height;
+  // so does its shoulder's ground over the foot
+  if (isOpenRampPoint(world, x, z)) return height;
+  if (breakDistance <= -DRAWN_DIP_REACH) return height;
+  const dipped = sampleSkirtGrid(grid, grid.lip, x, z) - EDGE_DIP;
+  // a quad beside a ramp's own ground slopes down to it from the dipped edge row
+  return isBesideOpenRamp(world, x, z) ? Math.min(height, dipped) : dipped;
 };
 
 /**
@@ -343,6 +364,17 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     return standOnPlinth(LIP_OFFSET + form + scale * (Math.max(0, surface) - RELIEF_MEAN), footed, standing);
   };
   const drawnGround = (x: number, z: number) => readDrawnGround(world, grid, x, z);
+  /**
+   * The blunt end where a wall meets a ramp (owner 2026-12-03): a fractured face RAMP_END_GAP off the ramp's
+   * surface, rounded into the slab's top and face; negative inside the rock.
+   */
+  const rampEnd = (x: number, y: number, z: number, lite: boolean, rampGap: number) => {
+    const fracture = lite ? RAMP_END_RELIEF.lite * broad(x, y, z) :
+      RAMP_END_RELIEF.broad * broad(x, y, z) + RAMP_END_RELIEF.fine * fine(x, y, z);
+    return RAMP_END_GAP - rampGap + fracture;
+  };
+  // a step no ramp comes near reads no gap (the hot slab skips the sample)
+  const nearRamp = grid.rampGap.some(gap => gap < RAMP_BLOCK_REACH[1]);
   const floorAt = (x: number, z: number, low: number) => footFloor ? Math.min(low, at(footFloor, x, z)) : low;
   const slab = (x: number, y: number, z: number, lite: boolean) => {
     const wall = at(grid.wallDistance, x, z);
@@ -358,19 +390,27 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
       lip - y, lite);
     // a narrow ledge's slab runs level to the next step's face (the ledge is rock there: cliff-skirt-steps.ts)
     const ledge = breakDistance < 0 ? ledgeAt(x, z) : 0;
-    const horizontal = Math.max(breakDistance - face, -breakDistance - SKIRT_TUCK - ledge * LEDGE_TUCK);
+    // beside a ramp the wall's end is a block: level and deep under its top, over the shoulder's lower ground
+    const rampGap = nearRamp ? at(grid.rampGap, x, z) : RAMP_BLOCK_REACH[1];
+    const block = 1 - smoothstep(RAMP_BLOCK_REACH[0], RAMP_BLOCK_REACH[1], rampGap);
+    const horizontal = Math.max(breakDistance - face,
+      -breakDistance - SKIRT_TUCK - ledge * LEDGE_TUCK - block * RAMP_BLOCK_DEPTH);
     // level just under the top along the edge, sloping down under the top inward (the tuck); it sinks with the band,
     // so a fading slab goes under the ground instead of ending in a cut
-    const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE) * (1 - ledge);
+    const tuckFall = TUCK_SLOPE * easeRamp(-breakDistance, TUCK_EASE) * (1 - ledge) * (1 - block);
     // never over the top's own ground inward (a top lower than its lip, where uneven tops or a Remove stroke's new
     // edge meet the old wall, would show the slab as a lump through the turf)
     const ground = at(grid.ground, x, z);
-    const capRelease = smoothstep(TOP_CAP_DROP[0], TOP_CAP_DROP[1], high - ground) * (rise + SKIRT_SINK);
+    const capRelease = Math.max(block, smoothstep(TOP_CAP_DROP[0], TOP_CAP_DROP[1], high - ground)) *
+      (rise + SKIRT_SINK);
     const groundCap = ground - SKIRT_SINK + Math.max(0, breakDistance + TOP_CAP_REACH) * TOP_CAP_SLOPE + capRelease;
     const top = Math.min(lip - SKIRT_SINK - tuckFall, groundCap) - (1 - band) * (rise + SKIRT_SINK);
     // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
     const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
-    const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
+    const slabBody = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
+    // far from a ramp its end face lies deep in the air (no relief evaluated)
+    const body = rampGap >= RAMP_BLOCK_REACH[1] ? slabBody :
+      roundMax(slabBody, rampEnd(x, y, z, lite, rampGap), RAMP_END_ROUNDING);
     // footed: over ground under the step's foot level (a junction's upper step beside a lower tier's end) the rock
     // reaches down to that ground instead of hanging there as a sheet or arch
     return Math.max(body, floorAt(x, z, low) - SHELL_DEPTH - y, wall - BAND_LIMIT);

@@ -1,8 +1,8 @@
 import {
-  type CliffCellTest, isCliffFaceCell, isShoulderWallCell, measureCliffDistance
+  type CliffCellTest, isCliffFaceCell, measureCliffDistance
 } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
-import { isRampSurfacePoint } from "../../shared/world/ramps";
+import { isRampSurfacePoint, RAMP_CELL } from "../../shared/world/ramps";
 import { deriveSeed } from "../../shared/world/rng";
 import { valueNoise2 } from "./sdf-math";
 
@@ -59,6 +59,8 @@ export interface SkirtGrid {
    */
   lip: Float32Array;
   low: Float32Array;
+  /** Distance (cells) to the nearest ramp surface cell, capped at RAMP_GAP_SEARCH: a wall's rock ends before it. */
+  rampGap: Float32Array;
   rows: number;
   /**
    * Signed horizontal distance (cells) to the break line of a face wall: negative on the top (ground at the lip
@@ -85,6 +87,7 @@ export type CliffWorld = GridSize & {
   cliffWall?: Uint8Array;
   heights: Float32Array;
   rampCell?: Uint8Array;
+  rampDelta?: Float32Array;
   seed: number;
 };
 
@@ -154,25 +157,60 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
   for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
     const x = x0 + column * SKIRT_GRID_STEP, z = z0 + row * SKIRT_GRID_STEP;
     ground[row * columns + column] = sampleSmooth(world, world.heights, x, z);
-    // a ramp's walkable surface lies outside every wall: the rock wrapping its shoulders stops at it
-    wallDistance[row * columns + column] = isRampSurfacePoint(world, x, z) ? SKIRT_WALL_SEARCH :
-      measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, accepts);
+    wallDistance[row * columns + column] = measureCliffDistance(world, x, z, SKIRT_WALL_SEARCH, accepts);
   }
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    accepts, columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rows, signedTop: ground,
+    accepts, columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rampGap: ground, rows,
+    signedTop: ground,
     topReach: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
   const levels = readWallLevels(world, grid, ground, { accepts, levelsOf });
-  const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
+  const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, readOwnGround(world, grid), levels), world.seed);
   const inward = signedTop.map(breakDistance => Math.max(0, -breakDistance));
   const topReach = filterWindow(inward, columns, rows, Math.round(TOP_REACH_RADIUS / SKIRT_GRID_STEP), MAX);
   const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop, topReach };
-  return { ...shaped, lip: capLipByTop(world, shaped, levels.shoulder) };
+  return { ...shaped, lip: capLipByTop(world, shaped), rampGap: measureRampGaps(world, grid) };
+};
+
+/**
+ * A wall's own ground: the heightfield without the ramps' change (rampDelta). A wall's levels, its top and its break
+ * line read it, so the wall runs on along its own line through a ramp's shoulders to the ramp (where its rock ends
+ * bluntly) instead of tapering down and turning along the slope the ramp cut into the top.
+ */
+const sampleOwnGround = (world: CliffWorld, x: number, z: number) => {
+  const height = sampleSmooth(world, world.heights, x, z);
+  return world.rampDelta ? height - sampleSmooth(world, world.rampDelta, x, z) : height;
+};
+
+const readOwnGround = (world: CliffWorld, grid: SkirtGrid) => {
+  if (!world.rampDelta) return grid.ground;
+  return grid.ground.map((_, index) => sampleOwnGround(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
+    grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP));
+};
+
+/** Cells searched around a point for a ramp's surface (past the farthest end a wall's rock is given there). */
+const RAMP_GAP_SEARCH = 2;
+
+const isRampSurfaceCell: CliffCellTest = (world, cell) => world.rampCell?.[cell] === RAMP_CELL.surface;
+
+/** The grid's distances to the ramp surfaces (SkirtGrid.rampGap); a world without ramps reads none. */
+const measureRampGaps = (world: CliffWorld, grid: SkirtGrid) => {
+  const gaps = new Float32Array(grid.ground.length).fill(RAMP_GAP_SEARCH);
+  if (!world.rampCell) return gaps;
+  for (let index = 0; index < gaps.length; index += 1) {
+    const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+    const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+    if (isRampSurfacePoint(world, x, z)) gaps[index] = 0;
+    else if (grid.wallDistance[index]! < SKIRT_WALL_SEARCH) {
+      gaps[index] = measureCliffDistance(world, x, z, RAMP_GAP_SEARCH, isRampSurfaceCell);
+    }
+  }
+  return gaps;
 };
 
 /** Cells inside the break line where the top's own ground sets the drawn lip level (past the moved edge rows). */
@@ -186,11 +224,6 @@ const TOP_SAMPLE_OFFSETS = [-0.75, 0, 0.75];
 const TOP_SAMPLE_DEPTHS = [0, 0.45, 0.9];
 /** Most the cap lowers the lip (world units): a dished top, never a lip sunk under the rough top's teeth. */
 const TOP_CAP_MAX_DROP = 0.6;
-/**
- * Cells inside the break line where a ramp shoulder's wall reads its lip: the shoulder's eased ground right at the
- * edge, so the wall's height tapers down along the shoulder to the ramp (never a full-height end over lower ground).
- */
-const SHOULDER_EDGE_DEPTH = 0.25;
 /** Projection steps onto the curve inside the break line. */
 const TOP_PROJECTION_STEPS = 3;
 
@@ -216,7 +249,7 @@ const projectOnBreak = (grid: SkirtGrid, x: number, z: number, target: number) =
  * highest corner (an uneven or dished top, a prop's settled ground) would otherwise get a raised turf rim along the
  * lip with the slab's rock teeth along its inner side and a bowl inside it. The top then runs on, continuous, out to the lip.
  */
-const capLipByTop = (world: CliffWorld, grid: SkirtGrid, shoulder: Uint8Array) => grid.high.map((high, index) => {
+const capLipByTop = (world: CliffWorld, grid: SkirtGrid) => grid.high.map((high, index) => {
   const breakDistance = grid.signedTop[index]!, low = grid.low[index]!;
   if (Math.abs(breakDistance) > TOP_CAP_SPAN || high - low <= 0) return high;
   const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
@@ -228,17 +261,12 @@ const capLipByTop = (world: CliffWorld, grid: SkirtGrid, shoulder: Uint8Array) =
   const [inX, inZ] = [(topX - x) / length, (topZ - z) / length];
   let top = -Infinity;
   for (const along of TOP_SAMPLE_OFFSETS) for (const inward of TOP_SAMPLE_DEPTHS) {
-    top = Math.max(top, sampleSmooth(world, world.heights, topX - inZ * along + inX * inward,
+    top = Math.max(top, sampleOwnGround(world, topX - inZ * along + inX * inward,
       topZ + inX * along + inZ * inward));
   }
   // only a top's own ground caps it: a projection into a notch of a rough outline (or past a narrow top) reads foot
   // ground, which would sink the lip into a hole
   if (top < low + (high - low) * TOP_CAP_MIN_SHARE) return high;
-  // a ramp shoulder's wall (cliff-relief.ts isShoulderWallCell) follows its ground at the edge, however far down
-  if (shoulder[index]) {
-    const [edgeX, edgeZ] = projectOnBreak(grid, x, z, -SHOULDER_EDGE_DEPTH);
-    return Math.min(high, sampleSmooth(world, world.heights, edgeX, edgeZ));
-  }
   return Math.max(Math.min(high, top), high - TOP_CAP_MAX_DROP);
 });
 
@@ -396,10 +424,12 @@ const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
   return result;
 };
 
-/** Corner heights of a cell: [lowest, highest]. */
+/** Corner heights of a cell's own ground: [lowest, highest]. */
 export const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
   const stride = world.cellsX + 1, corner = cellZ * stride + cellX;
-  const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
+  // the wall's own ground (sampleOwnGround: a ramp through it leaves its levels as they were)
+  const heights = [corner, corner + 1, corner + stride, corner + stride + 1]
+    .map(vertex => world.heights[vertex]! - (world.rampDelta?.[vertex] ?? 0));
   return [Math.min(...heights), Math.max(...heights)] as const;
 };
 
@@ -419,23 +449,18 @@ const findNearestFaceCell = (world: CliffWorld, x: number, z: number, accepts: C
   return found;
 };
 
-/**
- * The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high); and
- * whether that cell is a ramp shoulder's wall (its drawn lip follows the shoulder's ground: capLipByTop).
- */
+/** The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high). */
 const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array,
   { accepts, levelsOf }: { accepts: CliffCellTest; levelsOf: CellLevels }) => {
   const high = Float32Array.from(ground), low = Float32Array.from(ground);
-  const shoulder = new Uint8Array(ground.length);
   for (let index = 0; index < ground.length; index += 1) {
     if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
     const cell = findNearestFaceCell(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
       grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP, accepts);
     if (!cell) continue;
     [low[index], high[index]] = levelsOf(world, cell[0], cell[1]);
-    shoulder[index] = Number(isShoulderWallCell(world, cell[1] * world.cellsX + cell[0]));
   }
-  return { high, low, shoulder };
+  return { high, low };
 };
 
 /**

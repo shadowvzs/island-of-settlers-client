@@ -1,4 +1,4 @@
-import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
+import { hasCliffCells, isCliffFaceCell, isOpenRampPoint } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
@@ -106,12 +106,16 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
   };
   return (x, z, groundY, out, ledgeFoot = false) => {
     out.fill(0);
+    // a ramp's walkable surface keeps its heightfield (the wall's rock ends beside it)
+    if (isRampSurfacePoint(world, x, z)) return undefined;
     const breakDistance = at(grid.signedTop, x, z);
     const low = at(grid.low, x, z), high = at(grid.high, x, z);
     // of nested tiers, ground well under a step's foot is a lower step's (its wall or its foot) and ground well over
     // its lip a higher step's (its wall or its top), never this one's
     if (nested && (groundY < low - NESTED_SPAN || groundY > high + NESTED_SPAN)) return undefined;
     const place = ledgeFoot ? "foot" : placeOf(x, z, groundY, low, high);
+    // a ramp's own ground over the foot keeps its heightfield (the wall's blunt end and its block stand beside it)
+    if (place !== "foot" && isOpenRampPoint(world, x, z)) return undefined;
     const isTop = place === "top" || place === "rim";
     // top ground near the curve stands at its edge, wall ground just outside it, foot ground under the slab's face
     // (the ground runs level into the rock): every steep piece lies in the slab
@@ -199,7 +203,8 @@ const upwardOf = (positions: Float32Array, a: number, b: number, c: number) => {
  * the detailed and the lite slab, overhanging ones mostly inside it, and tops the upright folded over (facing down).
  * A top triangle is always drawn (terrain wins on tops: the slab's top keeps under it), so no hole opens where a slab
  * top dips; the open edge the cull leaves lies inside the rock at any camera angle. Ramp ground is never hidden: a
- * wall ends beside it, where the coarse lite rock's rounded end need not cover the culled terrain.
+ * wall ends beside it, where the coarse lite rock's rounded end need not cover the culled terrain; nor is ground
+ * touching it.
  */
 export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Array,
   world: Pick<WorldData, "cellsX" | "cellsZ" | "rampCell">) => {
@@ -211,11 +216,9 @@ export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Ar
     flags[vertex] = Number(inside);
     return inside;
   };
-  const isOnRamp = (a: number, b: number, c: number) => {
-    const x = (positions[a * 3]! + positions[b * 3]! + positions[c * 3]!) / 3;
-    const z = (positions[a * 3 + 2]! + positions[b * 3 + 2]! + positions[c * 3 + 2]!) / 3;
-    return isRampSurfacePoint(world, x, z);
-  };
+  const isOnSurface = (vertex: number) => isRampSurfacePoint(world, positions[vertex * 3]!, positions[vertex * 3 + 2]!);
+  // ground touching a ramp's surface (never moved) runs to the wall's blunt end, which stops short of it
+  const isOnRamp = (a: number, b: number, c: number) => isOnSurface(a) || isOnSurface(b) || isOnSurface(c);
   return (a: number, b: number, c: number) => {
     if (isOnRamp(a, b, c)) return false;
     const upward = upwardOf(positions, a, b, c);

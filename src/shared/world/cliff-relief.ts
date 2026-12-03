@@ -1,6 +1,6 @@
 import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
-import { isRampCell, RAMP_CELL, RAMP_HIDDEN_WALL } from "./ramps";
+import { isRampCell, isRampPoint, RAMP_CELL, RAMP_HIDDEN_WALL } from "./ramps";
 
 /** What the relief reads: the heights and the Cliff brush's per-vertex lift (absent: no cliffs). */
 export interface ReliefInputs {
@@ -49,6 +49,24 @@ export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
   (world.cliffWall?.[cell] === 1 || isShoulderWallCell(world, cell)) &&
   (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE;
 
+
+/**
+ * Whether a point lies on a ramp's own ground (its surface or a shoulder cell without wall rock): the drawn terrain
+ * keeps the ramp's heightfield there; a wall's rock ends bluntly beside it.
+ */
+export const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
+  if (!isRampPoint(world, x, z)) return false;
+  const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
+  const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
+  return !isShoulderWallCell(world, cellZ * world.cellsX + cellX);
+};
+
+/** Offsets (cells) to the corners of the render quads around a point. */
+const QUAD_CORNERS = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const;
+
+/** Whether a render quad around a point has a corner on a ramp's own ground (drawn at its heightfield). */
+export const isBesideOpenRamp = (world: CliffLayers, x: number, z: number) =>
+  QUAD_CORNERS.some(([dx, dz]) => isOpenRampPoint(world, x + dx, z + dz));
 
 /** Whether a cell is a cliff wall drawn as a band of boulders. */
 export const isCliffBoulderCell = (world: CliffLayers, cell: number) =>

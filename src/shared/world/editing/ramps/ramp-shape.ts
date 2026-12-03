@@ -2,7 +2,7 @@ import { smoothstep01 } from "../../noise";
 import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE, type RampParams, type RampProfile } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { EditRefusal } from "../edit-refusal";
-import { RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_SHOULDER } from "./constants";
+import { RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_SHOULDER, RAMP_WALL_SHOULDER } from "./constants";
 import { createRampCentreline, projectOnCentreline, type RampCentreline } from "./ramp-path";
 import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
 
@@ -71,9 +71,30 @@ const getDropShare = (profile: RampProfile, landing: number, length: number, alo
   return profile === "eased" ? smootherstep(share) : share;
 };
 
-/** How far the shoulder beside the surface reaches where the ramp lies `step` above or below the ground. */
-const getShoulderReach = (step: number) =>
-  Math.min(RAMP_SHOULDER.maxReach, Math.max(RAMP_SHOULDER.minReach, Math.abs(step) / RAMP_SHOULDER.grade));
+/**
+ * How far the shoulder beside the surface reaches where the ramp lies `step` above or below the ground, `wall` cells
+ * from the nearest wall cell (RAMP_WALL_SHOULDER: shorter beside a wall).
+ */
+const getShoulderReach = (step: number, wall: number) => {
+  const reach = Math.min(RAMP_SHOULDER.maxReach,
+    Math.max(RAMP_SHOULDER.minReach, Math.abs(step) / RAMP_SHOULDER.grade));
+  const nearWall = smoothstep01(Math.min(1, wall / RAMP_WALL_SHOULDER.radius));
+  return Math.min(reach, RAMP_WALL_SHOULDER.reach + (reach - RAMP_WALL_SHOULDER.reach) * nearWall);
+};
+
+/** Distance (cells) from a window vertex to the nearest wall cell (shown or hidden), at most the wall radius. */
+const measureWallDistance = (window: RampWindow, vertexX: number, vertexZ: number) => {
+  const columns = window.stride - 1, rows = window.walls.length / columns, reach = RAMP_WALL_SHOULDER.radius;
+  let best: number = reach;
+  for (let z = Math.max(0, vertexZ - reach - 1); z <= Math.min(rows - 1, vertexZ + reach); z += 1) {
+    for (let x = Math.max(0, vertexX - reach - 1); x <= Math.min(columns - 1, vertexX + reach); x += 1) {
+      if (window.walls[z * columns + x] === 0) continue;
+      const dx = Math.max(x - vertexX, 0, vertexX - x - 1), dz = Math.max(z - vertexZ, 0, vertexZ - z - 1);
+      best = Math.min(best, Math.hypot(dx, dz));
+    }
+  }
+  return best;
+};
 
 interface ShapeContext {
   ends: RampEnds;
@@ -98,7 +119,8 @@ const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, 
   const target = ends.top + (ends.bottom - ends.top) * getDropShare(ramp.profile, ramp.landing, line.length, fromTop);
   const ground = window.heights[vertex]!;
   if (distance <= halfWidth) return target;
-  const reach = getShoulderReach(target - ground);
+  const reach = getShoulderReach(target - ground,
+    measureWallDistance(window, vertex % window.stride, Math.floor(vertex / window.stride)));
   if (distance >= halfWidth + reach) return null;
   return target + (ground - target) * smoothstep01((distance - halfWidth) / reach);
 };
