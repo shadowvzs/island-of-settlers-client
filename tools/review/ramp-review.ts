@@ -113,17 +113,35 @@ const centreOn = async (page: Page, x: number, z: number) => {
   throw new Error(`could not centre the camera on ${x}, ${z}`);
 };
 
-/** A mouse drag through ground points (the Flatten brush's rows, the Ramp tool's path). */
-const dragThrough = async (page: Page, points: readonly { x: number; z: number }[]) => {
-  const first = await projectGround(page, points[0]!.x, points[0]!.z);
-  await page.mouse.move(first.x, first.y);
+/** A mouse drag through screen points. */
+const dragOnScreen = async (page: Page, screen: readonly { x: number; y: number }[]) => {
+  await page.mouse.move(screen[0]!.x, screen[0]!.y);
   await page.mouse.down();
-  for (const point of points.slice(1)) {
-    const screen = await projectGround(page, point.x, point.z);
-    await page.mouse.move(screen.x, screen.y, { steps: 12 });
-  }
+  for (const point of screen.slice(1)) await page.mouse.move(point.x, point.y, { steps: 12 });
   await page.mouse.up();
 };
+
+/** A mouse drag through ground points (the Flatten brush's rows). */
+const dragThrough = async (page: Page, points: readonly { x: number; z: number }[]) =>
+  dragOnScreen(page, await Promise.all(points.map(point => projectGround(page, point.x, point.z))));
+
+/**
+ * A ramp drag as a player draws it: through the path's points on the ramp's own plane (the height running evenly
+ * along the path from its top's ground to its foot's), so a straight path is a straight line on screen, not a line
+ * that jogs up the wall where it crosses the lip.
+ */
+const dragRampPath = async (page: Page, points: readonly { x: number; z: number }[]) =>
+  dragOnScreen(page, await page.evaluate(async path => {
+    const world = (globalThis as any).__atmosphereLiveDebug.world;
+    const { sampleSmooth } = await import(/* @vite-ignore */ String("/src/shared/world/grid-geometry.ts"));
+    const top = sampleSmooth(world, world.heights, path[0]!.x, path[0]!.z);
+    const foot = sampleSmooth(world, world.heights, path.at(-1)!.x, path.at(-1)!.z);
+    let reached = 0;
+    const along = path.map((point, index) =>
+      (reached += index === 0 ? 0 : Math.hypot(point.x - path[index - 1]!.x, point.z - path[index - 1]!.z)));
+    return path.map((point, index) => (window as any).__worker.projectPoint(point.x,
+      top + (foot - top) * along[index]! / reached, point.z));
+  }, points));
 
 /**
  * Levels the meadow (the plateau and its ramp run) with the editor's Flatten brush at the spot's height, in two
@@ -182,7 +200,7 @@ const drawRamp = async (page: Page, spot: Spot, x: number, z: number) => {
   await panel.getByRole("button", { name: /^Draw a ramp/ }).click();
   await panel.getByRole("spinbutton", { name: "Width (3–8 cells)" }).fill("4");
   await panel.getByRole("combobox", { name: "Surface tile" }).selectOption({ label: spot.tile ?? "Dirt" });
-  await dragThrough(page, spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })));
+  await dragRampPath(page, spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })));
   await waitForTerrain(page, `${spot.name} ramp`);
   if (process.env.RAMP_DEBUG) {
     console.log(await describeRamp(page, spot, x, z));

@@ -22,6 +22,8 @@ declare global {
       getState: () => WorkerFrame;
       project: () => ScreenPoint;
       projectGround: (x: number, z: number) => ScreenPoint;
+      /** The renderer's projection of any world point (review tools aim drags off the ground). */
+      projectPoint: (x: number, y: number, z: number) => ScreenPoint;
       /** The renderer's ground pick under a CSS pixel of the map (editor picking checks). */
       pickGround: (x: number, y: number) => { x: number; y: number; z: number } | null;
       command: (x: number, z: number) => boolean;
@@ -74,6 +76,7 @@ export const connectWorkerDebugHooks = (
     project: () => projectBody(first.frame),
     projectGround: (x, z) =>
       renderer.projectToViewport(x, sampleSmooth(world, world.heights, x, z), z),
+    projectPoint: (x, y, z) => renderer.projectToViewport(x, y, z),
     pickGround: renderer.pickGround,
     command: first.command,
     fogAt: (x, z) => world.fog[Math.floor(z) * world.cellsX + Math.floor(x)] ?? 0,
