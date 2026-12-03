@@ -73,6 +73,9 @@ export interface SkirtGrid {
   z0: number;
 }
 
+/** A face cell's foot and lip levels for one grid: [lowest, highest]. */
+export type CellLevels = (world: CliffWorld, cellX: number, cellZ: number) => readonly [number, number];
+
 export type CliffWorld = GridSize & {
   cliffLift?: Float32Array;
   cliffStyle?: Uint8Array;
@@ -138,7 +141,7 @@ const createGradients = (ground: Float32Array, columns: number, rows: number) =>
  * step of nested tiers, cliff-skirt-steps.ts; every face wall by default).
  */
 export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
-  accepts: CliffCellTest = isCliffFaceCell): SkirtGrid => {
+  accepts: CliffCellTest = isCliffFaceCell, levelsOf: CellLevels = cellLevels): SkirtGrid => {
   const x0 = Math.floor((rect.minX - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
   const z0 = Math.floor((rect.minZ - pad) / SKIRT_GRID_STEP) * SKIRT_GRID_STEP;
   const columns = Math.ceil((rect.maxX + pad - x0) / SKIRT_GRID_STEP) + 1;
@@ -158,7 +161,7 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
     wallZ: filterWindow(gradientZ, columns, rows, wallRadius, MEAN),
     wallDistance, x0, z0
   };
-  const levels = readWallLevels(world, grid, ground, accepts);
+  const levels = readWallLevels(world, grid, ground, { accepts, levelsOf });
   const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, ground, levels), world.seed);
   const inward = signedTop.map(breakDistance => Math.max(0, -breakDistance));
   const topReach = filterWindow(inward, columns, rows, Math.round(TOP_REACH_RADIUS / SKIRT_GRID_STEP), MAX);
@@ -378,7 +381,7 @@ const measureBreakDistance = (grid: SkirtGrid, ground: Float32Array,
 };
 
 /** Corner heights of a cell: [lowest, highest]. */
-const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
+export const cellLevels = (world: CliffWorld, cellX: number, cellZ: number) => {
   const stride = world.cellsX + 1, corner = cellZ * stride + cellX;
   const heights = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
   return [Math.min(...heights), Math.max(...heights)] as const;
@@ -401,14 +404,15 @@ const findNearestFaceCell = (world: CliffWorld, x: number, z: number, accepts: C
 };
 
 /** The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high). */
-const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array, accepts: CliffCellTest) => {
+const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array,
+  { accepts, levelsOf }: { accepts: CliffCellTest; levelsOf: CellLevels }) => {
   const high = Float32Array.from(ground), low = Float32Array.from(ground);
   for (let index = 0; index < ground.length; index += 1) {
     if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
     const cell = findNearestFaceCell(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
       grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP, accepts);
     if (!cell) continue;
-    [low[index], high[index]] = cellLevels(world, cell[0], cell[1]);
+    [low[index], high[index]] = levelsOf(world, cell[0], cell[1]);
   }
   return { high, low };
 };
