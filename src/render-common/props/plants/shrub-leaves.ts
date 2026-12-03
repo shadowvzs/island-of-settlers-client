@@ -20,8 +20,7 @@ import type { ShrubGraph } from "./shrub-graph";
 const LEAF_CELL = getLeafCell("glossyDark");
 /** Share of the cell kept clear at each edge of a leaf card's uvs. */
 const UV_INSET = 0.025;
-/** Largest leaf length (world units, mid-stem); share at the stem base and tip; random variance. */
-const LEAF_LENGTH = 0.17;
+/** Share of the largest (mid-stem) leaf length at the stem base and tip; random variance. */
 const LEAF_END_SHARE = 0.6;
 const LEAF_VARIANCE = 0.2;
 /** Width per length (the cell's aspect); the halves rise by this share of the half width (~20 deg). */
@@ -100,7 +99,7 @@ const getShell = (outside: number) => {
   return outside > SHELL.outer ? "outer" : "middle";
 };
 
-const getLeafPose = (site: LeafSite, outside: number, random: Random): LeafPose => {
+const getLeafPose = (site: LeafSite, outside: number, largest: number, random: Random): LeafPose => {
   const shell = getShell(outside);
   const inner = shell === "inner";
   const side = turnedPerpendicular(site.heading, site.turn);
@@ -113,7 +112,7 @@ const getLeafPose = (site: LeafSite, outside: number, random: Random): LeafPose 
   const flat = Math.hypot(...upright) < 1e-3 ? side : normalize(upright);
   const roll = (random() - 0.5) * 2 * (inner ? ROLL * 2 : ROLL);
   const sized = LEAF_END_SHARE + (1 - LEAF_END_SHARE) * Math.sin(Math.PI * site.along);
-  const length = LEAF_LENGTH * sized * SHELL_SIZE[shell] * (1 + (random() - 0.5) * 2 * LEAF_VARIANCE);
+  const length = largest * sized * SHELL_SIZE[shell] * (1 + (random() - 0.5) * 2 * LEAF_VARIANCE);
   return { direction, face: rotateAbout(flat, direction, roll), length };
 };
 
@@ -180,9 +179,10 @@ const getStemSites = (stem: Stem, from: number, slots: number, random: Random): 
   return sites;
 };
 
-const addSiteLeaf = (builder: MeshBuilder, site: LeafSite, crown: Crown, random: Random): LeafRecord => {
+const addSiteLeaf = (builder: MeshBuilder, site: LeafSite, crown: Crown, largest: number,
+  random: Random): LeafRecord => {
   const outside = Math.min(1, Math.hypot(...subtract(site.attach.position, crown.centre)) / crown.reach);
-  const pose = getLeafPose(site, outside, random);
+  const pose = getLeafPose(site, outside, largest, random);
   const jitter = 1 + (random() - 0.5) * 2 * LEAF_VALUE.jitter;
   const value = (LEAF_VALUE.inside + LEAF_VALUE.lift * outside) * jitter;
   const first = addLeaf(builder, site.attach.position, pose, crown.centre, value, site.attach.path);
@@ -190,11 +190,19 @@ const addSiteLeaf = (builder: MeshBuilder, site: LeafSite, crown: Crown, random:
   return { depth: 1 - outside, first, id, last: builder.vertexCount, pivot: first + 1, twig: site.along };
 };
 
+/** How many leaves a shrub carries and the largest (mid-stem) leaf length in world units. */
+export interface ShrubLeafing {
+  count: number;
+  length: number;
+}
+
 /**
  * Leaves along the leafy stem parts, about `count` in all, spread evenly over their length;
  * returns where each leaf sits for the per-leaf data.
  */
-export const addShrubLeaves = (builder: MeshBuilder, graph: ShrubGraph, count: number, random: Random) => {
+export const addShrubLeaves = (builder: MeshBuilder, graph: ShrubGraph, leafing: ShrubLeafing,
+  random: Random) => {
+  const { count, length } = leafing;
   const centre = scale(graph.foliage.reduce<Vec3>((sum, point) => add(sum, point.position), [0, 0, 0]),
     1 / graph.foliage.length);
   const reach = Math.max(0.05, ...graph.foliage.map((point) => Math.hypot(...subtract(point.position, centre))));
@@ -205,7 +213,7 @@ export const addShrubLeaves = (builder: MeshBuilder, graph: ShrubGraph, count: n
   for (const [stem, from] of stems) {
     const slots = Math.max(0, Math.round((stemLength(stem) * (1 - from)) / spacing));
     for (const site of getStemSites(stem, from, slots, random)) {
-      records.push(addSiteLeaf(builder, site, { centre, reach }, random));
+      records.push(addSiteLeaf(builder, site, { centre, reach }, length, random));
     }
   }
   return records;

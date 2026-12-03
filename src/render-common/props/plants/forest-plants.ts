@@ -4,23 +4,20 @@ import { PROP } from "../../../shared/world/world-data";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import { SAPLING_STAGE } from "../../trees/tree-model";
 import { createIslandTreeStageMesh } from "../island-trees";
-import { MeshBuilder, normalize, SEASONAL_LEAF_UV, type Vec3 } from "../mesh-builder";
+import { MeshBuilder, normalize } from "../mesh-builder";
 import { treeModelSeed } from "../prop-mesh-seed";
 import { add, fromAngles, scale } from "../tree-parts";
+import type { ShrubFoliageRecipe } from "./library-shrub-builder";
 import { BARK, CARD_TINTS, FOREST_GREENS, pickTone, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
 import {
   addLeaf,
-  addSpindle,
   addStemTube,
-  type Attach,
   attachAlong,
   getAxisFrame,
   getHeading,
-  getTip,
   growStem,
   horizontal,
-  roundProfile,
   type Stem
 } from "./plant-parts";
 import {
@@ -32,12 +29,8 @@ import {
   type ShrubShape
 } from "./shrub-graph";
 
-const BASE_SHADE = { floor: 0.36, reach: 0.18 };
-const BERRY_COLORS: Vec3[] = [
-  [0.62, 0.08, 0.1],
-  [0.7, 0.14, 0.12],
-  [0.16, 0.12, 0.3]
-];
+/** Shade range of the forest plants' vertex colours (darker towards the ground). */
+export const BASE_SHADE = { floor: 0.36, reach: 0.18 };
 
 /** A few brown dead leaves inside the crown (restrained: the plant must look healthy). */
 const addDeadLeaves = (builder: MeshBuilder, graph: ShrubGraph, count: number, random: Random) => {
@@ -70,9 +63,6 @@ export const getWoodyShrubShape = (variant: number): ShrubShape => ({
 
 const WOODY_SHRUB_FOLIAGE: CardFoliage = { cell: LEAF_SPRAY_RECTS[2]!, size: [0.2, 0.28], tint: CARD_TINTS.forest };
 
-/** Adds a woody shrub's leaves on its branch graph. */
-export type ShrubFoliageRecipe = (builder: MeshBuilder, graph: ShrubGraph, random: Random) => void;
-
 const addWoodySprays: ShrubFoliageRecipe = (builder, graph, random) =>
   addFoliageCards(builder, graph.foliage, WOODY_SHRUB_FOLIAGE, random);
 
@@ -88,60 +78,6 @@ export const createWoodyShrub = (random: Random, variant: number, addFoliage = a
   addFoliage(builder, graph, random);
   addDeadLeaves(builder, graph, 3, random);
   return shapePlantMesh(builder.finish({ contactRadius: 0.36, flex: 0.35 }), "shrub", variant);
-};
-
-/** Two to four berries on short stalks at a twig end (never loose in the air). */
-const addBerryCluster = (builder: MeshBuilder, tip: Attach, color: Vec3, random: Random) => {
-  const berries = 2 + Math.floor(random() * 2);
-  for (let index = 0; index < berries; index += 1) {
-    const direction = normalize(add(horizontal(random() * Math.PI * 2), [0, -0.6, 0]));
-    const stalk = growStem(
-      { bend: 0, direction, length: 0.03, start: tip.position, steps: 1, wobble: 0 },
-      random,
-      tip.path
-    );
-    addStemTube(builder, stalk, [0.003, 0.002], 3, shaded(BARK.red, random));
-    addSpindle(
-      builder,
-      getTip(stalk),
-      { axis: direction, length: 0.03, profile: roundProfile(0.017), rings: 2, sides: 4 },
-      shaded(color, random, BASE_SHADE, 0.2)
-    );
-  }
-};
-
-/** Berry bush: thin branchy uneven dome, leaf clusters, sparse berries on the twig ends. */
-export const createBerryBush = (random: Random, variant: number) => {
-  const builder = new MeshBuilder();
-  const graph = growShrubGraph(
-    {
-      branchStart: 0.25,
-      elevation: [0.7, 1.2],
-      foliagePerBranch: [1, 1],
-      primaries: [5, 7],
-      primaryLength: [0.28, 0.38],
-      rootSpread: 0.1,
-      secondaryBend: 0.02,
-      secondaries: [2, 3],
-      secondaryLength: [0.12, 0.18],
-      stretch: 1.15,
-      twigLength: [0.06, 0.09],
-      twigs: [1, 2]
-    },
-    random
-  );
-  addShrubWood(builder, graph, { radius: 0.017, style: shaded(BARK.red, random, BASE_SHADE) });
-  addFoliageCards(
-    builder,
-    graph.foliage,
-    { cell: LEAF_SPRAY_RECTS[3]!, size: [0.15, 0.21], tint: CARD_TINTS.forest },
-    random
-  );
-  const color = BERRY_COLORS[variant % BERRY_COLORS.length]!;
-  graph.tips.forEach((tip, index) => {
-    if (index % 3 === 0) addBerryCluster(builder, tip, color, random);
-  });
-  return shapePlantMesh(builder.finish({ contactRadius: 0.32, flex: 0.4 }), "shrub", variant);
 };
 
 /** The frond layout of a fern: frond count, leaflet pairs per frond and rachis segments. */
@@ -222,43 +158,4 @@ const SAPLING_TREES: readonly (readonly [number, number])[] = [
 export const createSapling = (random: Random, variant: number) => {
   const [kind, form] = SAPLING_TREES[variant % SAPLING_TREES.length]!;
   return createIslandTreeStageMesh(kind, SAPLING_STAGE, form, treeModelSeed(random));
-};
-
-/** Low broadleaf shrub: short stems, layered overlapping broad leaves, dark centre, wide. */
-export const createBroadleafShrub = (random: Random, variant: number) => {
-  const builder = new MeshBuilder();
-  const stems = 6 + variant;
-  for (let index = 0; index < stems; index += 1) {
-    const stem = growStem(
-      {
-        bend: 0.04,
-        direction: fromAngles((index / stems) * Math.PI * 2 + random() * 0.6, 0.5 + random() * 0.5),
-        length: 0.13 + random() * 0.08,
-        start: [(random() - 0.5) * 0.05, -0.01, (random() - 0.5) * 0.05],
-        steps: 2,
-        wobble: 0.1
-      },
-      random
-    );
-    addStemTube(builder, stem, [0.01, 0.005], 3, shaded([0.22, 0.26, 0.12], random, BASE_SHADE));
-    const leaves = 3 + Math.floor(random() * 2);
-    for (let leaf = 0; leaf < leaves; leaf += 1) {
-      builder.detail = leaf === leaves - 1;
-      const t = 0.45 + (0.55 * leaf) / Math.max(1, leaves - 1);
-      const out = normalize(
-        add(getHeading(stem, t), add(horizontal(random() * Math.PI * 2), [0, 0.25, 0]))
-      );
-      const length = 0.11 + random() * 0.05;
-      addLeaf(
-        builder,
-        attachAlong(stem, t),
-        { direction: out, droop: 0.025, length, width: length * 0.62 },
-        shaded(pickTone(FOREST_GREENS, random, 0.04), random, { floor: 0.5, reach: 0.07 }),
-        1,
-        SEASONAL_LEAF_UV
-      );
-    }
-  }
-  builder.detail = false;
-  return shapePlantMesh(builder.finish({ contactRadius: 0.3, flex: 0.3 }), "shrub", variant);
 };

@@ -19,14 +19,12 @@ import {
   createTallGrass,
   createUnderstoryPlant
 } from "./plants/field-grasses";
+import { createFern, createSapling, getUnderstoryFernShape } from "./plants/forest-plants";
 import {
-  createBerryBush,
-  createBroadleafShrub,
-  createFern,
-  createSapling,
-  getUnderstoryFernShape
-} from "./plants/forest-plants";
-import { createWoodyShrubVariant } from "./plants/library-shrubs";
+  createLibraryBerryBush,
+  createLibraryBroadleafShrub,
+  createWoodyShrubVariant
+} from "./plants/library-shrubs";
 import { createMushrooms } from "./plants/mushrooms";
 import { createCoverHerb, createWorldFern, createWorldHerb, createWorldTaro } from "./plants/pack-plants";
 import {
@@ -106,12 +104,12 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.riverShrub]: createRiverShrub,
   [PROP.willowShrub]: createWillowShrub,
   [PROP.sedge]: createSedge,
-  [PROP.berryBush]: createBerryBush,
+  [PROP.berryBush]: createLibraryBerryBush,
   [PROP.fern]: createWorldFern,
   [PROP.taro]: createWorldTaro,
   [PROP.broadleafHerb]: createWorldHerb,
   [PROP.sapling]: createSapling,
-  [PROP.broadleafShrub]: createBroadleafShrub,
+  [PROP.broadleafShrub]: createLibraryBroadleafShrub,
   [PROP.fieldShrub]: createFieldShrub,
   [PROP.waterLily]: createWaterLily,
   [COVER.forestGrass]: createForestCover,

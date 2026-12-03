@@ -3,14 +3,15 @@ import type { PropMesh } from "./mesh-builder";
 
 /**
  * Prop kinds whose meshes sample the plant atlas (pack plants, pack-plant-model.ts, and leaf
- * library plants, library-shrubs.ts) instead of the painted foliage atlas: their materials bind
+ * library plants, library-shrub-builder.ts) instead of the painted foliage atlas: their materials bind
  * that atlas, the impostor bake its small CPU copy; where it fails to load they draw their
  * untextured stand-in.
  */
-const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.broadleafHerb, PROP.bush, PROP.fern, PROP.taro]);
+const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafHerb,
+  PROP.broadleafShrub, PROP.bush, PROP.fern, PROP.taro]);
 
 /** Shrubs that Minimal draws as their light 3D level instead of a baked sprite (render-only). */
-const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.bush]);
+const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafShrub, PROP.bush]);
 
 export const isLodShrubKind = (kind: number) => LOD_SHRUB_KINDS.has(kind);
 

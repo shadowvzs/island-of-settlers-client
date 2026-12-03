@@ -6,6 +6,6 @@ export const ADVENTURE_PROP = {
   sparseOak: PROP_TYPE_COUNT + 14,
   sparseBirch: PROP_TYPE_COUNT + 15
 } as const;
-export const ADVENTURE_PROP_CACHE_VERSION = "tier-timber-vegetation-v19-shrub-3k";
+export const ADVENTURE_PROP_CACHE_VERSION = "tier-timber-vegetation-v20-berry-broadleaf";
 export const isAdventurePropKind = (kind: number) => kind === ADVENTURE_PROP.cactus ||
   kind === ADVENTURE_PROP.sparseOak || kind === ADVENTURE_PROP.sparseBirch;
