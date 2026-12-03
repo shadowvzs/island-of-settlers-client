@@ -17,14 +17,14 @@ interface KindMaterials {
  * plant detail, never replaced by the world props' far impostors, so crowns keep their trees at every zoom.
  */
 export const createFormationVegetationLayer = (meshes: PropMesh[], cellsX: number,
-  materialsFor: (kind: number) => KindMaterials, grassMaterial: Material) => {
+  materialsFor: (kind: number, meshId: number) => KindMaterials, grassMaterial: Material) => {
   const group = new Group();
   group.name = "formation-vegetation";
   const casters = new Group();
   let layer: ChunkedPropMesh[] = [];
   let visible: Uint8Array | null = null;
-  const materials = (kind: number): KindMaterials =>
-    kind >= PROP_TYPE_COUNT ? { depth: null, main: grassMaterial } : materialsFor(kind);
+  const materials = (kind: number, meshId: number): KindMaterials =>
+    kind >= PROP_TYPE_COUNT ? { depth: null, main: grassMaterial } : materialsFor(kind, meshId);
 
   const clear = () => {
     for (const prop of layer) {

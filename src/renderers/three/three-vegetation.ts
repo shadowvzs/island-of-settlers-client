@@ -85,7 +85,7 @@ const keepImpostorMeshes = (meshes: PropMesh[], plantSprites: boolean, plantMesh
     if (!isSpriteKind(kind)) return;
     const plantSprite = plantSprites && isPackPlantKind(kind) && mesh.untexturedIndices !== undefined;
     if (plantSprite) plantMeshIds.push(meshId);
-    kept[meshId] = plantSprite ? toPlantSpriteSource(mesh) : withoutPackTexture(mesh);
+    kept[meshId] = toPlantSpriteSource(plantSprite ? mesh : withoutPackTexture(mesh), kind);
   });
   return kept;
 };
@@ -246,7 +246,7 @@ export const createThreeVegetation = async (
       meshes,
       propInstances,
       world.cellsX,
-      propMaterials.forKind,
+      propMaterials.forMesh,
       getMatureCapacities(propInstances)
     )
   );
@@ -271,7 +271,7 @@ export const createThreeVegetation = async (
   const grassInstances = await content.grass;
   const { ensureMesh, grass, grassMaterials, shortGrassMaterial } = profileStep("three field cover meshes", () =>
     createFieldCoverMeshes(meshes, grassInstances, world.cellsX, uniforms));
-  const formationVegetation = createFormationVegetationLayer(meshes, world.cellsX, propMaterials.forKind,
+  const formationVegetation = createFormationVegetationLayer(meshes, world.cellsX, propMaterials.forMesh,
     grassMaterials[0]!);
   const replaceFormationVegetation = () =>
     formationVegetation.replace(profileStep("formation vegetation", () => buildFormationVegetation(world, fog)));

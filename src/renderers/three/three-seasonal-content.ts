@@ -39,7 +39,7 @@ const fieldCoverTables = new WeakMap<PropInstances, PropInstances>();
 
 /** Bakes of prepainted meshes must never reuse the canonical foliage sprite atlas cache entry. */
 export const getSeasonalImpostorName = (visualWinter: boolean) => {
-  const name = "impostors-foliage-v13-bright-shrub-sprites";
+  const name = "impostors-foliage-v14-leaf-shrub";
   if (!visualWinter) return name;
   return `${name}-global-winter-v2-dry-cover`;
 };

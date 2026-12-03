@@ -3,7 +3,14 @@ import { grassEntries } from "@shared/catalog";
 import { PROP, PROP_TYPE_COUNT } from "../../shared/world/world-data";
 import { ADVENTURE_PROP } from "./adventure-prop-kinds";
 import { getTreeSpecies, getTreeVariants } from "./island-trees";
-import { PACK_FERN_VARIANT_COUNT, PACK_HERB_VARIANT_COUNT, PACK_TARO_VARIANT_COUNT } from "./pack-plant-kinds";
+import {
+  isPackPlantKind,
+  LIBRARY_SHRUB_VARIANT_COUNT,
+  PACK_FERN_VARIANT_COUNT,
+  PACK_HERB_VARIANT_COUNT,
+  PACK_TARO_VARIANT_COUNT,
+  WOODY_SHRUB_VARIANT_COUNT
+} from "./pack-plant-kinds";
 import { LILY_VARIANT_COUNT } from "./plants/water-lily";
 import { OPEN_SHELL_VARIANT_COUNT } from "./shells/open-shells";
 import { SEA_SNAIL_VARIANT_COUNT } from "./shells/spiral-shells";
@@ -43,6 +50,7 @@ const DEFAULT_VARIANTS = 3;
 
 /** Kinds with their own variant count (besides the trees); the biome grasses take the catalog `variants`. */
 const VARIANT_COUNTS: Partial<Record<number, number>> = { [PROP.waterLily]: LILY_VARIANT_COUNT,
+  [PROP.bush]: WOODY_SHRUB_VARIANT_COUNT,
   [PROP.fern]: PACK_FERN_VARIANT_COUNT,
   [PROP.taro]: PACK_TARO_VARIANT_COUNT,
   [PROP.broadleafHerb]: PACK_HERB_VARIANT_COUNT,
@@ -80,4 +88,11 @@ export const getMeshId = (kind: number, variant: number) => MESH_OFFSETS[kind]! 
 export const getMeshKind = (meshId: number) => MESH_KINDS[meshId]!;
 
 export const getMeshVariant = (meshId: number) => meshId - MESH_OFFSETS[MESH_KINDS[meshId]!]!;
+
+/** Whether a mesh samples the plant atlas: the pack plant kinds, except the kept procedural shrubs. */
+export const usesPlantAtlas = (meshId: number) => {
+  const kind = getMeshKind(meshId);
+  if (!isPackPlantKind(kind)) return false;
+  return kind !== PROP.bush || getMeshVariant(meshId) < LIBRARY_SHRUB_VARIANT_COUNT;
+};
 

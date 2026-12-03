@@ -5,8 +5,8 @@ import { getMatureMeshId } from "../../render-common/growth/stage-meshes";
 import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { getTreeSpecies } from "../../render-common/props/island-trees";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
-import { isPackPlantKind } from "../../render-common/props/pack-plant-kinds";
 import type { PropInstances } from "../../render-common/props/prop-instances";
+import { usesPlantAtlas } from "../../render-common/props/prop-mesh-layout";
 import { getMeshKind } from "../../render-common/props/prop-meshes";
 import { createDynamicPropLayer, type DynamicPropLayer,NO_CHOP } from "./three-dynamic-props";
 import { createPropDepthMaterial, createPropMaterial } from "./three-prop-materials";
@@ -42,7 +42,7 @@ export const createThreePlacedProps = (meshes: PropMesh[], uniforms: Record<stri
   const plainMaterials = createMaterials(uniforms);
   const packMaterials = packUniforms ? createMaterials(packUniforms) : null;
   const materialsFor = (meshId: number) =>
-    (packMaterials && isPackPlantKind(getMeshKind(meshId)) ? packMaterials : plainMaterials);
+    (packMaterials && usesPlantAtlas(meshId) ? packMaterials : plainMaterials);
   let layers = new Map<number, DynamicPropLayer>();
   let current: PropInstances | null = null;
 

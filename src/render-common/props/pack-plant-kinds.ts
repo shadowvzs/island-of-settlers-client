@@ -14,6 +14,10 @@ const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.bush]);
 
 export const isLodShrubKind = (kind: number) => LOD_SHRUB_KINDS.has(kind);
 
+/** Woody shrub variants: the leaf library shrubs first, then the kept procedural shrubs (1 in 3). */
+export const LIBRARY_SHRUB_VARIANT_COUNT = 4;
+export const WOODY_SHRUB_VARIANT_COUNT = 6;
+
 /** Pack fern variants (one per fern of the pack, pack-plants.glb `fern-0..3`). */
 export const PACK_FERN_VARIANT_COUNT = 4;
 
@@ -40,11 +44,13 @@ export const withoutPackTexture = (mesh: PropMesh): PropMesh => {
 };
 
 /**
- * The level an impostor sprite bakes with the plant atlas: the full textured mesh (its sprite then
- * matches the 3D plant's fullness; the bake cost does not depend on triangles). Meshes without a
- * stand-in are returned unchanged.
+ * The level an impostor sprite bakes: for the LOD shrubs their light level (the one the zoomed-out
+ * 3D view hands over from), for the other pack plants the full textured mesh (its sprite then
+ * matches the 3D plant's fullness; the bake cost does not depend on triangles). Other meshes are
+ * returned unchanged.
  */
-export const toPlantSpriteSource = (mesh: PropMesh): PropMesh => {
-  if (!mesh.untexturedIndices) return mesh;
-  return { ...mesh, coreIndexCount: undefined, lodMinimalIndices: undefined };
+export const toPlantSpriteSource = (mesh: PropMesh, kind: number): PropMesh => {
+  const light = isLodShrubKind(kind) ? mesh.lodMinimalIndices : undefined;
+  if (!mesh.untexturedIndices && !light) return mesh;
+  return { ...mesh, coreIndexCount: undefined, indices: light ?? mesh.indices, lodMinimalIndices: undefined };
 };

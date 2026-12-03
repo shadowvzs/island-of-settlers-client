@@ -509,8 +509,8 @@ export const createThreePropMeshes = (
   meshes: PropMesh[],
   instances: PropInstances,
   cellsX: number,
-  /** One set for every mesh, or one per prop kind (the season classes of the vegetation). */
-  materials: PropMaterials | ((kind: number) => PropMaterials),
+  /** One set for every mesh, or one per prop kind and mesh (season classes, the plant atlas). */
+  materials: PropMaterials | ((kind: number, meshId: number) => PropMaterials),
   capacities = new Map<number, number>()
 ): ChunkedPropMesh[] => {
   const chunksX = Math.ceil(cellsX / CULL_CHUNK_CELLS);
@@ -526,7 +526,7 @@ export const createThreePropMeshes = (
     }
     const propMesh = meshes[meshId]!;
     const kind = getMeshKind(meshId);
-    const meshMaterials = typeof materials === "function" ? materials(kind) : materials;
+    const meshMaterials = typeof materials === "function" ? materials(kind, meshId) : materials;
     const chunked = createChunkedMesh(
       createPropGeometry(propMesh),
       chunks,

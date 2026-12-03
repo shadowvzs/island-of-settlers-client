@@ -1,0 +1,121 @@
+import type { Random } from "../../../shared/world/rng";
+import type { AtlasRect } from "../../trees/foliage-atlas";
+import { MeshBuilder, normalize, type PropMesh, type Vec3, type VertexStyle } from "../mesh-builder";
+import { add, addLeafCard, scale, subtract } from "../tree-parts";
+import { BARK, shaded } from "./plant-colors";
+import { shapePlantMesh } from "./plant-mesh-art";
+import { addStemTube, type Stem } from "./plant-parts";
+import type { FoliagePoint, ShrubGraph } from "./shrub-graph";
+
+/**
+ * Woody shrub light level (Minimal, the zoomed-out view and the far-zoom sprites): the primaries
+ * as light stems and four large upright twig cards crossed around each branch cluster, so it keeps
+ * the detailed crown's height and width; about 80-130 triangles. Shared by the leaf library shrub
+ * and the kept procedural shrub, and the depth shading both use.
+ */
+
+/** Leaf light by depth in the crown: this dark at the centre, 1 at the outside, lifted on top. */
+const DEPTH_LIGHT = { inner: 0.65, top: 0.12 } as const;
+/**
+ * Cards: size per cluster radius; four cards per cluster, alternately an inner card (based this
+ * share towards the crown centre, steep) and an outer one (at the cluster, leaning out), rising at
+ * these angles above level, their planes a quarter of a half turn apart.
+ */
+const LOD_CARD_SCALE = 2.95;
+const LOD_CARDS = 4;
+const LOD_INNER_PULL = 0.45;
+const LOD_TILT = { inner: 1.1, outer: 0.6 } as const;
+/** Cards fan this far apart (radians) about the cluster's heading. */
+const LOD_FAN = 0.7;
+const LOD_STEM_RADIUS = 0.018;
+/** Light stems end this share along each primary, inside the cards. */
+const LOD_STEM_REACH = 0.8;
+
+/** Leaf cards of a light level: atlas cell, vertex colour and the gain the depth shading applies. */
+export interface LightLevelLeaves {
+  base: Vec3;
+  cell: AtlasRect;
+  tint: Vec3;
+}
+
+const centreOf = (points: FoliagePoint[]) =>
+  scale(points.reduce<Vec3>((sum, point) => add(sum, point.position), [0, 0, 0]), 1 / points.length);
+
+const isLeafVertex = (mesh: PropMesh, vertex: number) => mesh.uvs[vertex * 2]! > -0.5;
+
+const positionOf = (mesh: PropMesh, vertex: number): Vec3 =>
+  [mesh.positions[vertex * 3]!, mesh.positions[vertex * 3 + 1]!, mesh.positions[vertex * 3 + 2]!];
+
+/** Leaf vertices tinted and darkened by their depth in the crown (wood keeps its colour). */
+export const shadeByDepth = (mesh: PropMesh, tint: Vec3) => {
+  const leaves: number[] = [];
+  for (let vertex = 0; vertex < mesh.positions.length / 3; vertex += 1) {
+    if (isLeafVertex(mesh, vertex)) leaves.push(vertex);
+  }
+  const centre = scale(leaves.reduce<Vec3>((sum, vertex) => add(sum, positionOf(mesh, vertex)), [0, 0, 0]),
+    1 / leaves.length);
+  const reachOf = (vertex: number) => Math.hypot(...subtract(positionOf(mesh, vertex), centre));
+  const radius = Math.max(0.05, ...leaves.map(reachOf));
+  for (const vertex of leaves) {
+    const outside = Math.min(1, reachOf(vertex) / radius);
+    const above = Math.max(0, mesh.positions[vertex * 3 + 1]! - centre[1]) / radius;
+    const light = DEPTH_LIGHT.inner + (1 - DEPTH_LIGHT.inner) * outside + DEPTH_LIGHT.top * above;
+    for (let axis = 0; axis < 3; axis += 1) {
+      mesh.colors[vertex * 3 + axis] = mesh.colors[vertex * 3 + axis]! * tint[axis]! * light;
+    }
+  }
+  return mesh;
+};
+
+/** Foliage points grouped by their nearest primary tip: one card cluster per primary. */
+const groupByPrimary = (graph: ShrubGraph) => {
+  const tips = graph.primaries.map((primary) => primary.points[primary.points.length - 1]!);
+  const groups = tips.map(() => [] as FoliagePoint[]);
+  for (const point of graph.foliage) {
+    const distances = tips.map((tip) => Math.hypot(...subtract(tip, point.position)));
+    groups[distances.indexOf(Math.min(...distances))]!.push(point);
+  }
+  return groups.filter((points) => points.length > 0);
+};
+
+/**
+ * Upright twig cards per cluster, crossed about the cluster's outward direction like a star, inner
+ * ones filling the crown centre: the crown keeps a volume and an upright silhouette from any side.
+ */
+const addClusterCards = (builder: MeshBuilder, points: FoliagePoint[], crown: Vec3, cell: AtlasRect,
+  style: VertexStyle, random: Random) => {
+  const centre = centreOf(points);
+  const radius = Math.max(0.08, ...points.map((point) => Math.hypot(...subtract(point.position, centre))));
+  const away = subtract(centre, crown);
+  const heading = Math.atan2(away[2], away[0]);
+  const innerBase = add(centre, scale(away, -LOD_INNER_PULL));
+  const size = radius * LOD_CARD_SCALE;
+  const outward = normalize(add(normalize(away), [0, 0.6, 0]));
+  for (let card = 0; card < LOD_CARDS; card += 1) {
+    const turn = heading + (card - (LOD_CARDS - 1) / 2) * LOD_FAN + (random() - 0.5) * 0.3;
+    const inner = card % 2 === 0;
+    const tilt = inner ? LOD_TILT.inner : LOD_TILT.outer;
+    const growth = normalize([Math.cos(turn) * Math.cos(tilt), Math.sin(tilt), Math.sin(turn) * Math.cos(tilt)]);
+    const plane = heading + (card * Math.PI) / LOD_CARDS;
+    const facing: Vec3 = [Math.cos(plane), 0, Math.sin(plane)];
+    addLeafCard(builder, inner ? innerBase : centre, { anchor: 0.25, cell, facing, growth, outward, size },
+      random, style, points[0]!.path);
+  }
+};
+
+/** The light level of a woody shrub graph (see the module comment). */
+export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves: LightLevelLeaves,
+  random: Random) => {
+  const builder = new MeshBuilder();
+  const bark = shaded(BARK.woody, random);
+  for (const stem of graph.primaries) {
+    const end = Math.max(1, Math.round((stem.points.length - 1) * LOD_STEM_REACH));
+    const light: Stem = { paths: [stem.paths[0]!, stem.paths[end]!], points: [stem.points[0]!, stem.points[end]!] };
+    addStemTube(builder, light, [LOD_STEM_RADIUS, LOD_STEM_RADIUS * 0.4], 3, bark);
+  }
+  const crown = centreOf(graph.foliage);
+  const style: VertexStyle = { color: () => leaves.base, flutter: 1 };
+  for (const points of groupByPrimary(graph)) addClusterCards(builder, points, crown, leaves.cell, style, random);
+  const mesh = shapePlantMesh(builder.finish({ contactRadius: 0.36, flex: 0.35 }), "shrub", variant);
+  return shadeByDepth(mesh, leaves.tint);
+};

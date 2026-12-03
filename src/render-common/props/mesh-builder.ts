@@ -18,6 +18,16 @@ export interface PropMesh {
   height: number;
   indices: Uint16Array;
   /**
+   * Individually placed leaves (leaf library shrubs), 4 floats per vertex for later per-leaf
+   * season effects (spring growth scaled from the pivot, autumn hue per leaf, single leaves
+   * falling; per-leaf flutter is wind.y): xyz = the leaf's pivot (its attachment point on the
+   * twig, prop space), w = three bytes, exact in float32: leaf id (0-255, a stable random per
+   * leaf) x 65536 + place along its stem (0 base .. 255 tip) x 256 + crown depth (0 outside ..
+   * 255 inside). Non-leaf vertices hold 0, 0, 0, -1. Plain float data: a glTF export writes it as a custom
+   * VEC4 attribute (_LEAF).
+   */
+  leaves?: Float32Array;
+  /**
    * Separate authored minimal-LOD triangles over the same vertex buffer (the biome grasses):
    * the far/zoom-out draw uses these instead of the full indices. Distinct from minimalIndices,
    * which is the cheap dynamic mesh of growing/falling source assets.
@@ -96,6 +106,10 @@ export class MeshBuilder {
     this.flutter.push(wind ? wind.flutter : style.flutter);
     this.paths.push(wind ? wind.path : NO_PATH);
     return this.vertexCount - 1;
+  }
+
+  get triangleCount() {
+    return (this.indices.length + this.detailIndices.length) / 3;
   }
 
   addTriangle(a: number, b: number, c: number) {

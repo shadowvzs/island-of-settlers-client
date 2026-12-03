@@ -4,11 +4,13 @@ import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
 import {
   isLodShrubKind,
   isPackPlantKind,
+  LIBRARY_SHRUB_VARIANT_COUNT,
   toPlantSpriteSource,
+  WOODY_SHRUB_VARIANT_COUNT,
   withoutPackTexture
 } from "../src/render-common/props/pack-plant-kinds";
 import { getLeafCell } from "../src/render-common/props/plants/leaf-library";
-import { getVariantCount } from "../src/render-common/props/prop-mesh-layout";
+import { getMeshId, getVariantCount, usesPlantAtlas } from "../src/render-common/props/prop-mesh-layout";
 import { COVER, createPropMesh } from "../src/render-common/props/prop-meshes";
 import { PROP } from "../src/shared/world/world-data";
 
@@ -47,25 +49,40 @@ describe("pack plant detail levels", () => {
       const minimal = withoutPackTexture(mesh);
       expect(minimal.indices).toBe(mesh.lodMinimalIndices);
       expect(minimal.lodMinimalIndices).toBeUndefined();
-      expect(toPlantSpriteSource(mesh).indices).toBe(mesh.indices);
+      expect(toPlantSpriteSource(mesh, kind).indices).toBe(mesh.indices);
     }
   });
 
-  it("dresses the previous woody shrub skeleton with library leaf twigs, the procedural shrub as its stand-in", () => {
-    const twig = getLeafCell("glossyCluster");
+  it("dresses the previous woody shrub skeleton with individual library leaves, sprites from its light level", () => {
+    const leaf = getLeafCell("glossyDark");
+    const shrubs = variantsOf(PROP.bush);
     expect(isPackPlantKind(PROP.bush)).toBe(true);
-    for (const shrub of variantsOf(PROP.bush)) {
+    expect(shrubs).toHaveLength(WOODY_SHRUB_VARIANT_COUNT);
+    for (const shrub of shrubs.slice(0, LIBRARY_SHRUB_VARIANT_COUNT)) {
       const high = [...shrub.indices];
       expect(triangles(shrub.indices)).toBeLessThanOrEqual(2000);
       expect(high.some((index) => shrub.uvs[index * 2] === NO_UV[0])).toBe(true);
       expect(high.filter((index) => shrub.uvs[index * 2]! >= 0).every((index) =>
-        shrub.uvs[index * 2]! >= twig.u0 && shrub.uvs[index * 2]! <= twig.u1)).toBe(true);
+        shrub.uvs[index * 2]! >= leaf.u0 && shrub.uvs[index * 2]! <= leaf.u1)).toBe(true);
+      expect(high.filter((index) => shrub.uvs[index * 2]! >= 0).every((index) => shrub.leaves![index * 4 + 3]! >= 0))
+        .toBe(true);
       expect(triangles(shrub.lodMinimalIndices)).toBeLessThanOrEqual(130);
       expect(withoutPackTexture(shrub).indices).toBe(shrub.untexturedIndices);
-      const sprite = toPlantSpriteSource(shrub);
-      expect(sprite.indices).toBe(shrub.indices);
+      const sprite = toPlantSpriteSource(shrub, PROP.bush);
+      expect(sprite.indices).toBe(shrub.lodMinimalIndices);
       expect(sprite.lodMinimalIndices).toBeUndefined();
     }
+  });
+
+  it("keeps the procedural woody shrub as a third of the variants, on the plain atlas", () => {
+    for (let variant = LIBRARY_SHRUB_VARIANT_COUNT; variant < WOODY_SHRUB_VARIANT_COUNT; variant += 1) {
+      const shrub = createPropMesh(SEED, PROP.bush, variant);
+      expect(usesPlantAtlas(getMeshId(PROP.bush, variant))).toBe(false);
+      expect(shrub.untexturedIndices).toBeUndefined();
+      expect(triangles(shrub.lodMinimalIndices)).toBeLessThanOrEqual(130);
+      expect(toPlantSpriteSource(withoutPackTexture(shrub), PROP.bush).indices).toBe(shrub.lodMinimalIndices);
+    }
+    expect(usesPlantAtlas(getMeshId(PROP.bush, 0))).toBe(true);
   });
 
   it("draws only the shrubs in 3D on Minimal", () => {

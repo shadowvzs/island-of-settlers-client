@@ -2,6 +2,7 @@ import { type IUniform, NoColorSpace, type Texture } from "three";
 import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 
 import { isPackPlantKind } from "../../../render-common/props/pack-plant-kinds";
+import { usesPlantAtlas } from "../../../render-common/props/prop-mesh-layout";
 import { createSeasonalPropMaterials } from "../seasonal-prop-materials";
 
 /**
@@ -78,8 +79,9 @@ export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atla
 });
 
 /**
- * Vegetation prop materials per kind: the pack plant kinds get their own (same programs, the pack
- * atlas bound) where the atlas is loaded; every other kind, and every kind without it, the plain ones.
+ * Vegetation prop materials per kind (and per mesh): the pack plant kinds (the meshes sampling the plant
+ * atlas) get their own (same programs, the pack atlas bound) where the atlas is loaded; every other kind,
+ * and every kind without it, the plain ones.
  */
 export const createPackAwarePropMaterials = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas | null,
   choppable = false) => {
@@ -87,5 +89,7 @@ export const createPackAwarePropMaterials = (uniforms: Record<string, IUniform>,
   const packUniforms = atlas ? createPackPlantUniforms(uniforms, atlas) : null;
   const pack = packUniforms ? createSeasonalPropMaterials(packUniforms, choppable) : null;
   const forKind = (kind: number) => (pack && isPackPlantKind(kind) ? pack : plain).forKind(kind);
-  return { forKind, packUniforms };
+  /** Per mesh: the kept procedural shrubs among the pack kinds draw with the plain materials. */
+  const forMesh = (kind: number, meshId: number) => (pack && usesPlantAtlas(meshId) ? pack : plain).forKind(kind);
+  return { forKind, forMesh, packUniforms };
 };
