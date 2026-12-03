@@ -24,6 +24,8 @@ export interface RoadDecorationPlacementContext {
   canPlaceGround?: (point: RoadPoint) => boolean;
   /** Physical buildings, planted foliage, existing props and reservations, including overhead roofs. */
   isFree: (bounds: RoadDecorationBounds) => boolean;
+  /** Ground under a rock formation (an arch or carved gate, an overhang): decorations stay out of it. */
+  isUnderRock?: (bounds: RoadDecorationBounds) => boolean;
 }
 export type RoadDecorationPlacementResult = { ok: false; reason: string } | {
   ok: true; position: Point3; yaw: number; volumes: readonly RoadDecorationBounds[];
@@ -66,6 +68,7 @@ export const planRoadDecorationPlacement = (request: RoadDecorationPlacementRequ
     min: [0, 1, 2].map(axis => Math.min(...volumes.map(box => box.min[axis]!))) as Point3,
     max: [0, 1, 2].map(axis => Math.max(...volumes.map(box => box.max[axis]!))) as Point3
   };
+  if (context.isUnderRock?.(envelope)) return { ok: false, reason: "under-rock" };
   const mountedMargin = definition.plant ? MOUNTED_NAVIGATION_RADIUS : 0;
   if (!decorationClearsRoadTraffic(volumes, context.roadsNear?.(envelope) ?? context.roads, context.heightAt, mountedMargin))
     return { ok: false, reason: "road-traffic-obstructed" };

@@ -30,6 +30,7 @@ const REFUSALS: Readonly<Record<string, EditorText>> = {
   "decoration-obstructed": M.palette.refusal.obstructed,
   "decoration-spacing": M.palette.refusal.spacing,
   "road-traffic-obstructed": M.palette.refusal.roadTraffic,
+  "under-rock": M.palette.refusal.underRock,
   "uneven-support-ground": M.palette.refusal.uneven
 };
 const refusalMessage = (reason: string) => REFUSALS[reason] ?? M.palette.refusal.ground;

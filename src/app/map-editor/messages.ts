@@ -978,6 +978,10 @@ export const MAP_EDITOR_MESSAGES = {
       id: "mapEditor.hints.roadNoLegalRoute",
       message: "No legal road route: check width, obstacles and grade."
     }),
+    roadRockGateTooTight: msg({
+      id: "mapEditor.hints.roadRockGateTooTight",
+      message: "This rock gate is too narrow or too low for a road; settlers on foot still pass through."
+    }),
     roadExistsFirst: msg({
       id: "mapEditor.hints.roadExistsFirst",
       message: "Select two points on an existing authored road."
@@ -1759,6 +1763,10 @@ export const MAP_EDITOR_MESSAGES = {
       roadTraffic: msg({
         id: "mapEditor.palette.refusal.roadTraffic",
         message: "This would block road traffic: stand beside the road or span it with an opening."
+      }),
+      underRock: msg({
+        id: "mapEditor.palette.refusal.underRock",
+        message: "Decorations stay out from under rock arches and overhangs."
       }),
       uneven: msg({ id: "mapEditor.palette.refusal.uneven", message: "The ground under the model must be level." })
     }

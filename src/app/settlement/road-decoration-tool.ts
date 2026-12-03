@@ -30,6 +30,12 @@ export const createRoadDecorationMoveControl = (options: {
   return accepted;
 };
 
+/** Player-facing text of refusal codes that have one (the rest are shown as they are). */
+const REFUSAL_TEXT: Readonly<Record<string, string>> = {
+  "under-rock": "Road decorations cannot stand under rock arches or overhangs."
+};
+const refusalText = (reason: string) => REFUSAL_TEXT[reason] ?? (reason || "Cannot place here");
+
 /** Absolute pointer placement, optional nearby-road angle help, and one awaited private custody mutation. */
 export const createRoadDecorationTool = ({ changed, commit, commitMove, held, message, simulation, world }: Options) => {
   let item: RoadDecorationItemId | null = null, order: RoadDecorationOrder | undefined, manualYaw: number | undefined;
@@ -67,7 +73,7 @@ export const createRoadDecorationTool = ({ changed, commit, commitMove, held, me
     rotate: () => { manualYaw = ((ghost?.yaw ?? manualYaw ?? 0) + Math.PI / 4) % (Math.PI * 2); stamp = ""; },
     place: async () => {
       if (busy || !item || !order) return;
-      if (reason || !ghost?.valid) { message(reason || "Cannot place here"); return; }
+      if (reason || !ghost?.valid) { message(refusalText(reason)); return; }
       const selected = generation, request = structuredClone(order), uid = movingUid; busy = true;
       try {
         const result = uid === undefined ? await commit(request) :

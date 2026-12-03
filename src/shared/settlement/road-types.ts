@@ -187,7 +187,8 @@ export interface OccupancyChanges {
   mark: () => void;
 }
 export type RoadWorld = Pick<
-  WorldData, "cellsX" | "cellsZ" | "heights" | "blocking" | "buildRevision" | "terrainRevision" | "tileAccess"
+  WorldData, "cellsX" | "cellsZ" | "heights" | "blocking" | "buildRevision" | "formationRoadClearance" |
+  "terrainRevision" | "tileAccess"
 >;
 export interface RoadNetworkOptions {
   /** Optional construction grading check. Preview and commit must leave live terrain untouched. */

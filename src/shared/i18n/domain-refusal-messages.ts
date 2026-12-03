@@ -252,6 +252,10 @@ export const DOMAIN_REFUSAL_MESSAGES = {
     "No clear road route between these points.": msg({
       id: "domain.refusal.noRoadRouteBetween", message: "No clear road route between these points."
     }),
+    "This rock gate is too narrow or too low for a road; settlers on foot still pass through.": msg({
+      id: "domain.refusal.rockGateTooTightForRoad",
+      message: "This rock gate is too narrow or too low for a road; settlers on foot still pass through."
+    }),
     "No connected previous-tier road to upgrade": msg({
       id: "domain.refusal.noPreviousRoad", message: "No connected previous-tier road to upgrade"
     }),

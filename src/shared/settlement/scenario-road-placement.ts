@@ -1,3 +1,4 @@
+import { isRoadStepTooTight } from "../world/rock-formation-road-clearance";
 import { canLevelRoadGround } from "./road-ground-leveling";
 import { createRoadNetwork } from "./road-network";
 import { isRoadVergeClear, parallelRoadConflict } from "./road-reserved-strip";
@@ -35,6 +36,10 @@ export const inspectScenarioRoads = (context: SettlementContext, segments: reado
   const hasEdge = (a: RoadPoint, b: RoadPoint) => edges.has(edgeKey(a, b));
   const errors: string[] = [];
   for (const [index, segment] of segments.entries()) {
+    if (isRoadStepTooTight(world, segment.start, segment.end)) {
+      errors.push(`Road ${index + 1}: under a rock gate too narrow or too low for a road`);
+      continue;
+    }
     if (!traversal.walkable(segment.start, segment.end) ||
       !isRoadVergeClear(segment.start, segment.end, options.isBlocked, traversal.validPoint) ||
       options.isStripReserved(segment.start, segment.end) ||

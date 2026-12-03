@@ -9,6 +9,7 @@ import type { RoadDecorationBounds } from "../../render-common/road-decoration-c
 import { DMath } from "../math/deterministic-math";
 import { sampleSmooth } from "../world/grid-geometry";
 import { somePropNear } from "../world/prop-cell-index";
+import { isAreaUnderRock } from "../world/rock-formation-road-clearance";
 import { BLOCKING, PROP, PROP_REMOVED } from "../world/world-data";
 import { boatJettyReservedAt } from "./harbour-boat-reservations";
 import { createRoadDecorationFieldClearance } from "./road-decoration-fields";
@@ -119,6 +120,7 @@ export const createRoadDecorationContext = (context: SettlementContext,
       const block = world.blocking[Math.floor(z) * world.cellsX + Math.floor(x)];
       return block === BLOCKING.water || block === BLOCKING.cliff ? Number.NaN : sampleSmooth(world, world.heights, x, z);
     }, isOwned: point => ownsTerritoryPoint(context, point), isFree,
+    isUnderRock: bounds => isAreaUnderRock(world, bounds.min[0], bounds.min[2], bounds.max[0], bounds.max[2]),
     canPlaceGround: point => {
       const cell = Math.floor(point.z) * world.cellsX + Math.floor(point.x);
       if (world.blocking[cell] !== BLOCKING.free || boatJettyReservedAt(context, point, 1.2)) return false;

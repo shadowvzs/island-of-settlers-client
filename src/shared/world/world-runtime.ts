@@ -29,6 +29,11 @@ export interface PlayerWorldState {
   surveyedBeforeReveal?: [number, boolean][];
   /** Rock formation footprint (cell layer, 1 = rock at walking height), derived from `rockFormations`. */
   formationFootprint?: Uint8Array;
+  /**
+   * Road room under rock formations (road node grid, `FORMATION_ROAD` values), derived from `rockFormations` with
+   * the footprint: gates too narrow or low for a road stay walkable but refuse roads.
+   */
+  formationRoadClearance?: Uint8Array;
   /** Permanently cleared stone footprints, including invisible quarry seams. */
   clearedStoneGround?: Uint8Array;
   /** Derived road/building clearance for procedural rock generation and editor rebuilds. */

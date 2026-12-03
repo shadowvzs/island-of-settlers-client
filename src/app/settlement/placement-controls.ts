@@ -29,6 +29,7 @@ import type { RoadVergePreview } from "../../shared/settlement/road-verge-planti
 import type { SettlementBuilding, SettlementSimulation } from "../../shared/settlement/settlement-simulation";
 import type { SurveyAssignmentResult,SurveyJob } from "../../shared/settlement/settlement-surveying";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
+import { doesLineCrossTightRock } from "../../shared/world/rock-formation-road-clearance";
 import type { WorldData } from "../../shared/world/world-data";
 import { createOverlayCanvas, fitCanvasToViewport } from "../helpers";
 import { ROAD_DECORATION_MESSAGES } from "../player-inventory/road-decoration-presentation";
@@ -96,9 +97,15 @@ export const nearestRoadSection = <T extends { start: Point; end: Point }>(point
 const roadTierLabel = (tier: RoadTier, i18n?: I18n) => i18n
   ? displayWareName(tier, i18n).toLowerCase()
   : ROAD_APPEARANCE[tier].label.toLowerCase();
-const roadResultMessage = (ok: unknown, targetTier: RoadTier | null, i18n?: I18n) => {
-  if (!targetTier) return translateDomainText(
-    ok ? "Dirt road connected." : "No clear road route between these points.", i18n);
+/** A failed dirt road: a rock gate on the straight line too tight for a road, else no clear route. */
+const dirtRoadRefusal = (crossesTightRock: boolean) => crossesTightRock
+  ? "This rock gate is too narrow or too low for a road; settlers on foot still pass through."
+  : "No clear road route between these points.";
+const roadResultMessage = (ok: unknown, targetTier: RoadTier | null, crossesTightRock: boolean,
+  i18n?: I18n) => {
+  if (!targetTier) {
+    return translateDomainText(ok ? "Dirt road connected." : dirtRoadRefusal(crossesTightRock), i18n);
+  }
   const label = roadTierLabel(targetTier, i18n);
   if (ok) return translateDomainText(`Road upgraded to ${label}.`, i18n);
   return translateDomainText(
@@ -509,7 +516,8 @@ export const createPlacementControls = (options: PlacementControlsOptions) => {
     const targetTier = road !== null && road !== "dirt" ? road : null;
     const ok = targetTier ? simulation.upgradeRoad(start, target, targetTier)
       : simulation.connectRoads(start, target);
-    options.onMessage?.(roadResultMessage(ok, targetTier, i18n));
+    const crossesTightRock = !ok && doesLineCrossTightRock(world, start, target);
+    options.onMessage?.(roadResultMessage(ok, targetTier, crossesTightRock, i18n));
     if (ok) start = null;
     changed(); updatePreview();
   };

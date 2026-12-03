@@ -8,6 +8,7 @@ import { rotatedFootprint } from "../../shared/settlement/settlement-debug-raise
 import { createScenarioInspectionContext } from "../../shared/settlement/settlement-map-scenario";
 import { makeBuilding, placementReason } from "../../shared/settlement/settlement-placement";
 import type { MapScenario, ScenarioPoint } from "../../shared/world/map-scenario";
+import { doesLineCrossTightRock } from "../../shared/world/rock-formation-road-clearance";
 import { MAX_SCENARIO_ROADS } from "../../shared/world/scenario-roads";
 import type { WorldData } from "../../shared/world/world-data";
 import type { EditorHistory } from "./editor-history";
@@ -35,6 +36,10 @@ const describeRoads = (scenario: MapScenario | undefined): EditorText => scenari
     edges: scenario.roads?.length ?? 0, x: scenario.harbourPlot.x, z: scenario.harbourPlot.z
   })
   : editorMessage(M.road.status, { edges: scenario?.roads?.length ?? 0 });
+
+/** Why a road was refused: a rock gate on the straight line too tight for a road, else the general hint. */
+const roadRefusalHint = (world: WorldData, start: ScenarioPoint, end: ScenarioPoint) =>
+  doesLineCrossTightRock(world, start, end) ? M.hints.roadRockGateTooTight : M.hints.roadNoLegalRoute;
 
 /** Authored infrastructure is explicit map data, never a free-build action in a live settlement. */
 export const createScenarioRoadEditor = (world: WorldData, store: EditorStore,
@@ -99,7 +104,7 @@ export const createScenarioRoadEditor = (world: WorldData, store: EditorStore,
       for (let index = 1; index < route.points.length; index++)
         roads.removeRoad(route.points[index - 1]!, route.points[index]!);
     } else {
-      if (!roads.addRoad(first, end)) { store.setHint(M.hints.roadNoLegalRoute, true); return; }
+      if (!roads.addRoad(first, end)) { store.setHint(roadRefusalHint(world, first, end), true); return; }
       for (const tier of ROAD_TIERS.slice(1, mode + 1))
         if (tier !== "dirt") roads.upgradeRoad(first, end, () => true, tier);
     }

@@ -1,6 +1,7 @@
 import { ROAD_SPEED } from "@shared/catalog/balance";
 
 import { ROAD_STONE_COST } from "../balance/economy";
+import { isRoadStepTooTight } from "../world/rock-formation-road-clearance";
 import { type BridgeDeck, bridgeDecks, roadUnderDeck } from "./bridge-deck";
 import { isBridgeLatticeEdge, roadEdgeLength } from "./bridge-lattice";
 import { bridgeRoadProblem, bridgeTiles, copyBridgeTile } from "./bridge-road";
@@ -186,6 +187,7 @@ export const createRoadNetwork = (
         !parallelRoadConflict(start, end, hasEdge) &&
         !options.isStripReserved?.(start, end) &&
         !roadIntersectsVisibleRock(world, start, end, ROAD_STONE_WIDTH) &&
+        !isRoadStepTooTight(world, start, end) &&
         !bridgeEdges.crossesDeck(start, end))
   };
   const terrainWalkable = (from: number, to: number, fresh: boolean) => fresh ? walkable(point(from), point(to))

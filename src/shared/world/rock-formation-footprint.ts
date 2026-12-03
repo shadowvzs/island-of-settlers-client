@@ -15,7 +15,13 @@ import type { WorldData } from "./world-data";
 const PROBE_HEIGHTS = [0.3, 1.2, 2.4] as const;
 const PROBE_POINTS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]] as const;
 
-type FootprintWorld = Pick<WorldData, "cellsX" | "cellsZ" | "heights"> & { rockFormations?: FormationParams[] };
+export type FootprintWorld = Pick<WorldData, "cellsX" | "cellsZ" | "heights"> & {
+  rockFormations?: FormationParams[];
+};
+
+/** The smoothed ground the formation solids stand on (the meshes' own ground). */
+export const createFormationGround = (world: FootprintWorld) =>
+  (x: number, z: number) => sampleSmooth(world, world.heights, x, z);
 
 const isRockCell = (solid: ReturnType<typeof createFormationSolid>, ground: (x: number, z: number) => number,
   cellX: number, cellZ: number) => PROBE_POINTS.some(([u, v]) => {
@@ -32,7 +38,7 @@ type CellTest = (cellX: number, cellZ: number) => boolean;
  */
 const findFormationCell = (world: FootprintWorld, formation: FormationParams, wanted: CellTest,
   visit?: (cellX: number, cellZ: number) => void) => {
-  const ground = (x: number, z: number) => sampleSmooth(world, world.heights, x, z);
+  const ground = createFormationGround(world);
   const solid = createFormationSolid(formation, ground);
   const minX = Math.max(0, Math.floor(solid.bounds.min[0]));
   const maxX = Math.min(world.cellsX - 1, Math.floor(solid.bounds.max[0]));

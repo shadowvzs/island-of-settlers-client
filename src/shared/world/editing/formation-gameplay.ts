@@ -1,5 +1,5 @@
 import type { CellRegion } from "../grid-geometry";
-import { createFormationFootprint } from "../rock-formation-footprint";
+import { refreshFormationLayers } from "../rock-formation-road-clearance";
 import type { WorldData } from "../world-data";
 import { createEditGround, refreshBuildLayers } from "./build-refresh";
 import { applyCellTerrain } from "./terrain/terrain-apply";
@@ -23,7 +23,7 @@ const regionAround = (world: WorldData, points: readonly { x: number; z: number 
  * build class anew (plan v2, 4.3: formations block walking, building and roads like a cliff).
  */
 export const refreshFormationGameplay = (world: WorldData, changed: readonly { x: number; z: number }[]) => {
-  world.formationFootprint = createFormationFootprint(world);
+  refreshFormationLayers(world);
   if (changed.length === 0) return;
   const region = regionAround(world, changed);
   applyCellTerrain(world, region);
