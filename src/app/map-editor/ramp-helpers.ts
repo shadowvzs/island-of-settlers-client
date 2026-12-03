@@ -1,8 +1,9 @@
 import { DIAGONAL_RISE, EASED_PEAK } from "../../shared/world/editing/ramps/constants";
 import { createRampCentreline, thinRampPath } from "../../shared/world/editing/ramps/ramp-path";
 import {
-  DEFAULT_RAMP, RAMP_LIMITS, RAMP_PROFILES, RAMP_RISE, type RampParams, type RampPoint, type RampProfile
+  DEFAULT_RAMP, RAMP_LIMITS, RAMP_PROFILES, RAMP_RISE, RAMP_TILES, type RampParams, type RampPoint, type RampProfile
 } from "../../shared/world/ramps";
+import { GROUND_CHOICES } from "./editor-catalog";
 import { editorMessage, MAP_EDITOR_MESSAGES as M } from "./messages";
 import { type FieldOption, toValueAsNumber } from "./section-store";
 
@@ -14,19 +15,26 @@ export interface RampFields {
   profile: string;
   /** The selected ramp's id, "" when none. */
   selected: string;
+  /** A RAMP_TILES material byte. */
+  tile: string;
   width: string;
 }
 
 /** The settings a new or edited ramp takes from the fields. */
-export type RampSettings = Pick<RampParams, "landing" | "profile" | "width">;
+export type RampSettings = Pick<RampParams, "landing" | "profile" | "tile" | "width">;
 
 export const createDefaultRampFields = (): RampFields => ({
   landing: String(DEFAULT_RAMP.landing), options: [], profile: DEFAULT_RAMP.profile, selected: "",
-  width: String(DEFAULT_RAMP.width)
+  tile: String(DEFAULT_RAMP.tile), width: String(DEFAULT_RAMP.width)
 });
 
 export const RAMP_PROFILE_OPTIONS: readonly FieldOption[] =
   RAMP_PROFILES.map(profile => ({ label: M.ramps.profiles[profile], value: profile }));
+
+/** The surface tile choices: the ground palette's materials that roads may cross, in palette order. */
+export const RAMP_TILE_OPTIONS: readonly FieldOption[] = GROUND_CHOICES
+  .filter(choice => RAMP_TILES.includes(choice.value))
+  .map(choice => ({ label: choice.message, value: String(choice.value) }));
 
 const isWithin = (value: number, limits: { max: number; min: number }) =>
   Number.isFinite(value) && value >= limits.min && value <= limits.max;
@@ -36,14 +44,15 @@ const isRampProfile = (value: string): value is RampProfile => RAMP_PROFILES.inc
 /** The fields' settings, or null when one is out of bounds. */
 export const toRampSettings = (fields: RampFields): RampSettings | null => {
   const width = toValueAsNumber(fields.width), landing = toValueAsNumber(fields.landing);
+  const tile = toValueAsNumber(fields.tile);
   if (!isWithin(width, RAMP_LIMITS.width) || !isWithin(landing, RAMP_LIMITS.landing)) return null;
-  if (!isRampProfile(fields.profile)) return null;
-  return { landing, profile: fields.profile, width };
+  if (!isRampProfile(fields.profile) || !RAMP_TILES.includes(tile)) return null;
+  return { landing, profile: fields.profile, tile, width };
 };
 
 /** The fields showing a ramp's settings. */
-export const toRampFields = (ramp: RampParams): Pick<RampFields, "landing" | "profile" | "width"> =>
-  ({ landing: String(ramp.landing), profile: ramp.profile, width: String(ramp.width) });
+export const toRampFields = (ramp: RampParams): Pick<RampFields, "landing" | "profile" | "tile" | "width"> =>
+  ({ landing: String(ramp.landing), profile: ramp.profile, tile: String(ramp.tile), width: String(ramp.width) });
 
 /** The placed ramp list: one option per ramp, by its id. */
 export const toRampOptions = (ramps: readonly RampParams[]): FieldOption[] => ramps.map((ramp, index) => ({
@@ -53,8 +62,11 @@ export const toRampOptions = (ramps: readonly RampParams[]): FieldOption[] => ra
 /** A free ramp id (one past the highest). */
 export const nextRampId = (ramps: readonly RampParams[]) => ramps.reduce((id, ramp) => Math.max(id, ramp.id + 1), 0);
 
-/** Least spacing (cells) of a stored path's points (a freehand drag records many more). */
-const PATH_SPACING = 0.75;
+/**
+ * Least spacing (cells) of a stored path's points: a freehand drag records many more, with the ground pick's
+ * jitter, which thinning to this spacing (then the centreline's smoothing) turns into a kink-free curve.
+ */
+const PATH_SPACING = 2;
 
 /** A drawn path as stored: thinned, within the point limit. */
 export const toStoredPath = (path: readonly RampPoint[]) =>

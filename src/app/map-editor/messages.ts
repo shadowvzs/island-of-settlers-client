@@ -2117,11 +2117,13 @@ export const MAP_EDITOR_MESSAGES = {
       landing: msg({ id: "mapEditor.ramps.fields.landing", message: "Landing length (0–3 cells)" }),
       placed: msg({ id: "mapEditor.ramps.fields.placed", message: "Placed ramps" }),
       profile: msg({ id: "mapEditor.ramps.fields.profile", message: "Slope profile" }),
+      tile: msg({ id: "mapEditor.ramps.fields.tile", message: "Surface tile" }),
       width: msg({ id: "mapEditor.ramps.fields.width", message: "Width (3–8 cells)" })
     },
     labels: {
       landing: msg({ id: "mapEditor.ramps.labels.landing", message: "Landing" }),
       profile: msg({ id: "mapEditor.ramps.labels.profile", message: "Profile" }),
+      tile: msg({ id: "mapEditor.ramps.labels.tile", message: "Surface" }),
       width: msg({ id: "mapEditor.ramps.labels.width", message: "Width" })
     },
     tooltips: {
@@ -2132,6 +2134,10 @@ export const MAP_EDITOR_MESSAGES = {
       profile: msg({
         id: "mapEditor.ramps.tooltips.profile",
         message: "Eased starts and ends gently (steepest in the middle); Linear keeps one even slope."
+      }),
+      tile: msg({
+        id: "mapEditor.ramps.tooltips.tile",
+        message: "Ground tile painted over the ramp's walkable surface (any tile roads may cross)."
       }),
       width: msg({ id: "mapEditor.ramps.tooltips.width", message: "Walkable width of the ramp in cells (3–8)." })
     },

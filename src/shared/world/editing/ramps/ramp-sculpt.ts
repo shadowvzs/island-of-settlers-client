@@ -6,6 +6,7 @@ import type { EditRefusal } from "../edit-refusal";
 import { removePropsWhere } from "../prop-removal";
 import type { TerrainSculpt } from "../terrain/terrain-apply";
 import { planRampChange, type RampPlan, writeRampPlan } from "./ramp-apply";
+import { paintRampSurfaces } from "./ramp-paint";
 
 /** Cells around a ramp change whose blocking, build layers and chunks follow it (the derived reach). */
 const RAMP_REFRESH_MARGIN = 2;
@@ -41,9 +42,9 @@ export const getRampChangeCells = (world: WorldData, plan: RampPlan): CellRegion
 
 /**
  * A ramp list change (add, edit, remove) as a job of the terrain batch (the same apply, refresh and history path
- * as the Cliff brush): the ramps around it are shaped again from the ground without them, the list is stored,
- * and the props standing on a ramp's surface (other than quarry rocks, which refuse it) are removed. A change
- * the check refuses must not be queued.
+ * as the Cliff brush): the ramps around it are shaped again from the ground without them and painted with their
+ * tiles, the list is stored, and the props standing on a ramp's surface (other than quarry rocks, which refuse it)
+ * are removed. A change the check refuses must not be queued.
  */
 export const createRampSculpt = (world: WorldData, before: readonly RampParams[],
   after: readonly RampParams[]): TerrainSculpt => {
@@ -53,6 +54,7 @@ export const createRampSculpt = (world: WorldData, before: readonly RampParams[]
       const { plan, refusal } = checkRampChange(target, before, after);
       if (refusal) return { cells, mineChanged: false, removed: [], waterChanged: false };
       const { waterChanged } = writeRampPlan(target, state, plan);
+      paintRampSurfaces(target, plan, after);
       target.ramps = after.length > 0 ? after.map(ramp => structuredClone(ramp)) : undefined;
       const { removed } = removePropsWhere(target, index => target.props.types[index] !== PROP.largeRock,
         index => isSurfaceProp(target, index));

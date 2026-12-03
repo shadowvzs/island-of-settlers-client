@@ -3,7 +3,7 @@ import type { EditorStore } from "../editor-store";
 import { rampFieldText as text } from "../field-texts";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RampEditor } from "../ramp-editor";
-import { RAMP_PROFILE_OPTIONS } from "../ramp-helpers";
+import { RAMP_PROFILE_OPTIONS, RAMP_TILE_OPTIONS } from "../ramp-helpers";
 import {
   ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, ListSelect, NumberField
 } from "./fields";
@@ -40,6 +40,7 @@ export const RampSection = ({ editor, store }: RampSectionProps) => {
         <NumberField {...field("landing")} {...text("landing")} max={landing.max} min={landing.min} required
           step=".5" />
         <ChoiceField {...field("profile")} {...text("profile")} options={RAMP_PROFILE_OPTIONS} />
+        <ChoiceField {...field("tile")} {...text("tile")} options={RAMP_TILE_OPTIONS} />
         <ListSelect label={M.ramps.fields.placed} options={options} value={selected} onChange={editor.select} />
         {hasSelection && <RampActions editor={editor} />}
       </AuthoringControls>

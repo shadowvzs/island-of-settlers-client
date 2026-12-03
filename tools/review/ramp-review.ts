@@ -1,0 +1,343 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { Browser, ConsoleMessage, Page } from "playwright-core";
+
+import { launchBrowser, startDevServer } from "../bench/browser";
+import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
+import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers";
+
+/**
+ * Review of the editor's Ramp tool (terrain tiers plan v2, A2): on a generated seed island, a +1 and a +3 Sheer
+ * plateau painted through the Cliff brush, each with a ramp dragged through the Ramp tool from its top down to the
+ * meadow; a road laid up the +3 ramp and a soldier walking up it (live frames), then High and Minimal frozen captures
+ * at gameplay distance, close up and oblique, and the editor's heat map ghost. One browser at a time. Run from
+ * island-of-settlers-client:
+ *
+ *   OUTPUT_DIR=<dir> [RAMP_QUALITIES=high,minimal] npx tsx tools/review/ramp-review.ts
+ */
+const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "ramps"));
+const QUALITIES = (process.env.RAMP_QUALITIES ?? "high,minimal").split(",");
+
+/** A plateau with one ramp: the path's points are offsets (cells) from the spot, from the top down to the meadow. */
+interface Spot {
+  /** Draw the path by clicking its points (then the last again) instead of one drag. */
+  clicks?: boolean;
+  levels: number;
+  /** The Surface tile field's choice (its label); unset keeps the default. */
+  tile?: string;
+  name: string;
+  path: readonly (readonly [number, number])[];
+  radius: number;
+}
+
+/** The +3 ramp bends a little on its way down (the stored path is smoothed: no kinks). */
+const SPOTS: readonly Spot[] = [
+  { levels: 1, name: "ramp-1", tile: "Pebble shore", path: [[0, 0], [4, 0.3], [8, 0]], radius: 6 },
+  { clicks: true, levels: 3, name: "ramp-3", path: [[0, 0], [5, 0.6], [10, 2], [17, 2.5]], radius: 7 }
+];
+const SPOT_ROOM = 14;
+const GRASS = 0;
+const VIEWS = [["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35]] as const;
+
+/** Open, level meadows near the island centre, away from the settlement, the given distance apart. */
+const findSpots = (page: Page, count: number) => page.evaluate(({ room, total }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const buildings: { x: number; z: number }[] = (globalThis as any).__settlement?.simulation.buildings() ?? [];
+  const height = (x: number, z: number) => world.heights[z * (world.cellsX + 1) + x];
+  const isOpen = (x: number, z: number) => {
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -8; dx <= 22; dx++) {
+      const blocking = world.blocking[(z + dz) * world.cellsX + x + dx];
+      if (blocking === 1 || blocking === 2 || Math.abs(height(x + dx, z + dz) - height(x, z)) > 1.5) return false;
+    }
+    return buildings.every(building => Math.hypot(building.x - x, building.z - z) > 12);
+  };
+  const centre = [world.cellsX / 2, world.cellsZ / 2] as const, found: [number, number][] = [];
+  for (let z = 12; z < world.cellsZ - 12; z += 2) for (let x = 12; x < world.cellsX - 28; x += 2) {
+    if (isOpen(x, z)) found.push([x, z]);
+  }
+  const fromCentre = (spot: [number, number]) => Math.hypot(spot[0] - centre[0], spot[1] - centre[1]);
+  found.sort((a, b) => fromCentre(a) - fromCentre(b));
+  const chosen: [number, number][] = [];
+  for (const spot of found) {
+    if (chosen.every(other => Math.hypot(other[0] - spot[0], other[1] - spot[1]) > room)) chosen.push(spot);
+    if (chosen.length === total) return chosen;
+  }
+  throw new Error(`only ${chosen.length} open spots for ramps`);
+}, { room: SPOT_ROOM * 2, total: count });
+
+const openIsland = async (page: Page, url: string, quality: string, view = "") => {
+  await page.goto(`${url}?quality=${quality}&cache=0&skipLogin=1&seed=123&size=128&reveal=1&renderer=webgl${view}`);
+  await page.waitForFunction(() => (globalThis as any).__islandReady === true, null, { timeout: 300_000 });
+  await page.locator("#loading-screen").waitFor({ state: "detached", timeout: 300_000 });
+};
+
+const waitForTerrain = async (page: Page, label: string) => {
+  await page.waitForTimeout(800);
+  await page.waitForFunction(() => (window as any).__terrainStats?.busy === false, null, { timeout: 120_000 });
+  const error = await page.evaluate(() => (window as any).__terrainStats?.error as string | undefined);
+  if (error) throw new Error(`${label}: map rebuild failed: ${error}`);
+};
+
+const openEditor = async (page: Page) => {
+  await page.evaluate(() => {
+    (window as any).__settlement.simulation.canEditStorageTerrain = () => true;
+    (window as any).__settlement.mapEditor.setEnabled(true);
+  });
+  await page.waitForTimeout(3000);
+};
+
+const projectGround = (page: Page, x: number, z: number): Promise<{ x: number; y: number }> =>
+  page.evaluate(([px, pz]) => (window as any).__worker.projectGround(px, pz), [x, z]);
+
+const toPanKey = (dx: number, dy: number) => {
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "ArrowRight" : "ArrowLeft";
+  return dy > 0 ? "ArrowDown" : "ArrowUp";
+};
+
+/** Pans the live camera until the ground point sits right of the editor panel. */
+const centreOn = async (page: Page, x: number, z: number) => {
+  const target = { x: PARITY_VIEWPORT.width * 0.62, y: PARITY_VIEWPORT.height * 0.5 };
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const point = await projectGround(page, x, z);
+    const dx = point.x - target.x, dy = point.y - target.y;
+    if (Math.abs(dx) < 60 && Math.abs(dy) < 60) return;
+    const key = toPanKey(dx, dy);
+    await page.keyboard.down(key);
+    await page.waitForTimeout(Math.min(900, (Math.max(Math.abs(dx), Math.abs(dy)) / 900) * 1000));
+    await page.keyboard.up(key);
+    await page.waitForTimeout(300);
+  }
+  throw new Error(`could not centre the camera on ${x}, ${z}`);
+};
+
+/** A mouse drag through ground points (the Flatten brush's rows, the Ramp tool's path). */
+const dragThrough = async (page: Page, points: readonly { x: number; z: number }[]) => {
+  const first = await projectGround(page, points[0]!.x, points[0]!.z);
+  await page.mouse.move(first.x, first.y);
+  await page.mouse.down();
+  for (const point of points.slice(1)) {
+    const screen = await projectGround(page, point.x, point.z);
+    await page.mouse.move(screen.x, screen.y, { steps: 12 });
+  }
+  await page.mouse.up();
+};
+
+/** Clicks ground points one by one (the Ramp tool's click path: the last point clicked again finishes it). */
+const clickThrough = async (page: Page, points: readonly { x: number; z: number }[]) => {
+  for (const point of points) {
+    const screen = await projectGround(page, point.x, point.z);
+    await page.mouse.click(screen.x, screen.y);
+    await page.waitForTimeout(150);
+  }
+};
+
+/**
+ * Levels the meadow (the plateau and its ramp run) with the editor's Flatten brush at the spot's height, in two
+ * halves (one view cannot show the whole run right of the panel).
+ */
+const flattenSpot = async (page: Page, x: number, z: number) => {
+  const height = await page.evaluate(({ px, pz }) => {
+    const world = (globalThis as any).__atmosphereLiveDebug.world;
+    return world.heights[pz * (world.cellsX + 1) + px] - world.seaLevel;
+  }, { px: x, pz: z });
+  const panel = page.locator(".map-editor");
+  await page.getByRole("tab", { name: "Relief and water", exact: true }).click();
+  await panel.getByRole("button", { name: /^Flatten to target height/ }).click();
+  await panel.getByRole("spinbutton", { name: "Target height above sea" }).fill(height.toFixed(2));
+  for (const [from, to] of [[-11, 7], [5, 24]] as const) {
+    await centreOn(page, x + (from + to) / 2, z);
+    for (let dz = -11; dz <= 11; dz += 1.5) {
+      await dragThrough(page, [{ x: x + from, z: z + dz }, { x: x + to, z: z + dz }]);
+    }
+    await waitForTerrain(page, "flatten");
+  }
+};
+
+/** Paints grass over the spot and its ramp run (review set-up, as the editor's tile paint does). */
+const paintGrass = (page: Page, x: number, z: number) => page.evaluate(({ cx, cz, material }) => {
+  const debug = (globalThis as any).__atmosphereLiveDebug, world = debug.world;
+  const stride = world.cellsX + 1, materials = world.splat.length / (stride * (world.cellsZ + 1));
+  const chunks = new Map<string, { chunkX: number; chunkZ: number }>();
+  for (let vz = cz - 10; vz <= cz + 10; vz++) for (let vx = cx - 10; vx <= cx + 24; vx++) {
+    const vertex = vz * stride + vx;
+    for (let channel = 0; channel < materials; channel++) world.splat[vertex * materials + channel] = 0;
+    world.splat[vertex * materials + material] = 255;
+    chunks.set(`${vx >> 5},${vz >> 5}`, { chunkX: vx >> 5, chunkZ: vz >> 5 });
+  }
+  debug.api.mapEdit.refreshChunks([...chunks.values()], false);
+}, { cx: x, cz: z, material: GRASS });
+
+/** One Sheer dab of the Cliff brush (a press and release at the spot). */
+const paintPlateau = async (page: Page, spot: Spot, x: number, z: number) => {
+  const panel = page.locator(".map-editor");
+  await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
+  const sheer = panel.getByRole("button", { name: /^Sheer:/ });
+  if (await sheer.getAttribute("aria-pressed") !== "true") await sheer.click();
+  await panel.getByRole("combobox", { name: "Wall style" }).selectOption("cliff");
+  await panel.getByRole("spinbutton", { name: "Sheer level step (−8 … +8)" }).fill(String(spot.levels));
+  await panel.getByRole("spinbutton", { name: "Edge roughness (%)" }).fill("30");
+  await panel.getByRole("spinbutton", { name: "Size", exact: true }).fill(String(spot.radius));
+  await dragThrough(page, [{ x, z }, { x: x + 0.05, z }]);
+  await waitForTerrain(page, spot.name);
+  await sheer.click();
+};
+
+/** Drags the spot's ramp path with the Ramp tool (it starts 3 cells inside the lip); returns the ramp count. */
+const drawRamp = async (page: Page, spot: Spot, x: number, z: number) => {
+  const panel = page.locator(".map-editor");
+  await panel.getByRole("button", { name: /^Draw a ramp/ }).click();
+  await panel.getByRole("spinbutton", { name: "Width (3–8 cells)" }).fill("4");
+  await panel.getByRole("combobox", { name: "Surface tile" }).selectOption({ label: spot.tile ?? "Dirt" });
+  const points = spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz }));
+  if (spot.clicks) await clickThrough(page, [...points, points[points.length - 1]!]);
+  else await dragThrough(page, points);
+  await waitForTerrain(page, `${spot.name} ramp`);
+  if (process.env.RAMP_DEBUG) {
+    console.log(await describeRamp(page, spot, x, z));
+    console.log(await page.evaluate(() => JSON.stringify({
+      hint: (document.querySelector(".map-editor") as HTMLElement).innerText.split("\n").at(-1),
+      ramps: (globalThis as any).__atmosphereLiveDebug.world.ramps
+    })));
+  }
+  return page.evaluate(() => (globalThis as any).__atmosphereLiveDebug.world.ramps?.length ?? 0);
+};
+
+/** RAMP_DEBUG: the drawn path's check on the live world (refusal, drop, steepest surface cells with corners). */
+const describeRamp = (page: Page, spot: Spot, x: number, z: number) => page.evaluate(async ({ path }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const { checkRampChange } = await import(/* @vite-ignore */ String("/src/shared/world/editing/ramps/ramp-sculpt.ts"));
+  const debugWorker = (window as any).__worker;
+  const picked = path.map(point => {
+    const screen = debugWorker.projectGround(point.x, point.z), hit = debugWorker.pickGround(screen.x, screen.y);
+    return hit ? { x: +hit.x.toFixed(2), z: +hit.z.toFixed(2) } : null;
+  });
+  const ramps = world.ramps ?? [], ramp = { id: 99, landing: 1, path, profile: "eased", tile: 3, width: 4 };
+  const { plan, refusal } = checkRampChange(world, ramps, [...ramps, ramp]);
+  const shape = plan.shapes.get(99), { region, stride } = plan.window;
+  const steep = [...(shape?.rises ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([cell, rise]) => {
+    const cx = cell % (stride - 1), cz = Math.floor(cell / (stride - 1)), corner = cz * stride + cx;
+    const corners = [corner, corner + 1, corner + stride, corner + stride + 1]
+      .map(vertex => (shape.heights.get(vertex) ?? plan.window.heights[vertex]).toFixed(2));
+    return `${region.minX + cx},${region.minZ + cz} rise ${rise.toFixed(2)} [${corners}]`;
+  });
+  return JSON.stringify({ drop: shape?.drop, path, picked, refusal, steep });
+}, { path: spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })) });
+
+/** The ramp's ends (top, foot) in world cells. */
+const rampEnds = (spot: Spot, x: number, z: number) => {
+  const [top, foot] = [spot.path[0]!, spot.path[spot.path.length - 1]!];
+  const toWorld = ([dx, dz]: readonly [number, number]) => ({ x: x + spot.radius + dx - 3, z: z + dz });
+  return { foot: toWorld(foot), top: toWorld(top) };
+};
+
+/** Lays a road from the foot up the ramp to the top (the road network's own route). */
+const layRoad = (page: Page, ends: ReturnType<typeof rampEnds>) => page.evaluate(({ foot, top }) => {
+  const snap = (value: number) => Math.round(value * 2) / 2;
+  const roads = (window as any).__settlement.roads;
+  return roads.addRoad({ x: snap(foot.x), z: snap(foot.z) }, { x: snap(top.x - 1), z: snap(top.z) });
+}, ends);
+
+/** A soldier from below the foot ordered to the top; live frames on the way (the game loop runs). */
+const walkUp = async (page: Page, quality: string, ends: ReturnType<typeof rampEnds>) => {
+  const ordered = await page.evaluate(({ foot, top }) => {
+    const sim = (window as any).__settlement.simulation;
+    const id = sim.spawnDebugSoldier({ x: foot.x + 0.5, z: foot.z + 0.5 })?.id;
+    return { id, ordered: id === undefined ? false : sim.commandMilitary([id], { x: top.x - 1, z: top.z }, "move") };
+  }, ends);
+  console.log(`${quality} soldier`, JSON.stringify(ordered));
+  const centre = { x: (ends.foot.x + ends.top.x) / 2, z: (ends.foot.z + ends.top.z) / 2 };
+  for (const [label, wait] of [["walk-foot", 2500], ["walk-mid", 2500], ["walk-top", 3500]] as const) {
+    await page.waitForTimeout(wait);
+    await page.evaluate(({ x, z }) => (window as any).__settlement.focusGround(x, z, 1.8), centre);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(OUT, `${quality}-${label}.png`) });
+  }
+};
+
+const captureView = async (page: Page, file: string, camera: Record<string, number>) => {
+  await page.evaluate((frameCamera) => {
+    const debug = (globalThis as any).__atmosphereLiveDebug;
+    debug.freeze();
+    const frame = debug.frozenFrame;
+    Object.assign(frame.camera, frameCamera);
+    debug.stripDynamic(frame);
+    debug.frozenFrame = frame;
+    debug.draw();
+  }, camera);
+  await settleFrame(page);
+  await page.screenshot({ path: join(OUT, file) });
+};
+
+/** Flattens, paints and raises every spot, draws its ramp and shows the +3 ramp's heat map ghost. */
+const buildSpots = async (page: Page, quality: string, spots: readonly [number, number][]) => {
+  await openEditor(page);
+  for (const [x, z] of spots) await flattenSpot(page, x, z);
+  for (const [index, spot] of SPOTS.entries()) {
+    const [x, z] = spots[index]!;
+    await centreOn(page, x + 6, z);
+    await paintGrass(page, x, z);
+    await paintPlateau(page, spot, x, z);
+    console.log(`${quality} ${spot.name}`, JSON.stringify(await drawRamp(page, spot, x, z)));
+    await page.screenshot({ path: join(OUT, `${quality}-${spot.name}-editor-ghost.png`) });
+    await page.locator(".map-editor").getByRole("button", { name: /^Draw a ramp/ }).click();
+  }
+  await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
+  await page.waitForTimeout(4000);
+};
+
+const watchErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(`pageerror ${error.message}`));
+  const logProblem = (source: string) => (message: ConsoleMessage) => {
+    const problem = message.type() === "error" || message.type() === "warning";
+    if (problem && !message.text().startsWith("THREE.Material: parameter")) errors.push(`${source} ${message.text()}`);
+  };
+  page.on("console", logProblem("console"));
+  page.on("worker", worker => worker.on("console", logProblem("worker")));
+  return errors;
+};
+
+const capture = async (browser: Browser, url: string, quality: string) => {
+  const page = await browser.newPage({ deviceScaleFactor: 1, viewport: PARITY_VIEWPORT });
+  const errors = watchErrors(page);
+  await patchReviewRoutes(page);
+  try {
+    await openIsland(page, url, quality);
+    const spots = await findSpots(page, SPOTS.length);
+    await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
+    await buildSpots(page, quality, spots);
+    const [x, z] = spots[1]!, ends = rampEnds(SPOTS[1]!, x, z);
+    console.log(`${quality} road`, JSON.stringify(await layRoad(page, ends)));
+    await page.addStyleTag({ content: HIDE_UI });
+    await walkUp(page, quality, ends);
+    await pinScene(page, "day", true);
+    for (const [index, spot] of SPOTS.entries()) {
+      const [spotX, spotZ] = spots[index]!, centreX = spotX + spot.radius + 3;
+      for (const [view, zoom, yaw, tilt] of VIEWS) {
+        const camera = { centerX: centreX, centerZ: spotZ, tilt, yaw, zoom };
+        await captureView(page, `${quality}-${spot.name}-${view}.png`, camera);
+      }
+    }
+    return errors;
+  } finally {
+    await page.close();
+  }
+};
+
+const main = async () => {
+  mkdirSync(OUT, { recursive: true });
+  const { server, url } = await startDevServer();
+  const browser = await launchBrowser();
+  try {
+    for (const quality of QUALITIES) {
+      const distinct = [...new Set(await capture(browser, url, quality))];
+      console.log(`${quality}: ${distinct.length ? distinct.join("\n  ") : "no page errors"}`);
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+};
+
+await main();

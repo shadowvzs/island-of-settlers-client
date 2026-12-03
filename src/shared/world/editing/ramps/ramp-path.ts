@@ -68,19 +68,30 @@ export const createRampCentreline = (path: readonly RampPoint[]): RampCentreline
   return length > 0 ? { distances, length, points } : null;
 };
 
-/** Where a point lies against the centreline: its distance from it and the arc length of its nearest point. */
+/**
+ * Where a point lies against the centreline: its distance from it and the arc length of its nearest point
+ * (negative behind the start, past `length` beyond the end: the end segments run on).
+ */
 export interface CentrelineProjection {
   along: number;
   distance: number;
 }
 
+/** A segment's share range: the first runs on behind the start, the last beyond the end. */
+const getShareLimits = (index: number, segments: number) => ({
+  max: index === segments - 1 ? Infinity : 1,
+  min: index === 0 ? -Infinity : 0
+});
+
 /** The nearest point of the centreline to (x, z) (segment by segment, the first of equal ones). */
 export const projectOnCentreline = (line: RampCentreline, x: number, z: number): CentrelineProjection => {
   let best: CentrelineProjection = { along: 0, distance: Infinity };
-  for (let index = 0; index + 1 < line.points.length; index += 1) {
-    const from = line.points[index]!, to = line.points[index + 1]!;
+  const segments = line.points.length - 1;
+  for (let index = 0; index < segments; index += 1) {
+    const from = line.points[index]!, to = line.points[index + 1]!, limits = getShareLimits(index, segments);
     const spanX = to.x - from.x, spanZ = to.z - from.z, spanSquared = spanX * spanX + spanZ * spanZ;
-    const share = Math.min(1, Math.max(0, ((x - from.x) * spanX + (z - from.z) * spanZ) / spanSquared));
+    const projected = ((x - from.x) * spanX + (z - from.z) * spanZ) / spanSquared;
+    const share = Math.min(limits.max, Math.max(limits.min, projected));
     const distance = DMath.hypot(x - from.x - spanX * share, z - from.z - spanZ * share);
     if (distance >= best.distance) continue;
     const along = line.distances[index]! + (line.distances[index + 1]! - line.distances[index]!) * share;

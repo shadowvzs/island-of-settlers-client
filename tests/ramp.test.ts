@@ -11,7 +11,7 @@ import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE } from "../src/shared/world/ramp
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { assignTilePolicies, TILE_ACCESS } from "../src/shared/world/tile-buildable";
-import { BLOCKING, type WorldData } from "../src/shared/world/world-data";
+import { BLOCKING, MATERIAL, MATERIAL_COUNT, type WorldData } from "../src/shared/world/world-data";
 import {
   applyRamps, brushStroke as cliffStroke, createTestRamp, flatWorld, RAMP_TOP, SHEER
 } from "./helpers/cliff-world";
@@ -119,9 +119,20 @@ describe("ramps (terrain tiers plan v2, A2)", () => {
     expect(world.ramps).toBeUndefined();
   });
 
+  it("paints its surface with its tile, and a changed tile repaints it", () => {
+    const { state, world } = tierWorld(2);
+    const centre = 32 * (world.cellsX + 1) + 41;
+    const materialAt = (vertex: number) => world.splat.subarray(vertex * MATERIAL_COUNT, (vertex + 1) * MATERIAL_COUNT);
+    applyRamps(world, state, [createRamp()]);
+    expect(materialAt(centre)[MATERIAL.dirt]).toBe(255);
+    applyRamps(world, state, [createRamp({ tile: MATERIAL.gravel })]);
+    expect(materialAt(centre)[MATERIAL.gravel]).toBe(255);
+    expect(materialAt(centre)[MATERIAL.dirt]).toBe(0);
+  });
+
   it("is undone and redone in one step", () => {
     const { state, world } = tierWorld(2);
-    const heights = world.heights.slice();
+    const heights = world.heights.slice(), splat = world.splat.slice();
     const snapshot = createWorldSnapshot(world, state);
     const sculpts = [createRampSculpt(world, [], [createRamp()])];
     snapshot.capture({ cells: getTerrainApplyRegion(world, state, [], [], sculpts) });
@@ -130,6 +141,7 @@ describe("ramps (terrain tiers plan v2, A2)", () => {
     const diff = snapshot.diff()!;
     applyWorldDiff(world, state, diff, "before");
     expect(world.heights).toEqual(heights);
+    expect(world.splat).toEqual(splat);
     expect(world.ramps).toBeUndefined();
     applyWorldDiff(world, state, diff, "after");
     expect(world.heights).toEqual(after);
@@ -144,6 +156,7 @@ describe("ramps (terrain tiers plan v2, A2)", () => {
     expect(loaded.ramps).toEqual(world.ramps);
     expect(loaded.rampDelta).toEqual(world.rampDelta);
     expect(loaded.rampCell).toEqual(world.rampCell);
+    expect(loaded.splat).toEqual(world.splat);
     expect(loaded.cliffWall).toEqual(world.cliffWall);
   });
 });

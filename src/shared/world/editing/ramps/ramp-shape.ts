@@ -57,8 +57,11 @@ const readRampEnds = (world: WorldData, window: RampWindow, ramp: RampParams): R
   return top - bottom >= RAMP_MIN_DROP ? { bottom, reversed, top } : null;
 };
 
-/** Arc length (world units) within which a point counts as at an end of the centreline. */
-const END_EPSILON = 1e-6;
+/**
+ * Arc length (world units) past either end still shaped as that end's landing: every corner of a cell whose
+ * centre lies on the ramp (half a cell diagonal), so a top end drawn right at a rough lip leaves no lip corner.
+ */
+const END_TOLERANCE = 0.75;
 
 const smootherstep = (value: number) => value * value * value * (value * (value * 6 - 15) + 10);
 
@@ -79,8 +82,12 @@ interface ShapeContext {
   ramp: RampParams;
 }
 
-/** Whether a point lies past either end of the centreline (a ramp ends square: no cap, no shoulder there). */
-const isPastEnd = (line: RampCentreline, along: number) => along <= END_EPSILON || along >= line.length - END_EPSILON;
+/**
+ * Whether a point lies past either end of the centreline by more than `tolerance` (a ramp ends square: no cap,
+ * no shoulder there).
+ */
+const isPastEnd = (line: RampCentreline, along: number, tolerance = END_TOLERANCE) =>
+  along < -tolerance || along > line.length + tolerance;
 
 /** The ramp's height for a window vertex, or null where it leaves the ground as it is. */
 const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, x: number, z: number) => {
@@ -100,9 +107,11 @@ const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, 
 const shapeHeights = (context: ShapeContext, window: RampWindow) => {
   const heights = new Map<number, number>();
   for (let vertex = 0; vertex < window.heights.length; vertex += 1) {
-    const x = window.region.minX + (vertex % window.stride), z = window.region.minZ + Math.floor(vertex / window.stride);
+    const x = window.region.minX + (vertex % window.stride);
+    const z = window.region.minZ + Math.floor(vertex / window.stride);
     const height = shapeVertex(context, window, vertex, x, z);
-    if (height !== null && Math.abs(height - window.heights[vertex]!) > RAMP_CHANGE_EPSILON) heights.set(vertex, height);
+    if (height === null || Math.abs(height - window.heights[vertex]!) <= RAMP_CHANGE_EPSILON) continue;
+    heights.set(vertex, height);
   }
   return heights;
 };
@@ -116,7 +125,7 @@ const classifyCells = (context: ShapeContext, window: RampWindow, heights: Map<n
       const corner = z * window.stride + x;
       const corners = [corner, corner + 1, corner + window.stride, corner + window.stride + 1];
       const centre = projectOnCentreline(context.line, window.region.minX + x + 0.5, window.region.minZ + z + 0.5);
-      const surface = centre.distance <= context.halfWidth && !isPastEnd(context.line, centre.along);
+      const surface = centre.distance <= context.halfWidth && !isPastEnd(context.line, centre.along, 0);
       if (!surface && !corners.some(vertex => heights.has(vertex))) continue;
       cells.set(z * columns + x, surface ? RAMP_CELL.surface : RAMP_CELL.shoulder);
       if (!surface) continue;

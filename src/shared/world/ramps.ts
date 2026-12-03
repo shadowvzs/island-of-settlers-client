@@ -1,3 +1,6 @@
+import { listTileMaterials } from "./tile-materials";
+import { MATERIAL } from "./world-data";
+
 /**
  * Ramps (terrain tiers plan v2, 3.3-3.4, milestone A2): a path drawn from a raised tier's top down to the lower
  * ground, with a width. The authored parameters are map content; the height change they make (`rampDelta`) and the
@@ -20,6 +23,8 @@ export interface RampParams {
   path: RampPoint[];
   /** Eased: smootherstep along the path (soft start and end); linear: an even grade. */
   profile: RampProfile;
+  /** Ground material (splat byte) painted over the walkable surface: one of RAMP_TILES. */
+  tile: number;
   /** Width (cells) of the walkable surface. */
   width: number;
 }
@@ -44,7 +49,12 @@ export const RAMP_RISE = { buildable: 0.364, road: 0.65 } as const;
 /** `cliffWall` value of a wall cell a ramp covers: no wall while the ramp stands (back to 1 when it goes). */
 export const RAMP_HIDDEN_WALL = 2;
 
-export const DEFAULT_RAMP: Omit<RampParams, "id" | "path"> = { landing: 1, profile: "eased", width: 4 };
+/** Ground materials a ramp surface may take: every catalog material roads may cross (plan R3). */
+export const RAMP_TILES: readonly number[] = listTileMaterials(tile => tile.road !== false);
+
+export const DEFAULT_RAMP: Omit<RampParams, "id" | "path"> = {
+  landing: 1, profile: "eased", tile: MATERIAL.dirt, width: 4
+};
 
 const finiteIn = (value: unknown, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
@@ -55,7 +65,7 @@ const validPath = (path: unknown, width: number, height: number) =>
     finiteIn((point as RampPoint).x, 0, width) && finiteIn((point as RampPoint).z, 0, height));
 
 const validRamp = (ramp: RampParams, width: number, height: number) =>
-  Number.isInteger(ramp.id) && ramp.id >= 0 && RAMP_PROFILES.includes(ramp.profile) &&
+  Number.isInteger(ramp.id) && ramp.id >= 0 && RAMP_PROFILES.includes(ramp.profile) && RAMP_TILES.includes(ramp.tile) &&
   finiteIn(ramp.width, RAMP_LIMITS.width.min, RAMP_LIMITS.width.max) &&
   finiteIn(ramp.landing, RAMP_LIMITS.landing.min, RAMP_LIMITS.landing.max) && validPath(ramp.path, width, height);
 

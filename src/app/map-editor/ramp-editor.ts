@@ -9,7 +9,8 @@ import { type EditorStore, isSameTool } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import { type RampGhost, toPlacedGhost, toPlanGhost } from "./ramp-ghost";
 import {
-  createDefaultRampFields, getRampReadout, nextRampId, toRampFields, toRampOptions, toRampSettings, toStoredPath
+  createDefaultRampFields, getRampReadout, nextRampId, type RampSettings, toRampFields, toRampOptions,
+  toRampSettings, toStoredPath
 } from "./ramp-helpers";
 import { createRampPathInput } from "./ramp-path-input";
 import { createSectionStore, keepOption } from "./section-store";
@@ -46,10 +47,17 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     return false;
   };
 
+  /** A new ramp along a drawn path with the fields' settings, and its check against the placed ramps. */
+  const checkNewRamp = (points: readonly RampPoint[], settings: RampSettings) => {
+    const ramps = listRamps(world);
+    const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredPath(points) };
+    return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
+  };
+
   /** Applies a ramp list change as one undo step, then reports land the starts still cannot reach. */
-  const write = (after: RampParams[], doneHint: EditorText) => {
+  const write = (after: RampParams[], doneHint: EditorText, checked = false) => {
     const before = listRamps(world);
-    const { refusal } = checkRampChange(world, before, after);
+    const refusal = checked ? null : checkRampChange(world, before, after).refusal;
     if (refusal) return refuse(REFUSAL_HINTS[refusal]);
     if (onEdit() === false) return false;
     history.begin(undefined, { deferLayers: true });
@@ -68,8 +76,9 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     if (!settings) return refuse(M.ramps.hints.invalid);
     const ramps = listRamps(world);
     if (ramps.length >= RAMP_LIMITS.maxRamps) return refuse(M.ramps.hints.limit);
-    const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredPath(points) };
-    if (!write([...ramps, ramp], M.ramps.hints.applied)) return false;
+    const { ramp, refusal } = checkNewRamp(points, settings);
+    if (refusal) return refuse(REFUSAL_HINTS[refusal]);
+    if (!write([...ramps, ramp], M.ramps.hints.applied, true)) return false;
     section.update({ selected: String(ramp.id) });
     render();
     return true;
@@ -81,9 +90,7 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     if (!settings || points.length < 2) return null;
     const key = JSON.stringify([points, settings]);
     if (preview?.key === key) return preview.ghost;
-    const ramps = listRamps(world);
-    const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredPath(points) };
-    const { plan, refusal } = checkRampChange(world, ramps, [...ramps, ramp]);
+    const { plan, ramp, refusal } = checkNewRamp(points, settings);
     const ghost = { ...toPlanGhost(plan, ramp), refused: refusal !== null };
     preview = { ghost, key };
     const drop = plan.shapes.get(ramp.id)?.drop ?? 0;
