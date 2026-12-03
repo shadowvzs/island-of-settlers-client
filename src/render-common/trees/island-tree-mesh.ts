@@ -258,28 +258,57 @@ const getDetailWoodDepth = (model: TreeModel, detail: IslandDetail) =>
     ? detail.maxWoodDepth + 1
     : detail.detailWoodDepth;
 
+/**
+ * Lean wood: the trunk, its longest main limbs and their longest branches (`limbs` per depth), three
+ * sided, every other ring (branches one straight segment), no junction collars.
+ */
+const LEAN_WOOD = { depth: 2, limbs: [1, 5, 10], sides: 3 } as const;
+
+const limbLength = (limb: WoodLimb) => limb.points.reduce((sum, point, index) =>
+  (index === 0 ? 0 : sum + Math.hypot(...subtract(point, limb.points[index - 1]!))), 0);
+
+/** The lean level's limbs (its wood and its leaves' stems): the longest ones per depth. */
+const getLeanLimbs = (model: TreeModel) => {
+  const drawn = model.wood.filter((limb) => limb.depth <= LEAN_WOOD.depth && !limb.root && !limb.minor);
+  return new Set(LEAN_WOOD.limbs.flatMap((count, depth) => drawn.filter((limb) => limb.depth === depth)
+    .sort((a, b) => limbLength(b) - limbLength(a)).slice(0, count)));
+};
+
+/** Lean limb: every other ring, a branch (depth 2) one straight segment. */
+const halveLimb = (limb: WoodLimb): WoodLimb => {
+  const step = limb.depth >= LEAN_WOOD.depth ? limb.points.length : 2;
+  const keep = (_: unknown, index: number, list: unknown[]) => index % step === 0 || index === list.length - 1;
+  return { ...limb, points: limb.points.filter(keep), radii: limb.radii.filter(keep) };
+};
+
 const addWood = (
   builder: MeshBuilder,
   model: TreeModel,
   toIsland: Transform,
   units: number,
-  random: Random
+  random: Random,
+  lean = false
 ) => {
   const detail = DETAIL[model.species];
   const detailDepth = getDetailWoodDepth(model, detail);
   const shadeAt = createWoodShade(model);
+  const leanLimbs = lean ? getLeanLimbs(model) : undefined;
   for (const source of model.wood) {
     if (source.depth > detail.maxWoodDepth || source.minor) continue;
-    const limb = simplifyLimb(source, detail);
-    const sides = limb.root ? ROOT_SIDES : (detail.sides[limb.depth] ?? 3);
+    if (leanLimbs && !leanLimbs.has(source)) continue;
+    const limb = lean ? halveLimb(source) : simplifyLimb(source, detail);
+    const sides = lean ? LEAN_WOOD.sides : getLimbSides(limb, detail);
     const radii = limb.radii.map((radius) => radius * units);
     const { style, uvAt } = getLimbSurface(model, limb, units, shadeAt, random);
     builder.detail = limb.depth >= detailDepth;
-    addCurvedTube(builder, limb.points.map(toIsland), radii, sides, style, undefined, uvAt,
-      findTreeJunction(limb, model.wood, units));
+    const junction = lean ? undefined : findTreeJunction(limb, model.wood, units);
+    addCurvedTube(builder, limb.points.map(toIsland), radii, sides, style, undefined, uvAt, junction);
   }
   builder.detail = false;
 };
+
+const getLimbSides = (limb: WoodLimb, detail: IslandDetail) =>
+  (limb.root ? ROOT_SIDES : (detail.sides[limb.depth] ?? 3));
 
 const NO_SHIFT: Vec3 = [0, 0, 0];
 const NO_TONE: Vec3 = [1, 1, 1];
@@ -327,13 +356,25 @@ export interface IslandSpray {
   size: number;
 }
 
-/** Foliage in place of the painted spray cards (the leaf library saplings' real leaves). */
-export type IslandSprayFoliage = (builder: MeshBuilder, sprays: IslandSpray[], random: Random) => void;
+/**
+ * Foliage in place of the painted spray cards (the leaf library saplings' real leaves); `limbs` are
+ * the lean level's trunk, main limbs and branches (island units, depth 0 trunk, 1 main limbs, 2 branches).
+ */
+export type IslandSprayFoliage = (builder: MeshBuilder, sprays: IslandSpray[], random: Random,
+  limbs: IslandLimb[]) => void;
+
+/** A trunk or main limb's points on the island mesh. */
+export interface IslandLimb {
+  depth: number;
+  points: Vec3[];
+}
 
 /** How an island tree mesh is built: the drawn look, or the shape an offline bake measures. */
 export interface IslandTreeMeshOptions {
   /** Replaces the painted spray cards; the wood stays. */
   addFoliage?: IslandSprayFoliage;
+  /** Lean level: only the trunk and main limbs, coarse (the leaf library sapling's Minimal level). */
+  leanWood?: boolean;
   /**
    * Broadleaf cards turn towards their spray's facing side (the drawn look). Off: every card keeps
    * the random turn about its growth, so a render-only card turn never moves the baked wildlife
@@ -394,7 +435,8 @@ const addCrown = (builder: MeshBuilder, model: TreeModel, toIsland: Transform, u
   if (!options.addFoliage) return addSprays(builder, model, toIsland, units, random, options);
   const sprays = model.foliage.map(({ growth, position, size }) =>
     ({ growth, position: toIsland(position), size: size * units }));
-  options.addFoliage(builder, sprays, random);
+  const limbs = [...getLeanLimbs(model)].map(({ depth, points }) => ({ depth, points: points.map(toIsland) }));
+  options.addFoliage(builder, sprays, random, limbs);
 };
 
 /** Broadleaf bend weights: mostly whole-tree sway, the limb ends a little more by their reach. */
@@ -428,7 +470,7 @@ export const createIslandTreeMesh = (
   if (model.species === "palm") return createPalmIslandMesh(model, units, random);
   const builder = new MeshBuilder();
   const toIsland: Transform = (point) => scale(point, units);
-  addWood(builder, model, toIsland, units, random);
+  addWood(builder, model, toIsland, units, random, options.leanWood);
   addCrown(builder, model, toIsland, units, random, options);
   const mesh = applyTreeWind(builder.finish(), model.look?.wind ?? BROADLEAF_WIND);
   return scaleSwayToHeight(mesh);

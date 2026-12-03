@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
 import {
   isLodShrubKind,
+  isMinimal3dKind,
   isPackPlantKind,
   LIBRARY_SHRUB_VARIANT_COUNT,
   toPlantSpriteSource,
@@ -108,6 +109,15 @@ describe("pack plant detail levels", () => {
         if (shrub.untexturedIndices) expect(withoutPackTexture(shrub).lodLeanIndices).toBeUndefined();
       }
     });
+
+  it("draws saplings in 3D on Minimal with a lean level of 150-250 triangles, never thinned", () => {
+    expect(isMinimal3dKind(PROP.sapling)).toBe(true);
+    expect(isLodShrubKind(PROP.sapling)).toBe(false);
+    for (const sapling of variantsOf(PROP.sapling)) {
+      expect(triangles(sapling.lodMinimalIndices)).toBeGreaterThanOrEqual(150);
+      expect(triangles(sapling.lodMinimalIndices)).toBeLessThanOrEqual(250);
+    }
+  });
 
   it("plants the herb's untextured Minimal level as jungle cover", () => {
     for (const variant of [4, 5]) {

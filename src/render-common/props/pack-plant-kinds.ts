@@ -15,7 +15,16 @@ const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broa
 const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafShrub, PROP.bush,
   PROP.fieldShrub, PROP.riverShrub, PROP.willowShrub]);
 
+/** LOD shrubs: Minimal thins them (prop-instances.ts) and draws their lean level. */
 export const isLodShrubKind = (kind: number) => LOD_SHRUB_KINDS.has(kind);
+
+/**
+ * Plants Minimal draws in 3D (their lean level) instead of a baked sprite: the LOD shrubs and the
+ * saplings (a visible gameplay growth stage: drawn lean, never thinned).
+ */
+const MINIMAL_3D_KINDS: ReadonlySet<number> = new Set([...LOD_SHRUB_KINDS, PROP.sapling]);
+
+export const isMinimal3dKind = (kind: number) => MINIMAL_3D_KINDS.has(kind);
 
 /** Woody shrub variants: the leaf library shrubs first, then the kept procedural shrubs (1 in 3). */
 export const LIBRARY_SHRUB_VARIANT_COUNT = 4;

@@ -39,7 +39,8 @@ export const getAxisFrame = (direction: Vec3) => {
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const createStem = (points: Vec3[], startPath = 0): Stem => {
+/** A stem along `points`, its path measured from `startPath`. */
+export const createStem = (points: Vec3[], startPath = 0): Stem => {
   const paths = [startPath];
   for (let index = 1; index < points.length; index += 1) {
     paths.push(paths[index - 1]! + distance(points[index - 1]!, points[index]!));

@@ -5,7 +5,7 @@ import { createSapling, isBirchSapling } from "./forest-plants";
 import { getLeafCell } from "./leaf-library";
 import { mergeMeshes, recordRandom } from "./library-shrub-builder";
 import { BARK, shaded } from "./plant-colors";
-import { addStemTube, branchFrom, forkShoot, type Stem } from "./plant-parts";
+import { addStemTube, branchFrom, createStem, forkShoot, type Stem } from "./plant-parts";
 import type { FoliagePoint } from "./shrub-graph";
 import { addShrubLeaves, createLeafAttribute, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
 import { shadeByDepth } from "./shrub-light-level";
@@ -15,9 +15,11 @@ import { shadeByDepth } from "./shrub-light-level";
  * crown, its painted spray cards replaced by real fine shoots (one per spray, forked like the
  * spray) carrying photographic CC0 species leaves (leaf-library.json: `birchLeaf`, `oakLeaf`).
  *
- * Levels over one vertex buffer: `indices` (detailed), `lodMinimalIndices` (fewer, larger leaves
- * on the core wood: Minimal and the zoomed-out view) and `untexturedIndices` (the previous painted
- * sapling, drawn where the plant atlas is missing; also the rollback recipe).
+ * Levels over one vertex buffer: `indices` (detailed), `lodMinimalIndices` (the lean level for
+ * Minimal and the zoomed-out view: the trunk and main limbs, coarse, with a few large species leaves
+ * along them, about 150-250 triangles; saplings are a gameplay growth stage, never thinned) and
+ * `untexturedIndices` (the previous painted sapling, drawn where the plant atlas is missing; also
+ * the rollback recipe).
  */
 
 interface SaplingSpecies {
@@ -46,10 +48,10 @@ const OAK: SaplingSpecies = {
   length: 0.085,
   reach: 0.6
 };
-/** Leafy shoots per level (evenly kept sprays; the light level's shoots do not fork). */
-const SHOOTS = { detailed: 45, light: 20 } as const;
-/** Light level: leaf share and size per the detailed level's. */
-const LIGHT = { leaves: 1 / 3, length: 1.45 } as const;
+/** Leafy shoots of the detailed level (evenly kept sprays). */
+const MAX_SHOOTS = 45;
+/** Lean level: its leaf count and size per the detailed leaf length. */
+const LEAN = { leaves: 34, length: 2.8 } as const;
 /**
  * Kept shoots grow so the thinned crown stays as closed (the island tree mesh's spray rule), at
  * most by `max` so the crown keeps its envelope.
@@ -69,36 +71,52 @@ const keepSprays = (sprays: IslandSpray[], max: number) => {
   return { grow: Math.min(GROW.max, Math.pow(1 / kept, GROW.exponent)), sprays: chosen };
 };
 
-/** One leafy shoot per kept spray (forked on the detailed level), as far as its painted spray reached. */
-const growShoots = (allSprays: IslandSpray[], reach: number, detailed: boolean, random: Random): Stem[] => {
-  const { grow, sprays } = keepSprays(allSprays, detailed ? SHOOTS.detailed : SHOOTS.light);
-  return sprays.flatMap((spray) => {
-    const shoot = branchFrom(
-      { path: 0, position: spray.position },
-      { bend: -0.02, direction: spray.growth, length: spray.size * reach * grow, steps: 1, wobble: 0.1 },
-      random
-    );
-    return detailed ? forkShoot(shoot, random) : [shoot];
-  });
+/** One forked leafy shoot per kept spray, as far as its painted spray reached. */
+const growShoots = (allSprays: IslandSpray[], reach: number, random: Random): Stem[] => {
+  const { grow, sprays } = keepSprays(allSprays, MAX_SHOOTS);
+  return sprays.flatMap((spray) => forkShoot(branchFrom(
+    { path: 0, position: spray.position },
+    { bend: -0.02, direction: spray.growth, length: spray.size * reach * grow, steps: 1, wobble: 0.1 },
+    random
+  ), random));
 };
 
-/** One level: the growth stage model's wood with `count` species leaves of `length` on its shoots. */
-const buildLevel = (random: Random, variant: number, detailed: boolean) => {
-  const species = isBirchSapling(variant) ? BIRCH : OAK;
-  const count = detailed ? species.leaves : Math.round(species.leaves * LIGHT.leaves);
-  const length = detailed ? species.length : species.length * LIGHT.length;
-  const bark = isBirchSapling(variant) ? SHOOT_BARK.birch : SHOOT_BARK.oak;
-  let records: ReturnType<typeof addShrubLeaves> = [];
-  const addFoliage: IslandSprayFoliage = (builder, sprays, leafRandom) => {
-    const shoots = growShoots(sprays, species.reach, detailed, leafRandom);
-    const style = shaded(bark, leafRandom);
-    for (const shoot of shoots) addStemTube(builder, shoot, SHOOT_RADII, 3, style);
-    const graph = { foliage: sprays.map(toFoliagePoint), primaries: [], secondaries: [], tips: [], twigs: shoots };
-    records = addShrubLeaves(builder, graph, { count, flat: true, leaf: species.leaf, length }, leafRandom);
-  };
-  const mesh = shadeByDepth(createSapling(random, variant, { ...DRAWN_TREE_MESH, addFoliage }), species.gain);
+const getSpecies = (variant: number) => (isBirchSapling(variant) ? BIRCH : OAK);
+
+/** The growth stage model's wood with the foliage `addFoliage` places, depth shaded, with leaf data. */
+const buildLevel = (random: Random, variant: number, addFoliage: (records: LeafRecords) => IslandSprayFoliage,
+  leanWood: boolean) => {
+  const records: LeafRecords = [];
+  const options = { ...DRAWN_TREE_MESH, addFoliage: addFoliage(records), leanWood };
+  const mesh = shadeByDepth(createSapling(random, variant, options), getSpecies(variant).gain);
   return { ...mesh, leaves: createLeafAttribute(mesh, records) };
 };
+
+type LeafRecords = ReturnType<typeof addShrubLeaves>;
+
+/** Detailed foliage: fine forked shoots on the kept sprays, the species leaves along them. */
+const detailedFoliage = (variant: number) => (records: LeafRecords): IslandSprayFoliage =>
+  (builder, sprays, random) => {
+    const species = getSpecies(variant);
+    const shoots = growShoots(sprays, species.reach, random);
+    const style = shaded(isBirchSapling(variant) ? SHOOT_BARK.birch : SHOOT_BARK.oak, random);
+    for (const shoot of shoots) addStemTube(builder, shoot, SHOOT_RADII, 3, style);
+    const graph = { foliage: sprays.map(toFoliagePoint), primaries: [], secondaries: [], tips: [], twigs: shoots };
+    const leafing = { count: species.leaves, flat: true, leaf: species.leaf, length: species.length };
+    records.push(...addShrubLeaves(builder, graph, leafing, random));
+  };
+
+/** Lean foliage: a few large species leaves along the trunk top, the main limbs and branches. */
+const leanFoliage = (variant: number) => (records: LeafRecords): IslandSprayFoliage =>
+  (builder, sprays, random, limbs) => {
+    const species = getSpecies(variant);
+    const stemsAt = (depth: number) => limbs.filter((limb) => limb.depth === depth)
+      .map((limb) => createStem(limb.points));
+    const graph = { foliage: sprays.map(toFoliagePoint), primaries: stemsAt(0), secondaries: stemsAt(1), tips: [],
+      twigs: stemsAt(2) };
+    const leafing = { count: LEAN.leaves, flat: true, leaf: species.leaf, length: species.length * LEAN.length };
+    records.push(...addShrubLeaves(builder, graph, leafing, random));
+  };
 
 const coreOf = (mesh: PropMesh): PropMesh =>
   ({ ...mesh, indices: mesh.indices.subarray(0, mesh.coreIndexCount ?? mesh.indices.length) });
@@ -107,8 +125,8 @@ const coreOf = (mesh: PropMesh): PropMesh =>
 export const createLibrarySapling = (random: Random, variant: number): PropMesh => {
   const tape = recordRandom(random);
   const standIn = createSapling(tape.record, variant);
-  const detailed = buildLevel(tape.replay(), variant, true);
-  const light = buildLevel(tape.replay(), variant, false);
-  const { levels, ...merged } = mergeMeshes([detailed, coreOf(light), coreOf(standIn)]);
+  const detailed = buildLevel(tape.replay(), variant, detailedFoliage(variant), false);
+  const lean = buildLevel(tape.replay(), variant, leanFoliage(variant), true);
+  const { levels, ...merged } = mergeMeshes([detailed, lean, coreOf(standIn)]);
   return { ...merged, indices: levels[0]!, lodMinimalIndices: levels[1]!, untexturedIndices: levels[2]! };
 };

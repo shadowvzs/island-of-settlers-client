@@ -17,7 +17,7 @@ import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { profileStep } from "../../render-common/load-profile";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
-  isLodShrubKind,
+  isMinimal3dKind,
   isPackPlantKind,
   toPlantSpriteSource,
   withLeanShrubLevel,
@@ -99,7 +99,7 @@ const getFoliageBakeAtlas = (atlas: PaintedTexture) => ({
 
 interface SpritePolicy {
   isSpriteKind: (kind: number) => boolean;
-  /** Minimal: the LOD shrubs are drawn in 3D, not as sprites. */
+  /** Minimal: the LOD shrubs and the saplings are drawn in 3D (lean), not as sprites. */
   lodShrubs: boolean;
 }
 
@@ -109,9 +109,9 @@ const getDrawnMeshes = (meshes: PropMesh[], packAtlas: boolean, lodShrubs: boole
   return lodShrubs ? meshes.map(withLeanShrubLevel) : meshes;
 };
 
-/** Which kinds get sprites: every impostor kind, minus the 3D LOD shrubs where those are drawn. */
+/** Which kinds get sprites: every impostor kind, minus the Minimal 3D plants where those are drawn. */
 const createSpritePolicy = (lodShrubs: boolean): SpritePolicy => ({
-  isSpriteKind: (kind) => isImpostorKind(kind) && !(lodShrubs && isLodShrubKind(kind)),
+  isSpriteKind: (kind) => isImpostorKind(kind) && !(lodShrubs && isMinimal3dKind(kind)),
   lodShrubs
 });
 
@@ -336,7 +336,7 @@ export const createThreeVegetation = async (
     maxY: SHADOW_CASTER_MAX_Y
   });
   const farLod = props.filter((prop) => spritePolicy.isSpriteKind(prop.kind));
-  const isSpriteless = (kind: number) => spritePolicy.lodShrubs && isLodShrubKind(kind);
+  const isSpriteless = (kind: number) => spritePolicy.lodShrubs && isMinimal3dKind(kind);
   // R08 per-cascade vegetation mask: the 3D tree and plant casters only exist within the plant and
   // tree distances (55), so only the detailed cascades draw them; the far cascade gets the sprites.
   for (const prop of props) prop.caster?.layers.set(SHADOW_NEAR_CASTER_LAYER);
