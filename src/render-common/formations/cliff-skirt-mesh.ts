@@ -9,7 +9,7 @@ import { getOverhang, getUpward, getWeathering } from "../rocks/rock-zones";
 import { type CliffSkirtField, createCliffSkirtField, LIP_OFFSET, SKIRT_SINK } from "./cliff-skirt-field";
 import type { SkirtRect } from "./cliff-skirt-grid";
 import { sdfOcclusion, simplifyTo } from "./formation-mesh";
-import type { SdfBounds } from "./sdf-field";
+import type { SdfBounds, SignedDistance } from "./sdf-field";
 import { clamp, smoothstep } from "./sdf-math";
 import { meshSignedDistance, type SdfMesh } from "./sdf-mesher";
 
@@ -285,28 +285,116 @@ const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: Skirt
 /** How strongly (cosine) a folded triangle faces against each of its vertex normals. */
 const FOLD_COSINE = -0.5;
 
-/** Whether a triangle faces against all three of its vertex normals (the field's gradient): turned inside out. */
-const isFolded = (mesh: SdfMesh, a: number, b: number, c: number) => {
-  const { normal, position } = mesh;
-  const [ax, ay, az] = vertexOf(position, a), [bx, by, bz] = vertexOf(position, b);
-  const [cx, cy, cz] = vertexOf(position, c);
+/** Field distance within which a triangle's centre lies on the surface (one spanning a thin spur does not). */
+const ON_SURFACE = 0.01;
+/** Step (world units) of the central differences of the field's gradient at a triangle. */
+const GRADIENT_STEP = 0.05;
+
+/** The facing of a triangle (unnormalised cross product of its edges). */
+const getFacing = (mesh: SdfMesh, a: number, b: number, c: number) => {
+  const [ax, ay, az] = vertexOf(mesh.position, a), [bx, by, bz] = vertexOf(mesh.position, b);
+  const [cx, cy, cz] = vertexOf(mesh.position, c);
   const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
-  const facing = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
+};
+
+/** Whether a triangle faces against all three of its vertex normals (the field's gradient at its corners). */
+const facesAgainstNormals = (mesh: SdfMesh, facing: readonly number[], corners: readonly number[]) => {
   const length = Math.hypot(facing[0]!, facing[1]!, facing[2]!);
   if (length === 0) return false;
-  return [a, b, c].every(vertex => (facing[0]! * normal[vertex * 3]! + facing[1]! * normal[vertex * 3 + 1]! +
-    facing[2]! * normal[vertex * 3 + 2]!) / length < FOLD_COSINE);
+  return corners.every(vertex => (facing[0]! * mesh.normal[vertex * 3]! + facing[1]! * mesh.normal[vertex * 3 + 1]! +
+    facing[2]! * mesh.normal[vertex * 3 + 2]!) / length < FOLD_COSINE);
+};
+
+/**
+ * Whether a triangle faces against the field's gradient at its centre too: in a thin spur both sides' surfaces lie
+ * within a corner's reach, so its vertex normals may point through the rock while the triangle faces out correctly.
+ */
+const facesAgainstField = (mesh: SdfMesh, sdf: SignedDistance, facing: readonly number[],
+  corners: readonly number[]) => {
+  const centre = [0, 1, 2].map(axis =>
+    corners.reduce((sum, vertex) => sum + mesh.position[vertex * 3 + axis]!, 0) / 3) as [number, number, number];
+  const [x, y, z] = centre, h = GRADIENT_STEP;
+  if (Math.abs(sdf(x, y, z)) > ON_SURFACE) return false;
+  const gradient = [sdf(x + h, y, z) - sdf(x - h, y, z), sdf(x, y + h, z) - sdf(x, y - h, z),
+    sdf(x, y, z + h) - sdf(x, y, z - h)];
+  return facing[0]! * gradient[0]! + facing[1]! * gradient[1]! + facing[2]! * gradient[2]! < 0;
+};
+
+/** The unit facing of every triangle of an index set (three numbers each; zero for a degenerate one). */
+const getFacings = (mesh: SdfMesh, index: Uint32Array) => {
+  const facings = new Float64Array(index.length);
+  for (let triangle = 0; triangle < index.length; triangle += 3) {
+    const facing = getFacing(mesh, index[triangle]!, index[triangle + 1]!, index[triangle + 2]!);
+    const length = Math.hypot(facing[0], facing[1], facing[2]) || 1;
+    for (let axis = 0; axis < 3; axis += 1) facings[triangle + axis] = facing[axis]! / length;
+  }
+  return facings;
+};
+
+/** The triangles (first index of each) beside every edge of an index set, keyed by its two vertices. */
+const getEdgeTriangles = (index: Uint32Array, vertexCount: number) => {
+  const edges = new Map<number, number[]>();
+  for (let triangle = 0; triangle < index.length; triangle += 3) {
+    for (let corner = 0; corner < 3; corner += 1) {
+      const key = edgeKey(index[triangle + corner]!, index[triangle + (corner + 1) % 3]!, vertexCount);
+      const beside = edges.get(key);
+      if (beside) beside.push(triangle);
+      else edges.set(key, [triangle]);
+    }
+  }
+  return edges;
+};
+
+const edgeKey = (first: number, second: number, vertexCount: number) =>
+  Math.min(first, second) * vertexCount + Math.max(first, second);
+
+/**
+ * The least and the most a triangle agrees (cosine of the facings) with the triangles across its three edges, or
+ * null at an open edge: against all of them it is a sliver folded over inside a wrinkle of the face, whose corners'
+ * normals may lean with it; with all of them it lies in the face, however its corners' normals lean.
+ */
+const getNeighbourAgreement = (index: Uint32Array, triangle: number, facings: Float64Array,
+  edges: Map<number, number[]>, vertexCount: number) => {
+  let least = 1, most = -1;
+  for (let corner = 0; corner < 3; corner += 1) {
+    const key = edgeKey(index[triangle + corner]!, index[triangle + (corner + 1) % 3]!, vertexCount);
+    const neighbour = edges.get(key)?.find(beside => beside !== triangle);
+    if (neighbour === undefined) return null;
+    const agreement = facings[triangle]! * facings[neighbour]! + facings[triangle + 1]! * facings[neighbour + 1]! +
+      facings[triangle + 2]! * facings[neighbour + 2]!;
+    least = Math.min(least, agreement);
+    most = Math.max(most, agreement);
+  }
+  return { least, most };
+};
+
+/** Whether a triangle is folded over: against all its neighbours, or (unless with all of them) against the field. */
+const isFolded = (mesh: SdfMesh, sdf: SignedDistance, corners: readonly number[],
+  agreement: ReturnType<typeof getNeighbourAgreement>) => {
+  if (agreement && agreement.most < FOLD_COSINE) return true;
+  if (agreement && agreement.least > -FOLD_COSINE) return false;
+  const facing = getFacing(mesh, corners[0]!, corners[1]!, corners[2]!);
+  return facesAgainstNormals(mesh, facing, corners) && facesAgainstField(mesh, sdf, facing, corners);
 };
 
 /**
  * The index set with triangles turned inside out faced outward again: a simplifier collapse or a feature fit in a
  * tight joint can fold a triangle over, which back-face culling would show as a hole through the face (dropping it
- * opened the same hole: its edges are shared with no other triangle).
+ * opened the same hole: its edges are shared with no other triangle). A triangle turns when it faces against all its
+ * neighbours, or (unless it faces with all of them) when its centre lies on the surface and it faces against its
+ * vertex normals and the field's gradient there alike (never a correct face of a thin spur or a crease, whose corners'
+ * normals may point through the rock).
  */
-const turnFolds = (mesh: SdfMesh, index: Uint32Array) => {
+const turnFolds = (mesh: SdfMesh, index: Uint32Array, sdf: SignedDistance) => {
+  const vertexCount = mesh.position.length / 3;
+  const facings = getFacings(mesh, index), edges = getEdgeTriangles(index, vertexCount);
   let turned: Uint32Array | null = null;
   for (let triangle = 0; triangle < index.length; triangle += 3) {
-    if (!isFolded(mesh, index[triangle]!, index[triangle + 1]!, index[triangle + 2]!)) continue;
+    const corners = [index[triangle]!, index[triangle + 1]!, index[triangle + 2]!];
+    const agreement = getNeighbourAgreement(index, triangle, facings, edges, vertexCount);
+    const folded = isFolded(mesh, sdf, corners, agreement);
+    if (!folded) continue;
     turned ??= index.slice();
     turned[triangle + 1] = index[triangle + 2]!;
     turned[triangle + 2] = index[triangle + 1]!;
@@ -349,11 +437,11 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const { lock, mesh } = detailed;
   // even triangles: a sliver folded over on the level top would show as a pinhole
   const simplified = simplifyTo(mesh, Math.round(budget * trianglesPerCell.full), mesh.normal, errors.full, lock, true);
-  const full = turnFolds(mesh, simplified);
+  const full = turnFolds(mesh, simplified, field.sdf);
   const far = turnFolds(mesh, simplifyTo({ ...mesh, index: simplified }, Math.round(budget * trianglesPerCell.far),
-    mesh.normal, errors.far, lock, true));
+    mesh.normal, errors.far, lock, true), field.sdf);
   const lite = turnFolds(coarse.mesh, simplifyTo(coarse.mesh, Math.round(budget * trianglesPerCell.lite),
-    coarse.mesh.normal, errors.lite, coarse.lock, true));
+    coarse.mesh.normal, errors.lite, coarse.lock, true), field.liteSdf);
   const joined = joinParts(detailed, coarse, lite);
   const data: RockMeshData = {
     ...joined, indices: full, lodIndices: far, triangles: full.length / 3, vertexCount: joined.positions.length / 3

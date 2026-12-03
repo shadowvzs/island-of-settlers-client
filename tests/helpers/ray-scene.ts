@@ -98,11 +98,11 @@ interface RayHit {
  */
 export const castRay = (scene: RayScene, origin: Vec3, direction: Vec3) => {
   const length = (origin[1] - scene.minY + 0.1) / -direction[1];
-  const endX = origin[0] + direction[0] * length, endZ = origin[2] + direction[2] * length;
   const seen = new Set<number>();
-  let nearest: RayHit | null = null, drawn: RayHit | null = null;
-  for (let z = Math.floor(Math.min(origin[2], endZ)); z <= Math.max(origin[2], endZ); z += 1) {
-    for (let x = Math.floor(Math.min(origin[0], endX)); x <= Math.max(origin[0], endX); x += 1) {
+  // asserted: assigned in the walk's callback, which narrowing does not follow
+  let nearest = null as RayHit | null, drawn = null as RayHit | null;
+  walkCells([origin[0], origin[2]], [origin[0] + direction[0] * length, origin[2] + direction[2] * length],
+    (x, z) => {
       for (const triangle of scene.buckets.get(bucketKey(x, z)) ?? []) {
         if (seen.has(triangle)) continue;
         seen.add(triangle);
@@ -111,9 +111,40 @@ export const castRay = (scene: RayScene, origin: Vec3, direction: Vec3) => {
         if (!nearest || hit.distance < nearest.distance) nearest = hit;
         if (hit.front && (!drawn || hit.distance < drawn.distance)) drawn = hit;
       }
+    });
+  return { drawn, nearest };
+};
+
+/**
+ * Every unit cell the ray's ground track crosses, from its start to its end (a grid walk: a long slanted camera ray
+ * visits its own cells, not its bounding rectangle's); through a cell corner it visits both side cells too.
+ */
+const walkCells = ([startX, startZ]: readonly [number, number], [endX, endZ]: readonly [number, number],
+  visit: (x: number, z: number) => void) => {
+  let x = Math.floor(startX), z = Math.floor(startZ);
+  const lastX = Math.floor(endX), lastZ = Math.floor(endZ);
+  const stepX = Math.sign(endX - startX), stepZ = Math.sign(endZ - startZ);
+  const spanX = Math.abs(endX - startX), spanZ = Math.abs(endZ - startZ);
+  const deltaX = spanX > 0 ? 1 / spanX : Infinity, deltaZ = spanZ > 0 ? 1 / spanZ : Infinity;
+  let nextX = spanX > 0 ? (stepX > 0 ? x + 1 - startX : startX - x) * deltaX : Infinity;
+  let nextZ = spanZ > 0 ? (stepZ > 0 ? z + 1 - startZ : startZ - z) * deltaZ : Infinity;
+  for (let steps = Math.abs(lastX - x) + Math.abs(lastZ - z) + 1; steps > 0; steps -= 1) {
+    visit(x, z);
+    if (x === lastX && z === lastZ) return;
+    if (nextX === nextZ) {
+      visit(x + stepX, z);
+      visit(x, z + stepZ);
+    }
+    const crossesX = nextX <= nextZ, crossesZ = nextZ <= nextX;
+    if (crossesX) {
+      x += stepX;
+      nextX += deltaX;
+    }
+    if (crossesZ) {
+      z += stepZ;
+      nextZ += deltaZ;
     }
   }
-  return { drawn, nearest };
 };
 
 /** How far (world units) the drawn surface may lie behind the nearest one (a fold covered by its neighbours). */

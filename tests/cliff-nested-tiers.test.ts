@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { type CliffSkirtField, createCliffSkirtField } from "../src/render-common/formations/cliff-skirt-field";
 import { sampleSkirtGrid } from "../src/render-common/formations/cliff-skirt-grid";
 import { formationMeshReady } from "../src/render-common/formations/formation-mesh";
+import { ISO_PITCH } from "../src/render-common/iso-projection";
 import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
 import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
 import { isAnyCliffWallCell, measureCliffDistance } from "../src/shared/world/cliff-relief";
@@ -184,6 +185,49 @@ const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ
   return { overhangs, samples };
 };
 
+/** The game camera's four turns (yaw, radians: the iso view from each diagonal) at its pitch. */
+const CAMERA_YAWS = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+/** Spacing (world units) of the camera's parallel rays across the view, and the view's half extent. */
+const CAMERA_RAY_SPACING = 0.1;
+const CAMERA_VIEW_REACH = 11;
+/** Depth (world units) past the first rock face from which a ray sees through the rock (not into a fold). */
+const SEE_THROUGH_DEPTH = 1;
+
+/** The iso camera's view direction (toward the scene) turned by a yaw, and its screen axes. */
+const createCameraAxes = (yaw: number) => {
+  const flat = Math.cos(ISO_PITCH) / Math.SQRT2;
+  const towardX = flat * (Math.cos(yaw) + Math.sin(yaw)), towardZ = flat * (Math.cos(yaw) - Math.sin(yaw));
+  const view: Vec3 = [-towardX, -Math.sin(ISO_PITCH), -towardZ];
+  const across = Math.hypot(towardX, towardZ), right: Vec3 = [towardZ / across, 0, -towardX / across];
+  const up: Vec3 = [view[1] * right[2] - view[2] * right[1], view[2] * right[0] - view[0] * right[2],
+    view[0] * right[1] - view[1] * right[0]];
+  return { right, up, view };
+};
+
+/**
+ * The game camera's parallel rays (every turn) over the terrace that meet a back face first and see the ground or
+ * the sky past it: a see-through gap in the rock (a thin spur turned inside out shows the grass behind the wall).
+ */
+const findSeeThrough = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
+  const scene = mergeScenes(sceneOf(collectTerrain(world, [centreX, centreZ])),
+    sceneOf(collectSkirts(world, [centreX, centreZ])[set]));
+  const gaps: string[] = [];
+  for (const yaw of CAMERA_YAWS) {
+    const { right, up, view } = createCameraAxes(yaw);
+    for (let u = -CAMERA_VIEW_REACH; u <= CAMERA_VIEW_REACH; u += CAMERA_RAY_SPACING) {
+      for (let v = -CAMERA_VIEW_REACH; v <= CAMERA_VIEW_REACH; v += CAMERA_RAY_SPACING) {
+        const along = (axis: 0 | 1 | 2, centre: number) => centre + right[axis] * u + up[axis] * v - view[axis] * 40;
+        const origin: Vec3 = [along(0, centreX), along(1, 5), along(2, centreZ)];
+        const { drawn, nearest } = castRay(scene, origin, view);
+        if (!nearest || (drawn && drawn.distance <= nearest.distance + SEE_THROUGH_DEPTH)) continue;
+        const at = [0, 1, 2].map(axis => (origin[axis]! + view[axis]! * nearest.distance).toFixed(2));
+        gaps.push(`${yaw.toFixed(2)}: ${at.join(",")}`);
+      }
+    }
+  }
+  return gaps;
+};
+
 /** The highest drawn lip of any step at a point (the top a skirt vertex there may reach). */
 const highestLip = (field: CliffSkirtField, x: number, z: number) =>
   Math.max(...field.grids.map(grid => sampleSkirtGrid(grid, grid.lip, x, z)));
@@ -342,14 +386,24 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     }, 300_000);
 
   it.each([
-    ["terrace", terraceWorld, "full", TEST_CENTRE], ["terrace", terraceWorld, "lite", TEST_CENTRE],
-    ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT],
-    ["rough stack", roughStackWorld, "full", TEST_CENTRE], ["rough stack", roughStackWorld, "lite", TEST_CENTRE]
+    ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
+    ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
+    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE]
   ] as const)("hangs no rock over the ground beside a wall (%s, %s set: no arch, no sheet without a foot)",
-    (_, createWorld, set, centre) => {
+    (_, set, createWorld, centre) => {
       const { overhangs, samples } = findOverhangs(createWorld(), set, centre);
       expect(samples).toBeGreaterThan(1000);
       expect(overhangs.length, overhangs.slice(0, 10).join("  ")).toBe(0);
+    }, 300_000);
+
+  it.each([
+    ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
+    ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
+    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE]
+  ] as const)("shows the game camera no see-through gap in the rock (%s, %s set, every camera turn)",
+    (_, set, createWorld, centre) => {
+      const gaps = findSeeThrough(createWorld(), set, centre);
+      expect(gaps.length, gaps.slice(0, 8).join("  ")).toBe(0);
     }, 300_000);
 
   it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(
