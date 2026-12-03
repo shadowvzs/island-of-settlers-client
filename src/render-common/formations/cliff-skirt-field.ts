@@ -84,6 +84,8 @@ const LITE_ROUNDING = 0.05;
 const SOLID_TOP_REACH: readonly [number, number] = [0.5, 1];
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
+/** Outward flare (cells) of a full-height wall's face at its foot: the farthest any height of the face stands out. */
+const FOOT_FLARE = 0.18;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
 const MIN_RISE = 0.3;
 /** Scale of the meshed field (block and facet relief make it change a little faster than a true distance). */
@@ -269,8 +271,34 @@ const LEDGE_LEVEL_WEIGHT: readonly [number, number] = [0.2, 0.5];
 /** How far a step's slab top runs level inward, 0..1: across a narrow ledge up to the next step's face. */
 type LedgeAt = (x: number, z: number) => number;
 
+/**
+ * The ground as drawn (cliff-upright.ts), at its lowest: the foot level outside the line (the wall stands upright
+ * in the slab), the dipped edge row's level along its inside, the heightfield farther in.
+ */
+const readDrawnGround = (world: SkirtWorld, grid: SkirtGrid, x: number, z: number) => {
+  const height = sampleSmooth(world, world.heights, x, z), breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
+  if (breakDistance > 0) return Math.min(height, sampleSkirtGrid(grid, grid.low, x, z));
+  return breakDistance > -DRAWN_DIP_REACH ? sampleSkirtGrid(grid, grid.lip, x, z) - EDGE_DIP : height;
+};
+
+/**
+ * Nested tiers: the lowest ground any step draws at each point of the steps' shared lattice, the floor a step's rock
+ * stands on (a junction's upper step over a lower tier's end reaches down to it); none for a single wall grid.
+ */
+const createFootFloor = (world: SkirtWorld, grids: readonly SkirtGrid[]) => {
+  if (grids.length <= 1) return undefined;
+  const { columns, rows, x0, z0 } = grids[0]!;
+  const floor = new Float32Array(columns * rows).fill(Infinity);
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const x = x0 + column * SKIRT_GRID_STEP, z = z0 + row * SKIRT_GRID_STEP, index = row * columns + column;
+    for (const grid of grids) floor[index] = Math.min(floor[index]!, readDrawnGround(world, grid, x, z));
+  }
+  return floor;
+};
+
 /** One step's slab and the facts read on it (one skirt grid: one wall per point). */
-const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts, ledgeAt: LedgeAt) => {
+const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts, ledgeAt: LedgeAt,
+  footFloor?: Float32Array) => {
   const { blocks, broad, character, fine, seed } = parts;
   const joints = createSkirtJoints(world, grid, character, seed + 4);
   const at = (values: Float32Array, x: number, z: number) => sampleSkirtGrid(grid, values, x, z);
@@ -285,7 +313,10 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
    */
   const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, depth: number,
     lite: boolean) => {
-    const flare = 0.18 * (1 - smoothstep(0, 0.3, foot)) * clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
+    const footReach = FOOT_FLARE * clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
+    const flare = footReach * (1 - smoothstep(0.05, 0.3, foot));
+    // footed rock: no height stands farther out than the calm foot (an arch or a sheet over the ground otherwise)
+    const footed = LIP_OFFSET + footReach;
     // the relief varies around the lip's line: calm at the lip (the drawn top's edge row lies in it) and right above
     // the foot (no ledge just over the ground)
     const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth) *
@@ -295,20 +326,13 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     // the wall's own macro form (buttresses, ledges, fracture planes), shared by both sets: one silhouette
     const form = scale * character.formAt(x, y, z, { above: y - at(grid.low, x, z), rise: foot }, lite);
     // Minimal: the broad planar facets only (crisp planes around the same lip)
-    if (lite) return Math.max(SKIRT_MARGIN, LIP_OFFSET + flare + form + scale * LITE_FACETS * broad(x, y, z));
+    if (lite) return clamp(LIP_OFFSET + flare + form + scale * LITE_FACETS * broad(x, y, z), SKIRT_MARGIN, footed);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
-    return Math.max(SKIRT_MARGIN, LIP_OFFSET + flare + form + scale * (Math.max(0, surface) - RELIEF_MEAN));
+    return clamp(LIP_OFFSET + flare + form + scale * (Math.max(0, surface) - RELIEF_MEAN), SKIRT_MARGIN, footed);
   };
-  /**
-   * The ground as drawn (cliff-upright.ts), at its lowest: the foot level outside the line (the wall stands upright
-   * in the slab), the dipped edge row's level along its inside, the heightfield farther in.
-   */
-  const drawnGround = (x: number, z: number) => {
-    const height = sampleSmooth(world, world.heights, x, z), breakDistance = at(grid.signedTop, x, z);
-    if (breakDistance > 0) return Math.min(height, at(grid.low, x, z));
-    return breakDistance > -DRAWN_DIP_REACH ? at(grid.lip, x, z) - EDGE_DIP : height;
-  };
+  const drawnGround = (x: number, z: number) => readDrawnGround(world, grid, x, z);
+  const floorAt = (x: number, z: number, low: number) => footFloor ? Math.min(low, at(footFloor, x, z)) : low;
   const slab = (x: number, y: number, z: number, lite: boolean) => {
     const wall = at(grid.wallDistance, x, z);
     if (wall >= BAND_LIMIT) return OUTSIDE_BAND;
@@ -336,7 +360,9 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     // the lip's radius varies along the edge (seeded): a thin rounded rock edge past the drawn top's dipped edge row
     const rounding = LIP_ROUNDING[0] + (LIP_ROUNDING[1] - LIP_ROUNDING[0]) * valueNoise2(x * 0.4, z * 0.4, seed + 5);
     const body = roundMax(horizontal, y - top, lite ? LITE_ROUNDING : rounding);
-    return Math.max(body, low - SHELL_DEPTH - y, wall - BAND_LIMIT);
+    // footed: over ground under the step's foot level (a junction's upper step beside a lower tier's end) the rock
+    // reaches down to that ground instead of hanging there as a sheet or arch
+    return Math.max(body, floorAt(x, z, low) - SHELL_DEPTH - y, wall - BAND_LIMIT);
   };
   const topPoint = (x: number, z: number) => {
     const towardX = at(grid.signedTop, x - 0.25, z) - at(grid.signedTop, x + 0.25, z);
@@ -459,12 +485,13 @@ export const createCliffSkirtField = (world: SkirtWorld, options: SkirtFieldOpti
     blocks, broad: createFacets(seed + 1, 1.4, 1.8), character: createWallCharacter(seed + 6),
     fine: createFacets(seed + 2, 0.5, 1.3), seed
   };
+  const footFloor = createFootFloor(world, grids);
   const layers = grids.map((grid, index) => createSkirtLayer(world, grid, parts, (x, z) => {
     const ledge = grids.length > 1 ? findNarrowLedge(grids, index, x, z) : undefined;
     if (!ledge) return 0;
     return smoothstep(LEDGE_LEVEL_WEIGHT[0], LEDGE_LEVEL_WEIGHT[1], ledge.weight) *
       smoothstep(LEDGE_UNDER[0], LEDGE_UNDER[1], ledge.upperBreak);
-  }));
+  }, footFloor));
   const ownerAt = createSpaceOwner(layers);
   const stepAt = (x: number, z: number) => layers[pickNearestStep(grids, x, z)]!;
   const lowestGround = (x: number, z: number) => layers.reduce(

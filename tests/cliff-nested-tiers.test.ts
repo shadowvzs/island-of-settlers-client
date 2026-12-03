@@ -139,6 +139,51 @@ const findStrayGrassRoots = (world: WorldData, [centreX, centreZ]: readonly [num
   return { roots, stray };
 };
 
+/** Distance (cells) from a wall cell within which ground is checked for rock hanging over it. */
+const OVERHANG_REACH = 1.5;
+/**
+ * Height (world units) over the ground of the ray's start: the rock's extent at its foot (where it meets the ground)
+ * bounds it at every height, a groove over the foot (a bedding joint) is no overhang.
+ */
+const FOOT_CLEARANCE = 0.05;
+/** Spacing (cells) of the ground samples checked for an overhang. */
+const OVERHANG_SPACING = 0.2;
+/** Least distance (field units) from the ground sample to the rock: a sample this far out stands in the open. */
+const OVERHANG_DEPTH = 0.08;
+
+/**
+ * Ground samples next to the walls (drawn level terrain, open to the sky or not) over which a ray straight up meets
+ * the face of rock first though the rock's foot stands clear of it: a wall's face curving out over its own foot or a
+ * lower tier (an arch with a void under it, an upper wall's sheet standing over a strip without its own foot). Ground
+ * the rock covers (the ray starts inside it and leaves through the rock's top) is no overhang.
+ */
+const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
+  const terrainScene = sceneOf(collectTerrain(world, [centreX, centreZ]));
+  const scene = mergeScenes(terrainScene, sceneOf(collectSkirts(world, [centreX, centreZ])[set]));
+  const terrainTriangles = terrainScene.corners.length / 9;
+  const field = createCliffSkirtField(world, { overlap: 1.2, rect: {
+    maxX: centreX + 16, maxZ: centreZ + 16, minX: centreX - 16, minZ: centreZ - 16
+  } })!;
+  const sdf = set === "lite" ? field.liteSdf : field.sdf;
+  const overhangs: string[] = [];
+  let samples = 0;
+  for (let z = centreZ - 12; z <= centreZ + 12; z += OVERHANG_SPACING) {
+    for (let x = centreX - 12; x <= centreX + 12; x += OVERHANG_SPACING) {
+      if (measureCliffDistance(world, x, z, OVERHANG_REACH, isAnyCliffWallCell) >= OVERHANG_REACH) continue;
+      const { drawn: ground } = castRay(terrainScene, [x, 40, z], [0, -1, 0]);
+      if (!ground || upwardOf(terrainScene, ground.triangle) < 0.7) continue;
+      samples += 1;
+      const groundY = 40 - ground.distance;
+      const { drawn, nearest } = castRay(scene, [x, groundY + FOOT_CLEARANCE, z], [0, 1, 0]);
+      // a back face first: the sample lies in the rock (covered ground), not under it
+      if (!drawn || nearest!.triangle !== drawn.triangle || drawn.triangle < terrainTriangles) continue;
+      if (sdf(x, groundY + FOOT_CLEARANCE, z) < OVERHANG_DEPTH) continue;
+      overhangs.push(`${x.toFixed(2)},${groundY.toFixed(2)},${z.toFixed(2)}+${drawn.distance.toFixed(2)}`);
+    }
+  }
+  return { overhangs, samples };
+};
+
 /** The highest drawn lip of any step at a point (the top a skirt vertex there may reach). */
 const highestLip = (field: CliffSkirtField, x: number, z: number) =>
   Math.max(...field.grids.map(grid => sampleSkirtGrid(grid, grid.lip, x, z)));
@@ -294,6 +339,17 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
       const { holes, rays } = findHoles(createWorld(), set, centre);
       const allowed = set === "lite" ? 0 : Math.floor(rays * FULL_HOLE_SHARE);
       expect(holes.length, holes.slice(0, 8).join("  ")).toBeLessThanOrEqual(allowed);
+    }, 300_000);
+
+  it.each([
+    ["terrace", terraceWorld, "full", TEST_CENTRE], ["terrace", terraceWorld, "lite", TEST_CENTRE],
+    ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT],
+    ["rough stack", roughStackWorld, "full", TEST_CENTRE], ["rough stack", roughStackWorld, "lite", TEST_CENTRE]
+  ] as const)("hangs no rock over the ground beside a wall (%s, %s set: no arch, no sheet without a foot)",
+    (_, createWorld, set, centre) => {
+      const { overhangs, samples } = findOverhangs(createWorld(), set, centre);
+      expect(samples).toBeGreaterThan(1000);
+      expect(overhangs.length, overhangs.slice(0, 10).join("  ")).toBe(0);
     }, 300_000);
 
   it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(
