@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
 import { isPackPlantKind, withoutPackTexture } from "../src/render-common/props/pack-plant-kinds";
+import { getLeafCell } from "../src/render-common/props/plants/leaf-library";
 import { getVariantCount } from "../src/render-common/props/prop-mesh-layout";
 import { COVER, createPropMesh } from "../src/render-common/props/prop-meshes";
 import { PROP } from "../src/shared/world/world-data";
@@ -44,6 +45,20 @@ describe("pack plant detail levels", () => {
     }
   });
 
+  it("dresses the woody shrub skeleton with leaf library sprays, the procedural shrub as its stand-in", () => {
+    const spray = getLeafCell("twigSpray");
+    expect(isPackPlantKind(PROP.bush)).toBe(true);
+    for (const shrub of variantsOf(PROP.bush)) {
+      const high = [...shrub.indices];
+      expect(triangles(shrub.indices)).toBeLessThanOrEqual(1200);
+      expect(high.some((index) => shrub.uvs[index * 2] === NO_UV[0])).toBe(true);
+      expect(high.filter((index) => shrub.uvs[index * 2]! >= 0).every((index) =>
+        shrub.uvs[index * 2]! >= spray.u0 && shrub.uvs[index * 2]! <= spray.u1)).toBe(true);
+      expect(triangles(shrub.lodMinimalIndices)).toBeLessThan(triangles(shrub.indices));
+      expect(withoutPackTexture(shrub).indices).toBe(shrub.untexturedIndices);
+    }
+  });
+
   it("plants the herb's untextured Minimal level as jungle cover", () => {
     for (const variant of [4, 5]) {
       const cover = createPropMesh(SEED, COVER.jungleGrass, variant);
@@ -54,8 +69,8 @@ describe("pack plant detail levels", () => {
   });
 
   it("leaves the other kinds untouched without the atlas", () => {
-    const bush = createPropMesh(SEED, PROP.bush, 0);
-    expect(isPackPlantKind(PROP.bush)).toBe(false);
-    expect(withoutPackTexture(bush)).toBe(bush);
+    const berryBush = createPropMesh(SEED, PROP.berryBush, 0);
+    expect(isPackPlantKind(PROP.berryBush)).toBe(false);
+    expect(withoutPackTexture(berryBush)).toBe(berryBush);
   });
 });

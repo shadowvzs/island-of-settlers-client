@@ -5,8 +5,9 @@ import { isPackPlantKind } from "../../../render-common/props/pack-plant-kinds";
 import { createSeasonalPropMaterials } from "../seasonal-prop-materials";
 
 /**
- * GPU side of the pack plant atlas (assets/textures/plants, TOOL-2 KTX2; pack-plant-model.ts):
- * the albedo (display colour with the fern card alpha) and the leaf normal map, loaded only on
+ * GPU side of the plant atlas (assets/textures/plants, TOOL-2 KTX2: the leaf library with the pack
+ * plant atlas in its lower left; leaf-library.ts, pack-plant-model.ts): the albedo (display colour
+ * with the leaf alpha) and the leaf normal map, loaded only on
  * presets that draw the textured pack plants (not Minimal, whose meshes keep their untextured
  * stand-ins). Both are sampled raw, like the painted foliage atlas they stand in for.
  */
@@ -17,7 +18,7 @@ export interface PackPlantAtlas {
 }
 
 const textureUrl = (map: "albedo" | "normal") =>
-  new URL(`../../../../assets/textures/plants/pack-plants-${map}.high.ktx2`, import.meta.url).href;
+  new URL(`../../../../assets/textures/plants/plant-atlas-${map}.atlas.ktx2`, import.meta.url).href;
 
 const prepare = (texture: Texture, anisotropy: number) => {
   texture.colorSpace = NoColorSpace;

@@ -127,12 +127,49 @@ const MODELS: readonly CreditEntry[] = [
     changes: "three taro / elephant ear clumps and two broadleaf herb clumps cut from the pack, " +
       "re-pivoted to their roots, rescaled and decimated, each with a vertex coloured low detail " +
       "level; the texture cropped onto a shared plant atlas with alpha blending replaced by alpha " +
-      "testing and the herb leaves slightly more saturated, encoded as KTX2",
+      "testing and the herb leaves slightly more saturated, encoded as KTX2; leaf textures also cropped " +
+      "into the shared leaf library",
     licence: "cc-by-4.0",
     sourceUrl: `${SKETCHFAB}/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f`,
     title: "Plants Ready",
     usedFor: "Taro / elephant ear and broadleaf herb clumps on warm river banks, in wet forest " +
       "and in jungle undergrowth"
+  },
+  {
+    author: "Natural_Disbuster",
+    authorUrl: `${SKETCHFAB}/lemedesign`,
+    changes: "the twig spray texture cropped into the shared leaf library of the plant atlas, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/low-poly-shrub-small-texture-6e16ec47d7c246a69efffb9e857165ed`,
+    title: "Low Poly Shrub - Small Texture",
+    usedFor: "Leaf sprays of the woody shrubs"
+  },
+  {
+    author: "Salman Ramezani",
+    authorUrl: `${SKETCHFAB}/Salman_3d_artist`,
+    changes: "the grass tuft texture cropped into the shared leaf library of the plant atlas, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a`,
+    title: "Real Bush",
+    usedFor: "Grass tuft leaves of the leaf library"
+  },
+  {
+    author: "PlantCatalog",
+    authorUrl: `${SKETCHFAB}/PlantCatalog`,
+    changes: "three leaf textures cropped into the shared leaf library of the plant atlas, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/realistic-hd-chinese-jungle-geranium-610-38916dda0334496c98b3aa19772fb3c7`,
+    title: "Realistic HD Chinese jungle geranium 6/10",
+    usedFor: "Glossy oval leaves of the leaf library"
+  },
+  {
+    author: "SCADL & Co",
+    authorUrl: `${SKETCHFAB}/scadl`,
+    changes: "the leaf whorl texture resized into the shared leaf library of the plant atlas, encoded as KTX2",
+    licence: "cc-by-4.0",
+    sourceUrl: `${SKETCHFAB}/3d-models/pita-bush-f2313748d4a54c11af3eba587dd3a703`,
+    title: "Pita bush",
+    usedFor: "Leaf whorls of the leaf library"
   },
   {
     author: "planeta-elefante",

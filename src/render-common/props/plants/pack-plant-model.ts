@@ -2,13 +2,15 @@ import packPlantsGlb from "../../../../assets/models/plants/pack-plants/pack-pla
 import type { Random } from "../../../shared/world/rng";
 import { decodeDataUrl, type GlbFile, readAccessor, readGlb } from "../../glb-reader";
 import { NO_UV, type PropMesh } from "../mesh-builder";
+import { toPlantAtlasUv } from "./leaf-library";
 import { shaded, type ShadeOptions } from "./plant-colors";
 
 /**
  * Pack plants from the shipped model (assets/models/plants/pack-plants, built by
  * ../island-of-settlers-asset-tools/src/build-pack-plants.ts from two CC-BY-4.0 Sketchfab packs):
  * fern cards (misty-wind) and the taro / elephant ear and tropical herb (Salman Ramezani). Each
- * variant has a textured High level (uvs in the pack atlas, assets/textures/plants) and, for taro
+ * variant has a textured High level (uvs in the pack atlas, moved into the plant atlas's pack block,
+ * leaf-library.ts) and, for taro
  * and herb, a vertex coloured Minimal level. The GLB is inlined by Vite, so the synchronous prop
  * mesh pipeline (world worker, tests) decodes it without a fetch.
  */
@@ -99,7 +101,7 @@ const appendLevel = (merged: MergedArrays, level: PackLevel, scale: number, rand
     merged.positions.push(...position);
     merged.normals.push(...normal);
     merged.colors.push(...shaded(base as [number, number, number], random, style.shade, 0.06).color(position, normal));
-    merged.uvs.push(...(level.uvs ? [level.uvs[vertex * 2]!, level.uvs[vertex * 2 + 1]!] : NO_UV));
+    merged.uvs.push(...(level.uvs ? toPlantAtlasUv(level.uvs[vertex * 2]!, level.uvs[vertex * 2 + 1]!) : NO_UV));
     merged.wind.push(...getWind(position[1], style));
   }
   return Uint16Array.from(level.indices, (index) => index + first);

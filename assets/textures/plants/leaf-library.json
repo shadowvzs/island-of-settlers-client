@@ -1,0 +1,191 @@
+{
+  "atlas": {
+    "height": 2048,
+    "width": 2048
+  },
+  "cells": [
+    {
+      "description": "forking twig spray of small serrated oval leaves (shrub twig cluster)",
+      "name": "twigSpray",
+      "source": {
+        "author": "Natural_Disbuster (lemedesign)",
+        "source": "https://sketchfab.com/3d-models/low-poly-shrub-small-texture-6e16ec47d7c246a69efffb9e857165ed",
+        "title": "Low Poly Shrub - Small Texture"
+      },
+      "type": "smallOvalSpray",
+      "uv": [
+        0,
+        0,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "description": "grass and seed-head tufts (ten clumps)",
+      "name": "grassTufts",
+      "source": {
+        "author": "Salman Ramezani",
+        "source": "https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a",
+        "title": "Real Bush"
+      },
+      "type": "grassLike",
+      "uv": [
+        0.25,
+        0,
+        0.5,
+        0.25
+      ]
+    },
+    {
+      "description": "taro / elephant ear heart leaf",
+      "name": "taroLeaf",
+      "source": {
+        "author": "Salman Ramezani",
+        "source": "https://sketchfab.com/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f",
+        "title": "Plants Ready"
+      },
+      "type": "tropicalLarge",
+      "uv": [
+        0.5,
+        0,
+        0.75,
+        0.25
+      ]
+    },
+    {
+      "description": "fern frond",
+      "name": "fernFrond",
+      "source": {
+        "author": "misty-wind",
+        "source": "https://sketchfab.com/3d-models/realistic-fern-plant-bush-467e72a68a2f416981e656096b7e3be0",
+        "title": "Realistic Fern Plant Bush"
+      },
+      "type": "fernFrond",
+      "uv": [
+        0.75,
+        0,
+        1,
+        0.125
+      ]
+    },
+    {
+      "description": "whorl of lanceolate leaves (pittosporum)",
+      "name": "leafWhorl",
+      "source": {
+        "author": "SCADL & Co",
+        "source": "https://sketchfab.com/3d-models/pita-bush-f2313748d4a54c11af3eba587dd3a703",
+        "title": "Pita bush"
+      },
+      "type": "whorl",
+      "uv": [
+        0.75,
+        0.125,
+        0.875,
+        0.25
+      ]
+    },
+    {
+      "description": "lanceolate broadleaf herb leaf",
+      "name": "herbLeaf",
+      "source": {
+        "author": "Salman Ramezani",
+        "source": "https://sketchfab.com/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f",
+        "title": "Plants Ready"
+      },
+      "type": "lanceolate",
+      "uv": [
+        0.875,
+        0.125,
+        0.9375,
+        0.375
+      ]
+    },
+    {
+      "description": "glossy oval leaf, green",
+      "name": "glossyGreen",
+      "source": {
+        "author": "PlantCatalog",
+        "source": "https://sketchfab.com/3d-models/realistic-hd-chinese-jungle-geranium-610-38916dda0334496c98b3aa19772fb3c7",
+        "title": "Realistic HD Chinese jungle geranium 6/10"
+      },
+      "type": "glossyOval",
+      "uv": [
+        0,
+        0.25,
+        0.125,
+        0.5
+      ]
+    },
+    {
+      "description": "glossy oval leaf, dark green",
+      "name": "glossyDark",
+      "source": {
+        "author": "PlantCatalog",
+        "source": "https://sketchfab.com/3d-models/realistic-hd-chinese-jungle-geranium-610-38916dda0334496c98b3aa19772fb3c7",
+        "title": "Realistic HD Chinese jungle geranium 6/10"
+      },
+      "type": "glossyOval",
+      "uv": [
+        0.125,
+        0.25,
+        0.25,
+        0.5
+      ]
+    },
+    {
+      "description": "glossy oval leaf, yellow green (young or autumn)",
+      "name": "glossyYellow",
+      "source": {
+        "author": "PlantCatalog",
+        "source": "https://sketchfab.com/3d-models/realistic-hd-chinese-jungle-geranium-610-38916dda0334496c98b3aa19772fb3c7",
+        "title": "Realistic HD Chinese jungle geranium 6/10"
+      },
+      "type": "glossyOval",
+      "uv": [
+        0.25,
+        0.25,
+        0.375,
+        0.5
+      ]
+    },
+    {
+      "description": "long strap leaf blade",
+      "name": "strapBlade",
+      "source": {
+        "author": "Salman Ramezani",
+        "source": "https://sketchfab.com/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f",
+        "title": "Plants Ready"
+      },
+      "type": "strap",
+      "uv": [
+        0.375,
+        0.25,
+        0.875,
+        0.3125
+      ]
+    },
+    {
+      "description": "broad strap leaf blade",
+      "name": "strapBroad",
+      "source": {
+        "author": "Salman Ramezani",
+        "source": "https://sketchfab.com/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f",
+        "title": "Plants Ready"
+      },
+      "type": "strap",
+      "uv": [
+        0.375,
+        0.3125,
+        0.875,
+        0.375
+      ]
+    }
+  ],
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "packBlock": [
+    0,
+    0.5,
+    0.5,
+    0.5
+  ]
+}

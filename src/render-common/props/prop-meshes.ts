@@ -24,9 +24,9 @@ import {
   createBroadleafShrub,
   createFern,
   createSapling,
-  createWoodyShrub,
   getUnderstoryFernShape
 } from "./plants/forest-plants";
+import { createLibraryWoodyShrub } from "./plants/library-shrubs";
 import { createMushrooms } from "./plants/mushrooms";
 import { createCoverHerb, createWorldFern, createWorldHerb, createWorldTaro } from "./plants/pack-plants";
 import {
@@ -94,7 +94,7 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.walnutTree]: tree(PROP.walnutTree),
   [PROP.mahoganyTree]: tree(PROP.mahoganyTree),
   [PROP.hardwoodTree]: tree(PROP.hardwoodTree),
-  [PROP.bush]: createWoodyShrub,
+  [PROP.bush]: createLibraryWoodyShrub,
   /** Meadow rocks are drawn by the rock layer (rocks/meadow-stones.ts): no prop mesh. */
   [PROP.smallRock]: () => new MeshBuilder().finish(),
   [PROP.largeRock]: () => new MeshBuilder().finish(),
