@@ -7,7 +7,13 @@ import { getLeafCell } from "./leaf-library";
 import { BARK, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
 import { addStemTube, attachAlong, type Stem } from "./plant-parts";
-import { addShrubWood, type FoliagePoint, growShrubGraph, type ShrubGraph } from "./shrub-graph";
+import {
+  addShrubWood,
+  foliageAt,
+  type FoliagePoint,
+  growShrubGraph,
+  type ShrubGraph
+} from "./shrub-graph";
 
 /**
  * Leaf library shrubs (pilot: the woody shrub). A tapered, forking skeleton from the shrub graph
@@ -17,9 +23,9 @@ import { addShrubWood, type FoliagePoint, growShrubGraph, type ShrubGraph } from
  * and towards the trunk, lighter outside and on top, each cluster with its own hue.
  *
  * Levels over one vertex buffer: `indices` (High: full skeleton, every spray), `lodMinimalIndices`
- * (Minimal and the zoomed-out view: light skeleton without twigs, two large crossed spray cards
- * per cluster) and `untexturedIndices` (the previous procedural woody shrub, drawn where the plant
- * atlas is missing, as in impostor bakes; also the rollback recipe).
+ * (Minimal, the zoomed-out view and the impostor bake: light skeleton without twigs, three large
+ * spray cards per cluster) and `untexturedIndices` (the previous procedural woody shrub, drawn
+ * where the plant atlas is missing; also the rollback recipe).
  */
 
 const BASE_SHADE = { floor: 0.36, reach: 0.18 };
@@ -43,9 +49,11 @@ const CLUSTER_TONES: readonly Vec3[] = [
 const LEAF_LIGHT = { inner: 0.42, outer: 0.62, top: 0.18 } as const;
 /** Share of a cluster's outward direction mixed into its card normals (one shaded volume). */
 const BENT_NORMAL = 0.6;
-const SPRAY_SIZE = [0.15, 0.22] as const;
-/** Minimal cluster cards: size per cluster radius, two crossed per cluster. */
-const LOD_CARD_SCALE = 2.6;
+const SPRAY_SIZE = [0.2, 0.29] as const;
+/** Extra sprays along the outer part of each primary, so the crown reads full (not only the tips). */
+const PRIMARY_SPRAYS = [0.62, 0.8] as const;
+/** Minimal cluster cards: size per cluster radius, a few large cards per cluster. */
+const LOD_CARD_SCALE = 3.3;
 const LOD_CARDS = 3;
 
 interface Cluster {
@@ -152,7 +160,7 @@ const addClusterSprays = (builder: MeshBuilder, clusters: Cluster[], crownHeight
 const SHRUB_SHAPE = {
   branchStart: 0.5,
   elevation: [0.5, 1.25],
-  foliagePerBranch: [1, 1],
+  foliagePerBranch: [2, 3],
   primaryLength: [0.34, 0.48],
   rootSpread: 0.1,
   secondaryBend: 0.05,
@@ -243,10 +251,18 @@ const joinLevels = (high: PropMesh, lod: PropMesh, standIn: PropMesh): PropMesh 
   };
 };
 
+/** Leafy shoots along the outer primaries; the lower stretch stays bare wood near the base. */
+const addPrimarySprays = (graph: ShrubGraph) => {
+  for (const primary of graph.primaries) {
+    for (const fraction of PRIMARY_SPRAYS) graph.foliage.push(foliageAt(primary, fraction));
+  }
+};
+
 /** Woody shrub from the leaf library, the procedural woody shrub (same seed stream) as its stand-in. */
 export const createLibraryWoodyShrub = (random: Random, variant: number) => {
   const standIn = createWoodyShrub(random, variant);
   const graph = growShrubGraph({ ...SHRUB_SHAPE, primaries: [4, 6 + (variant % 2)] }, random);
+  addPrimarySprays(graph);
   const clusters = groupClusters(graph, variant);
   const crownHeight = Math.max(0.3, ...clusters.map((cluster) => cluster.centre[1] + cluster.radius));
   const bark = withBaseShade(shaded(BARK.woody, random, BASE_SHADE));

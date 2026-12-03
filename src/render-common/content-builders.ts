@@ -13,10 +13,22 @@ import { buildChunk, type ChunkVertexData,listChunksFarToNear } from "./terrain-
 import type { WaterField } from "./water-field";
 import type { WorkerNation } from "./workers/worker-unit";
 
+/**
+ * Small CPU copy of the plant atlas (square RGBA albedo) for the meshes whose leaf uvs address it
+ * (pack plants and leaf library shrubs) instead of the painted foliage atlas.
+ */
+export interface PlantBakeAtlas {
+  meshIds: number[];
+  pixels: Uint8Array;
+  size: number;
+}
+
 /** Leaf atlas pixels the sprite baker samples (square RGBA). */
 export interface BakeLeafAtlas {
   /** Source normal map for per-leaf relief in the sprite normal pass. */
   normalPixels?: Uint8Array;
+  /** Plant atlas of the listed meshes (their leaves keep the flat card normal in the normal pass). */
+  plant?: PlantBakeAtlas;
   pixels: Uint8Array;
   size: number;
 }

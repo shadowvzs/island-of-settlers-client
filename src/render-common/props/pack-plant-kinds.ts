@@ -2,9 +2,10 @@ import { PROP } from "../../shared/world/world-data";
 import type { PropMesh } from "./mesh-builder";
 
 /**
- * Prop kinds whose High meshes sample the plant atlas (pack plants, pack-plant-model.ts, and leaf
- * library plants, library-shrubs.ts) instead of the painted foliage atlas: their materials bind that atlas, and where it is not loaded (Minimal) or
- * cannot be sampled (impostor bake) they draw their untextured stand-in.
+ * Prop kinds whose meshes sample the plant atlas (pack plants, pack-plant-model.ts, and leaf
+ * library plants, library-shrubs.ts) instead of the painted foliage atlas: their materials bind
+ * that atlas, the impostor bake its small CPU copy; where it fails to load they draw their
+ * untextured stand-in.
  */
 const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.broadleafHerb, PROP.bush, PROP.fern, PROP.taro]);
 
@@ -31,4 +32,20 @@ export const withoutPackTexture = (mesh: PropMesh): PropMesh => {
     indices: mesh.untexturedIndices,
     lodMinimalIndices: undefined
   };
+};
+
+/** Whether any of the triangles samples a leaf atlas (uv x above the NO_UV / bark range). */
+const samplesAtlas = (mesh: PropMesh, indices: Uint16Array) =>
+  indices.some((index) => mesh.uvs[index * 2]! > -0.5);
+
+/**
+ * The level an impostor sprite bakes with the plant atlas: the textured zoomed-out level where the
+ * mesh has one (leaf library shrubs), otherwise the full textured mesh (its untextured Minimal
+ * level would bake without leaves). Meshes without a stand-in are returned unchanged.
+ */
+export const toPlantSpriteSource = (mesh: PropMesh): PropMesh => {
+  if (!mesh.untexturedIndices) return mesh;
+  const lod = mesh.lodMinimalIndices;
+  const indices = lod && samplesAtlas(mesh, lod) ? lod : mesh.indices;
+  return { ...mesh, coreIndexCount: undefined, indices, lodMinimalIndices: undefined };
 };

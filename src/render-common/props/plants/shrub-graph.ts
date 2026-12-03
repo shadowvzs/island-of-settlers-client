@@ -58,7 +58,7 @@ export interface ShrubGraph {
 const pick = (range: Range, random: Random) => range[0] + random() * (range[1] - range[0]);
 const count = (range: Range, random: Random) => Math.round(pick(range, random));
 
-const foliageAt = (stem: Stem, fraction: number): FoliagePoint => ({
+export const foliageAt = (stem: Stem, fraction: number): FoliagePoint => ({
   ...attachAlong(stem, fraction),
   heading: getHeading(stem, fraction)
 });

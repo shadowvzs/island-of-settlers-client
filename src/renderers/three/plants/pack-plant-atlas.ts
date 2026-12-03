@@ -48,6 +48,28 @@ export const loadPackPlantAtlas = async (loader: KTX2Loader, anisotropy: number,
   };
 };
 
+/** CPU copy of the plant atlas albedo (512², asset-tools build-leaf-library) for the sprite bake. */
+export interface PlantBakePixels {
+  pixels: Uint8Array;
+  size: number;
+}
+
+const BAKE_COPY_URL = new URL("../../../../assets/textures/plants/plant-atlas-bake.png", import.meta.url).href;
+
+/** Decodes the bake copy unpremultiplied (the bake reads raw colour under the leaf alpha). */
+export const loadPlantBakePixels = async (): Promise<PlantBakePixels> => {
+  const response = await fetch(BAKE_COPY_URL);
+  if (!response.ok) throw new Error(`plant atlas bake copy: HTTP ${response.status}`);
+  const bitmap = await createImageBitmap(await response.blob(),
+    { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const size = bitmap.width;
+  const context = new OffscreenCanvas(size, size).getContext("2d")!;
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const { data } = context.getImageData(0, 0, size, size);
+  return { pixels: new Uint8Array(data.buffer), size };
+};
+
 /** Vegetation uniforms with the pack atlas in place of the painted foliage atlas (shared otherwise). */
 export const createPackPlantUniforms = (uniforms: Record<string, IUniform>, atlas: PackPlantAtlas) => ({
   ...uniforms,

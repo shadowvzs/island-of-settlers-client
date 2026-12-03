@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
-import { isPackPlantKind, withoutPackTexture } from "../src/render-common/props/pack-plant-kinds";
+import { isPackPlantKind, toPlantSpriteSource, withoutPackTexture } from "../src/render-common/props/pack-plant-kinds";
 import { getLeafCell } from "../src/render-common/props/plants/leaf-library";
 import { getVariantCount } from "../src/render-common/props/prop-mesh-layout";
 import { COVER, createPropMesh } from "../src/render-common/props/prop-meshes";
@@ -42,6 +42,8 @@ describe("pack plant detail levels", () => {
       const minimal = withoutPackTexture(mesh);
       expect(minimal.indices).toBe(mesh.lodMinimalIndices);
       expect(minimal.lodMinimalIndices).toBeUndefined();
+      // Its untextured Minimal level would bake leafless: the sprite bakes the textured High level.
+      expect(toPlantSpriteSource(mesh).indices).toBe(mesh.indices);
     }
   });
 
@@ -50,12 +52,15 @@ describe("pack plant detail levels", () => {
     expect(isPackPlantKind(PROP.bush)).toBe(true);
     for (const shrub of variantsOf(PROP.bush)) {
       const high = [...shrub.indices];
-      expect(triangles(shrub.indices)).toBeLessThanOrEqual(1200);
+      expect(triangles(shrub.indices)).toBeLessThanOrEqual(1500);
       expect(high.some((index) => shrub.uvs[index * 2] === NO_UV[0])).toBe(true);
       expect(high.filter((index) => shrub.uvs[index * 2]! >= 0).every((index) =>
         shrub.uvs[index * 2]! >= spray.u0 && shrub.uvs[index * 2]! <= spray.u1)).toBe(true);
-      expect(triangles(shrub.lodMinimalIndices)).toBeLessThan(triangles(shrub.indices));
+      expect(triangles(shrub.lodMinimalIndices)).toBeLessThanOrEqual(150);
       expect(withoutPackTexture(shrub).indices).toBe(shrub.untexturedIndices);
+      const sprite = toPlantSpriteSource(shrub);
+      expect(sprite.indices).toBe(shrub.lodMinimalIndices);
+      expect(sprite.lodMinimalIndices).toBeUndefined();
     }
   });
 

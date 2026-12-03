@@ -17,9 +17,13 @@ import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { profileStep } from "../../render-common/load-profile";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
+  isPackPlantKind,
+  toPlantSpriteSource,
+  withoutPackTexture
+} from "../../render-common/props/pack-plant-kinds";
+import {
   allocatePropInstances, buildPropInstances, getPropInstanceHeight, type PropInstances
 } from "../../render-common/props/prop-instances";
-import { withoutPackTexture } from "../../render-common/props/pack-plant-kinds";
 import { PROP_MESH_SEED } from "../../render-common/props/prop-mesh-seed";
 import { COVER, getMeshKind } from "../../render-common/props/prop-meshes";
 import { createTreeLookup } from "../../render-common/props/tree-lookup";
@@ -32,7 +36,11 @@ import type { CellRegion } from "../../shared/world/grid-geometry";
 import { PROP_REMOVED, type WorldData } from "../../shared/world/world-data";
 import { getGrassRange } from "./grass-range";
 import type { LayerWarmup } from "./impostor-warmup";
-import { createPackAwarePropMaterials, type PackPlantAtlas } from "./plants/pack-plant-atlas";
+import {
+  createPackAwarePropMaterials,
+  type PackPlantAtlas,
+  type PlantBakePixels
+} from "./plants/pack-plant-atlas";
 import { needsBareWoodDetail } from "./seasonal-prop-materials";
 import { createContactShadows } from "./three-contact-shadows";
 import { createDeferredImpostors } from "./three-deferred-impostors";
@@ -64,15 +72,37 @@ export const prefetchThreeVegetation = ({ builders }: RendererPrefetch) => {
 };
 
 /**
- * Impostors exist for trees and world plants: bake just those (sparse, keeps the mesh ids). The
- * bake samples the painted foliage atlas only, so pack plants bake their untextured stand-in.
+ * Impostors exist for trees and world plants: bake just those (sparse, keeps the mesh ids). Pack
+ * plants bake their plant atlas level with the atlas' CPU copy, or their untextured stand-in
+ * without it; `plantMeshIds` collects the meshes that sample the copy.
  */
-const keepImpostorMeshes = (meshes: PropMesh[]) => {
+const keepImpostorMeshes = (meshes: PropMesh[], plantSprites: boolean, plantMeshIds: number[]) => {
   const kept: PropMesh[] = [];
   meshes.forEach((mesh, meshId) => {
-    if (isImpostorKind(getMeshKind(meshId))) kept[meshId] = withoutPackTexture(mesh);
+    const kind = getMeshKind(meshId);
+    if (!isImpostorKind(kind)) return;
+    const plantSprite = plantSprites && isPackPlantKind(kind) && mesh.untexturedIndices !== undefined;
+    if (plantSprite) plantMeshIds.push(meshId);
+    kept[meshId] = plantSprite ? toPlantSpriteSource(mesh) : withoutPackTexture(mesh);
   });
   return kept;
+};
+
+const getFoliageBakeAtlas = (atlas: PaintedTexture) => ({
+  normalPixels: atlas.normal,
+  pixels: atlas.color,
+  size: atlas.width
+});
+
+/** Sprite bake of the impostor meshes: pack plants from the plant atlas copy where it loaded. */
+const bakeImpostors = async (builders: ContentBuilders, meshes: PropMesh[], foliageAtlas: PaintedTexture,
+  plantPixels: PlantBakePixels | null, visualWinter: boolean) => {
+  const plantMeshIds: number[] = [];
+  const kept = keepImpostorMeshes(meshes, plantPixels !== null, plantMeshIds);
+  const plant = plantPixels ? { ...plantPixels, meshIds: plantMeshIds } : undefined;
+  const leafAtlas = { ...getFoliageBakeAtlas(foliageAtlas), plant };
+  const name = getSeasonalImpostorName(visualWinter);
+  return builders.bakeSprites(plantPixels ? name : `${name}-stand-ins`, kept, leafAtlas);
 };
 
 /** Conservative crown height for shadow-caster chunk boxes (ordinary prop culling uses 12). */
@@ -156,8 +186,10 @@ export const createThreeVegetation = async (
     grass: Promise<PropInstances>;
     /** Uploads and links the far-zoom impostors in leftover frame time before they show. */
     impostorWarmup?: LayerWarmup;
-    /** The pack plant atlas (High to Low); null draws the pack plants' untextured stand-ins (Minimal). */
+    /** The plant atlas (2048² or Minimal's 1024²); null draws the pack plants' untextured stand-ins. */
     packPlantAtlas: Promise<PackPlantAtlas | null>;
+    /** CPU copy of the plant atlas for the impostor bake; null bakes the untextured stand-ins. */
+    plantBakePixels?: Promise<PlantBakePixels | null>;
     /** R15a view atlas memory budget (MiB) of the preset. */
     treeViewAtlasMiB?: number;
     /** R15a possessed far trees as hemispherical view impostors ("off" keeps the iso sprites). */
@@ -174,11 +206,8 @@ export const createThreeVegetation = async (
   const sourceMeshes = await content.builders.propMeshes(PROP_MESH_SEED);
   const packAtlas = await content.packPlantAtlas;
   const meshes = packAtlas ? sourceMeshes : sourceMeshes.map(withoutPackTexture);
-  const leafAtlas = { normalPixels: foliageAtlas.normal, pixels: foliageAtlas.color, size: foliageAtlas.width };
-  const bake = content.firstFrame.then(() =>
-    content.builders.bakeSprites(getSeasonalImpostorName(content.visualWinter === true), keepImpostorMeshes(meshes),
-      leafAtlas)
-  );
+  const bake = content.firstFrame.then(async () => bakeImpostors(content.builders, sourceMeshes, foliageAtlas,
+    await (content.plantBakePixels ?? null), content.visualWinter === true));
   const propInstances = profileStep("prop instances", () => buildPropInstances(world, fog));
   const chunksX = Math.ceil(world.cellsX / CULL_CHUNK_CELLS);
   const chunksZ = Math.ceil(world.cellsZ / CULL_CHUNK_CELLS);
@@ -215,7 +244,7 @@ export const createThreeVegetation = async (
       chunksZ,
       elevationBlend: content.treeViews === "full",
       isPresent,
-      leafAtlas,
+      leafAtlas: getFoliageBakeAtlas(foliageAtlas),
       meshes,
       warmup: content.impostorWarmup
     })

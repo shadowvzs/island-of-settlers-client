@@ -1,3 +1,4 @@
+import type { BakeLeafAtlas } from "../content-builders";
 import { ISO_GLSL, VIEW_DIRECTION } from "../iso-projection";
 import { profileStep } from "../load-profile";
 import type { PropMesh } from "../props/mesh-builder";
@@ -98,6 +99,9 @@ in vec2 vWind;
 in vec3 vWorld;
 uniform int uMode;
 uniform sampler2D uLeafAtlas;
+/** Plant atlas (leaf library, pack plants) of the current mesh, when uPlantMesh is set. */
+uniform sampler2D uPlantAtlas;
+uniform bool uPlantMesh;
 /** R15a winter views: share of the broadleaf clumps kept (0 keeps every leaf). */
 uniform float uBareKeep;
 out vec4 fragColor;
@@ -108,15 +112,25 @@ bool isFallenLeaf() {
   float clump = fract(sin(dot(floor(vWorld * 7.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
   return clump > uBareKeep;
 }
+vec4 sampleBakeLeaf() {
+  if (!isLeafAtlasUv(vUv)) return vec4(1.0);
+  if (uPlantMesh) return texture(uPlantAtlas, vUv);
+  return texture(uLeafAtlas, vUv);
+}
+/** Plant atlas leaves are broadleaf cards: its uvs do not follow the painted atlas regions. */
+float getBakeFoliageKind() {
+  if (uPlantMesh && isLeafAtlasUv(vUv)) return FOLIAGE_BROADLEAF;
+  return getFoliageKind(vUv);
+}
 void main() {
-  vec4 leaf = isLeafAtlasUv(vUv) ? texture(uLeafAtlas, vUv) : vec4(1.0);
+  vec4 leaf = sampleBakeLeaf();
   if (leaf.a < 0.5 || isFallenLeaf()) discard;
   if (uMode == 1) {
     vec3 normal = normalize(vNormal);
-    if (isLeafAtlasUv(vUv)) normal = perturbLeafNormal(normal, vWorld, vUv);
+    if (isLeafAtlasUv(vUv) && !uPlantMesh) normal = perturbLeafNormal(normal, vWorld, vUv);
     // Alpha class survives the coverage downsample: leaves near 1, wood near 0.5.
     fragColor = vec4(normal * 0.5 + 0.5, isLeafAtlasUv(vUv) ? 1.0 : 0.5);
-  } else if (uMode == 2) fragColor = vec4(vWind, getFoliageKind(vUv), 1.0);
+  } else if (uMode == 2) fragColor = vec4(vWind, getBakeFoliageKind(), 1.0);
   else fragColor = vec4(vColor * leaf.rgb, 1.0);
 }`;
 
@@ -204,6 +218,7 @@ const toFrame = (entry: LayoutEntry, width: number, height: number): SpriteFrame
 interface BakeContext {
   gl: WebGL2RenderingContext;
   meshes: PropMesh[];
+  plantMeshes: ReadonlySet<number>;
   uniform: (name: string) => WebGLUniformLocation | null;
   vaos: { count: number; vao: WebGLVertexArrayObject }[];
 }
@@ -213,6 +228,7 @@ const drawEntry = (context: BakeContext, entry: LayoutEntry) => {
   const { count, vao } = context.vaos[entry.meshId]!;
   gl.uniform2f(uniform("uOffset"), entry.x + entry.pivotX, entry.y + entry.pivotY);
   gl.uniform1f(uniform("uBendScale"), 1 / getLargestBend(context.meshes[entry.meshId]!));
+  gl.uniform1i(uniform("uPlantMesh"), context.plantMeshes.has(entry.meshId) ? 1 : 0);
   gl.bindVertexArray(vao);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 };
@@ -241,7 +257,7 @@ const createSpriteFrames = (layout: AtlasLayout) => {
   return sprites;
 };
 
-const createBakeContext = (canvas: OffscreenCanvas, meshes: PropMesh[]): BakeContext => {
+const createBakeContext = (canvas: OffscreenCanvas, meshes: PropMesh[], plantMeshes: number[] = []): BakeContext => {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
     premultipliedAlpha: false,
@@ -253,6 +269,7 @@ const createBakeContext = (canvas: OffscreenCanvas, meshes: PropMesh[]): BakeCon
   return {
     gl,
     meshes,
+    plantMeshes: new Set(plantMeshes),
     uniform: (name: string) => gl.getUniformLocation(program, name),
     vaos: meshes.map((mesh) => createMeshVao(gl, program, mesh))
   };
@@ -274,13 +291,13 @@ const getLayoutRegions = (layout: AtlasLayout): AtlasRegion[] =>
  */
 export const bakeSpritePasses = (
   meshes: PropMesh[],
-  leafAtlas: { normalPixels?: Uint8Array; pixels: Uint8Array; size: number },
+  leafAtlas: BakeLeafAtlas,
   passes: readonly BakePass[] = BAKE_PASSES
 ): BakedPasses => {
   const layout = profileStep("bake layout", () => layoutSpriteAtlas(meshes));
   /** Offscreen: the same bake runs on the main thread or in a worker of the loading pool. */
   const canvas = new OffscreenCanvas(layout.width, layout.height);
-  const context = profileStep("bake context", () => createBakeContext(canvas, meshes));
+  const context = profileStep("bake context", () => createBakeContext(canvas, meshes, leafAtlas.plant?.meshIds));
   const { gl, uniform } = context;
   uploadLeafAtlas(gl, leafAtlas.pixels, leafAtlas.size, 0);
   uploadLeafAtlas(
@@ -292,6 +309,8 @@ export const bakeSpritePasses = (
   gl.uniform1f(uniform("uScale"), BAKE_SCALE * SUPERSAMPLE);
   gl.uniform1i(uniform("uLeafAtlas"), 0);
   gl.uniform1i(uniform("uLeafNormals"), 1);
+  if (leafAtlas.plant) uploadLeafAtlas(gl, leafAtlas.plant.pixels, leafAtlas.plant.size, 2);
+  gl.uniform1i(uniform("uPlantAtlas"), leafAtlas.plant ? 2 : 0);
   gl.uniform2f(uniform("uAtlasSize"), layout.width, layout.height);
   gl.viewport(0, 0, layout.width, layout.height);
   const pixels: PassPixels = {};

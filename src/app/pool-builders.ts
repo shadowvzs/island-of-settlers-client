@@ -57,7 +57,7 @@ export const createSharedBuilders = (pool: WorkerPool): SharedContentBuilders =>
               kind: "bakeSprites",
               // Only the normal pass samples the leaf normal atlas; avoid copying it to the others.
               leafAtlas: pass === "normal" ? leafAtlas : {
-                pixels: leafAtlas.pixels, size: leafAtlas.size
+                pixels: leafAtlas.pixels, plant: leafAtlas.plant, size: leafAtlas.size
               },
               meshes,
               passes: [pass]
