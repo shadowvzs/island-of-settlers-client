@@ -6,6 +6,7 @@
   "cells": [
     {
       "description": "forking twig spray of small serrated oval leaves (shrub twig cluster)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "twigSpray",
       "source": {
         "author": "Natural_Disbuster (lemedesign)",
@@ -22,6 +23,7 @@
     },
     {
       "description": "grass and seed-head tufts (ten clumps)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "grassTufts",
       "source": {
         "author": "Salman Ramezani",
@@ -38,6 +40,7 @@
     },
     {
       "description": "taro / elephant ear heart leaf",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "taroLeaf",
       "source": {
         "author": "Salman Ramezani",
@@ -54,6 +57,7 @@
     },
     {
       "description": "fern frond",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "fernFrond",
       "source": {
         "author": "misty-wind",
@@ -70,6 +74,7 @@
     },
     {
       "description": "whorl of lanceolate leaves (pittosporum)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "leafWhorl",
       "source": {
         "author": "SCADL & Co",
@@ -86,6 +91,7 @@
     },
     {
       "description": "lanceolate broadleaf herb leaf",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "herbLeaf",
       "source": {
         "author": "Salman Ramezani",
@@ -102,6 +108,7 @@
     },
     {
       "description": "glossy oval leaf, green",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "glossyGreen",
       "source": {
         "author": "PlantCatalog",
@@ -118,6 +125,7 @@
     },
     {
       "description": "glossy oval leaf, dark green",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "glossyDark",
       "source": {
         "author": "PlantCatalog",
@@ -134,6 +142,7 @@
     },
     {
       "description": "glossy oval leaf, yellow green (young or autumn)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "glossyYellow",
       "source": {
         "author": "PlantCatalog",
@@ -150,6 +159,7 @@
     },
     {
       "description": "long strap leaf blade",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "strapBlade",
       "source": {
         "author": "Salman Ramezani",
@@ -166,6 +176,7 @@
     },
     {
       "description": "broad strap leaf blade",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "strapBroad",
       "source": {
         "author": "Salman Ramezani",
@@ -182,6 +193,7 @@
     },
     {
       "description": "leafy twig tip of large glossy oval leaves (composed from the glossy cells)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "name": "glossyCluster",
       "source": {
         "author": "PlantCatalog",
@@ -195,9 +207,111 @@
         0.75,
         0.75
       ]
+    },
+    {
+      "description": "oak leaf, lobed (English oak)",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "oakLeaf",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet016",
+        "title": "LeafSet016 (leaf scan set)"
+      },
+      "type": "oak",
+      "uv": [
+        0.75,
+        0.5,
+        0.875,
+        0.671875
+      ]
+    },
+    {
+      "description": "birch-like leaf, small, triangular-ovate, double toothed",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "birchLeaf",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet014",
+        "title": "LeafSet014 (leaf scan set)"
+      },
+      "type": "birch",
+      "uv": [
+        0.875,
+        0.5,
+        1,
+        0.71875
+      ]
+    },
+    {
+      "description": "small oval leaf, entire (shrubs)",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "smallOval",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet022",
+        "title": "LeafSet022 (leaf scan set)"
+      },
+      "type": "smallOval",
+      "uv": [
+        0.625,
+        0.75,
+        0.73046875,
+        1
+      ]
+    },
+    {
+      "description": "dark glossy broadleaf, heart-ovate (lilac)",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "darkBroadleaf",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet004",
+        "title": "LeafSet004 (leaf scan set)"
+      },
+      "type": "darkBroadleaf",
+      "uv": [
+        0.5,
+        0.75,
+        0.625,
+        0.96875
+      ]
+    },
+    {
+      "description": "willow-like leaf, narrow lanceolate",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "willowLeaf",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet013",
+        "title": "LeafSet013 (leaf scan set)"
+      },
+      "type": "willow",
+      "uv": [
+        0.73046875,
+        0.75,
+        0.796875,
+        1
+      ]
+    },
+    {
+      "description": "willow-like leaf, its paler silvery underside tone",
+      "license": "CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "name": "willowPale",
+      "source": {
+        "author": "ambientCG",
+        "source": "https://ambientcg.com/a/LeafSet013",
+        "title": "LeafSet013 (leaf scan set)"
+      },
+      "type": "willow",
+      "uv": [
+        0.796875,
+        0.75,
+        0.86328125,
+        1
+      ]
     }
   ],
-  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "license": "per cell: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) (Sketchfab packs), CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/) (ambientCG scans)",
   "packBlock": [
     0,
     0.5,
