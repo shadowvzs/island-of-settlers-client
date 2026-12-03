@@ -5,6 +5,7 @@ import type { Browser, ConsoleMessage, Page } from "playwright-core";
 import { launchBrowser, startDevServer } from "../bench/browser";
 import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
 import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers";
+import { dumpWorld } from "./world-dump";
 
 /**
  * TOOL-3 review of the Cliff brush's wall looks (terrain tiers plan v2, 3.5; owner 2026-12-02): on a generated seed
@@ -421,14 +422,6 @@ const paintSpots = async (page: Page, url: string, quality: string, spots: reado
 };
 
 /** The painted world as JSON (typed arrays as { type, values }) with the spot centres (CLIFF_DUMP). */
-const dumpWorld = (page: Page, spots: readonly [number, number][]) => page.evaluate((centres) => {
-  const world = (globalThis as any).__atmosphereLiveDebug.world;
-  const fields = Object.entries(world).filter(([, value]) => typeof value !== "function")
-    .map(([key, value]) => [key, ArrayBuffer.isView(value)
-      ? { type: value.constructor.name, values: Array.from(value as unknown as ArrayLike<number>) } : value]);
-  return JSON.stringify({ spots: centres, world: Object.fromEntries(fields) });
-}, spots);
-
 const captureView = async (page: Page, file: string, camera: Record<string, number>) => {
   await page.evaluate((frameCamera) => {
     const debug = (globalThis as any).__atmosphereLiveDebug;

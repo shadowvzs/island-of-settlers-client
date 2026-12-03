@@ -1,10 +1,11 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Browser, ConsoleMessage, Page } from "playwright-core";
 
 import { launchBrowser, startDevServer } from "../bench/browser";
 import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
 import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers";
+import { dumpWorld } from "./world-dump";
 
 /**
  * Review of the editor's Ramp tool (terrain tiers plan v2, A2): on a generated seed island, a +1 and a +3 Sheer
@@ -13,7 +14,9 @@ import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers"
  * at gameplay distance, close up and oblique, and the editor's heat map ghost. One browser at a time. Run from
  * island-of-settlers-client:
  *
- *   OUTPUT_DIR=<dir> [RAMP_QUALITIES=high,minimal] npx tsx tools/review/ramp-review.ts
+ *   OUTPUT_DIR=<dir> [RAMP_QUALITIES=high,minimal] [RAMP_DUMP=1] npx tsx tools/review/ramp-review.ts
+ *
+ * RAMP_DUMP writes each quality's world with both ramps (<quality>-world.json: tools/review/world-dump.ts).
  */
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "ramps"));
 const QUALITIES = (process.env.RAMP_QUALITIES ?? "high,minimal").split(",");
@@ -343,6 +346,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
     const spots = await findSpots(page, SPOTS.length);
     await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);
     await buildSpots(page, quality, spots);
+    if (process.env.RAMP_DUMP) writeFileSync(join(OUT, `${quality}-world.json`), await dumpWorld(page, spots));
     const [x, z] = spots[1]!, ends = rampEnds(SPOTS[1]!, x, z);
     console.log(`${quality} road`, JSON.stringify(await layRoad(page, ends)));
     await page.addStyleTag({ content: HIDE_UI });
