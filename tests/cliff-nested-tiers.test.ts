@@ -16,7 +16,9 @@ import { isRampCell } from "../src/shared/world/ramps";
 import { deriveSeed } from "../src/shared/world/rng";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
-import { brushStroke, flatWorld, rampedTierWorld, SHEER } from "./helpers/cliff-world";
+import {
+  brushStroke, flatWorld, rampedTierWorld, REVIEW_RAMP_SPOT, reviewRampWorld, SHEER
+} from "./helpers/cliff-world";
 import {
   castRay, mergeScenes, sceneOf, showsHole, upwardOf, type Vec3, VIEW_DIRECTIONS
 } from "./helpers/ray-scene";
@@ -370,7 +372,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
 
   it.each([
     ["terrace", terraceWorld, TEST_CENTRE, 5000], ["real terrace", realTerraceWorld, REAL_SPOT, 5000],
-    ["rough stack", roughStackWorld, TEST_CENTRE, 5000], ["ramp", rampedTierWorld, TEST_CENTRE, 3000]
+    ["rough stack", roughStackWorld, TEST_CENTRE, 5000], ["ramp", rampedTierWorld, TEST_CENTRE, 3000],
+    ["review ramp", reviewRampWorld, REVIEW_RAMP_SPOT, 3000]
   ] as const)(
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
     (_, createWorld, centre, leastRoots) => {
@@ -382,7 +385,9 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   it.each([
     ["terrace", terraceWorld, "full", TEST_CENTRE], ["terrace", terraceWorld, "lite", TEST_CENTRE],
     ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT],
-    ["ramp", rampedTierWorld, "full", TEST_CENTRE], ["ramp", rampedTierWorld, "lite", TEST_CENTRE]
+    ["ramp", rampedTierWorld, "full", TEST_CENTRE], ["ramp", rampedTierWorld, "lite", TEST_CENTRE],
+    ["review ramp", reviewRampWorld, "full", REVIEW_RAMP_SPOT],
+    ["review ramp", reviewRampWorld, "lite", REVIEW_RAMP_SPOT]
   ] as const)(
     "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s, %s set)",
     (_, createWorld, set, centre) => {
@@ -395,7 +400,9 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
     ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
     ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE],
-    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE]
+    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE],
+    ["review ramp", "full", reviewRampWorld, REVIEW_RAMP_SPOT],
+    ["review ramp", "lite", reviewRampWorld, REVIEW_RAMP_SPOT]
   ] as const)("hangs no rock over the ground beside a wall (%s, %s set: no arch, no sheet without a foot)",
     (_, set, createWorld, centre) => {
       const { overhangs, samples } = findOverhangs(createWorld(), set, centre);
@@ -407,7 +414,9 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
     ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
     ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE],
-    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE]
+    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE],
+    ["review ramp", "full", reviewRampWorld, REVIEW_RAMP_SPOT],
+    ["review ramp", "lite", reviewRampWorld, REVIEW_RAMP_SPOT]
   ] as const)("shows the game camera no see-through gap in the rock (%s, %s set, every camera turn)",
     (_, set, createWorld, centre) => {
       const gaps = findSeeThrough(createWorld(), set, centre);

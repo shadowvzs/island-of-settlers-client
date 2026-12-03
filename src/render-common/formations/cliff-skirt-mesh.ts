@@ -194,10 +194,12 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
 };
 
 /** Face cells of the rect and their budget weight (taller walls have more face). */
-const measureFaceBudget = (world: WorldData, rect: SkirtRect) => {
+const measureRectBudget = (world: WorldData, rect: SkirtRect) => {
   let weight = 0;
   const stride = world.cellsX + 1;
-  for (let z = rect.minZ; z < rect.maxZ; z += 1) for (let x = rect.minX; x < rect.maxX; x += 1) {
+  const minX = Math.max(0, rect.minX), maxX = Math.min(world.cellsX, rect.maxX);
+  const minZ = Math.max(0, rect.minZ), maxZ = Math.min(world.cellsZ, rect.maxZ);
+  for (let z = minZ; z < maxZ; z += 1) for (let x = minX; x < maxX; x += 1) {
     if (!isCliffFaceCell(world, z * world.cellsX + x)) continue;
     const corners = [z * stride + x, z * stride + x + 1, (z + 1) * stride + x, (z + 1) * stride + x + 1]
       .map((vertex) => world.heights[vertex]!);
@@ -206,6 +208,23 @@ const measureFaceBudget = (world: WorldData, rect: SkirtRect) => {
     weight += Math.max(clamp(rise, 0.6, 2), Math.sqrt(rise));
   }
   return weight;
+};
+
+/** Cells past its face cells a wall's rock reaches at most (cliff-skirt-field.ts BAND_LIMIT). */
+const FACE_SPILL = 3;
+
+/**
+ * The rect's face budget; a rect without face cells takes its neighbours' within FACE_SPILL: their rock may reach into
+ * it across the chunk join (a wall ending on a chunk's border), and its own chunk must mesh that part (no open edge,
+ * no culled terrain left uncovered).
+ */
+const measureFaceBudget = (world: WorldData, rect: SkirtRect) => {
+  const weight = measureRectBudget(world, rect);
+  if (weight > 0) return weight;
+  return measureRectBudget(world, {
+    maxX: rect.maxX + FACE_SPILL, maxZ: rect.maxZ + FACE_SPILL,
+    minX: rect.minX - FACE_SPILL, minZ: rect.minZ - FACE_SPILL
+  });
 };
 
 export interface CliffSkirtMesh {

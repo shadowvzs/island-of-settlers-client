@@ -8,6 +8,7 @@ import { applyStampChanges } from "../../src/shared/world/editing/terrain/terrai
 import { createTerrainEditState, type TerrainEditState } from "../../src/shared/world/editing/terrain/terrain-edit-state";
 import { EMPTY_REGION, unionRegions } from "../../src/shared/world/grid-geometry";
 import type { RampParams } from "../../src/shared/world/ramps";
+import { deriveSeed } from "../../src/shared/world/rng";
 import { MATERIAL, type WorldData } from "../../src/shared/world/world-data";
 import { huntingWorld } from "./hunting-world";
 
@@ -87,5 +88,25 @@ export const rampedTierWorld = (levels = 3) => {
   const world = flatWorld(), state = createTerrainEditState();
   brushStroke(world, state, { ...SHEER, levels, radius: 8, roughness: 0 }, [{ x: 32, z: 32 }]);
   applyRamps(world, state, [createTestRamp()]);
+  return world;
+};
+
+/** The ramp review's world seed (tools/review/ramp-review.ts) and its +1 spot's plateau centre and ramp. */
+const REVIEW_SEED = 123;
+export const REVIEW_RAMP_SPOT = [64, 86] as const;
+const REVIEW_RAMP_PATH = [{ x: 61, z: 86 }, { x: 64.97, z: 86.31 }, { x: 67.08, z: 86.12 }, { x: 68.77, z: 85.97 }];
+
+/**
+ * The ramp review's +1 spot replayed (owner review 2026-12-03, ramp2): a rough +1 Sheer plateau (radius 6) on its
+ * level meadow with the review's dragged ramp down its east side, where the wall's end met the ramp with a see-through
+ * slit under it.
+ */
+export const reviewRampWorld = () => {
+  const world = flatWorld(128), state = createTerrainEditState();
+  world.heights.fill(1.4);
+  world.seed = REVIEW_SEED;
+  const brush = { ...SHEER, roughness: 0.3, seed: deriveSeed(REVIEW_SEED, "cliff-brush") };
+  brushStroke(world, state, brush, [{ x: 58, z: 86 }, { x: 58.05, z: 86 }]);
+  applyRamps(world, state, [createTestRamp({ id: 0, path: REVIEW_RAMP_PATH, tile: MATERIAL.dirt })]);
   return world;
 };
