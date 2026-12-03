@@ -58,7 +58,8 @@ describe("pack plant detail levels", () => {
     ["berry bush", PROP.berryBush, 3, 280, "glossyDark"],
     ["broadleaf shrub", PROP.broadleafShrub, 3, 130, "glossyDark"],
     ["field shrub", PROP.fieldShrub, 3, 300, "herbLeaf"],
-    ["river shrub", PROP.riverShrub, 3, 520, "herbLeaf"]
+    ["river shrub", PROP.riverShrub, 3, 520, "herbLeaf"],
+    ["willow shrub", PROP.willowShrub, 3, 420, "herbLeaf"]
   ] as const)("dresses the previous %s skeleton with individual library leaves, sprites from its light level",
     (_, kind, libraryVariants, lightTriangles, leafCell) => {
       const leaf = getLeafCell(leafCell);

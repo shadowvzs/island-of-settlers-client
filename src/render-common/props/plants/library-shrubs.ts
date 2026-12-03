@@ -9,9 +9,9 @@ import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
 import { getLeafCell } from "./leaf-library";
 import { createLibraryShrub, type LibraryShrubRecipe, mergeMeshes, recordRandom } from "./library-shrub-builder";
 import { BARK, CARD_TINTS } from "./plant-colors";
-import { createRiverShrub, getRiverShrubShape } from "./river-shrubs";
+import { createRiverShrub, createWillowShrub, getRiverShrubShape, getWillowShrubShape } from "./river-shrubs";
 import { growShrubGraph } from "./shrub-graph";
-import { GLOSSY_LEAF, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
+import { GLOSSY_LEAF, type LeafPosture, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
 import { buildShrubLightLevel, type LightLevelLeaves } from "./shrub-light-level";
 
 /**
@@ -130,3 +130,29 @@ const RIVER_RECIPE: LibraryShrubRecipe = {
 
 export const createLibraryRiverShrub = (random: Random, variant: number): PropMesh =>
   createLibraryShrub(RIVER_RECIPE, random, variant);
+
+/** Willow leaves leave the stem sideways and droop: they never point up to the sky. */
+const DROOPING_POSTURE: LeafPosture = { lowest: { inner: -0.9, outer: -0.9 },
+  skyPull: { inner: -0.25, outer: -0.4 } };
+
+/** Willow shrub leaf: long, very narrow lanceolate, yellowish olive green. */
+const WILLOW_LEAF: ShrubLeaf = {
+  baseAtV1: true, cell: getLeafCell("herbLeaf"), posture: DROOPING_POSTURE, width: 0.6
+};
+
+/**
+ * Willow shrub: its thin red stems stay open and upright, with long narrow drooping leaves along
+ * the outer stems; the light level keeps the stems with fewer, larger leaves.
+ */
+const WILLOW_RECIPE: LibraryShrubRecipe = {
+  body: { bark: BARK.red, contactRadius: 0.3, flex: 0.65 },
+  build: createWillowShrub,
+  grow: (shape, random) => growShrubGraph(getWillowShrubShape(shape), random),
+  leafGain: [1.65, 1, 0.6],
+  leafing: { count: 260, leaf: WILLOW_LEAF, length: 0.11 },
+  sparseLight: { count: 80, scale: 2.1 },
+  triangles: 3000
+};
+
+export const createLibraryWillowShrub = (random: Random, variant: number): PropMesh =>
+  createLibraryShrub(WILLOW_RECIPE, random, variant);
