@@ -7,6 +7,7 @@ import {
   LIBRARY_SHRUB_VARIANT_COUNT,
   toPlantSpriteSource,
   WOODY_SHRUB_VARIANT_COUNT,
+  withLeanShrubLevel,
   withoutPackTexture
 } from "../src/render-common/props/pack-plant-kinds";
 import { getLeafCell } from "../src/render-common/props/plants/leaf-library";
@@ -97,6 +98,16 @@ describe("pack plant detail levels", () => {
     expect(isLodShrubKind(PROP.bush)).toBe(true);
     expect(isLodShrubKind(PROP.fern)).toBe(false);
   });
+
+  it.each([PROP.bush, PROP.berryBush, PROP.broadleafShrub, PROP.fieldShrub, PROP.riverShrub, PROP.willowShrub])(
+    "gives the LOD shrub %i a lean Minimal level of at most 80 triangles", (kind) => {
+      for (const shrub of variantsOf(kind)) {
+        expect(triangles(shrub.lodLeanIndices)).toBeGreaterThanOrEqual(30);
+        expect(triangles(shrub.lodLeanIndices)).toBeLessThanOrEqual(80);
+        expect(withLeanShrubLevel(shrub).lodMinimalIndices).toBe(shrub.lodLeanIndices);
+        if (shrub.untexturedIndices) expect(withoutPackTexture(shrub).lodLeanIndices).toBeUndefined();
+      }
+    });
 
   it("plants the herb's untextured Minimal level as jungle cover", () => {
     for (const variant of [4, 5]) {

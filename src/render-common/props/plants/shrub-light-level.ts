@@ -33,7 +33,17 @@ const LIGHT_LEVEL_GAIN: Vec3 = [1.2, 1.2, 1.45];
  * these angles above level, their planes a quarter of a half turn apart.
  */
 const LOD_CARD_SCALE = 2.95;
-const LOD_CARDS = 4;
+/** Cards per cluster, their size factor and how many (longest) primaries get a stem. */
+interface CardCount {
+  count: number;
+  scale: number;
+  stems: number;
+}
+const LIGHT_CARDS: CardCount = { count: 4, scale: 1, stems: Infinity };
+/** Lean Minimal level: two cards per cluster (inside the light level's envelope), four stems. */
+export const LEAN_CARDS: CardCount = { count: 2, scale: 1, stems: 4 };
+/** Lean Minimal level of the open shrubs: this many longest primaries carry the leaves. */
+const LEAN_PRIMARIES = 4;
 const LOD_INNER_PULL = 0.45;
 const LOD_TILT = { inner: 1.1, outer: 0.6 } as const;
 /** Cards fan this far apart (radians) about the cluster's heading. */
@@ -41,6 +51,13 @@ const LOD_FAN = 0.7;
 const LOD_STEM_RADIUS = 0.018;
 /** Light stems end this share along each primary, inside the cards. */
 const LOD_STEM_REACH = 0.8;
+
+const byLength = (stem: Stem) =>
+  Math.hypot(...subtract(stem.points[stem.points.length - 1]!, stem.points[0]!));
+
+/** The `count` longest stems (all of them when there are no more). */
+const getLongest = (stems: Stem[], count: number) =>
+  stems.length <= count ? stems : [...stems].sort((a, b) => byLength(b) - byLength(a)).slice(0, count);
 
 /** Bark colour, wind and ground contact of a light level (its shrub's). */
 export interface LightLevelBody {
@@ -122,34 +139,38 @@ const getCardClusters = (graph: ShrubGraph): CardCluster[] => {
  * ones filling the crown centre: the crown keeps a volume and an upright silhouette from any side.
  */
 const addClusterCards = (builder: MeshBuilder, cluster: CardCluster, cell: AtlasRect, style: VertexStyle,
-  random: Random) => {
-  const { away, centre, outward, size } = cluster;
+  random: Random, { count, scale: grow }: CardCount) => {
+  const { away, centre, outward } = cluster;
+  const size = cluster.size * grow;
   const heading = Math.atan2(away[2], away[0]);
   const innerBase = add(centre, scale(away, -LOD_INNER_PULL));
-  for (let card = 0; card < LOD_CARDS; card += 1) {
-    const turn = heading + (card - (LOD_CARDS - 1) / 2) * LOD_FAN + (random() - 0.5) * 0.3;
+  for (let card = 0; card < count; card += 1) {
+    const turn = heading + (card - (count - 1) / 2) * LOD_FAN + (random() - 0.5) * 0.3;
     const inner = card % 2 === 0;
     const tilt = inner ? LOD_TILT.inner : LOD_TILT.outer;
     const growth = normalize([Math.cos(turn) * Math.cos(tilt), Math.sin(tilt), Math.sin(turn) * Math.cos(tilt)]);
-    const plane = heading + (card * Math.PI) / LOD_CARDS;
+    const plane = heading + (card * Math.PI) / count;
     const facing: Vec3 = [Math.cos(plane), 0, Math.sin(plane)];
     addLeafCard(builder, inner ? innerBase : centre, { anchor: 0.25, cell, facing, growth, outward, size },
       random, style, cluster.path);
   }
 };
 
-/** The light level of a woody shrub graph (see the module comment). */
+/**
+ * The light level of a woody shrub graph (see the module comment); the lean Minimal level passes
+ * fewer, larger cards per cluster.
+ */
 export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves: LightLevelLeaves,
-  random: Random, options: LightLevelBody) => {
+  random: Random, options: LightLevelBody, cards: CardCount = LIGHT_CARDS) => {
   const builder = new MeshBuilder();
   const bark = shaded(options.bark, random);
-  for (const stem of graph.primaries) {
+  for (const stem of getLongest(graph.primaries, cards.stems)) {
     const end = Math.max(1, Math.round((stem.points.length - 1) * LOD_STEM_REACH));
     const light: Stem = { paths: [stem.paths[0]!, stem.paths[end]!], points: [stem.points[0]!, stem.points[end]!] };
     addStemTube(builder, light, [LOD_STEM_RADIUS, LOD_STEM_RADIUS * 0.4], 3, bark);
   }
   const style: VertexStyle = { color: () => leaves.base, flutter: 1 };
-  for (const cluster of getCardClusters(graph)) addClusterCards(builder, cluster, leaves.cell, style, random);
+  for (const cluster of getCardClusters(graph)) addClusterCards(builder, cluster, leaves.cell, style, random, cards);
   const { contactRadius, flex } = options;
   const mesh = shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant);
   const [red, green, blue] = leaves.tint;
@@ -179,6 +200,26 @@ export const buildLeafLightLevel = (graph: ShrubGraph, variant: number, leafing:
   for (const stem of graph.secondaries) addLightStem(stem, LOD_STEM_RADIUS * 0.45, 3);
   // Without the many short twigs (most of its cost) the leaves sit along the drawn stems.
   const records = addShrubLeaves(builder, { ...graph, twigs: [] }, leafing, random);
+  const { contactRadius, flex } = options;
+  const mesh = shadeByDepth(shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant), gain,
+    DEPTH_LIGHT.lightTop);
+  return { ...mesh, leaves: createLeafAttribute(mesh, records) };
+};
+
+
+/**
+ * Lean Minimal level of an open shrub: its longest primaries as single-segment stems carrying a
+ * few large flat leaves of its species along their outer half (about 40-70 triangles).
+ */
+export const buildLeanLeafLevel = (graph: ShrubGraph, variant: number, leafing: ShrubLeafing,
+  gain: Vec3, random: Random, options: LightLevelBody) => {
+  const builder = new MeshBuilder();
+  const bark = shaded(options.bark, random);
+  const primaries = getLongest(graph.primaries, LEAN_PRIMARIES);
+  for (const stem of primaries) {
+    addStemTube(builder, alongPath(stem, stem.points.length), [LOD_STEM_RADIUS, LOD_STEM_RADIUS * 0.4], 3, bark);
+  }
+  const records = addShrubLeaves(builder, { ...graph, primaries, secondaries: [], twigs: [] }, leafing, random);
   const { contactRadius, flex } = options;
   const mesh = shadeByDepth(shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant), gain,
     DEPTH_LIGHT.lightTop);

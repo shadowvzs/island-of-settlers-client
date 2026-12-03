@@ -5,7 +5,9 @@ import type { ShrubGraph } from "./shrub-graph";
 import { addShrubLeaves, createLeafAttribute, type ShrubLeafing } from "./shrub-leaves";
 import {
   buildLeafLightLevel,
+  buildLeanLeafLevel,
   buildShrubLightLevel,
+  LEAN_CARDS,
   type LightLevelBody,
   type LightLevelLeaves,
   shadeByDepth
@@ -35,6 +37,8 @@ export interface LibraryShrubRecipe {
   /** Species colour of the detailed leaves over the shape tint (default: the deep green glossy leaf's). */
   leafGain?: Vec3;
   leafing: ShrubLeafing;
+  /** Open shrubs' lean Minimal level: its leaf count and size per the detailed leaf length. */
+  leanLight?: { count: number; scale: number };
   /**
    * Open shrubs: a light level of fewer, larger flat leaves of the same species on light stems
    * (keeps their open form) instead of crossed twig cards.
@@ -60,6 +64,8 @@ const SINGLE_LEAF_GAIN: Vec3 = [1.1, 1.13, 1.35];
 const LEAF_BASE: Vec3 = [0.8, 0.8, 0.8];
 const LIGHT_CELL = getLeafCell("glossyCluster");
 const LEAF_TRIANGLES = 4;
+/** Keeps a fitted level just inside the envelope (float rounding). */
+const ENVELOPE_MARGIN = 0.9999;
 
 /**
  * Records the shrub's random sequence so the skeleton can be grown again identically (the stand-in,
@@ -126,6 +132,24 @@ export const mergeMeshes = (meshes: PropMesh[]) => {
   };
 };
 
+const lowestY = (mesh: PropMesh) => mesh.positions.reduce((low, value, index) =>
+  (index % 3 === 1 ? Math.min(low, value) : low), Infinity);
+
+/**
+ * Fits the lean Minimal level into the other levels' envelope (narrowed about the stem axis,
+ * lowered, its lowest point lifted), so it never changes the shrub's clearance bounds.
+ */
+export const fitIntoEnvelope = (lean: PropMesh, levels: PropMesh[]): PropMesh => {
+  const radius = Math.max(...levels.map((level) => level.radius));
+  const height = Math.max(...levels.map((level) => level.height));
+  const low = Math.min(...levels.map(lowestY));
+  const across = lean.radius > radius ? (radius / lean.radius) * ENVELOPE_MARGIN : 1;
+  const up = lean.height > height ? (height / lean.height) * ENVELOPE_MARGIN : 1;
+  const positions = lean.positions.map((value, index) =>
+    (index % 3 === 1 ? Math.max(low, value * up) : value * across));
+  return { ...lean, height: Math.min(lean.height, height), positions, radius: Math.min(lean.radius, radius) };
+};
+
 /** Detailed level: the previous shrub's wood with individual library leaves, shaded by depth. */
 const buildDetailed = (recipe: LibraryShrubRecipe, random: Random, shape: number) => {
   let records: ReturnType<typeof addShrubLeaves> = [];
@@ -165,6 +189,17 @@ const buildLight = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Rando
   return buildShrubLightLevel(graph, shape, leaves, random, options);
 };
 
+/** The lean Minimal level: a few large species leaves, or two larger cards per cluster. */
+const buildLean = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Random, shape: number) => {
+  if (recipe.leanLight) {
+    const { count, scale } = recipe.leanLight;
+    const leafing = { ...recipe.leafing, count, flat: true, length: recipe.leafing.length * scale };
+    return buildLeanLeafLevel(graph, shape, leafing, getLeafGain(recipe, shape), random, recipe.body);
+  }
+  const leaves: LightLevelLeaves = { base: LEAF_BASE, cell: LIGHT_CELL, tint: getCardTint(recipe, shape) };
+  return buildShrubLightLevel(graph, shape, leaves, random, recipe.body, LEAN_CARDS);
+};
+
 /** Leaf library shrub of one shape (see the module comment). */
 export const createLibraryShrub = (recipe: LibraryShrubRecipe, random: Random, shape: number): PropMesh => {
   const tape = recordRandom(random);
@@ -173,6 +208,8 @@ export const createLibraryShrub = (recipe: LibraryShrubRecipe, random: Random, s
   const detailed = buildDetailed(recipe, tape.replay(), shape);
   const light = buildLight(recipe, graph, tape.replay(), shape);
   const standInCore = standIn.indices.subarray(0, standIn.coreIndexCount ?? standIn.indices.length);
-  const { levels, ...merged } = mergeMeshes([detailed, light, { ...standIn, indices: standInCore }]);
-  return { ...merged, indices: levels[0]!, lodMinimalIndices: levels[1]!, untexturedIndices: levels[2]! };
+  const lean = fitIntoEnvelope(buildLean(recipe, graph, tape.replay(), shape), [detailed, light, standIn]);
+  const { levels, ...merged } = mergeMeshes([detailed, light, lean, { ...standIn, indices: standInCore }]);
+  return { ...merged, indices: levels[0]!, lodLeanIndices: levels[2]!, lodMinimalIndices: levels[1]!,
+    untexturedIndices: levels[3]! };
 };

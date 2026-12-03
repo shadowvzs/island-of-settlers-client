@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createVertexFog } from "../src/render-common/chunk-sampling";
 import { buildFieldCoverInstances } from "../src/render-common/props/field-cover";
-import { buildPropInstances } from "../src/render-common/props/prop-instances";
+import { isLodShrubKind } from "../src/render-common/props/pack-plant-kinds";
+import { buildPropInstanceRange, buildPropInstances } from "../src/render-common/props/prop-instances";
 import {
   COVER,
   createPropMeshes,
@@ -61,6 +62,22 @@ describe("prop instances", () => {
       const source = props.sourceIndex[index]!;
       expect(world.props.x[source]).toBe(props.x[index]);
     }
+  });
+
+  it("draws a stable share of the LOD shrubs on Minimal, every other prop and every placed range", () => {
+    const shrubs = (count: number, types: (index: number) => number) =>
+      Array.from({ length: count }, (_, index) => types(index)).filter(isLodShrubKind).length;
+    const all = buildPropInstances(world, fog);
+    const thinned = buildPropInstances(world, fog, true);
+    const typeOf = (props: typeof all) => (index: number) => world.props.types[props.sourceIndex[index]!]!;
+    const allShrubs = shrubs(all.count, typeOf(all));
+    const drawn = shrubs(thinned.count, typeOf(thinned));
+    expect(allShrubs).toBeGreaterThan(5);
+    expect(drawn).toBeGreaterThan(0);
+    expect(drawn).toBeLessThan(allShrubs);
+    expect(all.count - thinned.count).toBe(allShrubs - drawn);
+    expect(buildPropInstances(world, fog, true).sourceIndex).toEqual(thinned.sourceIndex);
+    expect(buildPropInstanceRange(world, fog, 0, world.props.count).count).toBe(all.count);
   });
 
   it("grows field cover only on dry ground, mostly grass, more with more samples", () => {

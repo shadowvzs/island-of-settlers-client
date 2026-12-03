@@ -33,6 +33,11 @@ export interface PropMesh {
    * which is the cheap dynamic mesh of growing/falling source assets.
    */
   lodMinimalIndices?: Uint16Array;
+  /**
+   * LOD shrubs: a much leaner level over the same vertex buffer that Minimal draws in place of
+   * `lodMinimalIndices` (a few large leaf cards, about 40-70 triangles).
+   */
+  lodLeanIndices?: Uint16Array;
   /** Optional cheap dynamic mesh indices for growing/falling high-detail source assets. */
   minimalIndices?: Uint16Array;
   normals: Float32Array;

@@ -2,6 +2,7 @@ import { sampleBilinear, sampleSmooth } from "../../shared/world/grid-geometry";
 import { PROP, PROP_REMOVED, type WorldData } from "../../shared/world/world-data";
 import { ADVENTURE_PROP } from "./adventure-prop-kinds";
 import { getTreeInstanceScale, getTreeSpecies, getTreeVariant } from "./island-trees";
+import { isLodShrubKind } from "./pack-plant-kinds";
 import { getMeshId, getVariantCount } from "./prop-mesh-layout";
 
 /** Per instance data of the world props (struct of arrays, sorted far to near). */
@@ -201,10 +202,13 @@ export const buildPropInstanceRange = (
   from: number,
   to: number,
   /** World props before `from` drawn with the range (map editor: brought back by an undo). */
-  extra: readonly number[] = []
+  extra: readonly number[] = [],
+  /** Render-only filter of the world props (Minimal: a share of the shrubs). */
+  draws: (type: number, index: number) => boolean = () => true
 ) => {
   const raw: RawInstance[] = [];
   const add = (index: number) => {
+    if (!draws(world.props.types[index]!, index)) return;
     const instance = toRawInstance(world, index);
     if (instance) raw.push(instance);
   };
@@ -213,8 +217,19 @@ export const buildPropInstanceRange = (
   return toInstances(world, fog, raw);
 };
 
-export const buildPropInstances = (world: WorldData, fog: Float32Array) =>
-  buildPropInstanceRange(world, fog, 0, world.props.count);
+/** Share of the LOD shrubs Minimal draws (render only: world data, clearance and gameplay keep all). */
+const MINIMAL_SHRUB_SHARE = 0.35;
+
+/** Minimal: a stable share of the LOD shrubs per world prop; every other prop. */
+const drawsOnMinimal = (type: number, index: number) =>
+  !isLodShrubKind(type) || unit(index, 7) < MINIMAL_SHRUB_SHARE;
+
+/**
+ * The world props' instances; `thinShrubs` (Minimal) draws only a share of the LOD shrubs. Props
+ * the map editor places later come through buildPropInstanceRange and always show.
+ */
+export const buildPropInstances = (world: WorldData, fog: Float32Array, thinShrubs = false) =>
+  buildPropInstanceRange(world, fog, 0, world.props.count, [], thinShrubs ? drawsOnMinimal : undefined);
 
 /** Instance index of every world prop (sourceIndex -> index; render only props left out). */
 export const createSourceLookup = (instances: PropInstances) => {

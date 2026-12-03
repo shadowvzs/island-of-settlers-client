@@ -41,9 +41,14 @@ export const withoutPackTexture = (mesh: PropMesh): PropMesh => {
     ...mesh,
     coreIndexCount: undefined,
     indices: mesh.untexturedIndices,
+    lodLeanIndices: undefined,
     lodMinimalIndices: undefined
   };
 };
+
+/** Minimal: the LOD shrubs draw their lean level in place of the light level. */
+export const withLeanShrubLevel = (mesh: PropMesh): PropMesh =>
+  mesh.lodLeanIndices ? { ...mesh, lodMinimalIndices: mesh.lodLeanIndices } : mesh;
 
 /**
  * The level an impostor sprite bakes: for the LOD shrubs their light level (the one the zoomed-out

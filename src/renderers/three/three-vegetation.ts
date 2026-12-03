@@ -20,6 +20,7 @@ import {
   isLodShrubKind,
   isPackPlantKind,
   toPlantSpriteSource,
+  withLeanShrubLevel,
   withoutPackTexture
 } from "../../render-common/props/pack-plant-kinds";
 import {
@@ -101,6 +102,12 @@ interface SpritePolicy {
   /** Minimal: the LOD shrubs are drawn in 3D, not as sprites. */
   lodShrubs: boolean;
 }
+
+/** The meshes as drawn: untextured without the pack atlas, lean LOD shrubs on Minimal. */
+const getDrawnMeshes = (meshes: PropMesh[], packAtlas: boolean, lodShrubs: boolean) => {
+  if (!packAtlas) return meshes.map(withoutPackTexture);
+  return lodShrubs ? meshes.map(withLeanShrubLevel) : meshes;
+};
 
 /** Which kinds get sprites: every impostor kind, minus the 3D LOD shrubs where those are drawn. */
 const createSpritePolicy = (lodShrubs: boolean): SpritePolicy => ({
@@ -221,11 +228,11 @@ export const createThreeVegetation = async (
   const fog = createVertexFog(world);
   const sourceMeshes = await content.builders.propMeshes(PROP_MESH_SEED);
   const packAtlas = await content.packPlantAtlas;
-  const meshes = packAtlas ? sourceMeshes : sourceMeshes.map(withoutPackTexture);
   const spritePolicy = createSpritePolicy(content.lodShrubs === true && packAtlas !== null);
+  const meshes = getDrawnMeshes(sourceMeshes, packAtlas !== null, spritePolicy.lodShrubs);
   const bake = content.firstFrame.then(async () => bakeImpostors(content.builders, sourceMeshes, foliageAtlas,
     await (content.plantBakePixels ?? null), content.visualWinter === true, spritePolicy));
-  const propInstances = profileStep("prop instances", () => buildPropInstances(world, fog));
+  const propInstances = profileStep("prop instances", () => buildPropInstances(world, fog, spritePolicy.lodShrubs));
   const chunksX = Math.ceil(world.cellsX / CULL_CHUNK_CELLS);
   const chunksZ = Math.ceil(world.cellsZ / CULL_CHUNK_CELLS);
   const chunkMaskPixels = new Uint8Array(chunksX * chunksZ * 2);

@@ -7,12 +7,18 @@ import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "
 import { createFieldShrub, getFieldShrubShape } from "./field-shrub";
 import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
 import { getLeafCell } from "./leaf-library";
-import { createLibraryShrub, type LibraryShrubRecipe, mergeMeshes, recordRandom } from "./library-shrub-builder";
+import {
+  createLibraryShrub,
+  fitIntoEnvelope,
+  type LibraryShrubRecipe,
+  mergeMeshes,
+  recordRandom
+} from "./library-shrub-builder";
 import { BARK, CARD_TINTS } from "./plant-colors";
 import { createRiverShrub, createWillowShrub, getRiverShrubShape, getWillowShrubShape } from "./river-shrubs";
 import { growShrubGraph } from "./shrub-graph";
 import { GLOSSY_LEAF, type LeafPosture, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
-import { buildShrubLightLevel, type LightLevelLeaves } from "./shrub-light-level";
+import { buildShrubLightLevel, LEAN_CARDS, type LightLevelLeaves } from "./shrub-light-level";
 
 /**
  * Leaf library shrub kinds (library-shrub-builder.ts): each on its previous procedural shrub's
@@ -45,8 +51,12 @@ const createProceduralWoodyShrub = (random: Random, shape: number) => {
   const detailed = createWoodyShrub(tape.record, shape);
   const graph = growShrubGraph(getWoodyShrubShape(shape), tape.replay());
   const light = buildShrubLightLevel(graph, shape, PROCEDURAL_LIGHT_LEAVES, tape.replay(), WOODY_BODY);
-  const { levels, ...merged } = mergeMeshes([{ ...detailed, leaves: undefined }, light]);
-  return { ...merged, indices: levels[0]!, lodMinimalIndices: levels[1]! };
+  const lean = fitIntoEnvelope(
+    buildShrubLightLevel(graph, shape, PROCEDURAL_LIGHT_LEAVES, tape.replay(), WOODY_BODY, LEAN_CARDS),
+    [detailed, light]
+  );
+  const { levels, ...merged } = mergeMeshes([{ ...detailed, leaves: undefined }, light, lean]);
+  return { ...merged, indices: levels[0]!, lodLeanIndices: levels[2]!, lodMinimalIndices: levels[1]! };
 };
 
 /** Woody shrub variant: library shrubs first, then the kept procedural shrubs. */
@@ -69,6 +79,7 @@ const RED_BARKED_RECIPE: LibraryShrubRecipe = {
   grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
   leafGain: [0.95, 0.95, 1.05],
   leafing: { count: 600, leaf: RED_BARKED_LEAF, length: 0.05 },
+  leanLight: { count: 22, scale: 3.4 },
   sparseLight: { count: 100, scale: 1.7 },
   triangles: 3000
 };
@@ -111,6 +122,7 @@ const FIELD_RECIPE: LibraryShrubRecipe = {
   grow: (shape, random) => growShrubGraph(getFieldShrubShape(shape), random),
   leafGain: [0.96, 0.95, 1.12],
   leafing: { count: 220, leaf: FIELD_LEAF, length: 0.052 },
+  leanLight: { count: 16, scale: 2.4 },
   sparseLight: { count: 36, scale: 1.7 },
   triangles: 3000
 };
@@ -133,6 +145,7 @@ const RIVER_RECIPE: LibraryShrubRecipe = {
   grow: (shape, random) => growShrubGraph(getRiverShrubShape(shape), random),
   leafGain: [1.2, 0.94, 1],
   leafing: { count: 520, leaf: RIVER_LEAF, length: 0.075 },
+  leanLight: { count: 22, scale: 3.6 },
   sparseLight: { count: 90, scale: 2.4 },
   triangles: 3000
 };
@@ -159,6 +172,7 @@ const WILLOW_RECIPE: LibraryShrubRecipe = {
   grow: (shape, random) => growShrubGraph(getWillowShrubShape(shape), random),
   leafGain: [1.65, 1, 0.6],
   leafing: { count: 260, leaf: WILLOW_LEAF, length: 0.11 },
+  leanLight: { count: 24, scale: 2.4 },
   sparseLight: { count: 80, scale: 2.1 },
   triangles: 3000
 };
