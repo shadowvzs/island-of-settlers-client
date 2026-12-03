@@ -1,9 +1,9 @@
 /** Native non-tree prop metadata: [height,radius,maxSway,maxFlutter,minY] at PROP_MESH_SEED.
  * Rebuild with npx tsx tools/assets/prop-clearance-bounds.ts; checked against exact native meshes. */
 export const NATIVE_PROP_CLEARANCE_BOUNDS: Readonly<Record<number, readonly number[]>> = {
-  "41": [0.698436,0.588033,0.350001,1.000001,-0.055382],
-  "42": [0.738931,0.59546,0.350001,1.000001,-0.053165],
-  "43": [0.691183,0.665265,0.350001,1.000001,-0.055885],
+  "41": [0.745032,0.591587,0.350001,1.000001,-0.060049],
+  "42": [0.745318,0.723147,0.350001,1.000001,-0.056657],
+  "43": [0.691183,0.615263,0.350001,1.000001,-0.060196],
   "44": [0.010001,0.010001,0.000001,0.000001,0],
   "45": [0.010001,0.010001,0.000001,0.000001,0],
   "46": [0.010001,0.010001,0.000001,0.000001,0],

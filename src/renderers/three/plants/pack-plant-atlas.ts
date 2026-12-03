@@ -7,9 +7,9 @@ import { createSeasonalPropMaterials } from "../seasonal-prop-materials";
 /**
  * GPU side of the plant atlas (assets/textures/plants, TOOL-2 KTX2: the leaf library with the pack
  * plant atlas in its lower left; leaf-library.ts, pack-plant-model.ts): the albedo (display colour
- * with the leaf alpha) and the leaf normal map, loaded only on
- * presets that draw the textured pack plants (not Minimal, whose meshes keep their untextured
- * stand-ins). Both are sampled raw, like the painted foliage atlas they stand in for.
+ * with the leaf alpha) and the leaf normal map, on every preset (Minimal loads the 1024² tier). The
+ * untextured stand-ins remain for impostor bakes and a failed load. Both are sampled raw, like the
+ * painted foliage atlas they stand in for.
  */
 export interface PackPlantAtlas {
   albedo: Texture;
@@ -17,8 +17,13 @@ export interface PackPlantAtlas {
   normal: Texture;
 }
 
-const textureUrl = (map: "albedo" | "normal") =>
-  new URL(`../../../../assets/textures/plants/plant-atlas-${map}.atlas.ktx2`, import.meta.url).href;
+/** Atlas tier: the 2048² plant atlas (High presets) or its 1024² copy (Minimal). */
+export type PlantAtlasTier = "atlas" | "high";
+
+const textureUrl = (map: "albedo" | "normal", tier: PlantAtlasTier) =>
+  tier === "atlas"
+    ? new URL(`../../../../assets/textures/plants/plant-atlas-${map}.atlas.ktx2`, import.meta.url).href
+    : new URL(`../../../../assets/textures/plants/plant-atlas-${map}.high.ktx2`, import.meta.url).href;
 
 const prepare = (texture: Texture, anisotropy: number) => {
   texture.colorSpace = NoColorSpace;
@@ -27,10 +32,11 @@ const prepare = (texture: Texture, anisotropy: number) => {
   return texture;
 };
 
-export const loadPackPlantAtlas = async (loader: KTX2Loader, anisotropy: number): Promise<PackPlantAtlas> => {
+export const loadPackPlantAtlas = async (loader: KTX2Loader, anisotropy: number,
+  tier: PlantAtlasTier = "atlas"): Promise<PackPlantAtlas> => {
   const [albedo, normal] = await Promise.all([
-    loader.loadAsync(textureUrl("albedo")),
-    loader.loadAsync(textureUrl("normal"))
+    loader.loadAsync(textureUrl("albedo", tier)),
+    loader.loadAsync(textureUrl("normal", tier))
   ]);
   return {
     albedo: prepare(albedo, anisotropy),
