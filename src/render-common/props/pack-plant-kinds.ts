@@ -34,18 +34,12 @@ export const withoutPackTexture = (mesh: PropMesh): PropMesh => {
   };
 };
 
-/** Whether any of the triangles samples a leaf atlas (uv x above the NO_UV / bark range). */
-const samplesAtlas = (mesh: PropMesh, indices: Uint16Array) =>
-  indices.some((index) => mesh.uvs[index * 2]! > -0.5);
-
 /**
- * The level an impostor sprite bakes with the plant atlas: the textured zoomed-out level where the
- * mesh has one (leaf library shrubs), otherwise the full textured mesh (its untextured Minimal
- * level would bake without leaves). Meshes without a stand-in are returned unchanged.
+ * The level an impostor sprite bakes with the plant atlas: the full textured mesh (its sprite then
+ * matches the 3D plant's fullness; the bake cost does not depend on triangles). Meshes without a
+ * stand-in are returned unchanged.
  */
 export const toPlantSpriteSource = (mesh: PropMesh): PropMesh => {
   if (!mesh.untexturedIndices) return mesh;
-  const lod = mesh.lodMinimalIndices;
-  const indices = lod && samplesAtlas(mesh, lod) ? lod : mesh.indices;
-  return { ...mesh, coreIndexCount: undefined, indices, lodMinimalIndices: undefined };
+  return { ...mesh, coreIndexCount: undefined, lodMinimalIndices: undefined };
 };

@@ -23,8 +23,8 @@ import {
  * and towards the trunk, lighter outside and on top, each cluster with its own hue.
  *
  * Levels over one vertex buffer: `indices` (High: full skeleton, every spray), `lodMinimalIndices`
- * (Minimal, the zoomed-out view and the impostor bake: light skeleton without twigs, three large
- * spray cards per cluster) and `untexturedIndices` (the previous procedural woody shrub, drawn
+ * (Minimal 3D and the zoomed-out view: light skeleton without twigs, three large spray cards
+ * per cluster) and `untexturedIndices` (the previous procedural woody shrub, drawn
  * where the plant atlas is missing; also the rollback recipe).
  */
 
@@ -46,7 +46,7 @@ const CLUSTER_TONES: readonly Vec3[] = [
   [0.46, 0.55, 0.34]
 ];
 /** Leaf light by depth: inside a cluster and near the trunk this dark, outside up to 1. */
-const LEAF_LIGHT = { inner: 0.42, outer: 0.62, top: 0.18 } as const;
+const LEAF_LIGHT = { inner: 0.42, outer: 0.72, top: 0.2 } as const;
 /** Share of a cluster's outward direction mixed into its card normals (one shaded volume). */
 const BENT_NORMAL = 0.6;
 const SPRAY_SIZE = [0.2, 0.29] as const;

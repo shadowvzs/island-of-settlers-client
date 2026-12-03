@@ -42,7 +42,6 @@ describe("pack plant detail levels", () => {
       const minimal = withoutPackTexture(mesh);
       expect(minimal.indices).toBe(mesh.lodMinimalIndices);
       expect(minimal.lodMinimalIndices).toBeUndefined();
-      // Its untextured Minimal level would bake leafless: the sprite bakes the textured High level.
       expect(toPlantSpriteSource(mesh).indices).toBe(mesh.indices);
     }
   });
@@ -59,7 +58,7 @@ describe("pack plant detail levels", () => {
       expect(triangles(shrub.lodMinimalIndices)).toBeLessThanOrEqual(150);
       expect(withoutPackTexture(shrub).indices).toBe(shrub.untexturedIndices);
       const sprite = toPlantSpriteSource(shrub);
-      expect(sprite.indices).toBe(shrub.lodMinimalIndices);
+      expect(sprite.indices).toBe(shrub.indices);
       expect(sprite.lodMinimalIndices).toBeUndefined();
     }
   });

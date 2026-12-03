@@ -117,6 +117,17 @@ vec4 sampleBakeLeaf() {
   if (uPlantMesh) return texture(uPlantAtlas, vUv);
   return texture(uLeafAtlas, vUv);
 }
+/**
+ * Plant atlas leaves in a sprite: the 3D plant darkens its crown by sun self-shadowing and relief
+ * that the flat sprite lacks, so the baked leaf colour is darkened and shifted away from yellow
+ * to match it (measured against the High plant at the same zoom).
+ */
+const vec3 PLANT_SPRITE_TINT = vec3(0.68, 0.85, 0.9);
+vec3 getBakeAlbedo(vec4 leaf) {
+  vec3 albedo = vColor * leaf.rgb;
+  if (uPlantMesh && isLeafAtlasUv(vUv)) return albedo * PLANT_SPRITE_TINT;
+  return albedo;
+}
 /** Plant atlas leaves are broadleaf cards: its uvs do not follow the painted atlas regions. */
 float getBakeFoliageKind() {
   if (uPlantMesh && isLeafAtlasUv(vUv)) return FOLIAGE_BROADLEAF;
@@ -131,7 +142,7 @@ void main() {
     // Alpha class survives the coverage downsample: leaves near 1, wood near 0.5.
     fragColor = vec4(normal * 0.5 + 0.5, isLeafAtlasUv(vUv) ? 1.0 : 0.5);
   } else if (uMode == 2) fragColor = vec4(vWind, getBakeFoliageKind(), 1.0);
-  else fragColor = vec4(vColor * leaf.rgb, 1.0);
+  else fragColor = vec4(getBakeAlbedo(leaf), 1.0);
 }`;
 
 /** The bake program: the iso projection by default, or another view's vertex shader. */
