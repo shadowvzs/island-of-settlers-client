@@ -9,6 +9,22 @@ import type { PropMesh } from "./mesh-builder";
  */
 const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.broadleafHerb, PROP.bush, PROP.fern, PROP.taro]);
 
+/** Shrubs that Minimal draws as their light 3D level instead of a baked sprite (render-only). */
+const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.bush]);
+
+/** Share of those shrubs Minimal draws: render-only thinning, world data and clearance unchanged. */
+export const LOD_SHRUB_KEEP = 0.55;
+
+export const isLodShrubKind = (kind: number) => LOD_SHRUB_KINDS.has(kind);
+
+/** Deterministic per world prop (integer hash of its index): the same shrubs show on every load. */
+export const keepsLodShrub = (sourceIndex: number) => {
+  let hash = Math.imul(sourceIndex ^ (sourceIndex >>> 16), 0x45d9f3b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+  hash ^= hash >>> 16;
+  return (hash >>> 0) / 0x100000000 < LOD_SHRUB_KEEP;
+};
+
 /** Pack fern variants (one per fern of the pack, pack-plants.glb `fern-0..3`). */
 export const PACK_FERN_VARIANT_COUNT = 4;
 

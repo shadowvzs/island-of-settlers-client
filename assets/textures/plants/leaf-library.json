@@ -179,6 +179,22 @@
         0.875,
         0.375
       ]
+    },
+    {
+      "description": "leafy twig tip of large glossy oval leaves (composed from the glossy cells)",
+      "name": "glossyCluster",
+      "source": {
+        "author": "PlantCatalog",
+        "source": "https://sketchfab.com/3d-models/realistic-hd-chinese-jungle-geranium-610-38916dda0334496c98b3aa19772fb3c7",
+        "title": "Realistic HD Chinese jungle geranium 6/10"
+      },
+      "type": "leafCluster",
+      "uv": [
+        0.5,
+        0.5,
+        0.75,
+        0.75
+      ]
     }
   ],
   "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",

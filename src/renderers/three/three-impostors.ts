@@ -327,11 +327,12 @@ export const createImpostors = (
   sprites: BakedSprites,
   textures: ImpostorTextures,
   uniforms: Record<string, IUniform>,
-  options: { chunkMask?: DataTexture | null; chunksX?: number } = {}
+  options: { chunkMask?: DataTexture | null; chunksX?: number; isSpriteKind?: (kind: number) => boolean } = {}
 ) => {
+  const isSpriteKind = options.isSpriteKind ?? isImpostorKind;
   const slots: number[] = [];
   for (let index = 0; index < instances.count; index += 1) {
-    if (isImpostorKind(getMeshKind(instances.meshIds[index]!))) slots.push(index);
+    if (isSpriteKind(getMeshKind(instances.meshIds[index]!))) slots.push(index);
   }
   const geometry = createGeometry(instances, sprites, slots, options.chunksX);
   const treeSlots = createTreeSlots(geometry, instances, sprites, slots);

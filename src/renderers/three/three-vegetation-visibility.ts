@@ -89,7 +89,9 @@ export const refreshVisibleChunks = (
   baseChanged: boolean,
   treeChanged: boolean,
   plantChanged: boolean,
-  grassChanged: boolean
+  grassChanged: boolean,
+  /** Plants without a sprite LOD: the far chunks keep their 3D mesh (no plant distance mask). */
+  isSpriteless: (kind: number) => boolean = () => false
 ) => {
   const combine = (mask: Uint8Array) => {
     for (let chunk = 0; chunk < combined.length; chunk += 1)
@@ -102,6 +104,10 @@ export const refreshVisibleChunks = (
   for (const prop of props) {
     if (TREE_KIND_SET.has(prop.kind)) {
       show(prop, treeLod && treeVisibility ? combine(treeVisibility.mask) : null, treeChanged);
+      continue;
+    }
+    if (isSpriteless(prop.kind)) {
+      show(prop, null, false);
       continue;
     }
     show(prop, impostorReady && plantVisibility ? combine(plantVisibility.mask) : null, plantChanged);

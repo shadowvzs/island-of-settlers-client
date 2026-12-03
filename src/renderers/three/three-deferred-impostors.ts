@@ -132,7 +132,7 @@ export const createDeferredImpostors = (
   instances: PropInstances,
   uniforms: Record<string, IUniform>,
   isPresent: (sourceIndex: number) => boolean = () => true,
-  options: DeferredLayerOptions & { chunksX?: number } = {}
+  options: DeferredLayerOptions & { chunksX?: number; isSpriteKind?: (kind: number) => boolean } = {}
 ) => createDeferredLayer(bake, (baked): DeferredLayerParts => {
   const { albedo, albedoMips, height, normalMips, normals, width, wind } = baked.atlas;
   const maps = {
@@ -140,7 +140,8 @@ export const createDeferredImpostors = (
     normals: createAtlasTexture(normals, width, height, normalMips),
     wind: hasWinter(uniforms) ? createAtlasTexture(wind, width / 2, height / 2) : null
   };
-  const impostors = createImpostors(instances, baked, maps, uniforms, { chunksX: options.chunksX });
+  const impostors = createImpostors(instances, baked, maps, uniforms,
+    { chunksX: options.chunksX, isSpriteKind: options.isSpriteKind });
   return {
     caster: impostors.caster,
     dispose: () => {

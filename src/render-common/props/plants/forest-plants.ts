@@ -23,7 +23,14 @@ import {
   roundProfile,
   type Stem
 } from "./plant-parts";
-import { addFoliageCards, addShrubWood, growShrubGraph, type ShrubGraph } from "./shrub-graph";
+import {
+  addFoliageCards,
+  addShrubWood,
+  type CardFoliage,
+  growShrubGraph,
+  type ShrubGraph,
+  type ShrubShape
+} from "./shrub-graph";
 
 const BASE_SHADE = { floor: 0.36, reach: 0.18 };
 const BERRY_COLORS: Vec3[] = [
@@ -45,36 +52,35 @@ const addDeadLeaves = (builder: MeshBuilder, graph: ShrubGraph, count: number, r
   }
 };
 
+/** Branch graph recipe of the woody shrub (also the leaf library shrub's skeleton). */
+export const getWoodyShrubShape = (variant: number): ShrubShape => ({
+  branchStart: 0.3,
+  elevation: [0.75, 1.3],
+  foliagePerBranch: [1, 1],
+  primaries: [6, 7 + variant],
+  primaryLength: [0.32, 0.44],
+  rootSpread: 0.1,
+  secondaryBend: 0.05,
+  secondaries: [2, 3],
+  secondaryLength: [0.14, 0.2],
+  stretch: 1.25,
+  twigLength: [0.07, 0.11],
+  twigs: [2, 2]
+});
+
+const WOODY_SHRUB_FOLIAGE: CardFoliage = { cell: LEAF_SPRAY_RECTS[2]!, size: [0.2, 0.28], tint: CARD_TINTS.forest };
+
 /**
  * Woody forest shrub (hornbeam-hazel): several woody stems from the root crown, bare low down,
  * forking into branches and leafy twigs; overlapping sprays build a dense, rounded crown.
+ * `foliage` swaps the spray cards' cell and tint (the leaf library shrub); the geometry and the
+ * random sequence stay the same.
  */
-export const createWoodyShrub = (random: Random, variant: number) => {
+export const createWoodyShrub = (random: Random, variant: number, foliage = WOODY_SHRUB_FOLIAGE) => {
   const builder = new MeshBuilder();
-  const graph = growShrubGraph(
-    {
-      branchStart: 0.3,
-      elevation: [0.75, 1.3],
-      foliagePerBranch: [1, 1],
-      primaries: [6, 7 + variant],
-      primaryLength: [0.32, 0.44],
-      rootSpread: 0.1,
-      secondaryBend: 0.05,
-      secondaries: [2, 3],
-      secondaryLength: [0.14, 0.2],
-      stretch: 1.25,
-      twigLength: [0.07, 0.11],
-      twigs: [2, 2]
-    },
-    random
-  );
+  const graph = growShrubGraph(getWoodyShrubShape(variant), random);
   addShrubWood(builder, graph, { radius: 0.018, style: shaded(BARK.woody, random, BASE_SHADE) });
-  addFoliageCards(
-    builder,
-    graph.foliage,
-    { cell: LEAF_SPRAY_RECTS[2]!, size: [0.2, 0.28], tint: CARD_TINTS.forest },
-    random
-  );
+  addFoliageCards(builder, graph.foliage, foliage, random);
   addDeadLeaves(builder, graph, 3, random);
   return shapePlantMesh(builder.finish({ contactRadius: 0.36, flex: 0.35 }), "shrub", variant);
 };

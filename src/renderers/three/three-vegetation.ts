@@ -17,7 +17,9 @@ import type { GrowthFrame } from "../../render-common/growth/tree-growth";
 import { profileStep } from "../../render-common/load-profile";
 import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
+  isLodShrubKind,
   isPackPlantKind,
+  keepsLodShrub,
   toPlantSpriteSource,
   withoutPackTexture
 } from "../../render-common/props/pack-plant-kinds";
@@ -76,11 +78,12 @@ export const prefetchThreeVegetation = ({ builders }: RendererPrefetch) => {
  * plants bake their plant atlas level with the atlas' CPU copy, or their untextured stand-in
  * without it; `plantMeshIds` collects the meshes that sample the copy.
  */
-const keepImpostorMeshes = (meshes: PropMesh[], plantSprites: boolean, plantMeshIds: number[]) => {
+const keepImpostorMeshes = (meshes: PropMesh[], plantSprites: boolean, plantMeshIds: number[],
+  isSpriteKind: (kind: number) => boolean) => {
   const kept: PropMesh[] = [];
   meshes.forEach((mesh, meshId) => {
     const kind = getMeshKind(meshId);
-    if (!isImpostorKind(kind)) return;
+    if (!isSpriteKind(kind)) return;
     const plantSprite = plantSprites && isPackPlantKind(kind) && mesh.untexturedIndices !== undefined;
     if (plantSprite) plantMeshIds.push(meshId);
     kept[meshId] = plantSprite ? toPlantSpriteSource(mesh) : withoutPackTexture(mesh);
@@ -94,14 +97,31 @@ const getFoliageBakeAtlas = (atlas: PaintedTexture) => ({
   size: atlas.width
 });
 
+interface SpritePolicy {
+  isSpriteKind: (kind: number) => boolean;
+  /** Minimal: the LOD shrubs are drawn in 3D (thinned), not as sprites. */
+  lodShrubs: boolean;
+}
+
+/** Which kinds get sprites: every impostor kind, minus the 3D LOD shrubs where those are drawn. */
+const createSpritePolicy = (lodShrubs: boolean): SpritePolicy => ({
+  isSpriteKind: (kind) => isImpostorKind(kind) && !(lodShrubs && isLodShrubKind(kind)),
+  lodShrubs
+});
+
+/** Render-only thinning of the 3D LOD shrubs (deterministic per world prop). */
+const createInstanceFilter = (instances: PropInstances, policy: SpritePolicy) => (index: number) =>
+  !policy.lodShrubs || !isLodShrubKind(getMeshKind(instances.meshIds[index]!)) ||
+  keepsLodShrub(instances.sourceIndex[index]!);
+
 /** Sprite bake of the impostor meshes: pack plants from the plant atlas copy where it loaded. */
 const bakeImpostors = async (builders: ContentBuilders, meshes: PropMesh[], foliageAtlas: PaintedTexture,
-  plantPixels: PlantBakePixels | null, visualWinter: boolean) => {
+  plantPixels: PlantBakePixels | null, visualWinter: boolean, policy: SpritePolicy) => {
   const plantMeshIds: number[] = [];
-  const kept = keepImpostorMeshes(meshes, plantPixels !== null, plantMeshIds);
+  const kept = keepImpostorMeshes(meshes, plantPixels !== null, plantMeshIds, policy.isSpriteKind);
   const plant = plantPixels ? { ...plantPixels, meshIds: plantMeshIds } : undefined;
   const leafAtlas = { ...getFoliageBakeAtlas(foliageAtlas), plant };
-  const name = getSeasonalImpostorName(visualWinter);
+  const name = `${getSeasonalImpostorName(visualWinter)}${policy.lodShrubs ? "-3d-shrubs" : ""}`;
   return builders.bakeSprites(plantPixels ? name : `${name}-stand-ins`, kept, leafAtlas);
 };
 
@@ -190,6 +210,8 @@ export const createThreeVegetation = async (
     packPlantAtlas: Promise<PackPlantAtlas | null>;
     /** CPU copy of the plant atlas for the impostor bake; null bakes the untextured stand-ins. */
     plantBakePixels?: Promise<PlantBakePixels | null>;
+    /** Minimal: shrubs drawn as their light 3D level, thinned, instead of sprites (needs the atlas). */
+    lodShrubs?: boolean;
     /** R15a view atlas memory budget (MiB) of the preset. */
     treeViewAtlasMiB?: number;
     /** R15a possessed far trees as hemispherical view impostors ("off" keeps the iso sprites). */
@@ -206,8 +228,9 @@ export const createThreeVegetation = async (
   const sourceMeshes = await content.builders.propMeshes(PROP_MESH_SEED);
   const packAtlas = await content.packPlantAtlas;
   const meshes = packAtlas ? sourceMeshes : sourceMeshes.map(withoutPackTexture);
+  const spritePolicy = createSpritePolicy(content.lodShrubs === true && packAtlas !== null);
   const bake = content.firstFrame.then(async () => bakeImpostors(content.builders, sourceMeshes, foliageAtlas,
-    await (content.plantBakePixels ?? null), content.visualWinter === true));
+    await (content.plantBakePixels ?? null), content.visualWinter === true, spritePolicy));
   const propInstances = profileStep("prop instances", () => buildPropInstances(world, fog));
   const chunksX = Math.ceil(world.cellsX / CULL_CHUNK_CELLS);
   const chunksZ = Math.ceil(world.cellsZ / CULL_CHUNK_CELLS);
@@ -230,12 +253,13 @@ export const createThreeVegetation = async (
       propInstances,
       world.cellsX,
       propMaterials.forKind,
-      getMatureCapacities(propInstances)
+      getMatureCapacities(propInstances),
+      createInstanceFilter(propInstances, spritePolicy)
     )
   );
   const isPresent = (sourceIndex: number) => world.props.types[sourceIndex] !== PROP_REMOVED;
   const impostors = createDeferredImpostors(bake, propInstances, uniforms, isPresent,
-    { chunkMask, chunksX, warmup: content.impostorWarmup });
+    { chunkMask, chunksX, isSpriteKind: spritePolicy.isSpriteKind, warmup: content.impostorWarmup });
   const treeViews = content.treeViews && content.treeViews !== "off"
     ? createTreeViewLayer(propInstances, uniforms, {
       budgetBytes: (content.treeViewAtlasMiB ?? 0) * 1024 * 1024,
@@ -311,7 +335,8 @@ export const createThreeVegetation = async (
   const casterVisibility = createChunkVisibility(world.cellsX, world.cellsZ, {
     maxY: SHADOW_CASTER_MAX_Y
   });
-  const farLod = props.filter((prop) => isImpostorKind(prop.kind));
+  const farLod = props.filter((prop) => spritePolicy.isSpriteKind(prop.kind));
+  const isSpriteless = (kind: number) => spritePolicy.lodShrubs && isLodShrubKind(kind);
   // R08 per-cascade vegetation mask: the 3D tree and plant casters only exist within the plant and
   // tree distances (55), so only the detailed cascades draw them; the far cascade gets the sprites.
   for (const prop of props) prop.caster?.layers.set(SHADOW_NEAR_CASTER_LAYER);
@@ -391,7 +416,7 @@ export const createThreeVegetation = async (
     if (eyePosition) treeViews?.start();
     const viewTrees = eyeTreeLod && treeViews?.isReady() === true && treeViewsEnabled();
     refreshVisibleChunks(props, grass, visibility.visible, combined, treeVisibility, plantVisibility,
-      treeLod, impostorReady, grassVisibility, baseChanged, treeChanged, plantChanged, grassChanged);
+      treeLod, impostorReady, grassVisibility, baseChanged, treeChanged, plantChanged, grassChanged, isSpriteless);
     formationVegetation.update(visibility.visible, baseChanged, plantDetail);
     if (shadowFrustum) {
       // Keep near casters outside the main camera: their shadows can still land in the focus.
