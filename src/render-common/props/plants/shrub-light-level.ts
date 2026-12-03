@@ -163,28 +163,28 @@ export const buildShrubLightLevel = (graph: ShrubGraph, variant: number, leaves:
   return shadeByDepth(mesh, gain, DEPTH_LIGHT.lightTop);
 };
 
-/** A stem through every other path point (and its tip): half the rings, still along the path. */
-const everyOtherPoint = (stem: Stem): Stem => {
+/** A stem through every `step`th path point (and its tip): fewer rings, still along the path. */
+const alongPath = (stem: Stem, step: number): Stem => {
   const keep = stem.points.map((_, index) => index).filter((index) =>
-    index % 2 === 0 || index === stem.points.length - 1);
+    index % step === 0 || index === stem.points.length - 1);
   return { paths: keep.map((index) => stem.paths[index]!), points: keep.map((index) => stem.points[index]!) };
 };
 
 /**
- * Light level of an open shrub: its primaries, secondaries and twigs as three-sided stems (their
- * full path, so the leaves stay on them) carrying fewer, larger flat leaves of its own species
+ * Light level of an open shrub: its primaries and secondaries as three-sided stems (along their
+ * path, so the leaves stay on them; no twigs) carrying fewer, larger flat leaves of its own species
  * (shrub-leaves.ts), so it keeps its open, twiggy form.
  */
 export const buildLeafLightLevel = (graph: ShrubGraph, variant: number, leafing: ShrubLeafing,
   gain: Vec3, random: Random, options: LightLevelOptions) => {
   const builder = new MeshBuilder();
   const bark = shaded(options.bark, random);
-  const addLightStem = (stem: Stem, radius: number) =>
-    addStemTube(builder, everyOtherPoint(stem), [radius, radius * 0.4], 3, bark);
-  for (const stem of graph.primaries) addLightStem(stem, LOD_STEM_RADIUS);
-  for (const stem of graph.secondaries) addLightStem(stem, LOD_STEM_RADIUS * 0.45);
-  for (const stem of graph.twigs) addLightStem(stem, LOD_STEM_RADIUS * 0.25);
-  const records = addShrubLeaves(builder, graph, leafing, random);
+  const addLightStem = (stem: Stem, radius: number, step: number) =>
+    addStemTube(builder, alongPath(stem, step), [radius, radius * 0.4], 3, bark);
+  for (const stem of graph.primaries) addLightStem(stem, LOD_STEM_RADIUS, 3);
+  for (const stem of graph.secondaries) addLightStem(stem, LOD_STEM_RADIUS * 0.45, 3);
+  // Without the many short twigs (most of its cost) the leaves sit along the drawn stems.
+  const records = addShrubLeaves(builder, { ...graph, twigs: [] }, leafing, random);
   options.extras?.(builder, graph, random);
   const { contactRadius, flex } = options;
   const mesh = shadeByDepth(shapePlantMesh(builder.finish({ contactRadius, flex }), "shrub", variant), gain,

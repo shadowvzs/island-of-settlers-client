@@ -23,16 +23,13 @@ import {
   createLibraryBerryBush,
   createLibraryBroadleafShrub,
   createLibraryFieldShrub,
+  createLibraryRiverShrub,
   createWoodyShrubVariant
 } from "./plants/library-shrubs";
 import { createMushrooms } from "./plants/mushrooms";
 import { createCoverHerb, createWorldFern, createWorldHerb, createWorldTaro } from "./plants/pack-plants";
-import {
-  createReeds,
-  createRiverShrub,
-  createSedge,
-  createWillowShrub
-} from "./plants/riverbank-plants";
+import { createWillowShrub } from "./plants/river-shrubs";
+import { createReeds, createSedge } from "./plants/riverbank-plants";
 import { createSparseSwampTree } from "./plants/swamp-tree";
 import { createWaterLily } from "./plants/water-lily";
 import { COVER, getVariantCount, PROP_KIND_COUNT } from "./prop-mesh-layout";
@@ -101,7 +98,7 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.mushrooms]: createMushrooms,
   [PROP.reeds]: createReeds,
   [PROP.cattail]: createCattail,
-  [PROP.riverShrub]: createRiverShrub,
+  [PROP.riverShrub]: createLibraryRiverShrub,
   [PROP.willowShrub]: createWillowShrub,
   [PROP.sedge]: createSedge,
   [PROP.berryBush]: createLibraryBerryBush,

@@ -9,6 +9,7 @@ import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
 import { getLeafCell } from "./leaf-library";
 import { createLibraryShrub, type LibraryShrubRecipe, mergeMeshes, recordRandom } from "./library-shrub-builder";
 import { BARK, CARD_TINTS } from "./plant-colors";
+import { createRiverShrub, getRiverShrubShape } from "./river-shrubs";
 import { growShrubGraph } from "./shrub-graph";
 import { GLOSSY_LEAF, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
 import { buildShrubLightLevel, type LightLevelLeaves } from "./shrub-light-level";
@@ -107,3 +108,25 @@ const FIELD_RECIPE: LibraryShrubRecipe = {
 
 export const createLibraryFieldShrub = (random: Random, variant: number): PropMesh =>
   createLibraryShrub(FIELD_RECIPE, random, variant);
+
+/** River shrub leaf: a willow-like narrow olive leaf, a little longer than the field shrub's. */
+const RIVER_LEAF: ShrubLeaf = {
+  baseAtV1: true, cell: getLeafCell("herbLeaf"), posture: UPRIGHT_POSTURE, width: 0.8
+};
+
+/**
+ * River shrub: the broad, low dome of grey stems keeps its many twigs, dense with narrow olive
+ * leaves; the light level keeps the stems with fewer, larger leaves.
+ */
+const RIVER_RECIPE: LibraryShrubRecipe = {
+  body: { bark: BARK.grey, contactRadius: 0.38, flex: 0.4 },
+  build: createRiverShrub,
+  grow: (shape, random) => growShrubGraph(getRiverShrubShape(shape), random),
+  leafGain: [1.2, 0.94, 1],
+  leafing: { count: 520, leaf: RIVER_LEAF, length: 0.075 },
+  sparseLight: { count: 90, scale: 2.4 },
+  triangles: 3000
+};
+
+export const createLibraryRiverShrub = (random: Random, variant: number): PropMesh =>
+  createLibraryShrub(RIVER_RECIPE, random, variant);
