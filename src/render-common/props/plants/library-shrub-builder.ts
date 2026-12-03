@@ -63,7 +63,8 @@ const SINGLE_LEAF_GAIN: Vec3 = [1.1, 1.13, 1.35];
 /** Light level leaf vertex colour before the gain (neutral grey: the dressing's cap keeps it). */
 const LEAF_BASE: Vec3 = [0.8, 0.8, 0.8];
 const LIGHT_CELL = getLeafCell("glossyCluster");
-const LEAF_TRIANGLES = 4;
+/** Triangles per detailed leaf: folded, or flat (the small-leaved shrubs, twice the leaves). */
+const LEAF_TRIANGLES = { flat: 2, folded: 4 } as const;
 /** Keeps a fitted level just inside the envelope (float rounding). */
 const ENVELOPE_MARGIN = 0.9999;
 
@@ -154,7 +155,8 @@ export const fitIntoEnvelope = (lean: PropMesh, levels: PropMesh[]): PropMesh =>
 const buildDetailed = (recipe: LibraryShrubRecipe, random: Random, shape: number) => {
   let records: ReturnType<typeof addShrubLeaves> = [];
   const addLeaves: ShrubFoliageRecipe = (builder, graph, leafRandom) => {
-    const room = Math.floor((recipe.triangles - builder.triangleCount) / LEAF_TRIANGLES);
+    const perLeaf = recipe.leafing.flat ? LEAF_TRIANGLES.flat : LEAF_TRIANGLES.folded;
+    const room = Math.floor((recipe.triangles - builder.triangleCount) / perLeaf);
     const leafing = { ...recipe.leafing, count: Math.min(recipe.leafing.count, room) };
     records = addShrubLeaves(builder, graph, leafing, leafRandom);
   };

@@ -211,13 +211,32 @@ const SPRAY_FOLD = 0.4;
 /** The card's painted shoot starts this share of the card behind the twig end it continues. */
 const SPRAY_ANCHOR = 0.04;
 
+/** A spray's growth: on along its wood, turned a little outwards and up. */
+const getSprayGrowth = (point: FoliagePoint, centre: Vec3) => {
+  const outward = normalize(add(subtract(point.position, centre), [0, 0.3, 0]));
+  return { growth: normalize(add(add(point.heading, scale(outward, 0.45)), [0, 0.12, 0])), outward };
+};
+
+/**
+ * The sprays as real fine leaf-bearing shoots: one per foliage point, reaching as far as its
+ * painted card did (`length`), so leaves placed along them keep the sprayed crown's outline.
+ */
+export const growSprayShoots = (graph: ShrubGraph, length: Range, random: Random): Stem[] => {
+  const centre = centreOf(graph.foliage);
+  return graph.foliage.map((point) => branchFrom(
+    point,
+    { bend: -0.02, direction: getSprayGrowth(point, centre).growth, length: pick(length, random), steps: 1,
+      wobble: 0.12 },
+    random
+  ));
+};
+
 /**
  * Card pose: the painted shoot continues the wood it sits on (turned a little outwards and up),
  * the leaves face out of the crown and up towards the light, each at its own turn.
  */
 const getSprayPose = (point: FoliagePoint, centre: Vec3, random: Random) => {
-  const outward = normalize(add(subtract(point.position, centre), [0, 0.3, 0]));
-  const growth = normalize(add(add(point.heading, scale(outward, 0.45)), [0, 0.12, 0]));
+  const { growth, outward } = getSprayGrowth(point, centre);
   const turn = scale(randomPerpendicular(growth, random), 0.6);
   return { facing: normalize(add(add(outward, [0, 0.7, 0]), turn)), growth, outward };
 };

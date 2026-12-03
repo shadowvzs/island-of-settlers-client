@@ -2,7 +2,7 @@ import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import type { PropMesh } from "../mesh-builder";
 import { LIBRARY_SHRUB_VARIANT_COUNT } from "../pack-plant-kinds";
-import { BERRY_BUSH_SHAPE, createBerryBush } from "./berry-bush";
+import { BERRY_BUSH_SHAPE, createBerryBush, withLeafyShoots } from "./berry-bush";
 import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "./broadleaf-shrub";
 import { createFieldShrub, getFieldShrubShape } from "./field-shrub";
 import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
@@ -70,17 +70,18 @@ const RED_BARKED_LEAF: ShrubLeaf = { cell: getLeafCell("glossyGreen"), posture: 
 
 /**
  * Red-barked shrub (PROP.berryBush, fruitless): its open, twiggy red-barked dome keeps its form, with
- * many small oval leaves along the fine twigs; the light level keeps the stems with fewer, larger
- * leaves.
+ * an airy mass of ~1,100 small flat oval leaves (2 triangles each) along fine red shoots grown where
+ * its painted sprays sat (same reach); the light level keeps the stems with fewer, larger leaves.
  */
 const RED_BARKED_RECIPE: LibraryShrubRecipe = {
   body: { bark: BARK.red, contactRadius: 0.32, flex: 0.4 },
-  build: createBerryBush,
+  build: (random, variant, addFoliage) =>
+    createBerryBush(random, variant, addFoliage && withLeafyShoots(addFoliage)),
   grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
   leafGain: [0.95, 0.95, 1.05],
-  leafing: { count: 600, leaf: RED_BARKED_LEAF, length: 0.05 },
-  leanLight: { count: 22, scale: 3.4 },
-  sparseLight: { count: 100, scale: 1.7 },
+  leafing: { count: 1200, flat: true, leaf: RED_BARKED_LEAF, length: 0.042 },
+  leanLight: { count: 22, scale: 2.8 },
+  sparseLight: { count: 100, scale: 1.4 },
   triangles: 3000
 };
 
