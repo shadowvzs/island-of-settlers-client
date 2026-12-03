@@ -76,6 +76,10 @@ const RED_BARKED_RECIPE: LibraryShrubRecipe = {
 export const createLibraryBerryBush = (random: Random, variant: number): PropMesh =>
   createLibraryShrub(RED_BARKED_RECIPE, random, variant);
 
+/** Broadleaf shrub leaf: the deep green glossy leaf, a little longer, lifted on a short stalk. */
+const BROADLEAF_LEAF: ShrubLeaf = { ...GLOSSY_LEAF, petiole: { color: BROADLEAF_STEM_COLOR, share: 0.22 },
+  width: 0.85 };
+
 /**
  * Broadleaf shrub (jungle understory): its short stems carry rosettes of large glossy leaves
  * layered up to the stem tips, a low, wide and dense mound.
@@ -84,7 +88,8 @@ const BROADLEAF_RECIPE: LibraryShrubRecipe = {
   body: { bark: BROADLEAF_STEM_COLOR, contactRadius: 0.3, flex: 0.3 },
   build: createBroadleafShrub,
   grow: growBroadleafStems,
-  leafing: { count: 90, leaf: GLOSSY_LEAF, length: 0.16 },
+  leafGain: [0.95, 0.98, 1.2],
+  leafing: { count: 90, leaf: BROADLEAF_LEAF, length: 0.185 },
   triangles: 3000
 };
 

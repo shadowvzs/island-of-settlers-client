@@ -3,6 +3,7 @@ import type { AtlasRect } from "../../trees/foliage-atlas";
 import { cross, dot, type MeshBuilder, normalize, type PropMesh, type Vec3, type VertexStyle } from "../mesh-builder";
 import { add, scale, subtract } from "../tree-parts";
 import { getLeafCell } from "./leaf-library";
+import { addPetiole, type Petiole } from "./leaf-petiole";
 import { attachAlong, getHeading, type Stem } from "./plant-parts";
 import type { ShrubGraph } from "./shrub-graph";
 
@@ -65,6 +66,8 @@ export interface ShrubLeaf {
   /** The cell's leaf base lies at v1 (grows towards v0), against the library's usual v0. */
   baseAtV1?: boolean;
   cell: AtlasRect;
+  /** A visible stalk lifting the blade off its stem (detailed level). */
+  petiole?: Petiole;
   posture: LeafPosture;
   /** Card width per the cell's aspect (below 1: a narrower leaf). */
   width: number;
@@ -158,7 +161,7 @@ const getAspect = ({ cell, width }: ShrubLeaf) => ((cell.u1 - cell.u0) / (cell.v
 const FOLDED_COLUMNS = [0, 0.5, 1];
 const FLAT_COLUMNS = [0, 1];
 
-/** Leaf geometry options of one shrub level: the species leaf, folded (4 triangles) or flat (2). */
+/** Leaf geometry of one shrub level: the species leaf, folded (4 triangles) or flat (2). */
 interface LeafCard {
   flat: boolean;
   leaf: ShrubLeaf;
@@ -224,7 +227,9 @@ const addSiteLeaf = (builder: MeshBuilder, site: LeafSite, crown: Crown, leafing
   const jitter = 1 + (random() - 0.5) * 2 * LEAF_VALUE.jitter;
   const value = (LEAF_VALUE.inside + LEAF_VALUE.lift * outside) * jitter;
   const card = { flat: leafing.flat ?? false, leaf: leafing.leaf };
-  const first = addLeaf(builder, site.attach.position, pose, crown.centre, value, site.attach.path, card);
+  const petiole = card.flat ? undefined : card.leaf.petiole;
+  const base = addPetiole(builder, site.attach.position, pose.direction, pose.length, site.attach.path, petiole);
+  const first = addLeaf(builder, base, pose, crown.centre, value, site.attach.path, card);
   const id = Math.floor(random() * 256);
   const pivot = card.flat ? first : first + 1;
   return { depth: 1 - outside, first, id, last: builder.vertexCount, pivot, twig: site.along };

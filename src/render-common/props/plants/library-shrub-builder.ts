@@ -145,6 +145,14 @@ const getLeafGain = (recipe: LibraryShrubRecipe, shape: number): Vec3 => {
   return [tint[0] * species[0], tint[1] * species[1], tint[2] * species[2]];
 };
 
+/** Card light level tint: the shape tint, shifted as the species colour shifts the single leaf's. */
+const getCardTint = (recipe: LibraryShrubRecipe, shape: number): Vec3 => {
+  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
+  const species = recipe.leafGain ?? SINGLE_LEAF_GAIN;
+  const [red, green, blue] = SINGLE_LEAF_GAIN;
+  return [tint[0] * species[0] / red, tint[1] * species[1] / green, tint[2] * species[2] / blue];
+};
+
 /** The light level: crossed twig cards, or sparse flat leaves for the open shrubs. */
 const buildLight = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Random, shape: number) => {
   const options = recipe.body;
@@ -153,8 +161,7 @@ const buildLight = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Rando
     const leafing = { ...recipe.leafing, count, flat: true, length: recipe.leafing.length * scale };
     return buildLeafLightLevel(graph, shape, leafing, getLeafGain(recipe, shape), random, options);
   }
-  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
-  const leaves: LightLevelLeaves = { base: LEAF_BASE, cell: LIGHT_CELL, tint };
+  const leaves: LightLevelLeaves = { base: LEAF_BASE, cell: LIGHT_CELL, tint: getCardTint(recipe, shape) };
   return buildShrubLightLevel(graph, shape, leaves, random, options);
 };
 
