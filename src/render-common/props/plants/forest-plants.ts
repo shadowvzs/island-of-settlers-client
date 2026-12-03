@@ -2,6 +2,7 @@ import type { Random } from "../../../shared/world/rng";
 import { BIRCH, BROADLEAF } from "../../../shared/world/tree-forms";
 import { PROP } from "../../../shared/world/world-data";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
+import { DRAWN_TREE_MESH } from "../../trees/island-tree-mesh";
 import { SAPLING_STAGE } from "../../trees/tree-model";
 import { createIslandTreeStageMesh } from "../island-trees";
 import { MeshBuilder, normalize } from "../mesh-builder";
@@ -150,12 +151,17 @@ const SAPLING_TREES: readonly (readonly [number, number])[] = [
   [PROP.broadleafTree, BROADLEAF.oak],
   [PROP.birchTree, BIRCH.classic]
 ];
+
+/** Whether a sapling variant is a young birch (else a young oak). */
+export const isBirchSapling = (variant: number) =>
+  SAPLING_TREES[variant % SAPLING_TREES.length]![0] === PROP.birchTree;
+
 /**
  * Sapling (about one cell tall): the last sapling growth stage model of a birch or oak (tapering
  * bark trunk, connected limbs, the species' leaf sprays and wind), so a meadow sapling reads as the
- * tree it grows into.
+ * tree it grows into. `options` may swap the painted sprays (the leaf library sapling).
  */
-export const createSapling = (random: Random, variant: number) => {
+export const createSapling = (random: Random, variant: number, options = DRAWN_TREE_MESH) => {
   const [kind, form] = SAPLING_TREES[variant % SAPLING_TREES.length]!;
-  return createIslandTreeStageMesh(kind, SAPLING_STAGE, form, treeModelSeed(random));
+  return createIslandTreeStageMesh(kind, SAPLING_STAGE, form, treeModelSeed(random), options);
 };

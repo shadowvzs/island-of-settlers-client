@@ -320,8 +320,20 @@ const getSprayCell = (model: TreeModel, spray: FoliageSpray, cells: AtlasRect[])
   return isSaplingModel(model) && oakLeaf ? YOUNG_OAK_CELL : cells[spray.variant % cells.length]!;
 };
 
+/** A spray's place on the island mesh (island units): where its twig starts, grows and how far. */
+export interface IslandSpray {
+  growth: Vec3;
+  position: Vec3;
+  size: number;
+}
+
+/** Foliage in place of the painted spray cards (the leaf library saplings' real leaves). */
+export type IslandSprayFoliage = (builder: MeshBuilder, sprays: IslandSpray[], random: Random) => void;
+
 /** How an island tree mesh is built: the drawn look, or the shape an offline bake measures. */
 export interface IslandTreeMeshOptions {
+  /** Replaces the painted spray cards; the wood stays. */
+  addFoliage?: IslandSprayFoliage;
   /**
    * Broadleaf cards turn towards their spray's facing side (the drawn look). Off: every card keeps
    * the random turn about its growth, so a render-only card turn never moves the baked wildlife
@@ -376,6 +388,15 @@ const addSprays = (
   });
 };
 
+/** The painted spray cards, or the options' own foliage on the same sprays. */
+const addCrown = (builder: MeshBuilder, model: TreeModel, toIsland: Transform, units: number, random: Random,
+  options: IslandTreeMeshOptions) => {
+  if (!options.addFoliage) return addSprays(builder, model, toIsland, units, random, options);
+  const sprays = model.foliage.map(({ growth, position, size }) =>
+    ({ growth, position: toIsland(position), size: size * units }));
+  options.addFoliage(builder, sprays, random);
+};
+
 /** Broadleaf bend weights: mostly whole-tree sway, the limb ends a little more by their reach. */
 const BROADLEAF_WIND = { branch: 0.25, trunk: 0.8 } as const;
 /** Mature island trees stand about this tall (units); smaller ones bend proportionally less. */
@@ -408,7 +429,7 @@ export const createIslandTreeMesh = (
   const builder = new MeshBuilder();
   const toIsland: Transform = (point) => scale(point, units);
   addWood(builder, model, toIsland, units, random);
-  addSprays(builder, model, toIsland, units, random, options);
+  addCrown(builder, model, toIsland, units, random, options);
   const mesh = applyTreeWind(builder.finish(), model.look?.wind ?? BROADLEAF_WIND);
   return scaleSwayToHeight(mesh);
 };

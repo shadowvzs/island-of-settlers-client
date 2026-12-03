@@ -6,6 +6,7 @@ import {
   addCurvedTube,
   growLimb,
   type LimbOptions,
+  randomPerpendicular,
   scale,
   subtract,
   taper} from "../tree-parts";
@@ -72,6 +73,25 @@ export const getHeading = (stem: Stem, fraction: number): Vec3 => {
   const ahead = attachAlong(stem, Math.min(1, fraction + 0.05)).position;
   const behind = attachAlong(stem, Math.max(0, fraction - 0.05)).position;
   return normalize(subtract(ahead, behind));
+};
+
+/** Side shoots per leafy shoot (one each way): where they fork and their share of its length. */
+const SIDE_SHOOT = { at: [0.3, 0.55], length: 0.6, spread: 0.9 } as const;
+
+/**
+ * A fine leafy shoot with a side shoot forking off each way, so leaves placed along the three
+ * spread like a leaf spray (the leaf library's real shoots in place of painted spray cards).
+ */
+export const forkShoot = (shoot: Stem, random: Random): Stem[] => {
+  const length = distance(shoot.points[shoot.points.length - 1]!, shoot.points[0]!);
+  const side = randomPerpendicular(getHeading(shoot, 0.5), random);
+  const sides = [side, scale(side, -1)].map((out) => {
+    const fraction = SIDE_SHOOT.at[0] + random() * (SIDE_SHOOT.at[1] - SIDE_SHOOT.at[0]);
+    const direction = normalize(add(getHeading(shoot, fraction), scale(out, SIDE_SHOOT.spread)));
+    return branchFrom(attachAlong(shoot, fraction),
+      { bend: 0.01, direction, length: length * SIDE_SHOOT.length, steps: 1, wobble: 0.1 }, random);
+  });
+  return [shoot, ...sides];
 };
 
 /** Tapered woody or green stem tube (rings carry the stem path: no flutter). */

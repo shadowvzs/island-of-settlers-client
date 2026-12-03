@@ -1,12 +1,11 @@
 import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
-import { MeshBuilder, normalize } from "../mesh-builder";
-import { add, randomPerpendicular, scale, subtract } from "../tree-parts";
+import { MeshBuilder } from "../mesh-builder";
 import { BASE_SHADE } from "./forest-plants";
 import type { ShrubFoliageRecipe } from "./library-shrub-builder";
 import { BARK, CARD_TINTS, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
-import { addStemTube, attachAlong, branchFrom, getHeading, type Stem } from "./plant-parts";
+import { addStemTube, forkShoot } from "./plant-parts";
 import {
   addFoliageCards,
   addShrubWood,
@@ -48,22 +47,6 @@ const LEAFY_SHOOT_RADII: [number, number] = [0.0018, 0.0008];
  * Leaf library foliage on real fine red shoots grown where the painted sprays sat: all its many
  * small leaves crowd along them (not the bare wood), keeping the sprayed crown's airy mass and outline.
  */
-/** Side shoots per leafy shoot (one each way), where they fork and their share of its length. */
-const SIDE_SHOOT = { at: [0.3, 0.55], length: 0.6, spread: 0.9 } as const;
-
-/** A leafy shoot with a side shoot forking off each way, so its leaves spread like the painted spray. */
-const forkShoot = (shoot: Stem, random: Random): Stem[] => {
-  const length = Math.hypot(...subtract(shoot.points[shoot.points.length - 1]!, shoot.points[0]!));
-  const side = randomPerpendicular(getHeading(shoot, 0.5), random);
-  const sides = [side, scale(side, -1)].map((out) => {
-    const fraction = SIDE_SHOOT.at[0] + random() * (SIDE_SHOOT.at[1] - SIDE_SHOOT.at[0]);
-    const direction = normalize(add(getHeading(shoot, fraction), scale(out, SIDE_SHOOT.spread)));
-    return branchFrom(attachAlong(shoot, fraction),
-      { bend: 0.01, direction, length: length * SIDE_SHOOT.length, steps: 1, wobble: 0.1 }, random);
-  });
-  return [shoot, ...sides];
-};
-
 export const withLeafyShoots = (addLeaves: ShrubFoliageRecipe): ShrubFoliageRecipe => (builder, graph, random) => {
   const shoots = growSprayShoots(graph, LEAFY_SHOOT_LENGTH, random).flatMap((shoot) => forkShoot(shoot, random));
   const bark = shaded(BARK.red, random, BASE_SHADE);
