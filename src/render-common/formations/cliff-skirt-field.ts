@@ -84,10 +84,19 @@ const LITE_ROUNDING = 0.05;
 const SOLID_TOP_REACH: readonly [number, number] = [0.5, 1];
 /** Wall rise (two levels) from which the face gets its full relief. */
 const FULL_RELIEF_RISE = 2.2;
-/** Outward flare (cells) of a full-height wall's face at its foot: the farthest any height of the face stands out. */
-const FOOT_FLARE = 0.18;
-/** The farthest (cells) a face stands out past its break line: the lip offset and the full foot flare. */
-const FACE_LIMIT = LIP_OFFSET + FOOT_FLARE;
+/** Reach (cells) of a full-height wall's foot plinth past the lip offset: no height of the face stands farther. */
+const FOOT_REACH = 0.1;
+/** Depth (cells) and frequency (per cell) of the upright flutes down the foot plinth. */
+const FOOT_FLUTE_DEPTH = 0.08;
+const FOOT_FLUTE_FREQUENCY = 2.5;
+/** Heights over the foot (shape rises) over which the plinth gives way to the face's relief. */
+const FOOT_PLINTH: readonly [number, number] = [0.06, 0.45];
+
+/** The face's relief over the foot plinth: the plinth at the foot, the relief higher up, never past the plinth. */
+const standOnPlinth = (relief: number, footed: number, standing: number) =>
+  clamp(footed + (relief - footed) * standing, SKIRT_MARGIN, footed);
+/** The farthest (cells) a face stands out past its break line: the lip offset and the full foot plinth. */
+const FACE_LIMIT = LIP_OFFSET + FOOT_REACH;
 /** Least lip-to-foot rise (height units) that counts as a wall. */
 const MIN_RISE = 0.3;
 /** Scale of the meshed field (block and facet relief make it change a little faster than a true distance). */
@@ -134,7 +143,7 @@ export interface CliffSkirtField {
   distance: SignedDistance;
   /** The meshed field (scaled, see FIELD_SCALE). */
   sdf: SignedDistance;
-  /** Minimal's calmer slab: the margin and foot flare without the jointed relief (scaled like `sdf`). */
+  /** Minimal's calmer slab: the margin and foot plinth without the jointed relief (scaled like `sdf`). */
   liteSdf: SignedDistance;
   /** Per-block tone, 0..1. */
   toneAt: (x: number, y: number, z: number) => number;
@@ -310,28 +319,28 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
   };
   /**
    * How far the face stands outside the break line at a height (never under the margin): crisp jointed relief that
-   * calms toward the lip (a thin rim under the top tile) and a small flare at the foot. `foot` and `lip` are the
-   * heights over the foot and under the lip in shape rises (a tall wall keeps a low wall's ends, relief between).
+   * calms toward the lip (a thin rim under the top tile) and runs down into a fluted plinth at the foot. `foot` and
+   * `lip` are the heights over the foot and under the lip in shape rises (a tall wall keeps a low wall's ends).
    */
   const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, depth: number,
     lite: boolean) => {
-    const footReach = FOOT_FLARE * clamp(rise / FULL_RELIEF_RISE, 0.45, 1);
-    const flare = footReach * (1 - smoothstep(0.05, 0.3, foot));
-    // footed rock: no height stands farther out than the calm foot (an arch or a sheet over the ground otherwise)
-    const footed = LIP_OFFSET + footReach;
-    // the relief varies around the lip's line: calm at the lip (the drawn top's edge row lies in it) and right above
-    // the foot (no ledge just over the ground)
-    const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth) *
-      smoothstep(0.02, 0.18, foot);
+    // footed rock: the foot stands on the ground as a plinth at the face's full reach, fluted down its height (upright
+    // flutes, no face turned up to the sky); no height stands farther out than the plinth under it (an arch or a
+    // sheet over the ground otherwise), so jutting blocks run straight down into it
+    const flutes = valueNoise2(x * FOOT_FLUTE_FREQUENCY, z * FOOT_FLUTE_FREQUENCY, seed + 7);
+    const footed = LIP_OFFSET + FOOT_REACH * clamp(rise / FULL_RELIEF_RISE, 0.45, 1) - FOOT_FLUTE_DEPTH * flutes;
+    const standing = smoothstep(FOOT_PLINTH[0], FOOT_PLINTH[1], foot);
+    // the relief calms at the lip (the drawn top's edge row lies in it)
+    const calm = smoothstep(0.05, 0.4, lip) * smoothstep(LIP_HOLD[0], LIP_HOLD[1], depth);
     const solid = smoothstep(SOLID_TOP_REACH[0], SOLID_TOP_REACH[1], at(grid.topReach, x, z));
     const scale = clamp(rise / FULL_RELIEF_RISE, 0.45, 1) * calm * solid;
     // the wall's own macro form (buttresses, ledges, fracture planes), shared by both sets: one silhouette
     const form = scale * character.formAt(x, y, z, { above: y - at(grid.low, x, z), rise: foot }, lite);
     // Minimal: the broad planar facets only (crisp planes around the same lip)
-    if (lite) return clamp(LIP_OFFSET + flare + form + scale * LITE_FACETS * broad(x, y, z), SKIRT_MARGIN, footed);
+    if (lite) return standOnPlinth(LIP_OFFSET + form + scale * LITE_FACETS * broad(x, y, z), footed, standing);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
       blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
-    return clamp(LIP_OFFSET + flare + form + scale * (Math.max(0, surface) - RELIEF_MEAN), SKIRT_MARGIN, footed);
+    return standOnPlinth(LIP_OFFSET + form + scale * (Math.max(0, surface) - RELIEF_MEAN), footed, standing);
   };
   const drawnGround = (x: number, z: number) => readDrawnGround(world, grid, x, z);
   const floorAt = (x: number, z: number, low: number) => footFloor ? Math.min(low, at(footFloor, x, z)) : low;

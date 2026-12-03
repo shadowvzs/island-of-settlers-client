@@ -141,6 +141,8 @@ const SHOULDER_SHADE = 0.6;
  * bare bend reads as a crisp dark lip.
  */
 const LITE_SHOULDER_SHADE = 0.85;
+/** Cavity shade of a wall's foot (both sets) and the heights over the ground (world units) over which it fades. */
+const FOOT_SHADE = Object.freeze({ amount: 0.65, height: [0.1, 0.8] as const });
 /**
  * The lip's roll-over under the top tile: shaded earth where the turf turns down into the rock (a bare pale roll read
  * as a light line around the top from behind). Soil share (mask.b), cavity, and the depth (world units) it fades over.
@@ -176,8 +178,10 @@ const bakeSkirtMasks = (field: CliffSkirtField, mesh: SdfMesh, terrain: RockTerr
     const occlusion = sdfOcclusion(field.distance, x, y, z, n, SKIRT_OCCLUSION.probe, SKIRT_OCCLUSION.gain);
     // the shoulder is weathered (matte, a little shaded), never a glossy white rim
     const shoulderShade = shoulder * (lite ? LITE_SHOULDER_SHADE : SHOULDER_SHADE);
+    // the foot is grounded: a little darker where it meets the ground (never a bright rim over the floor)
+    const footShade = FOOT_SHADE.amount * (1 - smoothstep(FOOT_SHADE.height[0], FOOT_SHADE.height[1], gap));
     const cavity = Math.max(occlusion, field.edgeAt(x, y, z) * 0.8, getOverhang(n[1]) * 0.6, shoulderShade,
-      roll * LIP_ROLL.shade);
+      roll * LIP_ROLL.shade, footShade);
     const moisture = terrain.moisture(x, z);
     // the top tile runs over the shoulder to the lip (bare, it reads as a rock ring around the top from above)
     mask.set([packTintByte(0.35 + 0.4 * field.toneAt(x, y, z), false), toByte(shoulder * upward), toByte(loose),
