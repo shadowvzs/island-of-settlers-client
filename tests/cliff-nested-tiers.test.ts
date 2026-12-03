@@ -12,10 +12,11 @@ import { isAnyCliffWallCell, measureCliffDistance } from "../src/shared/world/cl
 import { isInLevelWindow } from "../src/shared/world/editing/cliffs/cliff-ledges";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
+import { isRampCell } from "../src/shared/world/ramps";
 import { deriveSeed } from "../src/shared/world/rng";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
-import { brushStroke, flatWorld, SHEER } from "./helpers/cliff-world";
+import { brushStroke, flatWorld, rampedTierWorld, SHEER } from "./helpers/cliff-world";
 import {
   castRay, mergeScenes, sceneOf, showsHole, upwardOf, type Vec3, VIEW_DIRECTIONS
 } from "./helpers/ray-scene";
@@ -100,6 +101,9 @@ const roughStackWorld = () => {
 /** Distance (cells) from a wall cell within which grass roots are checked (the skirt grid's wall search). */
 const CLIFF_BAND = 3;
 
+const isOnRamp = (world: WorldData, x: number, z: number) =>
+  isRampCell(world, Math.floor(z) * world.cellsX + Math.floor(x));
+
 /**
  * Grass blade roots (the ring's samples blended bilinearly, as the blade shader does) that do not stand on the drawn
  * level ground under them: hanging down a face, floating over a notch or rooted in the rock.
@@ -134,7 +138,8 @@ const findStrayGrassRoots = (world: WorldData, [centreX, centreZ]: readonly [num
     roots += 1;
     const { drawn } = castRay(scene, [x, blend(0) + 3, z], [0, -1, 0]);
     const groundY = drawn ? blend(0) + 3 - drawn.distance : -Infinity;
-    const level = drawn !== null && upwardOf(scene, drawn.triangle) >= 0.7;
+    // a ramp's earth shoulder is a slope of its own (no wall's ground): its blades only stand on it
+    const level = drawn !== null && (isOnRamp(world, x, z) || upwardOf(scene, drawn.triangle) >= 0.7);
     if (!level || Math.abs(groundY - blend(0)) > 0.15) stray.push(`${x.toFixed(2)},${z.toFixed(2)}`);
   }
   return { roots, stray };
@@ -364,19 +369,20 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   });
 
   it.each([
-    ["terrace", terraceWorld, TEST_CENTRE], ["real terrace", realTerraceWorld, REAL_SPOT],
-    ["rough stack", roughStackWorld, TEST_CENTRE]
+    ["terrace", terraceWorld, TEST_CENTRE, 5000], ["real terrace", realTerraceWorld, REAL_SPOT, 5000],
+    ["rough stack", roughStackWorld, TEST_CENTRE, 5000], ["ramp", rampedTierWorld, TEST_CENTRE, 3000]
   ] as const)(
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
-    (_, createWorld, centre) => {
+    (_, createWorld, centre, leastRoots) => {
       const { roots, stray } = findStrayGrassRoots(createWorld(), centre);
-      expect(roots).toBeGreaterThan(5000);
+      expect(roots).toBeGreaterThan(leastRoots);
       expect(stray, stray.slice(0, 12).join("  ")).toEqual([]);
     }, 120_000);
 
   it.each([
     ["terrace", terraceWorld, "full", TEST_CENTRE], ["terrace", terraceWorld, "lite", TEST_CENTRE],
-    ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT]
+    ["real terrace", realTerraceWorld, "full", REAL_SPOT], ["real terrace", realTerraceWorld, "lite", REAL_SPOT],
+    ["ramp", rampedTierWorld, "full", TEST_CENTRE], ["ramp", rampedTierWorld, "lite", TEST_CENTRE]
   ] as const)(
     "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s, %s set)",
     (_, createWorld, set, centre) => {
@@ -388,7 +394,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   it.each([
     ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
     ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
-    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE]
+    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE],
+    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE]
   ] as const)("hangs no rock over the ground beside a wall (%s, %s set: no arch, no sheet without a foot)",
     (_, set, createWorld, centre) => {
       const { overhangs, samples } = findOverhangs(createWorld(), set, centre);
@@ -399,7 +406,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   it.each([
     ["terrace", "full", terraceWorld, TEST_CENTRE], ["terrace", "lite", terraceWorld, TEST_CENTRE],
     ["real terrace", "full", realTerraceWorld, REAL_SPOT], ["real terrace", "lite", realTerraceWorld, REAL_SPOT],
-    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE]
+    ["rough stack", "full", roughStackWorld, TEST_CENTRE], ["rough stack", "lite", roughStackWorld, TEST_CENTRE],
+    ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE]
   ] as const)("shows the game camera no see-through gap in the rock (%s, %s set, every camera turn)",
     (_, set, createWorld, centre) => {
       const gaps = findSeeThrough(createWorld(), set, centre);

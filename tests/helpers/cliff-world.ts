@@ -3,9 +3,11 @@ import { isLiftedVertex } from "../../src/shared/world/editing/cliffs/cliff-spik
 import {
   type CliffBrushSettings, createCliffStroke, getCliffDabRegion
 } from "../../src/shared/world/editing/cliffs/cliff-stroke";
+import { createRampSculpt } from "../../src/shared/world/editing/ramps/ramp-sculpt";
 import { applyStampChanges } from "../../src/shared/world/editing/terrain/terrain-apply";
-import type { TerrainEditState } from "../../src/shared/world/editing/terrain/terrain-edit-state";
+import { createTerrainEditState, type TerrainEditState } from "../../src/shared/world/editing/terrain/terrain-edit-state";
 import { EMPTY_REGION, unionRegions } from "../../src/shared/world/grid-geometry";
+import type { RampParams } from "../../src/shared/world/ramps";
 import type { WorldData } from "../../src/shared/world/world-data";
 import { huntingWorld } from "./hunting-world";
 
@@ -65,4 +67,24 @@ export const findLiftedSpikes = (world: WorldData, near?: ReadonlySet<number>) =
     }
   }
   return spikes;
+};
+
+/** The ramps applied as the editor queues them (one terrain batch job). */
+export const applyRamps = (world: WorldData, state: TerrainEditState, after: RampParams[]) =>
+  applyStampChanges(world, state, [], null, [], [createRampSculpt(world, world.ramps ?? [], after)]);
+
+/** Where the ramped tier's ramp starts on its top. */
+export const RAMP_TOP = { x: 30, z: 32 } as const;
+
+/** A ramp from inside a centred tier's top east down to the ground (16 cells of path). */
+export const createTestRamp = (overrides: Partial<RampParams> = {}): RampParams => ({
+  id: 1, landing: 1, path: [RAMP_TOP, { x: 37, z: 32.3 }, { x: 46, z: 32 }], profile: "eased", width: 4, ...overrides
+});
+
+/** A round tier of `levels` (radius 8, smooth outline) at the 64-cell map's centre with the test ramp down it. */
+export const rampedTierWorld = (levels = 3) => {
+  const world = flatWorld(), state = createTerrainEditState();
+  brushStroke(world, state, { ...SHEER, levels, radius: 8, roughness: 0 }, [{ x: 32, z: 32 }]);
+  applyRamps(world, state, [createTestRamp()]);
+  return world;
 };

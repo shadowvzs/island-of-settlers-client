@@ -10,6 +10,7 @@ import type { ThemeWeights } from "./generation/theme-field";
 import type { GroundPalette } from "./ground-palette";
 import type { MapDecoration } from "./map-decorations";
 import type { MarbleDeposit } from "./marble-deposit";
+import type { RampParams } from "./ramps";
 import type { FormationParams, RockType } from "./rock-formations";
 import type { MineZone, PlayableIslandLayout, PropSet, SunDirection, Waterfall } from "./world-data";
 
@@ -50,6 +51,10 @@ export interface MapContent {
    * massif, snow) read `height - cliffLift`, so a raised top stays ordinary land (cliff-relief.ts).
    */
   cliffLift?: Float32Array;
+  /** Height per vertex the ramps added (ramps.ts): removing or editing a ramp takes it off again. */
+  rampDelta?: Float32Array;
+  /** Ramp cover per cell (RAMP_CELL: surface or shoulder); covered wall cells read `RAMP_HIDDEN_WALL`. */
+  rampCell?: Uint8Array;
   /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
   authoredTreeAges?: Record<number, number>;
   authoredRivers?: AuthoredRiver[];
@@ -59,6 +64,8 @@ export interface MapContent {
   authoredDecorations?: MapDecoration[];
   /** Rock formations (terrain tiers plan v2, Goal B): authored parameters; meshes are derived. */
   rockFormations?: FormationParams[];
+  /** Ramps (terrain tiers plan v2, A2): authored paths; their heights and cells are the ramp layers. */
+  ramps?: RampParams[];
   /** Map-wide rock material of newly placed formations (owner Q19); absent: each kind's default. */
   rockMaterialDefault?: RockType;
   /** The never-decreasing map-authored object id counter shared by units, buildings and decorations. */

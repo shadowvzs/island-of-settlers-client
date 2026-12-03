@@ -1,5 +1,6 @@
 import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
+import { isRampCell } from "./ramps";
 
 /** What the relief reads: the heights and the Cliff brush's per-vertex lift (absent: no cliffs). */
 export interface ReliefInputs {
@@ -76,13 +77,19 @@ export const measureCliffDistance = (world: CliffLayers, x: number, z: number, r
 export const isNearCliffWall = (world: CliffLayers, x: number, z: number, reach: number,
   accepts: CliffCellTest = isAnyCliffWallCell) => measureCliffDistance(world, x, z, reach, accepts) < reach;
 
-/** Whether a vertex is a corner of a cliff wall cell (Terrain-tab brushes leave those vertices alone). */
-export const isCliffWallVertex = (world: GridSize & { cliffWall?: Uint8Array }, x: number, z: number) => {
-  if (!world.cliffWall) return false;
+type ShapedLayers = GridSize & { cliffWall?: Uint8Array; rampCell?: Uint8Array };
+
+/** Whether a cell is a cliff wall or part of a ramp: ground the Terrain-tab brushes never reshape (plan v2 Q1). */
+const isShapedCell = (world: ShapedLayers, cellX: number, cellZ: number) =>
+  isCliffWallCell(world, cellX, cellZ) || isRampCell(world, cellZ * world.cellsX + cellX);
+
+/** Whether a vertex is a corner of a cliff wall or ramp cell (Terrain-tab brushes leave those vertices alone). */
+export const isCliffWallVertex = (world: ShapedLayers, x: number, z: number) => {
+  if (!world.cliffWall && !world.rampCell) return false;
   for (let cellZ = z - 1; cellZ <= z; cellZ += 1) {
     if (cellZ < 0 || cellZ >= world.cellsZ) continue;
     for (let cellX = x - 1; cellX <= x; cellX += 1) {
-      if (cellX >= 0 && cellX < world.cellsX && isCliffWallCell(world, cellX, cellZ)) return true;
+      if (cellX >= 0 && cellX < world.cellsX && isShapedCell(world, cellX, cellZ)) return true;
     }
   }
   return false;

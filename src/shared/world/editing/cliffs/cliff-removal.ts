@@ -10,7 +10,7 @@ import { FORMATION_REACH } from "../formation-gameplay";
 import { removePropsWhere } from "../prop-removal";
 import { bakeTouchedStamps } from "../terrain/terrain-brush";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
-import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
+import { createCliffProtectedVertices, isCliffStrokeProtectedVertex } from "./cliff-protection";
 import { addSpikeVertices, isLiftedVertex } from "./cliff-spikes";
 import {
   type CliffDabResult, type CliffOutline, type CliffStyle, getSheerReach, isInsideSheerDab, writeVertexHeight
@@ -99,7 +99,7 @@ const listLiftedVertices = (world: WorldData, stroke: CliffRemovalStroke, point:
       if (inCell && isInsideSheerDab(stroke, point, x + 0.5, z + 0.5)) stroke.erased.add(z * world.cellsX + x);
       const vertex = z * stride + x;
       if (!isLiftedVertex(world.cliffLift, vertex) || !isInsideSheerDab(stroke, point, x, z)) continue;
-      if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) {
+      if (isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z)) {
         stroke.refusal ??= "blocked";
         continue;
       }
@@ -122,7 +122,7 @@ const trimRemovalSpikes = (world: WorldData, stroke: CliffRemovalStroke, cells: 
     }
   };
   addSpikeVertices(world, listCells, restoring, (x, z, nextToRestored) =>
-    !nextToRestored || isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
+    !nextToRestored || isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z));
 };
 
 /** Restores the vertices to their ground under the tier (height minus lift) and clears their lift. */

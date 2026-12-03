@@ -1,5 +1,6 @@
 import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
+import { isRampPoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
@@ -197,9 +198,11 @@ const upwardOf = (positions: Float32Array, a: number, b: number, c: number) => {
  * Which drawn terrain triangles the slab hides (rendering only): steep upright wall triangles with every vertex inside
  * the detailed and the lite slab, overhanging ones mostly inside it, and tops the upright folded over (facing down).
  * A top triangle is always drawn (terrain wins on tops: the slab's top keeps under it), so no hole opens where a slab
- * top dips; the open edge the cull leaves lies inside the rock at any camera angle.
+ * top dips; the open edge the cull leaves lies inside the rock at any camera angle. Ramp ground is never hidden: a
+ * wall ends beside it, where the coarse lite rock's rounded end need not cover the culled terrain.
  */
-export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Array) => {
+export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Array,
+  world: Pick<WorldData, "cellsX" | "cellsZ" | "rampCell">) => {
   const flags = new Int8Array(positions.length / 3).fill(-1);
   const isInside = (vertex: number) => {
     if (flags[vertex]! >= 0) return flags[vertex] === 1;
@@ -208,7 +211,13 @@ export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Ar
     flags[vertex] = Number(inside);
     return inside;
   };
+  const isOnRamp = (a: number, b: number, c: number) => {
+    const x = (positions[a * 3]! + positions[b * 3]! + positions[c * 3]!) / 3;
+    const z = (positions[a * 3 + 2]! + positions[b * 3 + 2]! + positions[c * 3 + 2]!) / 3;
+    return isRampPoint(world, x, z);
+  };
   return (a: number, b: number, c: number) => {
+    if (isOnRamp(a, b, c)) return false;
     const upward = upwardOf(positions, a, b, c);
     // a top the upright folded over (facing down) is never ground: the tops and the slab cover it
     if (upward <= -TOP_UPWARD) return true;

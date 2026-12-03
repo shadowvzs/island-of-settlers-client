@@ -1,4 +1,5 @@
 import { type CellRegion, expandRegion, forEachRegionCell, isRegionEmpty } from "../../grid-geometry";
+import { RAMP_HIDDEN_WALL } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { TerrainSculpt } from "../terrain/terrain-apply";
 import { applyCliffRemovalDab, type CliffRemovalStroke, getCliffRemovalDabRegion } from "./cliff-removal";
@@ -45,7 +46,7 @@ export const updateCliffRemovalWalls = (world: WorldData, stroke: CliffRemovalSt
   const newStyle = CLIFF_STYLES.indexOf(stroke.settings.style);
   forEachRegionCell(world, cells, (cell, x, z) => {
     const corners = readCorners(world, x, z);
-    if (!isAffectedCell(stroke, cell, corners)) return;
+    if (walls[cell] === RAMP_HIDDEN_WALL || !isAffectedCell(stroke, cell, corners)) return;
     const wasWall = walls[cell] === 1;
     const wall = isRemainingWall(world, corners, wasWall);
     walls[cell] = wall ? 1 : 0;

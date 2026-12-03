@@ -1,0 +1,80 @@
+/**
+ * Ramps (terrain tiers plan v2, 3.3-3.4, milestone A2): a path drawn from a raised tier's top down to the lower
+ * ground, with a width. The authored parameters are map content; the height change they make (`rampDelta`) and the
+ * cells they cover (`rampCell`) are saved world layers derived from them (ramp-apply.ts).
+ */
+
+export const RAMP_PROFILES = ["eased", "linear"] as const;
+export type RampProfile = typeof RAMP_PROFILES[number];
+
+export interface RampPoint {
+  x: number;
+  z: number;
+}
+
+export interface RampParams {
+  id: number;
+  /** Flat length (world units) at both ends before the slope starts. */
+  landing: number;
+  /** The drawn centreline (either direction; the higher end is the top). */
+  path: RampPoint[];
+  /** Eased: smootherstep along the path (soft start and end); linear: an even grade. */
+  profile: RampProfile;
+  /** Width (cells) of the walkable surface. */
+  width: number;
+}
+
+export const RAMP_LIMITS = {
+  landing: { max: 3, min: 0 },
+  /** Points of a stored path (the editor thins a freehand stroke to this). */
+  maxPoints: 128,
+  maxRamps: 64,
+  width: { max: 8, min: 3 }
+} as const;
+
+/** `rampCell` values: the walkable surface, and the shoulders that blend it into the ground beside it. */
+export const RAMP_CELL = { none: 0, shoulder: 2, surface: 1 } as const;
+
+/**
+ * Corner range rise (per cell) limits of a ramp surface cell (plan 3.3): up to 20 deg the usual rules apply,
+ * up to 33 deg it is road-only (no buildings, fields), steeper ramps are refused.
+ */
+export const RAMP_RISE = { buildable: 0.364, road: 0.65 } as const;
+
+/** `cliffWall` value of a wall cell a ramp covers: no wall while the ramp stands (back to 1 when it goes). */
+export const RAMP_HIDDEN_WALL = 2;
+
+export const DEFAULT_RAMP: Omit<RampParams, "id" | "path"> = { landing: 1, profile: "eased", width: 4 };
+
+const finiteIn = (value: unknown, min: number, max: number) =>
+  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+
+const validPath = (path: unknown, width: number, height: number) =>
+  Array.isArray(path) && path.length >= 2 && path.length <= RAMP_LIMITS.maxPoints &&
+  path.every(point => typeof point === "object" && point !== null &&
+    finiteIn((point as RampPoint).x, 0, width) && finiteIn((point as RampPoint).z, 0, height));
+
+const validRamp = (ramp: RampParams, width: number, height: number) =>
+  Number.isInteger(ramp.id) && ramp.id >= 0 && RAMP_PROFILES.includes(ramp.profile) &&
+  finiteIn(ramp.width, RAMP_LIMITS.width.min, RAMP_LIMITS.width.max) &&
+  finiteIn(ramp.landing, RAMP_LIMITS.landing.min, RAMP_LIMITS.landing.max) && validPath(ramp.path, width, height);
+
+/** Load-time check of the map content list (bounds, enums, counts). */
+export const validRamps = (value: unknown, width: number, height: number): value is RampParams[] =>
+  Array.isArray(value) && value.length <= RAMP_LIMITS.maxRamps &&
+  value.every(ramp => typeof ramp === "object" && ramp !== null && validRamp(ramp as RampParams, width, height));
+
+export const listRamps = (world: { ramps?: RampParams[] }): readonly RampParams[] => world.ramps ?? [];
+
+/** Whether a cell is part of a ramp (its surface or a shoulder). */
+export const isRampCell = (world: { rampCell?: Uint8Array }, cell: number) =>
+  (world.rampCell?.[cell] ?? RAMP_CELL.none) !== RAMP_CELL.none;
+
+/** Whether a world point lies on a ramp cell (clamped to the map): the cliff upright and drawn ground leave it. */
+export const isRampPoint = (world: { cellsX: number; cellsZ: number; rampCell?: Uint8Array }, x: number,
+  z: number) => {
+  if (!world.rampCell) return false;
+  const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
+  const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
+  return isRampCell(world, cellZ * world.cellsX + cellX);
+};

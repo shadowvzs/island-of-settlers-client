@@ -1,4 +1,5 @@
 import { type CellRegion, expandRegion, forEachRegionCell, isInRegion, isRegionEmpty } from "../../grid-geometry";
+import { RAMP_HIDDEN_WALL } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { CliffStroke } from "./cliff-stroke";
 import {
@@ -100,6 +101,7 @@ export const updateCliffWalls = (world: WorldData, stroke: CliffStroke): CellReg
   const walls = (world.cliffWall ??= new Uint8Array(world.cellsX * world.cellsZ));
   const styles = (world.cliffStyle ??= new Uint8Array(world.cellsX * world.cellsZ));
   forEachRegionCell(world, cells, (cell, x, z) => {
+    if (walls[cell] === RAMP_HIDDEN_WALL) return;
     const wasWall = walls[cell] === 1;
     const wall = wasWall ? keepsWall(world, x, z) : isNewWall(world, stroke, x, z);
     walls[cell] = wall ? 1 : 0;

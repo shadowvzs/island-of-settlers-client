@@ -1,0 +1,176 @@
+import { smoothstep01 } from "../../noise";
+import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE, type RampParams, type RampProfile } from "../../ramps";
+import type { WorldData } from "../../world-data";
+import type { EditRefusal } from "../edit-refusal";
+import { RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_SHOULDER } from "./constants";
+import { createRampCentreline, projectOnCentreline, type RampCentreline } from "./ramp-path";
+import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
+
+/** The heights along a ramp: its top and foot height, and which end of the drawn path is the top. */
+interface RampEnds {
+  bottom: number;
+  reversed: boolean;
+  top: number;
+}
+
+/** A ramp shaped over a window: its new heights and cells, or why it may not stand. */
+export interface RampShape {
+  /** Height from the ramp's top to its foot (0 when its ends are refused). */
+  drop: number;
+  /** New height per changed window vertex. */
+  heights: Map<number, number>;
+  refusal: EditRefusal | null;
+  /** Surface and shoulder cells (window cells). */
+  cells: Map<number, number>;
+  /** Corner range rise of every surface cell (window cells): the slope heat map. */
+  rises: Map<number, number>;
+}
+
+/** Mean Cliff brush lift of a world cell's corners (which tier the cell lies on). */
+const getCellLift = (world: WorldData, x: number, z: number) => {
+  if (!world.cliffLift) return 0;
+  const stride = world.cellsX + 1, corner = z * stride + x;
+  return [corner, corner + 1, corner + stride, corner + stride + 1]
+    .reduce((sum, vertex) => sum + world.cliffLift![vertex]!, 0) / 4;
+};
+
+/** A path end's cell clamped into the window (ends sit inside it: the window is the path's bounds plus reach). */
+const toWindowCell = (window: RampWindow, x: number, z: number) => ({
+  x: Math.min(window.region.maxX, Math.max(window.region.minX, Math.floor(x))) - window.region.minX,
+  z: Math.min(window.region.maxZ, Math.max(window.region.minZ, Math.floor(z))) - window.region.minZ
+});
+
+/**
+ * The ramp's top (the highest corner of the raised end's cell) and foot (the lowest corner of the lower end's
+ * cell), or null unless one end lies on a tier at least half a level above the other.
+ */
+const readRampEnds = (world: WorldData, window: RampWindow, ramp: RampParams): RampEnds | null => {
+  const first = ramp.path[0]!, last = ramp.path[ramp.path.length - 1]!;
+  const firstLift = getCellLift(world, Math.floor(first.x), Math.floor(first.z));
+  const lastLift = getCellLift(world, Math.floor(last.x), Math.floor(last.z));
+  const reversed = lastLift > firstLift;
+  const [upper, lower] = reversed ? [last, first] : [first, last];
+  if (Math.abs(firstLift - lastLift) < RAMP_MIN_DROP) return null;
+  const upperCell = toWindowCell(window, upper.x, upper.z), lowerCell = toWindowCell(window, lower.x, lower.z);
+  const top = readWindowCorners(window, upperCell.x, upperCell.z).high;
+  const bottom = readWindowCorners(window, lowerCell.x, lowerCell.z).low;
+  return top - bottom >= RAMP_MIN_DROP ? { bottom, reversed, top } : null;
+};
+
+/** Arc length (world units) within which a point counts as at an end of the centreline. */
+const END_EPSILON = 1e-6;
+
+const smootherstep = (value: number) => value * value * value * (value * (value * 6 - 15) + 10);
+
+/** The share of the drop reached at `along` from the top (flat landings at both ends). */
+const getDropShare = (profile: RampProfile, landing: number, length: number, along: number) => {
+  const share = Math.min(1, Math.max(0, (along - landing) / (length - 2 * landing)));
+  return profile === "eased" ? smootherstep(share) : share;
+};
+
+/** How far the shoulder beside the surface reaches where the ramp lies `step` above or below the ground. */
+const getShoulderReach = (step: number) =>
+  Math.min(RAMP_SHOULDER.maxReach, Math.max(RAMP_SHOULDER.minReach, Math.abs(step) / RAMP_SHOULDER.grade));
+
+interface ShapeContext {
+  ends: RampEnds;
+  halfWidth: number;
+  line: RampCentreline;
+  ramp: RampParams;
+}
+
+/** Whether a point lies past either end of the centreline (a ramp ends square: no cap, no shoulder there). */
+const isPastEnd = (line: RampCentreline, along: number) => along <= END_EPSILON || along >= line.length - END_EPSILON;
+
+/** The ramp's height for a window vertex, or null where it leaves the ground as it is. */
+const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, x: number, z: number) => {
+  const { ends, halfWidth, line, ramp } = context;
+  const { along, distance } = projectOnCentreline(line, x, z);
+  if (distance > halfWidth + RAMP_SHOULDER.maxReach || isPastEnd(line, along)) return null;
+  const fromTop = ends.reversed ? line.length - along : along;
+  const target = ends.top + (ends.bottom - ends.top) * getDropShare(ramp.profile, ramp.landing, line.length, fromTop);
+  const ground = window.heights[vertex]!;
+  if (distance <= halfWidth) return target;
+  const reach = getShoulderReach(target - ground);
+  if (distance >= halfWidth + reach) return null;
+  return target + (ground - target) * smoothstep01((distance - halfWidth) / reach);
+};
+
+/** The new heights of the window's vertices the ramp moves. */
+const shapeHeights = (context: ShapeContext, window: RampWindow) => {
+  const heights = new Map<number, number>();
+  for (let vertex = 0; vertex < window.heights.length; vertex += 1) {
+    const x = window.region.minX + (vertex % window.stride), z = window.region.minZ + Math.floor(vertex / window.stride);
+    const height = shapeVertex(context, window, vertex, x, z);
+    if (height !== null && Math.abs(height - window.heights[vertex]!) > RAMP_CHANGE_EPSILON) heights.set(vertex, height);
+  }
+  return heights;
+};
+
+/** Surface cells (centre on the walkable width), shoulder cells (a corner moved) and each surface cell's rise. */
+const classifyCells = (context: ShapeContext, window: RampWindow, heights: Map<number, number>) => {
+  const cells = new Map<number, number>(), rises = new Map<number, number>();
+  const columns = window.stride - 1, rows = window.heights.length / window.stride - 1;
+  for (let z = 0; z < rows; z += 1) {
+    for (let x = 0; x < columns; x += 1) {
+      const corner = z * window.stride + x;
+      const corners = [corner, corner + 1, corner + window.stride, corner + window.stride + 1];
+      const centre = projectOnCentreline(context.line, window.region.minX + x + 0.5, window.region.minZ + z + 0.5);
+      const surface = centre.distance <= context.halfWidth && !isPastEnd(context.line, centre.along);
+      if (!surface && !corners.some(vertex => heights.has(vertex))) continue;
+      cells.set(z * columns + x, surface ? RAMP_CELL.surface : RAMP_CELL.shoulder);
+      if (!surface) continue;
+      const values = corners.map(vertex => heights.get(vertex) ?? window.heights[vertex]!);
+      rises.set(z * columns + x, Math.max(...values) - Math.min(...values));
+    }
+  }
+  return { cells, rises };
+};
+
+/** Why the shaped ramp may not stand: water under it, a surface cell steeper than 33 deg, a protected object. */
+const findShapeRefusal = (world: WorldData, window: RampWindow, shape: Omit<RampShape, "drop" | "refusal">,
+  isProtected: (vertex: number) => boolean): EditRefusal | null => {
+  for (const [vertex, height] of shape.heights) {
+    const worldVertex = toWorldVertex(world, window, vertex);
+    if (world.waterDepth[worldVertex]! > 0 || height < world.waterSurface[worldVertex]!) return "water";
+    if (isProtected(worldVertex)) return "blocked";
+  }
+  for (const rise of shape.rises.values()) if (rise > RAMP_RISE.road) return "rampSteep";
+  return null;
+};
+
+const refusedShape = (refusal: EditRefusal, drop = 0): RampShape =>
+  ({ cells: new Map(), drop, heights: new Map(), refusal, rises: new Map() });
+
+/**
+ * One ramp shaped over the window's current ground (the ground without ramps, or with the ramps before it in the
+ * list): its surface follows the eased or linear profile from the top to the foot along the smoothed path; the
+ * shoulders blend it into the ground beside it.
+ */
+export const shapeRamp = (world: WorldData, window: RampWindow, ramp: RampParams,
+  isProtected: (vertex: number) => boolean): RampShape => {
+  const line = createRampCentreline(ramp.path);
+  const ends = line && readRampEnds(world, window, ramp);
+  if (!line || !ends) return refusedShape("rampEnds");
+  const drop = ends.top - ends.bottom;
+  if (line.length - 2 * ramp.landing <= 1) return refusedShape("rampSteep", drop);
+  const context: ShapeContext = { ends, halfWidth: ramp.width / 2, line, ramp };
+  const heights = shapeHeights(context, window);
+  const shape = { drop, heights, ...classifyCells(context, window, heights) };
+  return { ...shape, refusal: findShapeRefusal(world, window, shape, isProtected) };
+};
+
+/**
+ * Writes a shaped ramp into the window: heights and deltas, its cells, and every wall it covers hidden (the wall
+ * skirt stands only where the ground is the tier's own: a wall ends where the ramp's shoulder starts).
+ */
+export const writeRampShape = (window: RampWindow, shape: RampShape) => {
+  for (const [vertex, height] of shape.heights) {
+    window.delta[vertex] = window.delta[vertex]! + height - window.heights[vertex]!;
+    window.heights[vertex] = height;
+  }
+  for (const [cell, kind] of shape.cells) {
+    if (window.cells[cell] !== RAMP_CELL.surface) window.cells[cell] = kind;
+    if (window.walls[cell] === 1) window.walls[cell] = RAMP_HIDDEN_WALL;
+  }
+};

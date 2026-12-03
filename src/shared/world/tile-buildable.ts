@@ -1,6 +1,7 @@
 import { TILE_BUILDABLE, type TileBuildable,tileMaterialEntries } from "@shared/catalog";
 
 import { type CellRegion, forEachRegionCell, getCellCount, type GridSize } from "./grid-geometry";
+import { RAMP_CELL, RAMP_RISE } from "./ramps";
 import { tileMaterialCode } from "./tile-materials";
 import { MATERIAL_COUNT, type WorldData } from "./world-data";
 
@@ -110,9 +111,25 @@ export const getTileRules = (world: Pick<WorldData, "cellsX" | "splat" | "tileOv
   };
 };
 
+/** Highest minus lowest corner height of a cell. */
+const getCellRise = (world: Pick<WorldData, "cellsX" | "heights">, cell: number) => {
+  const stride = world.cellsX + 1, corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
+  const corners = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => world.heights[vertex]!);
+  return Math.max(...corners) - Math.min(...corners);
+};
+
+/**
+ * A ramp surface cell steeper than 20 deg is road-only (plan 3.3: a hard cap, never relaxed by a painted rule):
+ * no buildings, no fields; roads as its tile allows.
+ */
+const capRampCell = (world: WorldData, cell: number, rules: ReturnType<typeof getTileRules>) => {
+  if (world.rampCell?.[cell] !== RAMP_CELL.surface || getCellRise(world, cell) <= RAMP_RISE.buildable) return rules;
+  return { access: rules.access & TILE_ACCESS.road, buildable: TILE_BUILDABLE.none };
+};
+
 /** Writes both policy layers of one cell: its override, else its dominant material's catalog rules. */
 const refreshCell = (world: WorldData, cell: number) => {
-  const { access, buildable } = getTileRules(world, cell);
+  const { access, buildable } = capRampCell(world, cell, getTileRules(world, cell));
   if (world.tileBuildable) world.tileBuildable[cell] = buildable;
   if (world.tileAccess) world.tileAccess[cell] = access;
 };

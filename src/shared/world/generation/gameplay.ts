@@ -25,7 +25,7 @@ const BLOCKING_PROPS = new Set<number>([
 export const isBlockingProp = (type: number) => BLOCKING_PROPS.has(type);
 
 export interface GameplayInputs {
-  /** Cliff brush wall mask (cell layer, 1 = wall): those cells block like a cliff at any slope. */
+  /** Cliff brush wall mask (cell layer, 1 = wall; a ramp's covered wall is not one): those block at any slope. */
   cliffWall?: Uint8Array;
   /** Rock formation footprint (rock-formation-footprint.ts): those cells block like a cliff. */
   formationFootprint?: Uint8Array;
@@ -70,7 +70,7 @@ export const getCellTerrain = (
   const slopeClass = toSlopeClass(heights.max - heights.min);
   if (depth.max > 0.05) return { blocking: BLOCKING.water, slopeClass };
   const cell = cellZ * grid.cellsX + cellX;
-  if (inputs.formationFootprint?.[cell] || inputs.cliffWall?.[cell]) return { blocking: BLOCKING.cliff, slopeClass };
+  if (inputs.formationFootprint?.[cell] || inputs.cliffWall?.[cell] === 1) return { blocking: BLOCKING.cliff, slopeClass };
   return { blocking: slopeClass === SLOPE.cliff ? BLOCKING.cliff : BLOCKING.free, slopeClass };
 };
 

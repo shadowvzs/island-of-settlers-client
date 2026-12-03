@@ -1,6 +1,7 @@
 import { hasCliffCells, isCliffFaceCell, measureCliffDistance } from "../../shared/world/cliff-relief";
 import { CLIFF_LEVEL_HEIGHT } from "../../shared/world/constants";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
+import { isRampPoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import { sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
 import { createSkirtGrids } from "../formations/cliff-skirt-steps";
@@ -85,6 +86,12 @@ export const createCliffDrawnGround = (world: WorldData): CliffDrawnGround => {
   const point: CliffDrawnPoint = { grows: true, level: 0 };
   return (x, z) => {
     if (measureCliffDistance(world, x, z, WALL_REACH, isCliffFaceCell) >= WALL_REACH) return undefined;
+    // a ramp's ground beside a wall's end: bare (the wall's moved foot and the ramp's slope meet there)
+    if (isRampPoint(world, x, z)) {
+      point.grows = false;
+      point.level = sampleSmooth(world, world.heights, x, z);
+      return point;
+    }
     const grids = gridsAt(x, z), height = grids.length > 1 ? sampleSmooth(world, world.heights, x, z) : 0;
     // nested tiers: a step's hidden skirt hides the point whatever the others draw there (a narrow ledge's ground
     // at the upper foot), else the top of the step whose break line lies nearest; ground well under a step's foot

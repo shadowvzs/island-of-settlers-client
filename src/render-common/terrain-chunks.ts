@@ -174,7 +174,7 @@ export const buildChunk = (
   const steps = mode === "water"
     ? createWaterStepSplitter(attributes, snapWaterSteps(world, attributes, vertexCount))
     : null;
-  const hides = cliffField ? createCliffSlabCull(cliffField, attributes.positions) : null;
+  const hides = cliffField ? createCliffSlabCull(cliffField, attributes.positions, world) : null;
   const indices = buildIndices(attributes, columns, rows, steps, hides);
   if (indices.length === 0) return null;
   const extra = steps?.extra ?? [];

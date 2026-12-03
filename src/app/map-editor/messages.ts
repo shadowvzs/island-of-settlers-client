@@ -1793,6 +1793,18 @@ export const MAP_EDITOR_MESSAGES = {
       id: "mapEditor.refusal.quarryRock",
       message: "A quarry rock has no free ground beside the wall to move to: its spot stays at its old height."
     }),
+    rampEnds: msg({
+      id: "mapEditor.refusal.rampEnds",
+      message: "Draw the ramp from a raised cliff top down to the lower ground below it."
+    }),
+    rampRock: msg({
+      id: "mapEditor.refusal.rampRock",
+      message: "A quarry rock stands on the ramp's path: move it or draw the ramp beside it."
+    }),
+    rampSteep: msg({
+      id: "mapEditor.refusal.rampSteep",
+      message: "Too steep for a ramp: draw a longer path (roads fit up to 33 degrees)."
+    }),
     river: msg({
       id: "mapEditor.refusal.river",
       message: "Not in a river or other fresh water."
@@ -2079,6 +2091,74 @@ export const MAP_EDITOR_MESSAGES = {
       style: msg({
         id: "mapEditor.cliffs.tooltips.style",
         message: "Wall look: Cliff draws a jointed rock face, Boulders a slope of stacked rocks with a mossy foot."
+      })
+    }
+  },
+  ramps: {
+    help: msg({
+      id: "mapEditor.ramps.help",
+      message: "Draw a ramp from a raised cliff top down to the lower ground: drag a path, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
+    }),
+    section: msg({ id: "mapEditor.ramps.section", message: "Ramps" }),
+    actions: {
+      apply: msg({ id: "mapEditor.ramps.actions.apply", message: "Apply the fields to the selected ramp" }),
+      draw: msg({
+        id: "mapEditor.ramps.actions.draw",
+        message: "Draw a ramp: drag from a cliff top down to the ground, or click points"
+      }),
+      remove: msg({ id: "mapEditor.ramps.actions.remove", message: "Delete the selected ramp" })
+    },
+    captions: {
+      apply: msg({ id: "mapEditor.ramps.captions.apply", message: "Apply" }),
+      draw: msg({ id: "mapEditor.ramps.captions.draw", message: "Ramp" }),
+      remove: msg({ id: "mapEditor.ramps.captions.remove", message: "Delete" })
+    },
+    fields: {
+      landing: msg({ id: "mapEditor.ramps.fields.landing", message: "Landing length (0–3 cells)" }),
+      placed: msg({ id: "mapEditor.ramps.fields.placed", message: "Placed ramps" }),
+      profile: msg({ id: "mapEditor.ramps.fields.profile", message: "Slope profile" }),
+      width: msg({ id: "mapEditor.ramps.fields.width", message: "Width (3–8 cells)" })
+    },
+    labels: {
+      landing: msg({ id: "mapEditor.ramps.labels.landing", message: "Landing" }),
+      profile: msg({ id: "mapEditor.ramps.labels.profile", message: "Profile" }),
+      width: msg({ id: "mapEditor.ramps.labels.width", message: "Width" })
+    },
+    tooltips: {
+      landing: msg({
+        id: "mapEditor.ramps.tooltips.landing",
+        message: "Flat length at the top and the foot before the slope starts (0–3 cells)."
+      }),
+      profile: msg({
+        id: "mapEditor.ramps.tooltips.profile",
+        message: "Eased starts and ends gently (steepest in the middle); Linear keeps one even slope."
+      }),
+      width: msg({ id: "mapEditor.ramps.tooltips.width", message: "Walkable width of the ramp in cells (3–8)." })
+    },
+    profiles: {
+      eased: msg({ id: "mapEditor.ramps.profiles.eased", message: "Eased" }),
+      linear: msg({ id: "mapEditor.ramps.profiles.linear", message: "Linear" })
+    },
+    option: msg({ id: "mapEditor.ramps.option", message: "Ramp {number}" }),
+    hints: {
+      applied: msg({ id: "mapEditor.ramps.hints.applied", message: "Ramp applied." }),
+      click: msg({
+        id: "mapEditor.ramps.hints.click",
+        message: "Drag from a cliff top down to the ground, or click points and click the last one again. Esc cancels."
+      }),
+      invalid: msg({
+        id: "mapEditor.ramps.hints.invalid",
+        message: "Check the ramp fields: width 3–8 and landing 0–3 cells."
+      }),
+      length: msg({
+        id: "mapEditor.ramps.hints.length",
+        message: "Path {length} cells, drop {drop}: buildable from {buildable} cells, road-only from {road} cells."
+      }),
+      limit: msg({ id: "mapEditor.ramps.hints.limit", message: "The map already has the most ramps it can hold." }),
+      removed: msg({ id: "mapEditor.ramps.hints.removed", message: "Ramp deleted." }),
+      unreachable: msg({
+        id: "mapEditor.ramps.hints.unreachable",
+        message: "Ramp applied. {count} buildable cells still cannot be reached from the start."
       })
     }
   },

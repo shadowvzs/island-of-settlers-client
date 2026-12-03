@@ -39,3 +39,11 @@ const isSettlementVertex = (world: WorldData, x: number, z: number) => {
 /** Whether the Cliff brush must leave the vertex alone (authored or live settlement objects). */
 export const isCliffProtectedVertex = (world: WorldData, authored: ReadonlySet<number>, x: number, z: number) =>
   authored.has(z * (world.cellsX + 1) + x) || isSettlementVertex(world, x, z);
+
+/** Whether a ramp shapes the vertex (the ramp tool edits it; brushes and Cliff strokes leave it alone). */
+const isRampVertex = (world: WorldData, x: number, z: number) =>
+  (world.rampDelta?.[z * (world.cellsX + 1) + x] ?? 0) !== 0;
+
+/** Whether a Cliff stroke must leave the vertex alone: objects on it, or a ramp shaping it. */
+export const isCliffStrokeProtectedVertex = (world: WorldData, authored: ReadonlySet<number>, x: number,
+  z: number) => isCliffProtectedVertex(world, authored, x, z) || isRampVertex(world, x, z);

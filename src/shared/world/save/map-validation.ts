@@ -15,6 +15,7 @@ import { validGroundPalette } from "../ground-palette";
 import { validMapDecorations } from "../map-decorations";
 import { isMapScenario } from "../map-scenario";
 import { validMarbleDeposits } from "../marble-deposit";
+import { RAMP_CELL, RAMP_HIDDEN_WALL, validRamps } from "../ramps";
 import { isRockType, validRockFormations } from "../rock-formations";
 import { convertRetiredScenarioBanditSites } from "../scenario-bandit-sites";
 import { getFormArchetype, getFormCompetition } from "../tree-forms";
@@ -158,6 +159,8 @@ export const checkMapHeader = (header: unknown): MapHeader => {
     throw new MapFileError(`${MAP_DAMAGED} (rockFormations)`);
   if (content.rockMaterialDefault !== undefined && !isRockType(content.rockMaterialDefault))
     throw new MapFileError(`${MAP_DAMAGED} (rockMaterialDefault)`);
+  if (content.ramps !== undefined && !validRamps(content.ramps, header.cellsX as number, header.cellsZ as number))
+    throw new MapFileError(`${MAP_DAMAGED} (ramps)`);
   if (content.nextAuthoredObjectId !== undefined && !isAuthoredObjectCounter(content.nextAuthoredObjectId))
     throw new MapFileError(`${MAP_DAMAGED} (nextAuthoredObjectId)`);
   if (!validAuthoredObjectIds({
@@ -215,9 +218,14 @@ const hasValidZoneIds = (mineZone: LayerArray, zoneCount: number) =>
   mineZone.every((id) => id <= zoneCount);
 
 /** Content checks the renderers rely on: known prop types, mine zone ids with a record. */
-/** Cliff wall cells are 0 or 1, styles a known look; the lift is a finite height within the brush's reach. */
+/**
+ * Cliff wall cells are 0, 1 or a wall a ramp covers, styles a known look; the lift is a finite height within the
+ * brush's reach; ramp cells a known cover and ramp deltas finite.
+ */
 const hasValidCliffLayers = (layers: Map<string, LayerArray>) =>
-  !layers.get("cliffWall")?.some(value => value > 1) &&
+  !layers.get("cliffWall")?.some(value => value > RAMP_HIDDEN_WALL) &&
+  !layers.get("rampCell")?.some(value => value > RAMP_CELL.shoulder) &&
+  !layers.get("rampDelta")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT) &&
   !layers.get("cliffStyle")?.some(value => value >= CLIFF_STYLES.length) &&
   !layers.get("cliffLift")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT);
 

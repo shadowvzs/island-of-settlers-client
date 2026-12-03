@@ -8,7 +8,7 @@ import {
   applyTerrainBrush, bakeTouchedStamps, terrainBrushBounds, type TerrainBrushStroke
 } from "../terrain/terrain-brush";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
-import { createCliffProtectedVertices, isCliffProtectedVertex } from "./cliff-protection";
+import { createCliffProtectedVertices, isCliffStrokeProtectedVertex } from "./cliff-protection";
 import {
   CLIFF_EDGE_NOISE, CLIFF_MODES, CLIFF_SEA_CLEARANCE, CLIFF_SHORE_HEIGHT, type CLIFF_STYLES, LIFT_EPSILON,
   MAX_CLIFF_TOP_HEIGHT, RAISE_BRUSH_STEP, WATER_DEPTH_EPSILON
@@ -124,7 +124,7 @@ const listFreshSheerVertices = (world: WorldData, stroke: CliffStroke, point: Gr
     for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
       const vertex = z * stride + x;
       if (stroke.changed.has(vertex) || !isInsideSheerDab(stroke, point, x, z)) continue;
-      if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) {
+      if (isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z)) {
         stroke.refusal ??= "blocked";
         continue;
       }
@@ -249,7 +249,7 @@ const noteAutoRefusal = (world: WorldData, stroke: CliffStroke, point: GroundPoi
   for (let z = cells.minZ; z <= cells.maxZ + 1 && !stroke.refusal; z += 1) {
     for (let x = cells.minX; x <= cells.maxX + 1; x += 1) {
       if (DMath.hypot(x - point.x, z - point.z) >= stroke.settings.radius) continue;
-      if (isCliffProtectedVertex(world, stroke.protectedVertices, x, z)) { stroke.refusal = "blocked"; break; }
+      if (isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z)) { stroke.refusal = "blocked"; break; }
     }
   }
 };
@@ -261,7 +261,7 @@ const applyAutoDab = (world: WorldData, state: TerrainEditState, stroke: CliffSt
   noteAutoRefusal(world, stroke, point, cells);
   const before = copyRegionHeights(world, cells);
   const result = applyTerrainBrush(world, state, brush,
-    (x, z) => !isCliffProtectedVertex(world, stroke.protectedVertices, x, z));
+    (x, z) => !isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z));
   addAutoLift(world, state, stroke, cells, before);
   return result;
 };
