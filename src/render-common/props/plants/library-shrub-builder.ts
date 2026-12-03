@@ -3,7 +3,13 @@ import type { MeshBuilder, PropMesh, Vec3 } from "../mesh-builder";
 import { getLeafCell } from "./leaf-library";
 import type { ShrubGraph } from "./shrub-graph";
 import { addShrubLeaves, createLeafAttribute, type ShrubLeafing } from "./shrub-leaves";
-import { buildShrubLightLevel, type LightLevelBody, type LightLevelLeaves, shadeByDepth } from "./shrub-light-level";
+import {
+  buildLeafLightLevel,
+  buildShrubLightLevel,
+  type LightLevelBody,
+  type LightLevelLeaves,
+  shadeByDepth
+} from "./shrub-light-level";
 
 /**
  * Leaf library shrubs: a previous procedural shrub's skeleton and wood with individually placed
@@ -31,7 +37,14 @@ export interface LibraryShrubRecipe {
   grow: (shape: number, random: Random) => ShrubGraph;
   /** Parts besides the leaves (berries) of the detailed and the light level, per shape. */
   extras?: { detailed: ShrubExtras; light: ShrubExtras };
+  /** Species colour of the detailed leaves over the shape tint (default: the deep green glossy leaf's). */
+  leafGain?: Vec3;
   leafing: ShrubLeafing;
+  /**
+   * Open shrubs: a light level of fewer, larger flat leaves of the same species on light stems
+   * (keeps their open form) instead of crossed twig cards.
+   */
+  sparseLight?: { count: number; scale: number };
   /** Triangle budget of the detailed level: fewer leaves where the wood leaves less room. */
   triangles: number;
 }
@@ -127,10 +140,29 @@ const buildDetailed = (recipe: LibraryShrubRecipe, random: Random, shape: number
     records = addShrubLeaves(builder, graph, leafing, leafRandom);
     recipe.extras?.detailed(builder, graph, leafRandom, shape);
   };
-  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
-  const gain: Vec3 = [tint[0] * SINGLE_LEAF_GAIN[0], tint[1] * SINGLE_LEAF_GAIN[1], tint[2] * SINGLE_LEAF_GAIN[2]];
-  const mesh = shadeByDepth(recipe.build(random, shape, addLeaves), gain);
+  const mesh = shadeByDepth(recipe.build(random, shape, addLeaves), getLeafGain(recipe, shape));
   return { ...mesh, leaves: createLeafAttribute(mesh, records) };
+};
+
+/** The detailed leaves' gain: the shape tint times the species colour. */
+const getLeafGain = (recipe: LibraryShrubRecipe, shape: number): Vec3 => {
+  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
+  const species = recipe.leafGain ?? SINGLE_LEAF_GAIN;
+  return [tint[0] * species[0], tint[1] * species[1], tint[2] * species[2]];
+};
+
+/** The light level: crossed twig cards, or sparse flat leaves for the open shrubs. */
+const buildLight = (recipe: LibraryShrubRecipe, graph: ShrubGraph, random: Random, shape: number) => {
+  const options = { ...recipe.body, extras: (builder: MeshBuilder, lightGraph: ShrubGraph, lightRandom: Random) =>
+    recipe.extras?.light(builder, lightGraph, lightRandom, shape) };
+  if (recipe.sparseLight) {
+    const { count, scale } = recipe.sparseLight;
+    const leafing = { ...recipe.leafing, count, flat: true, length: recipe.leafing.length * scale };
+    return buildLeafLightLevel(graph, shape, leafing, getLeafGain(recipe, shape), random, options);
+  }
+  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
+  const leaves: LightLevelLeaves = { base: LEAF_BASE, cell: LIGHT_CELL, tint };
+  return buildShrubLightLevel(graph, shape, leaves, random, options);
 };
 
 /** Leaf library shrub of one shape (see the module comment). */
@@ -139,11 +171,7 @@ export const createLibraryShrub = (recipe: LibraryShrubRecipe, random: Random, s
   const standIn = recipe.build(tape.record, shape);
   const graph = recipe.grow(shape, tape.replay());
   const detailed = buildDetailed(recipe, tape.replay(), shape);
-  const tint = SHAPE_TINTS[shape % SHAPE_TINTS.length]!;
-  const leaves: LightLevelLeaves = { base: LEAF_BASE, cell: LIGHT_CELL, tint };
-  const light = buildShrubLightLevel(graph, shape, leaves, tape.replay(),
-    { ...recipe.body, extras: (builder, lightGraph, lightRandom) =>
-      recipe.extras?.light(builder, lightGraph, lightRandom, shape) });
+  const light = buildLight(recipe, graph, tape.replay(), shape);
   const standInCore = standIn.indices.subarray(0, standIn.coreIndexCount ?? standIn.indices.length);
   const { levels, ...merged } = mergeMeshes([detailed, light, { ...standIn, indices: standInCore }]);
   return { ...merged, indices: levels[0]!, lodMinimalIndices: levels[1]!, untexturedIndices: levels[2]! };

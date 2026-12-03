@@ -2,12 +2,15 @@ import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import type { PropMesh } from "../mesh-builder";
 import { LIBRARY_SHRUB_VARIANT_COUNT } from "../pack-plant-kinds";
-import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "./broadleaf-shrub";
 import { BERRY_BUSH_SHAPE, createBerryBush, LIBRARY_BERRIES } from "./berry-bush";
+import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "./broadleaf-shrub";
+import { createFieldShrub, getFieldShrubShape } from "./field-shrub";
 import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
+import { getLeafCell } from "./leaf-library";
 import { createLibraryShrub, type LibraryShrubRecipe, mergeMeshes, recordRandom } from "./library-shrub-builder";
 import { BARK, CARD_TINTS } from "./plant-colors";
 import { growShrubGraph } from "./shrub-graph";
+import { GLOSSY_LEAF, type ShrubLeaf, UPRIGHT_POSTURE } from "./shrub-leaves";
 import { buildShrubLightLevel, type LightLevelLeaves } from "./shrub-light-level";
 
 /**
@@ -31,7 +34,7 @@ const WOODY_RECIPE: LibraryShrubRecipe = {
   body: WOODY_BODY,
   build: createWoodyShrub,
   grow: (shape, random) => growShrubGraph(getWoodyShrubShape(shape), random),
-  leafing: { count: 500, length: 0.17 },
+  leafing: { count: 500, leaf: GLOSSY_LEAF, length: 0.17 },
   triangles: 3000
 };
 
@@ -61,7 +64,7 @@ const BERRY_RECIPE: LibraryShrubRecipe = {
   build: createBerryBush,
   grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
   extras: LIBRARY_BERRIES,
-  leafing: { count: 420, length: 0.13 },
+  leafing: { count: 420, leaf: GLOSSY_LEAF, length: 0.13 },
   triangles: 2300
 };
 
@@ -76,9 +79,31 @@ const BROADLEAF_RECIPE: LibraryShrubRecipe = {
   body: { bark: BROADLEAF_STEM_COLOR, contactRadius: 0.3, flex: 0.3 },
   build: createBroadleafShrub,
   grow: growBroadleafStems,
-  leafing: { count: 90, length: 0.16 },
+  leafing: { count: 90, leaf: GLOSSY_LEAF, length: 0.16 },
   triangles: 3000
 };
 
 export const createLibraryBroadleafShrub = (random: Random, variant: number): PropMesh =>
   createLibraryShrub(BROADLEAF_RECIPE, random, variant);
+
+/** Field shrub leaf: a small, narrow, fresh green lanceolate leaf (its petiole at the cell top). */
+const FIELD_LEAF: ShrubLeaf = {
+  baseAtV1: true, cell: getLeafCell("herbLeaf"), posture: UPRIGHT_POSTURE, width: 1
+};
+
+/**
+ * Field shrub: its few short open stems keep their twiggy form, with small narrow fresh leaves along
+ * the twigs and branch ends in airy sprays; the light level keeps the stems with fewer, larger leaves.
+ */
+const FIELD_RECIPE: LibraryShrubRecipe = {
+  body: { bark: BARK.woody, contactRadius: 0.26, flex: 0.3 },
+  build: createFieldShrub,
+  grow: (shape, random) => growShrubGraph(getFieldShrubShape(shape), random),
+  leafGain: [0.96, 0.95, 1.12],
+  leafing: { count: 220, leaf: FIELD_LEAF, length: 0.052 },
+  sparseLight: { count: 36, scale: 1.7 },
+  triangles: 3000
+};
+
+export const createLibraryFieldShrub = (random: Random, variant: number): PropMesh =>
+  createLibraryShrub(FIELD_RECIPE, random, variant);

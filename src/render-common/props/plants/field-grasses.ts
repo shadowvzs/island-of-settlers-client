@@ -1,12 +1,11 @@
 import type { Random } from "../../../shared/world/rng";
 import { randomInRange } from "../../../shared/world/rng";
 import { rgb } from "../../color";
-import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import { MeshBuilder, normalize, type Vec3 } from "../mesh-builder";
 import { add, fromAngles } from "../tree-parts";
 import { addRosette } from "./field-flowers";
 import { addHeadBody } from "./flower-heads";
-import { BARK, CARD_TINTS, FIELD_GREENS, FOREST_GREENS, pickTone, shaded } from "./plant-colors";
+import { BARK, FIELD_GREENS, FOREST_GREENS, pickTone, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
 import {
   addBlade,
@@ -18,7 +17,6 @@ import {
   getTip,
   growStem,
   horizontal} from "./plant-parts";
-import { addFoliageCards, addShrubWood, growShrubGraph } from "./shrub-graph";
 
 const ROOT: Attach = { path: 0, position: [0, -0.01, 0] };
 const GRASS_SHADE = { floor: 0.5, reach: 0.1 };
@@ -360,34 +358,4 @@ export const createFieldWeed = (random: Random, variant: number) => {
     );
   }
   return builder.finish({ flex: 0.35 });
-};
-
-/** Low field shrub: two to five short stems, small foliage clusters, wider than tall. */
-export const createFieldShrub = (random: Random, variant: number) => {
-  const builder = new MeshBuilder();
-  const graph = growShrubGraph(
-    {
-      branchStart: 0.35,
-      elevation: [0.45, 0.85],
-      foliagePerBranch: [1, 2],
-      primaries: [2 + variant, 3 + variant],
-      primaryLength: [0.2, 0.28],
-      rootSpread: 0.06,
-      secondaryBend: 0.04,
-      secondaries: [1, 2],
-      secondaryLength: [0.1, 0.14],
-      stretch: 1.3,
-      twigLength: [0.05, 0.08],
-      twigs: [1, 1]
-    },
-    random
-  );
-  addShrubWood(builder, graph, { radius: 0.016, style: shaded(BARK.woody, random) });
-  addFoliageCards(
-    builder,
-    graph.foliage,
-    { cell: LEAF_SPRAY_RECTS[1]!, size: [0.11, 0.15], tint: CARD_TINTS.field },
-    random
-  );
-  return shapePlantMesh(builder.finish({ contactRadius: 0.26, flex: 0.3 }), "shrub", variant);
 };

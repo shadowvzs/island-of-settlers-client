@@ -54,12 +54,13 @@ describe("pack plant detail levels", () => {
   });
 
   it.each([
-    ["woody shrub", PROP.bush, LIBRARY_SHRUB_VARIANT_COUNT, 130],
-    ["berry bush", PROP.berryBush, 3, 280],
-    ["broadleaf shrub", PROP.broadleafShrub, 3, 130]
+    ["woody shrub", PROP.bush, LIBRARY_SHRUB_VARIANT_COUNT, 130, "glossyDark"],
+    ["berry bush", PROP.berryBush, 3, 280, "glossyDark"],
+    ["broadleaf shrub", PROP.broadleafShrub, 3, 130, "glossyDark"],
+    ["field shrub", PROP.fieldShrub, 3, 300, "herbLeaf"]
   ] as const)("dresses the previous %s skeleton with individual library leaves, sprites from its light level",
-    (_, kind, libraryVariants, lightTriangles) => {
-      const leaf = getLeafCell("glossyDark");
+    (_, kind, libraryVariants, lightTriangles, leafCell) => {
+      const leaf = getLeafCell(leafCell);
       expect(isPackPlantKind(kind)).toBe(true);
       expect(isLodShrubKind(kind)).toBe(true);
       for (const shrub of variantsOf(kind).slice(0, libraryVariants)) {
@@ -105,8 +106,8 @@ describe("pack plant detail levels", () => {
   });
 
   it("leaves the other kinds untouched without the atlas", () => {
-    const fieldShrub = createPropMesh(SEED, PROP.fieldShrub, 0);
-    expect(isPackPlantKind(PROP.fieldShrub)).toBe(false);
-    expect(withoutPackTexture(fieldShrub)).toBe(fieldShrub);
+    const reeds = createPropMesh(SEED, PROP.reeds, 0);
+    expect(isPackPlantKind(PROP.reeds)).toBe(false);
+    expect(withoutPackTexture(reeds)).toBe(reeds);
   });
 });

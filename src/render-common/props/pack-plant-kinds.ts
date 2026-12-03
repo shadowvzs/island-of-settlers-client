@@ -8,10 +8,11 @@ import type { PropMesh } from "./mesh-builder";
  * untextured stand-in.
  */
 const PACK_PLANT_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafHerb,
-  PROP.broadleafShrub, PROP.bush, PROP.fern, PROP.taro]);
+  PROP.broadleafShrub, PROP.bush, PROP.fern, PROP.fieldShrub, PROP.taro]);
 
 /** Shrubs that Minimal draws as their light 3D level instead of a baked sprite (render-only). */
-const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafShrub, PROP.bush]);
+const LOD_SHRUB_KINDS: ReadonlySet<number> = new Set([PROP.berryBush, PROP.broadleafShrub, PROP.bush,
+  PROP.fieldShrub]);
 
 export const isLodShrubKind = (kind: number) => LOD_SHRUB_KINDS.has(kind);
 

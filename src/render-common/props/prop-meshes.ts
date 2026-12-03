@@ -11,7 +11,6 @@ import { createFlowerClump, createThistle, createWildflower } from "./plants/fie
 import {
   createClover,
   createDryTuft,
-  createFieldShrub,
   createFieldWeed,
   createSavannaGrass,
   createSeedGrass,
@@ -23,6 +22,7 @@ import { createFern, createSapling, getUnderstoryFernShape } from "./plants/fore
 import {
   createLibraryBerryBush,
   createLibraryBroadleafShrub,
+  createLibraryFieldShrub,
   createWoodyShrubVariant
 } from "./plants/library-shrubs";
 import { createMushrooms } from "./plants/mushrooms";
@@ -110,7 +110,7 @@ const RECIPES: Record<number, (random: Random, variant: number) => PropMesh> = {
   [PROP.broadleafHerb]: createWorldHerb,
   [PROP.sapling]: createSapling,
   [PROP.broadleafShrub]: createLibraryBroadleafShrub,
-  [PROP.fieldShrub]: createFieldShrub,
+  [PROP.fieldShrub]: createLibraryFieldShrub,
   [PROP.waterLily]: createWaterLily,
   [COVER.forestGrass]: createForestCover,
   [COVER.jungleGrass]: createJungleCover,
