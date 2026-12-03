@@ -25,6 +25,7 @@ export const createPropGeometry = (mesh: PropMesh) => {
   geometry.setAttribute("color", new BufferAttribute(mesh.colors, 3));
   geometry.setAttribute("wind", new BufferAttribute(mesh.wind, 2));
   geometry.setAttribute("uv", new BufferAttribute(mesh.uvs, 2));
+  if (mesh.leaves) geometry.setAttribute("leafData", new BufferAttribute(mesh.leaves, 4));
   geometry.setIndex(new BufferAttribute(mesh.indices, 1));
   return geometry;
 };

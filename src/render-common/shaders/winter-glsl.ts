@@ -47,6 +47,11 @@ float getFoliageKind(vec2 uv) {
   bool palms = uv.y >= ${palms.v0.toFixed(4)} && uv.y < ${palms.v1.toFixed(4)};
   return needles || palms ? FOLIAGE_EVERGREEN : FOLIAGE_BROADLEAF;
 }
+
+/** A prop's foliage kind: library leaves (leafData) are broadleaf, whatever their plant atlas uv. */
+float getPropFoliageKind(vec2 uv, float libraryLeaf) {
+  return libraryLeaf > 0.5 ? FOLIAGE_BROADLEAF : getFoliageKind(uv);
+}
 #endif
 `;
 

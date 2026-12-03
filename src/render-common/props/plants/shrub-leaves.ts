@@ -1,6 +1,7 @@
 import type { Random } from "../../../shared/world/rng";
 import type { AtlasRect } from "../../trees/foliage-atlas";
-import { cross, dot, type MeshBuilder, normalize, type PropMesh, type Vec3, type VertexStyle } from "../mesh-builder";
+import { cross, dot, LEAF_DATA_BASE, type MeshBuilder, normalize, type PropMesh, type Vec3, type VertexStyle }
+  from "../mesh-builder";
 import { add, scale, subtract } from "../tree-parts";
 import { getLeafCell } from "./leaf-library";
 import { addPetiole, type Petiole } from "./leaf-petiole";
@@ -277,11 +278,12 @@ export const addShrubLeaves = (builder: MeshBuilder, graph: ShrubGraph, leafing:
 };
 
 /**
- * Season data of a leaf in one float, exact in float32 (24 bits): leaf id (0-255, a stable random)
- * x 65536 + place along its stem (0 base .. 255 tip) x 256 + crown depth (0 outside .. 255 inside).
+ * Season data of a leaf in one float, exact in float32 (24 bits): LEAF_DATA_BASE + leaf id (0-254,
+ * a stable random) x 65536 + place along its stem (0 base .. 255 tip) x 256 + crown depth (0
+ * outside .. 255 inside).
  */
 const packLeafData = (record: LeafRecord) =>
-  record.id * 65536 + Math.round(record.twig * 255) * 256 +
+  LEAF_DATA_BASE + (record.id % 255) * 65536 + Math.round(record.twig * 255) * 256 +
   Math.round(Math.min(1, Math.max(0, record.depth)) * 255);
 
 /** The per-leaf attribute (PropMesh.leaves) from the finished, shaped mesh. */

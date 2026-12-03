@@ -14,7 +14,7 @@ import {
   type SeasonClass,
   SPRING_PALETTES
 } from "../seasonal-appearance/season-palettes";
-import { SEASONAL_LEAF_U_RANGE } from "../props/mesh-builder";
+import { LEAF_DATA_BASE, SEASONAL_LEAF_U_RANGE } from "../props/mesh-builder";
 import { SEASON_SPECIES_REGIONS } from "../trees/foliage-atlas";
 import { SEASON_UNIFORM_GLSL } from "./season-uniform-glsl";
 import { FOLIAGE_KIND_GLSL } from "./winter-glsl";
@@ -38,6 +38,18 @@ vec4 getSeasonPick(vec3 position, float phase) {
   float tree = fract(phase * 0.6180339 + 0.37);
   float cluster = valueNoise(position.xz * 2.3 + position.y * 1.7 + tree * 41.0);
   return vec4(tree, cluster, position.xz * 9.0 + position.y * 6.3 + tree * 17.0);
+}
+
+/**
+ * A library leaf's pick (leafData, PropMesh.leaves): the whole leaf shares one, so it turns, drops and
+ * buds as a unit; y orders the crown, outer leaves (low crown depth) first with a per-leaf jitter.
+ */
+vec4 getLeafSeasonPick(vec4 leaf, float tree) {
+  float data = leaf.w - ${glslFloat(LEAF_DATA_BASE)};
+  float id = floor(data / 65536.0);
+  float depth = mod(data, 256.0) / 255.0;
+  float order = depth * 0.6 + fract(id * 0.6180339 + tree * 7.0) * 0.4;
+  return vec4(tree, order, leaf.xz * 9.0 + leaf.y * 6.3 + tree * 17.0);
 }
 `;
 
@@ -152,10 +164,11 @@ bool isSeasonalPlainLeaf(vec2 uv) {
 
 /**
  * The species class at an atlas uv: the birch strip and cherry sprays name their own species; the plain
- * seasonal leaves (SEASONAL_LEAF_UV, vertex-coloured shrub leaves) take the material's class.
+ * seasonal leaves (SEASONAL_LEAF_UV, vertex-coloured shrub leaves) and the library leaves (leafData: their
+ * plant atlas uvs say nothing about the painted atlas regions) take the material's class.
  */
-int getSeasonClass(vec2 uv) {
-  if (isSeasonalPlainLeaf(uv)) return int(uSeasonClass + 0.5);
+int getSeasonClass(vec2 uv, bool libraryLeaf) {
+  if (libraryLeaf || isSeasonalPlainLeaf(uv)) return int(uSeasonClass + 0.5);
   if (getFoliageKind(uv) < FOLIAGE_BROADLEAF) return ${SEASON_CLASS.none};
   if (uv.x >= 0.0 && uv.y >= ${glslFloat(birch.v0)}) return ${SEASON_CLASS.birch};
   bool inCherry = uv.x >= ${glslFloat(cherry.u0)} && uv.x < ${glslFloat(cherry.u1)}
@@ -169,17 +182,17 @@ float getFoliageKeep(int seasonClass, vec4 pick) {
 }
 
 /** The sun-depth pass: 1 where the leaf fragment stays (dormant crowns cast thin shadows). */
-float getSeasonFoliageKeep(vec2 uv, vec4 pick) {
+float getSeasonFoliageKeep(vec2 uv, vec4 pick, bool libraryLeaf) {
   if (uSeason.y <= 0.0) return 1.0;
-  int seasonClass = getSeasonClass(uv);
+  int seasonClass = getSeasonClass(uv, libraryLeaf);
   if (seasonClass == ${SEASON_CLASS.none}) return 1.0;
   return getFoliageKeep(seasonClass, pick);
 }
 
 /** rgb: the season albedo; a: the leaf keep (multiplies the coverage). */
-vec4 applySeasonFoliage(vec3 albedo, vec2 uv, vec4 pick) {
+vec4 applySeasonFoliage(vec3 albedo, vec2 uv, vec4 pick, bool libraryLeaf) {
   if (isSummerLook()) return vec4(albedo, 1.0);
-  int seasonClass = getSeasonClass(uv);
+  int seasonClass = getSeasonClass(uv, libraryLeaf);
   if (seasonClass == ${SEASON_CLASS.none}) return vec4(albedo, 1.0);
   return vec4(turnSeason(albedo, seasonClass, pick.xy), getFoliageKeep(seasonClass, pick));
 }

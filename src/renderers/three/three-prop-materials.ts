@@ -1,5 +1,6 @@
 import { DoubleSide, GLSL3, type IUniform,RawShaderMaterial, Vector4 } from "three";
 
+import { LEAF_DATA_BASE } from "../../render-common/props/mesh-builder";
 import { SURFACE_COLOR_OUTPUT_GLSL } from "../../render-common/shaders/color-output-glsl";
 import {
   COMMON_UNIFORMS_GLSL,
@@ -47,6 +48,7 @@ in vec3 position;
 in vec3 normal;
 in vec3 color;
 in vec2 wind;
+in vec4 leafData;
 in vec2 uv;
 in mat4 instanceMatrix;
 in vec4 instanceData;
@@ -107,6 +109,7 @@ out vec3 vNormal;
 out vec3 vColor;
 out vec3 vInstance;
 out vec2 vUv;
+out float vLibraryLeaf;
 
 void main() {
   if (instanceData.w > 0.5) {
@@ -131,6 +134,7 @@ void main() {
     return;
   }
   vUv = uv;
+  vLibraryLeaf = step(${LEAF_DATA_BASE - 0.5}, leafData.w);
   float phase = instanceData.x;
   float fade = mix(1.0, uGrassFade, uIsGrass);
   vec3 sway = flutterOffset(position, phase, uTime) * wind.y + branchSway(position, phase, uTime) * wind.x;
@@ -165,7 +169,8 @@ void main() {
 #endif
   vInstance = instanceData.yzw;
 #ifdef SEASONAL
-  vSeasonPick = getSeasonPick(position, phase);
+  vSeasonPick = vLibraryLeaf > 0.5 ? getLeafSeasonPick(leafData, getSeasonPick(position, phase).x)
+    : getSeasonPick(position, phase);
 #endif
   gl_Position = projectionMatrix * viewMatrix * world;
 }
@@ -178,6 +183,7 @@ in vec3 vNormal;
 in vec3 vColor;
 in vec3 vInstance;
 in vec2 vUv;
+in float vLibraryLeaf;
 out vec4 fragColor;
 ${COMMON_UNIFORMS_GLSL}
 ${NOISE_GLSL}
@@ -224,7 +230,7 @@ void main() {
   float coverage = sharpenCoverage(leaf.a);
   vec3 albedo = vColor * leaf.rgb;
 #ifdef SEASONAL
-  vec4 season = applySeasonFoliage(albedo, vUv, vSeasonPick);
+  vec4 season = applySeasonFoliage(albedo, vUv, vSeasonPick, vLibraryLeaf > 0.5);
   albedo = season.rgb;
   coverage *= season.a;
 #endif
@@ -235,7 +241,7 @@ void main() {
   }
 #ifdef WINTER
   float winter = getSnowMap(vWorld.xz);
-  float kind = getFoliageKind(vUv);
+  float kind = getPropFoliageKind(vUv, vLibraryLeaf);
   coverage *= keepWinterLeaf(kind, winter, vWorld);
   albedo = applyWinterTreeSnow(albedo, kind, winter, getPropSnow(vWorld, winter), normal, vWorld);
 #endif
@@ -255,6 +261,7 @@ void main() {
 const DEPTH_FRAGMENT_GLSL = `
 precision highp float;
 in vec2 vUv;
+in float vLibraryLeaf;
 in vec3 vInstance;
 in vec3 vWorld;
 out vec4 fragColor;
@@ -272,10 +279,10 @@ ${SEASON_FOLIAGE_GLSL}
 void main() {
   if (isHiddenByFog(vInstance.y, vWorld.xz) || sampleLeaf(vUv).a < 0.5) discard;
 #ifdef WINTER
-  if (keepWinterLeaf(getFoliageKind(vUv), getSnowMap(vWorld.xz), vWorld) < 0.5) discard;
+  if (keepWinterLeaf(getPropFoliageKind(vUv, vLibraryLeaf), getSnowMap(vWorld.xz), vWorld) < 0.5) discard;
 #endif
 #ifdef SEASONAL
-  if (getSeasonFoliageKeep(vUv, vSeasonPick) < 0.5) discard;
+  if (getSeasonFoliageKeep(vUv, vSeasonPick, vLibraryLeaf > 0.5) < 0.5) discard;
 #endif
   fragColor = vec4(1.0);
 }

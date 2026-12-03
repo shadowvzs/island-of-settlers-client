@@ -19,18 +19,24 @@ const INSTANCE_MATRIX = referenceAttribute("instanceMatrix", "mat4") as TslNode;
 export const instanceMatrixColumn = (index: 0 | 1 | 2 | 3): TslNode => INSTANCE_MATRIX.element(index);
 
 /** The prop vertex attributes and their sizes, packed in this order into one interleaved buffer. */
-const PROP_VERTEX_LAYOUT = [["position", 3], ["normal", 3], ["color", 3], ["wind", 2], ["uv", 2]] as const;
+const PROP_VERTEX_LAYOUT = [
+  ["position", 3], ["normal", 3], ["color", 3], ["wind", 2], ["uv", 2], ["leafData", 4]
+] as const;
 export type PropVertexAttribute = (typeof PROP_VERTEX_LAYOUT)[number][0];
 const PROP_VERTEX_STRIDE = PROP_VERTEX_LAYOUT.reduce((sum, [, size]) => sum + size, 0);
-const VECTOR_TYPES = { 2: "vec2", 3: "vec3" } as const;
-const PROP_SIZES = Object.fromEntries(PROP_VERTEX_LAYOUT) as Record<PropVertexAttribute, 2 | 3>;
+const VECTOR_TYPES = { 2: "vec2", 3: "vec3", 4: "vec4" } as const;
+const PROP_SIZES = Object.fromEntries(PROP_VERTEX_LAYOUT) as Record<PropVertexAttribute, 2 | 3 | 4>;
+
+/** Per-leaf data of a vertex outside any library leaf. */
+const NO_LEAF = [0, 0, 0, -1] as const;
 
 /** Name of the packed copy of a prop vertex attribute on its geometry. */
 const packedNameOf = (name: PropVertexAttribute) => `wgProp_${name}`;
 
 /**
- * Copies the five static prop attributes of `geometry` into one interleaved vertex buffer, set on the
- * geometry under their packed names (once). Named attributes bind per drawn object, so geometries
+ * Copies the static prop attributes of `geometry` into one interleaved vertex buffer, set on the
+ * geometry under their packed names (once); a geometry without per-leaf data packs 0, 0, 0, -1 (no
+ * leaf, PropMesh.leaves). Named attributes bind per drawn object, so geometries
  * that share a node build (Three r187) each draw their own packed copy.
  */
 export const packPropGeometry = (geometry: BufferGeometry) => {
@@ -40,10 +46,11 @@ export const packPropGeometry = (geometry: BufferGeometry) => {
   const buffer = new InterleavedBuffer(packed, PROP_VERTEX_STRIDE);
   let offset = 0;
   for (const [name, size] of PROP_VERTEX_LAYOUT) {
-    const source = geometry.attributes[name] as BufferAttribute;
+    const source = geometry.attributes[name] as BufferAttribute | undefined;
     for (let vertex = 0; vertex < count; vertex++)
       for (let component = 0; component < size; component++)
-        packed[vertex * PROP_VERTEX_STRIDE + offset + component] = source.getComponent(vertex, component);
+        packed[vertex * PROP_VERTEX_STRIDE + offset + component] = source
+          ? source.getComponent(vertex, component) : NO_LEAF[component]!;
     geometry.setAttribute(packedNameOf(name), new InterleavedBufferAttribute(buffer, size, offset));
     offset += size;
   }
@@ -54,7 +61,7 @@ export const readsPackedProps = (material: Material) => material.userData.wgPack
 
 /**
  * A prop vertex attribute read from the packed copy of the drawn geometry. WebGPU allows eight
- * vertex buffers; the prop draw needs five per-vertex attributes, the matrix and up to three
+ * vertex buffers; the prop draw needs six per-vertex attributes, the matrix and up to three
  * per-instance attributes, so the static per-vertex data shares one buffer. The build packs its own
  * geometry; the presenter's draw hook packs every later geometry of the material (readsPackedProps).
  */

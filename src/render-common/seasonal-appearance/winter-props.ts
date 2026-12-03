@@ -1,4 +1,4 @@
-import type { PropMesh } from "../props/mesh-builder";
+import { LEAF_DATA_BASE, type PropMesh } from "../props/mesh-builder";
 import { SNOW_PALETTE } from "../snow-palette";
 import { getWinterFoliageKind } from "./winter-foliage-kind";
 
@@ -7,6 +7,10 @@ const winterProps = new WeakMap<PropMesh, Map<WinterPropKind, PropMesh>>();
 const SNOW = SNOW_PALETTE.winterPropsSnow;
 const DRY = [.36, .25, .14] as const;
 const FOLIAGE_KIND_VALUE = { deciduous: 2, evergreen: 1, wood: 0 } as const;
+
+/** Library leaves (PropMesh.leaves) are deciduous whatever their plant atlas uv. */
+const isLibraryLeaf = (source: PropMesh, vertex: number) =>
+  source.leaves !== undefined && source.leaves[vertex * 4 + 3]! >= LEAF_DATA_BASE;
 
 /** Connected leaf-card components keep both triangles, including reversed/back-facing indices. */
 const classifyFoliage = (source: PropMesh) => {
@@ -26,7 +30,7 @@ const classifyFoliage = (source: PropMesh) => {
     // The centroid is inside the atlas cell; edge UVs may lie exactly on its neighbour's boundary.
     const u = (source.uvs[a * 2]! + source.uvs[b * 2]! + source.uvs[c * 2]!) / 3;
     const v = (source.uvs[a * 2 + 1]! + source.uvs[b * 2 + 1]! + source.uvs[c * 2 + 1]!) / 3;
-    const kind = getWinterFoliageKind(u, v);
+    const kind = isLibraryLeaf(source, a) ? "deciduous" : getWinterFoliageKind(u, v);
     const value = FOLIAGE_KIND_VALUE[kind];
     kinds[a] = Math.max(kinds[a]!, value); kinds[b] = Math.max(kinds[b]!, value);
     kinds[c] = Math.max(kinds[c]!, value);

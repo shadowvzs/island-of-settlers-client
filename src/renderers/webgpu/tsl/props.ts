@@ -8,10 +8,11 @@ import type { SeasonClass } from "../../../render-common/seasonal-appearance/sea
 import { createFogNodes } from "./fog";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
-import { createSeasonFoliage, createSeasonPick } from "./prop-season";
+import { propVertexAttribute } from "./prop-instance";
+import { createLeafSeasonPick, createSeasonFoliage } from "./prop-season";
 import { createPropSurface } from "./prop-surface";
 import { createPropFogHiding, createPropVertex } from "./prop-vertex";
-import { createWinterNodes, foliageKindOf } from "./prop-winter";
+import { createWinterNodes, propFoliageKindOf } from "./prop-winter";
 import { sunShadowAt } from "./sun-shadow";
 import { createSurfaceAir, createSurfaceColorTail } from "./surface-output";
 import { createTerrainLighting } from "./terrain-nodes";
@@ -97,16 +98,19 @@ const createPropNodes = (bindings: UniformBindings, source: PropSource, noiseTex
     const leaf = surface.shadeLeaf(texture(source.uniforms!.uLeafAtlas!.value as Texture, leafUv),
       varying(sources.color, "vColor"), (varying(sources.normal, "vNormal") as TslNode).normalize(),
       leafUv, world);
+    const leafSeason = createLeafSeasonPick(propVertexAttribute("leafData"), sources.position, sources.phase,
+      valueNoise);
+    const library = varying(leafSeason.library, "vLibraryLeaf") as TslNode;
     if (source.defines?.SEASONAL !== undefined) {
-      const pick = varying(createSeasonPick(sources.position, sources.phase, valueNoise), "vSeasonPick");
+      const pick = varying(leafSeason.pick, "vSeasonPick");
       const season = createSeasonFoliage(bindings, source.uniforms!.uSeasonClass!.value as SeasonClass,
-        valueNoise)(leaf.albedo, leafUv, pick);
+        valueNoise)(leaf.albedo, leafUv, pick, library);
       leaf.albedo = season.albedo;
       leaf.coverage = leaf.coverage.mul(season.keep);
     }
     if (source.defines?.WINTER !== undefined && source.uniforms!.uSnowMap?.value) {
       const winter = createWinterNodes(source.uniforms!.uSnowMap.value as Texture, valueNoise);
-      const kind = foliageKindOf(leafUv) as TslNode;
+      const kind = propFoliageKindOf(leafUv, library) as TslNode;
       const snow = winter.snowAt(world.xz) as TslNode;
       const load = source.defines?.SEASON_SNOW !== undefined
         ? winter.seasonLoadAt(world, snow, bindVector(bindings, "uSeasonCover", 4)) : snow;

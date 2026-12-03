@@ -38,6 +38,10 @@ export const foliageKindOf = (uv: TslNode): TslNode => {
     float(FOLIAGE_WOOD)));
 };
 
+/** GLSL getPropFoliageKind: library leaves (leafData) are broadleaf, whatever their plant atlas uv. */
+export const propFoliageKindOf = (uv: TslNode, library: TslNode): TslNode =>
+  library.greaterThan(0.5).select(float(FOLIAGE_BROADLEAF), foliageKindOf(uv));
+
 const getTreeSnow = (winter: TslNode, normal: TslNode, spot: TslNode, valueNoise: NoiseNode) => {
   const clumps = valueNoise(spot).sub(0.5);
   const load = winter.mul(smoothstep(0.2, 0.6, normal.y.add(clumps.mul(0.6))));

@@ -5,10 +5,11 @@ import { DoubleSide, type Material, MeshBasicNodeMaterial, type Side, type Textu
 import type { SeasonClass } from "../../../render-common/seasonal-appearance/season-palettes";
 import { createLiveFogSampler } from "./live-fog";
 import { createNoiseNodes } from "./noise";
-import { createSeasonFoliage, createSeasonPick } from "./prop-season";
+import { propVertexAttribute } from "./prop-instance";
+import { createLeafSeasonPick, createSeasonFoliage } from "./prop-season";
 import { isLeafAtlasUv } from "./prop-surface";
 import { createPropFogHiding, createPropVertex } from "./prop-vertex";
-import { createWinterNodes, foliageKindOf } from "./prop-winter";
+import { createWinterNodes, propFoliageKindOf } from "./prop-winter";
 import { PropNodeMaterial } from "./props";
 import { createUniformBindings, syncUniformBindings, type UniformBindings } from "./uniform-bindings";
 import { createWindNodes } from "./wind";
@@ -64,15 +65,19 @@ const createPropDiscard = (bindings: UniformBindings, source: ShaderSource, nois
   const uv = varying(vertex.uv, "vUv") as TslNode;
   const leafAlpha = isLeafAtlasUv(uv).select(texture(source.uniforms!.uLeafAtlas!.value as Texture, uv).a, 1);
   let dropped: TslNode = createPropFogHiding(liveFog, valueNoise)(instance.y, world.xz).or(leafAlpha.lessThan(0.5));
+  const leafSeason = createLeafSeasonPick(propVertexAttribute("leafData"), vertex.position, vertex.phase,
+    valueNoise);
+  const library = varying(leafSeason.library, "vLibraryLeaf") as TslNode;
   const snowMap = source.uniforms!.uSnowMap?.value as Texture | undefined;
   if (source.defines?.WINTER !== undefined && snowMap) {
     const winter = createWinterNodes(snowMap, valueNoise);
-    dropped = dropped.or(winter.keep(foliageKindOf(uv), winter.snowAt(world.xz), world).lessThan(0.5));
+    const kind = propFoliageKindOf(uv, library);
+    dropped = dropped.or(winter.keep(kind, winter.snowAt(world.xz), world).lessThan(0.5));
   }
   if (source.defines?.SEASONAL !== undefined) {
-    const pick = varying(createSeasonPick(vertex.position, vertex.phase, valueNoise), "vSeasonPick");
+    const pick = varying(leafSeason.pick, "vSeasonPick");
     const season = createSeasonFoliage(bindings, source.uniforms!.uSeasonClass!.value as SeasonClass,
-      valueNoise)(vec3(1), uv, pick);
+      valueNoise)(vec3(1), uv, pick, library);
     dropped = dropped.or(season.keep.lessThan(0.5));
   }
   return { clip: vertex.clip, dropped };

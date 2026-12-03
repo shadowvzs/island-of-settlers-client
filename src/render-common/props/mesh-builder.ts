@@ -18,12 +18,13 @@ export interface PropMesh {
   height: number;
   indices: Uint16Array;
   /**
-   * Individually placed leaves (leaf library shrubs), 4 floats per vertex for later per-leaf
-   * season effects (spring growth scaled from the pivot, autumn hue per leaf, single leaves
-   * falling; per-leaf flutter is wind.y): xyz = the leaf's pivot (its attachment point on the
-   * twig, prop space), w = three bytes, exact in float32: leaf id (0-255, a stable random per
-   * leaf) x 65536 + place along its stem (0 base .. 255 tip) x 256 + crown depth (0 outside ..
-   * 255 inside). Non-leaf vertices hold 0, 0, 0, -1. Plain float data: a glTF export writes it as a custom
+   * Individually placed leaves (leaf library shrubs), 4 floats per vertex, drawn as the
+   * `leafData` attribute (per-leaf season: each leaf turns and drops as a unit, outer leaves
+   * first; later spring growth scaled from the pivot): xyz = the leaf's pivot (its attachment
+   * point on the twig, prop space), w = LEAF_DATA_BASE + three bytes, exact in float32: leaf id
+   * (0-254, a stable random per leaf) x 65536 + place along its stem (0 base .. 255 tip) x 256 +
+   * crown depth (0 outside .. 255 inside). Non-leaf vertices hold 0, 0, 0, -1; a geometry without
+   * the attribute reads w = 1 (no leaf). Plain float data: a glTF export writes it as a custom
    * VEC4 attribute (_LEAF).
    */
   leaves?: Float32Array;
@@ -62,6 +63,9 @@ export const NO_UV: Vec2 = [-1, -1];
 export const SEASONAL_LEAF_UV: Vec2 = [-1.05, -1];
 /** The u range the shaders read as SEASONAL_LEAF_UV (exclusive). */
 export const SEASONAL_LEAF_U_RANGE = [-1.09, -1.01] as const;
+
+/** Offset of a leaf's packed data in PropMesh.leaves w: below it (-1, or 1 unset) is no leaf. */
+export const LEAF_DATA_BASE = 2;
 
 type ColorAt = (position: Vec3, normal: Vec3) => Vec3;
 

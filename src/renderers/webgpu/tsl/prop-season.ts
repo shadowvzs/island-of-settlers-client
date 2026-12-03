@@ -1,4 +1,4 @@
-import { clamp, dot, float, fract, max, mix, smoothstep, step, vec2, vec3, vec4 } from "three/tsl";
+import { clamp, dot, float, floor, fract, max, mix, mod, smoothstep, step, vec2, vec3, vec4 } from "three/tsl";
 
 import {
   AUTUMN_LEAF_LUMA,
@@ -16,7 +16,7 @@ import {
   type SeasonClass,
   SPRING_PALETTES
 } from "../../../render-common/seasonal-appearance/season-palettes";
-import { SEASONAL_LEAF_U_RANGE } from "../../../render-common/props/mesh-builder";
+import { LEAF_DATA_BASE, SEASONAL_LEAF_U_RANGE } from "../../../render-common/props/mesh-builder";
 import { EVERGREEN_REGIONS, SEASON_SPECIES_REGIONS } from "../../../render-common/trees/foliage-atlas";
 import { bindVector, type UniformBindings } from "./uniform-bindings";
 
@@ -35,6 +35,23 @@ export const createSeasonPick = (position: TslNode, phase: TslNode, valueNoise: 
   const cluster = valueNoise(position.xz.mul(2.3).add(position.y.mul(1.7)).add(tree.mul(41)));
   const spot = position.xz.mul(9).add(position.y.mul(6.3)).add(tree.mul(17));
   return vec4(tree, cluster, spot.x, spot.y);
+};
+
+/**
+ * The library leaf flag (1 where leafData marks a leaf, PropMesh.leaves) and the season pick: a library
+ * leaf's own (SEASON_PICK_VERTEX_GLSL getLeafSeasonPick: one per leaf, outer leaves first), else the
+ * plain cluster pick.
+ */
+export const createLeafSeasonPick = (leafData: TslNode, position: TslNode, phase: TslNode,
+  valueNoise: NoiseNode): { library: TslNode; pick: TslNode } => {
+  const plain = createSeasonPick(position, phase, valueNoise);
+  const library = step(LEAF_DATA_BASE - 0.5, leafData.w);
+  const data = leafData.w.sub(LEAF_DATA_BASE);
+  const order = mod(data, 256).div(255).mul(0.6)
+    .add(fract(floor(data.div(65536)).mul(0.6180339).add(plain.x.mul(7))).mul(0.4));
+  const spot = leafData.xz.mul(9).add(leafData.y.mul(6.3)).add(plain.x.mul(17));
+  const leafPick = vec4(plain.x, order, spot.x, spot.y);
+  return { library, pick: library.greaterThan(0.5).select(leafPick, plain) };
 };
 
 /**
@@ -67,11 +84,15 @@ const springToneOf = (seasonClass: SeasonClass, pick: TslNode): TslNode => {
 const leafLightOf = (albedo: TslNode): TslNode =>
   clamp(dot(albedo, vec3(0.3, 0.59, 0.11)).div(AUTUMN_LEAF_LUMA), ...AUTUMN_LUMA_RANGE);
 
-/** The per-uv species: the birch strip and cherry sprays name their own class, else the material's. */
-const createSpeciesPicker = (uv: TslNode, seasonClass: SeasonClass) => {
+/**
+ * The per-uv species: the birch strip and cherry sprays name their own class, else (and for library
+ * leaves, whose plant atlas uvs say nothing about them) the material's.
+ */
+const createSpeciesPicker = (uv: TslNode, seasonClass: SeasonClass, library: TslNode) => {
   const { birch, cherry } = SEASON_SPECIES_REGIONS;
-  const inBirch = uv.x.greaterThanEqual(0).and(uv.y.greaterThanEqual(birch.v0));
-  const inCherry = uv.x.greaterThanEqual(cherry.u0).and(uv.x.lessThan(cherry.u1))
+  const painted = library.lessThan(0.5);
+  const inBirch = painted.and(uv.x.greaterThanEqual(0)).and(uv.y.greaterThanEqual(birch.v0));
+  const inCherry = painted.and(uv.x.greaterThanEqual(cherry.u0)).and(uv.x.lessThan(cherry.u1))
     .and(uv.y.greaterThanEqual(cherry.v0)).and(uv.y.lessThan(cherry.v1));
   const select = (of: (species: SeasonClass) => TslNode): TslNode =>
     inBirch.select(of(SEASON_CLASS.birch), inCherry.select(of(SEASON_CLASS.cherry), of(seasonClass)));
@@ -104,8 +125,8 @@ export const createSeasonFoliage = (bindings: UniformBindings, seasonClass: Seas
   const budMode = smoothstep(0, 0.3, season.z);
   const dormantKeep = createDormantKeep(season, budMode);
   const [dry, tan] = DORMANT_TONES.map(toVec3);
-  return (albedo: TslNode, uv: TslNode, pick: TslNode): { albedo: TslNode; keep: TslNode } => {
-    const species = createSpeciesPicker(uv, seasonClass);
+  return (albedo: TslNode, uv: TslNode, pick: TslNode, library: TslNode): { albedo: TslNode; keep: TslNode } => {
+    const species = createSpeciesPicker(uv, seasonClass, library);
     const light = leafLightOf(albedo);
     const start = pick.y.mul(0.55).add(pick.x.mul(0.15));
     const autumnTone = species.select(of => autumnToneOf(of, pick)).mul(light);
@@ -117,7 +138,7 @@ export const createSeasonFoliage = (bindings: UniformBindings, seasonClass: Seas
     const monsoon = mix(spring, monsoonToneOf(spring), season.w.mul(species.isCherry.oneMinus()));
     const kept = species.select(of => float(DORMANT_KEEP[of]));
     const keep = dormantKeep(kept, pick.y, valueNoise(pick.zw));
-    const broadleaf = isBroadleaf(uv);
+    const broadleaf = isBroadleaf(uv).or(library.greaterThan(0.5));
     return {
       albedo: broadleaf.select(monsoon, albedo),
       keep: broadleaf.select(keep, float(1))
