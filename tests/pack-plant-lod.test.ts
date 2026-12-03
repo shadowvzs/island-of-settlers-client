@@ -4,8 +4,6 @@ import { NO_UV, type PropMesh } from "../src/render-common/props/mesh-builder";
 import {
   isLodShrubKind,
   isPackPlantKind,
-  keepsLodShrub,
-  LOD_SHRUB_KEEP,
   toPlantSpriteSource,
   withoutPackTexture
 } from "../src/render-common/props/pack-plant-kinds";
@@ -70,11 +68,7 @@ describe("pack plant detail levels", () => {
     }
   });
 
-  it("thins Minimal's 3D shrubs deterministically to about their keep share", () => {
-    const kept = Array.from({ length: 4000 }, (_, index) => keepsLodShrub(index)).filter(Boolean).length / 4000;
-    expect(kept).toBeGreaterThan(LOD_SHRUB_KEEP - 0.03);
-    expect(kept).toBeLessThan(LOD_SHRUB_KEEP + 0.03);
-    expect(keepsLodShrub(1234)).toBe(keepsLodShrub(1234));
+  it("draws only the shrubs in 3D on Minimal", () => {
     expect(isLodShrubKind(PROP.bush)).toBe(true);
     expect(isLodShrubKind(PROP.fern)).toBe(false);
   });

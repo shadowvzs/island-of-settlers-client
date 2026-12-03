@@ -19,7 +19,6 @@ import type { PropMesh } from "../../render-common/props/mesh-builder";
 import {
   isLodShrubKind,
   isPackPlantKind,
-  keepsLodShrub,
   toPlantSpriteSource,
   withoutPackTexture
 } from "../../render-common/props/pack-plant-kinds";
@@ -99,7 +98,7 @@ const getFoliageBakeAtlas = (atlas: PaintedTexture) => ({
 
 interface SpritePolicy {
   isSpriteKind: (kind: number) => boolean;
-  /** Minimal: the LOD shrubs are drawn in 3D (thinned), not as sprites. */
+  /** Minimal: the LOD shrubs are drawn in 3D, not as sprites. */
   lodShrubs: boolean;
 }
 
@@ -108,11 +107,6 @@ const createSpritePolicy = (lodShrubs: boolean): SpritePolicy => ({
   isSpriteKind: (kind) => isImpostorKind(kind) && !(lodShrubs && isLodShrubKind(kind)),
   lodShrubs
 });
-
-/** Render-only thinning of the 3D LOD shrubs (deterministic per world prop). */
-const createInstanceFilter = (instances: PropInstances, policy: SpritePolicy) => (index: number) =>
-  !policy.lodShrubs || !isLodShrubKind(getMeshKind(instances.meshIds[index]!)) ||
-  keepsLodShrub(instances.sourceIndex[index]!);
 
 /** Sprite bake of the impostor meshes: pack plants from the plant atlas copy where it loaded. */
 const bakeImpostors = async (builders: ContentBuilders, meshes: PropMesh[], foliageAtlas: PaintedTexture,
@@ -210,7 +204,7 @@ export const createThreeVegetation = async (
     packPlantAtlas: Promise<PackPlantAtlas | null>;
     /** CPU copy of the plant atlas for the impostor bake; null bakes the untextured stand-ins. */
     plantBakePixels?: Promise<PlantBakePixels | null>;
-    /** Minimal: shrubs drawn as their light 3D level, thinned, instead of sprites (needs the atlas). */
+    /** Minimal: shrubs drawn as their light 3D level instead of sprites (needs the atlas). */
     lodShrubs?: boolean;
     /** R15a view atlas memory budget (MiB) of the preset. */
     treeViewAtlasMiB?: number;
@@ -253,8 +247,7 @@ export const createThreeVegetation = async (
       propInstances,
       world.cellsX,
       propMaterials.forKind,
-      getMatureCapacities(propInstances),
-      createInstanceFilter(propInstances, spritePolicy)
+      getMatureCapacities(propInstances)
     )
   );
   const isPresent = (sourceIndex: number) => world.props.types[sourceIndex] !== PROP_REMOVED;

@@ -473,11 +473,10 @@ const groupByChunk = (instances: PropInstances, indices: Iterable<number>, chunk
   return byChunk;
 };
 
-/** Instance indices per mesh id (only those `keep` accepts). */
-export const groupByMesh = (instances: PropInstances, keep: (index: number) => boolean = () => true) => {
+/** Instance indices per mesh id. */
+export const groupByMesh = (instances: PropInstances) => {
   const groups = new Map<number, number[]>();
   for (let index = 0; index < instances.count; index += 1) {
-    if (!keep(index)) continue;
     const meshId = instances.meshIds[index]!;
     const list = groups.get(meshId) ?? [];
     list.push(index);
@@ -487,9 +486,9 @@ export const groupByMesh = (instances: PropInstances, keep: (index: number) => b
 };
 
 /** Instance indices grouped by mesh id, then by culling chunk. */
-const groupInstances = (instances: PropInstances, chunksX: number, keep?: (index: number) => boolean) =>
+const groupInstances = (instances: PropInstances, chunksX: number) =>
   new Map(
-    [...groupByMesh(instances, keep)].map(([meshId, indices]) => [
+    [...groupByMesh(instances)].map(([meshId, indices]) => [
       meshId,
       groupByChunk(instances, indices, chunksX)
     ])
@@ -504,8 +503,7 @@ const castsSunShadow = (mesh: PropMesh) =>
 /**
  * Chunk culled instanced meshes per mesh id, with optional depth-only twins for the sun pass.
  * `capacities`: room for instances that can be added later (mature trees grown from younger
- * ones) per mesh id; those meshes exist even while empty. `keep` leaves instances out (render-only
- * thinning).
+ * ones) per mesh id; those meshes exist even while empty.
  */
 export const createThreePropMeshes = (
   meshes: PropMesh[],
@@ -513,11 +511,10 @@ export const createThreePropMeshes = (
   cellsX: number,
   /** One set for every mesh, or one per prop kind (the season classes of the vegetation). */
   materials: PropMaterials | ((kind: number) => PropMaterials),
-  capacities = new Map<number, number>(),
-  keep?: (index: number) => boolean
+  capacities = new Map<number, number>()
 ): ChunkedPropMesh[] => {
   const chunksX = Math.ceil(cellsX / CULL_CHUNK_CELLS);
-  const groups = groupInstances(instances, chunksX, keep);
+  const groups = groupInstances(instances, chunksX);
   for (const meshId of capacities.keys()) if (!groups.has(meshId)) groups.set(meshId, new Map());
   const result: ChunkedPropMesh[] = [];
   for (const [meshId, byChunk] of groups) {

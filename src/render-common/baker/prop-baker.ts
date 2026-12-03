@@ -119,10 +119,10 @@ vec4 sampleBakeLeaf() {
 }
 /**
  * Plant atlas leaves in a sprite: the 3D plant darkens its crown by sun self-shadowing and relief
- * that the flat sprite lacks, so the baked leaf colour is darkened and shifted away from yellow
- * to match it (measured against the High plant at the same zoom).
+ * that the flat sprite lacks, so the baked leaf colour is darkened, with less blue, to match its
+ * warm fresh green (measured against the High plant at the same zoom).
  */
-const vec3 PLANT_SPRITE_TINT = vec3(0.68, 0.85, 0.9);
+const vec3 PLANT_SPRITE_TINT = vec3(0.84, 0.84, 0.66);
 vec3 getBakeAlbedo(vec4 leaf) {
   vec3 albedo = vColor * leaf.rgb;
   if (uPlantMesh && isLeafAtlasUv(vUv)) return albedo * PLANT_SPRITE_TINT;
