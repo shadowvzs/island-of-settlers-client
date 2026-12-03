@@ -38,6 +38,10 @@ const SPOTS: readonly Spot[] = [
 const SPOT_ROOM = 14;
 const GRASS = 0;
 const VIEWS = [["gameplay", 0.8, 0, 0], ["close", 1.35, 0, 0], ["oblique", 1.35, 0.9, 0.35]] as const;
+/** Close views of the ramp's upper corners (where the wall ends beside it): the game camera and an oblique. */
+const CORNER_VIEWS = [["corner", 2.6, 0, 0], ["corner-oblique", 2.6, 0.9, 0.35]] as const;
+/** The upper corners' offsets (cells) across the ramp from its top end at the lip. */
+const CORNER_SIDES = [["left", -3], ["right", 3]] as const;
 
 /** Open, level meadows near the island centre, away from the settlement, the given distance apart. */
 const findSpots = (page: Page, count: number) => page.evaluate(({ room, total }) => {
@@ -255,6 +259,18 @@ const walkUp = async (page: Page, quality: string, ends: ReturnType<typeof rampE
   }
 };
 
+/** A spot's overview views, then close views of its ramp's two upper corners at the lip. */
+const captureSpot = async (page: Page, quality: string, spot: Spot, [x, z]: readonly [number, number]) => {
+  for (const [view, zoom, yaw, tilt] of VIEWS) {
+    const camera = { centerX: x + spot.radius + 3, centerZ: z, tilt, yaw, zoom };
+    await captureView(page, `${quality}-${spot.name}-${view}.png`, camera);
+  }
+  for (const [side, offset] of CORNER_SIDES) for (const [view, zoom, yaw, tilt] of CORNER_VIEWS) {
+    const camera = { centerX: x + spot.radius, centerZ: z + offset, tilt, yaw, zoom };
+    await captureView(page, `${quality}-${spot.name}-${view}-${side}.png`, camera);
+  }
+};
+
 const captureView = async (page: Page, file: string, camera: Record<string, number>) => {
   await page.evaluate((frameCamera) => {
     const debug = (globalThis as any).__atmosphereLiveDebug;
@@ -312,13 +328,7 @@ const capture = async (browser: Browser, url: string, quality: string) => {
     await page.addStyleTag({ content: HIDE_UI });
     await walkUp(page, quality, ends);
     await pinScene(page, "day", true);
-    for (const [index, spot] of SPOTS.entries()) {
-      const [spotX, spotZ] = spots[index]!, centreX = spotX + spot.radius + 3;
-      for (const [view, zoom, yaw, tilt] of VIEWS) {
-        const camera = { centerX: centreX, centerZ: spotZ, tilt, yaw, zoom };
-        await captureView(page, `${quality}-${spot.name}-${view}.png`, camera);
-      }
-    }
+    for (const [index, spot] of SPOTS.entries()) await captureSpot(page, quality, spot, spots[index]!);
     return errors;
   } finally {
     await page.close();

@@ -2,6 +2,7 @@ import {
   createReliefHeights, isCliffBoulderCell, isCliffFaceCell, isNearCliffWall, measureCliffDistance
 } from "../../shared/world/cliff-relief";
 import { sampleBilinear, sampleSmooth } from "../../shared/world/grid-geometry";
+import { isRampPoint } from "../../shared/world/ramps";
 import { createMountainField } from "../../shared/world/rock-cover";
 import { BLOCKING, BUILD, type Waterfall, type WorldData } from "../../shared/world/world-data";
 import { normalize, type Vec3 } from "../props/mesh-builder";
@@ -106,7 +107,8 @@ export const createWorldRockTerrain = (
       return build >= BUILD.small && build <= BUILD.large;
     },
     isBlockedCliff: (x, z) => world.blocking[Math.floor(z) * world.cellsX + Math.floor(x)] === BLOCKING.cliff,
-    isCliffFace: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffFaceCell),
+    // a ramp's ground counts too: its eased shoulders are steep, but no loose rock belongs on them
+    isCliffFace: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffFaceCell) || isRampPoint(world, x, z),
     cliffFaceDistance: (x, z, reach) => measureCliffDistance(world, x, z, reach, isCliffFaceCell),
     isCliffBoulders: (x, z) => isNearCliffWall(world, x, z, CLIFF_FACE_REACH, isCliffBoulderCell),
     waterfalls: world.waterfalls,
