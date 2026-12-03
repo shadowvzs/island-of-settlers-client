@@ -2,7 +2,7 @@ import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import type { PropMesh } from "../mesh-builder";
 import { LIBRARY_SHRUB_VARIANT_COUNT } from "../pack-plant-kinds";
-import { BERRY_BUSH_SHAPE, createBerryBush, withLeafyShoots } from "./berry-bush";
+import { createBerryBush, growRedBarkedLightGraph, withLeafyShoots } from "./berry-bush";
 import { BROADLEAF_STEM_COLOR, createBroadleafShrub, growBroadleafStems } from "./broadleaf-shrub";
 import { createFieldShrub, getFieldShrubShape } from "./field-shrub";
 import { createWoodyShrub, getWoodyShrubShape } from "./forest-plants";
@@ -77,11 +77,11 @@ const RED_BARKED_RECIPE: LibraryShrubRecipe = {
   body: { bark: BARK.red, contactRadius: 0.32, flex: 0.4 },
   build: (random, variant, addFoliage) =>
     createBerryBush(random, variant, addFoliage && withLeafyShoots(addFoliage)),
-  grow: (_shape, random) => growShrubGraph(BERRY_BUSH_SHAPE, random),
+  grow: (_shape, random) => growRedBarkedLightGraph(random),
   leafGain: [0.95, 0.95, 1.05],
   leafing: { count: 1200, flat: true, leaf: RED_BARKED_LEAF, length: 0.042 },
   leanLight: { count: 22, scale: 2.8 },
-  sparseLight: { count: 100, scale: 1.4 },
+  sparseLight: { count: 104, scale: 3.3 },
   triangles: 3000
 };
 

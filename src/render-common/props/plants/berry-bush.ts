@@ -1,17 +1,19 @@
 import type { Random } from "../../../shared/world/rng";
 import { LEAF_SPRAY_RECTS } from "../../trees/foliage-atlas";
 import { MeshBuilder } from "../mesh-builder";
+import { add, scale } from "../tree-parts";
 import { BASE_SHADE } from "./forest-plants";
 import type { ShrubFoliageRecipe } from "./library-shrub-builder";
 import { BARK, CARD_TINTS, shaded } from "./plant-colors";
 import { shapePlantMesh } from "./plant-mesh-art";
-import { addStemTube, forkShoot } from "./plant-parts";
+import { addStemTube, forkShoot, getHeading, type Stem } from "./plant-parts";
 import {
   addFoliageCards,
   addShrubWood,
   type CardFoliage,
   growShrubGraph,
   growSprayShoots,
+  type ShrubGraph,
   type ShrubShape
 } from "./shrub-graph";
 
@@ -52,6 +54,28 @@ export const withLeafyShoots = (addLeaves: ShrubFoliageRecipe): ShrubFoliageReci
   const bark = shaded(BARK.red, random, BASE_SHADE);
   for (const shoot of shoots) addStemTube(builder, shoot, LEAFY_SHOOT_RADII, 3, bark);
   addLeaves(builder, { ...graph, primaries: [], secondaries: [], twigs: shoots }, random);
+};
+
+/** Light level reach added to each branch end: the leafy shoots' mean length. */
+const LIGHT_REACH = (LEAFY_SHOOT_LENGTH[0] + LEAFY_SHOOT_LENGTH[1]) / 2;
+
+/** Stretches a stem's last segment by the reach (no extra ring, so the light wood keeps its cost). */
+const extendStem = (stem: Stem): Stem => {
+  const last = stem.points.length - 1;
+  const tip = add(stem.points[last]!, scale(getHeading(stem, 1), LIGHT_REACH));
+  return {
+    paths: stem.paths.map((path, index) => index === last ? path + LIGHT_REACH : path),
+    points: stem.points.map((point, index) => index === last ? tip : point)
+  };
+};
+
+/**
+ * The light and lean levels' graph: each primary and secondary's tip reaches on by a leafy shoot's length,
+ * so their few larger leaves reach the detailed crown's outline (its shoots).
+ */
+export const growRedBarkedLightGraph = (random: Random): ShrubGraph => {
+  const graph = growShrubGraph(BERRY_BUSH_SHAPE, random);
+  return { ...graph, primaries: graph.primaries.map(extendStem), secondaries: graph.secondaries.map(extendStem) };
 };
 
 /**
