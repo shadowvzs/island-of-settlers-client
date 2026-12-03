@@ -2,8 +2,8 @@ import { PROP } from "../../shared/world/world-data";
 import type { PropMesh } from "./mesh-builder";
 
 /**
- * Prop kinds whose meshes sample the plant atlas (pack plants, pack-plant-model.ts, and leaf
- * library plants, library-shrub-builder.ts) instead of the painted foliage atlas: their materials bind
+ * Prop kinds whose meshes sample the plant atlas (the pack fern, pack-plant-model.ts, and leaf
+ * library plants, library-shrub-builder.ts and rosette-plants.ts) instead of the painted foliage atlas: their materials bind
  * that atlas, the impostor bake its small CPU copy; where it fails to load they draw their
  * untextured stand-in.
  */
@@ -33,11 +33,11 @@ export const WOODY_SHRUB_VARIANT_COUNT = 6;
 /** Pack fern variants (one per fern of the pack, pack-plants.glb `fern-0..3`). */
 export const PACK_FERN_VARIANT_COUNT = 4;
 
-/** Pack taro variants (pack-plants.glb `taro-0..2`: two clumps and a young plant). */
-export const PACK_TARO_VARIANT_COUNT = 3;
+/** Leaf builder taro variants (rosette-plants.ts: two tall clumps and a low, dense one). */
+export const TARO_VARIANT_COUNT = 3;
 
-/** Pack broadleaf herb variants (pack-plants.glb `herb-0..1`). */
-export const PACK_HERB_VARIANT_COUNT = 2;
+/** Leaf builder broadleaf herb variants (rosette-plants.ts: a tall and a low clump). */
+export const HERB_VARIANT_COUNT = 2;
 
 export const isPackPlantKind = (kind: number) => PACK_PLANT_KINDS.has(kind);
 

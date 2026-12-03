@@ -78,7 +78,7 @@ export interface ShrubLeaf {
 export const GLOSSY_LEAF: ShrubLeaf = { cell: getLeafCell("glossyDark"), posture: UPRIGHT_POSTURE, width: 1 };
 
 /** Where a leaf sits: its vertices, pivot vertex and season data (see packLeafData). */
-interface LeafRecord {
+export interface LeafRecord {
   depth: number;
   first: number;
   id: number;

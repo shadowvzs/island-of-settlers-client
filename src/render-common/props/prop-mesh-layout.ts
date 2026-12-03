@@ -4,11 +4,11 @@ import { PROP, PROP_TYPE_COUNT } from "../../shared/world/world-data";
 import { ADVENTURE_PROP } from "./adventure-prop-kinds";
 import { getTreeSpecies, getTreeVariants } from "./island-trees";
 import {
+  HERB_VARIANT_COUNT,
   isPackPlantKind,
   LIBRARY_SHRUB_VARIANT_COUNT,
   PACK_FERN_VARIANT_COUNT,
-  PACK_HERB_VARIANT_COUNT,
-  PACK_TARO_VARIANT_COUNT,
+  TARO_VARIANT_COUNT,
   WOODY_SHRUB_VARIANT_COUNT
 } from "./pack-plant-kinds";
 import { LILY_VARIANT_COUNT } from "./plants/water-lily";
@@ -52,8 +52,8 @@ const DEFAULT_VARIANTS = 3;
 const VARIANT_COUNTS: Partial<Record<number, number>> = { [PROP.waterLily]: LILY_VARIANT_COUNT,
   [PROP.bush]: WOODY_SHRUB_VARIANT_COUNT,
   [PROP.fern]: PACK_FERN_VARIANT_COUNT,
-  [PROP.taro]: PACK_TARO_VARIANT_COUNT,
-  [PROP.broadleafHerb]: PACK_HERB_VARIANT_COUNT,
+  [PROP.taro]: TARO_VARIANT_COUNT,
+  [PROP.broadleafHerb]: HERB_VARIANT_COUNT,
   [ADVENTURE_PROP.sparseOak]: getTreeVariants(PROP.broadleafTree).length,
   [ADVENTURE_PROP.sparseBirch]: getTreeVariants(PROP.birchTree).length,
   [COVER.openShell]: OPEN_SHELL_VARIANT_COUNT,

@@ -1,35 +1,27 @@
 import packPlantsGlb from "../../../../assets/models/plants/pack-plants/pack-plants.glb?url&inline";
 import type { Random } from "../../../shared/world/rng";
 import { decodeDataUrl, type GlbFile, readAccessor, readGlb } from "../../glb-reader";
-import { NO_UV, type PropMesh } from "../mesh-builder";
+import type { PropMesh } from "../mesh-builder";
 import { toPlantAtlasUv } from "./leaf-library";
 import { shaded, type ShadeOptions } from "./plant-colors";
 
 /**
- * Pack plants from the shipped model (assets/models/plants/pack-plants, built by
- * ../island-of-settlers-asset-tools/src/build-pack-plants.ts from two CC-BY-4.0 Sketchfab packs):
- * fern cards (misty-wind) and the taro / elephant ear and tropical herb (Salman Ramezani). Each
- * variant has a textured High level (uvs in the pack atlas, moved into the plant atlas's pack block,
- * leaf-library.ts) and, for taro
- * and herb, a vertex coloured Minimal level. The GLB is inlined by Vite, so the synchronous prop
+ * Pack ferns from the shipped model (assets/models/plants/pack-plants, built by
+ * ../island-of-settlers-asset-tools/src/build-pack-plants.ts from the CC-BY-4.0 Sketchfab fern
+ * cards by misty-wind): each variant is one textured level (uvs in the pack atlas, moved into the
+ * plant atlas's pack block, leaf-library.ts). The GLB is inlined by Vite, so the synchronous prop
  * mesh pipeline (world worker, tests) decodes it without a fetch.
  */
 
-/** One level of a pack variant in metres: the High level has uvs, the Minimal level colours. */
+/** One pack variant in metres, uvs in the pack atlas. */
 interface PackLevel {
-  colors?: Float32Array;
   indices: Uint16Array;
   normals: Float32Array;
   positions: Float32Array;
-  uvs?: Float32Array;
+  uvs: Float32Array;
 }
 
-interface PackVariant {
-  high: PackLevel;
-  minimal?: PackLevel;
-}
-
-export type PackPlantName = "fern" | "herb" | "taro";
+export type PackPlantName = "fern";
 
 /** Look of one pack plant variant on the island. */
 export interface PackPlantStyle {
@@ -42,26 +34,22 @@ export interface PackPlantStyle {
   shade: ShadeOptions;
 }
 
-let variants: ReadonlyMap<string, PackVariant> | null = null;
+let variants: ReadonlyMap<string, PackLevel> | null = null;
 
 const readLevel = (file: GlbFile, primitive: GlbFile["json"]["meshes"][number]["primitives"][number]) => {
-  const { COLOR_0: colors, NORMAL: normals, POSITION: positions, TEXCOORD_0: uvs } = primitive.attributes;
+  const { NORMAL: normals, POSITION: positions, TEXCOORD_0: uvs } = primitive.attributes;
   return {
-    colors: colors === undefined ? undefined : readAccessor(file, colors),
     indices: Uint16Array.from(readAccessor(file, primitive.indices)),
     normals: readAccessor(file, normals!),
     positions: readAccessor(file, positions!),
-    uvs: uvs === undefined ? undefined : readAccessor(file, uvs)
+    uvs: readAccessor(file, uvs!)
   };
 };
 
 const loadVariants = () => {
   if (variants) return variants;
   const file = readGlb(decodeDataUrl(packPlantsGlb));
-  variants = new Map(file.json.meshes.map((mesh) => {
-    const [high, minimal] = mesh.primitives;
-    return [mesh.name!, { high: readLevel(file, high!), minimal: minimal && readLevel(file, minimal) }];
-  }));
+  variants = new Map(file.json.meshes.map((mesh) => [mesh.name!, readLevel(file, mesh.primitives[0]!)]));
   return variants;
 };
 
@@ -75,7 +63,7 @@ const getSourceHeight = (level: PackLevel) => {
   return height;
 };
 
-/** Vertex arrays of the merged mesh: High first, then Minimal (or another stand-in). */
+/** Vertex arrays of the merged mesh: the pack level first, then the stand-in. */
 interface MergedArrays {
   colors: number[];
   normals: number[];
@@ -97,19 +85,17 @@ const appendLevel = (merged: MergedArrays, level: PackLevel, scale: number, rand
     const at = vertex * 3;
     const position = [0, 1, 2].map((axis) => level.positions[at + axis]! * scale) as [number, number, number];
     const normal = [0, 1, 2].map((axis) => level.normals[at + axis]!) as [number, number, number];
-    const base = level.colors ? [level.colors[at]!, level.colors[at + 1]!, level.colors[at + 2]!] : [1, 1, 1];
     merged.positions.push(...position);
     merged.normals.push(...normal);
-    merged.colors.push(...shaded(base as [number, number, number], random, style.shade, 0.06).color(position, normal));
-    merged.uvs.push(...(level.uvs ? toPlantAtlasUv(level.uvs[vertex * 2]!, level.uvs[vertex * 2 + 1]!) : NO_UV));
+    merged.colors.push(...shaded([1, 1, 1], random, style.shade, 0.06).color(position, normal));
+    merged.uvs.push(...toPlantAtlasUv(level.uvs[vertex * 2]!, level.uvs[vertex * 2 + 1]!));
     merged.wind.push(...getWind(position[1], style));
   }
   return Uint16Array.from(level.indices, (index) => index + first);
 };
 
 /** Appends a procedural stand-in's simplified (core) triangles with its own colours and wind. */
-const appendStandIn = (merged: MergedArrays, standIn: PropMesh | undefined) => {
-  if (!standIn) throw new Error("a pack plant without a Minimal level needs a stand-in mesh");
+const appendStandIn = (merged: MergedArrays, standIn: PropMesh) => {
   const first = merged.positions.length / 3;
   merged.positions.push(...standIn.positions);
   merged.normals.push(...standIn.normals);
@@ -131,8 +117,8 @@ const getRadius = (positions: ArrayLike<number>) => {
 const getSource = (name: PackPlantName, variant: number) =>
   loadVariants().get(`${name}-${variant % getPackVariantCount(name)}`)!;
 
-const finishMesh = (merged: MergedArrays, levels: Pick<PropMesh, "indices" | "lodMinimalIndices" |
-  "untexturedIndices">, height: number, contactRadius: number): PropMesh => {
+const finishMesh = (merged: MergedArrays, levels: Pick<PropMesh, "indices" | "untexturedIndices">,
+  height: number, contactRadius: number): PropMesh => {
   const positions = Float32Array.from(merged.positions);
   return {
     ...levels,
@@ -150,34 +136,18 @@ const finishMesh = (merged: MergedArrays, levels: Pick<PropMesh, "indices" | "lo
 const emptyArrays = (): MergedArrays => ({ colors: [], normals: [], positions: [], uvs: [], wind: [] });
 
 /**
- * A pack plant prop mesh: the textured High level as `indices` and an untextured stand-in over the
- * same vertex buffer (`untexturedIndices`, NO_UV): the variant's own Minimal level, which is also
- * the zoomed-out LOD (`lodMinimalIndices`), or the given procedural stand-in (the fern keeps its
- * procedural model where no pack atlas is loaded; its High level is cheap enough for every zoom).
+ * A pack plant prop mesh: the textured level as `indices` and the given procedural stand-in over
+ * the same vertex buffer (`untexturedIndices`, NO_UV), drawn where no pack atlas is loaded; the
+ * textured level is cheap enough for every zoom.
  */
 export const createPackPlantMesh = (name: PackPlantName, variant: number, random: Random,
-  style: PackPlantStyle, standIn?: PropMesh): PropMesh => {
+  style: PackPlantStyle, standIn: PropMesh): PropMesh => {
   const source = getSource(name, variant);
-  const scale = style.height / getSourceHeight(source.high);
+  const scale = style.height / getSourceHeight(source);
   const merged = emptyArrays();
-  const indices = appendLevel(merged, source.high, scale, random, style);
-  const minimal = source.minimal && appendLevel(merged, source.minimal, scale, random, style);
-  const untexturedIndices = minimal ?? appendStandIn(merged, standIn);
-  const height = Math.max(style.height, standIn?.height ?? 0);
-  const contactRadius = getRadius(source.high.positions) * scale * 0.55;
-  return finishMesh(merged, { indices, lodMinimalIndices: minimal, untexturedIndices }, height, contactRadius);
-};
-
-/**
- * Only the vertex coloured Minimal level of a pack plant (no texture, no detail levels): the
- * small copies planted by a field cover at grass density.
- */
-export const createPackMinimalMesh = (name: Exclude<PackPlantName, "fern">, variant: number,
-  random: Random, style: PackPlantStyle): PropMesh => {
-  const source = getSource(name, variant);
-  const scale = style.height / getSourceHeight(source.high);
-  const merged = emptyArrays();
-  const indices = appendLevel(merged, source.minimal!, scale, random, style);
-  const contactRadius = getRadius(source.minimal!.positions) * scale * 0.55;
-  return finishMesh(merged, { indices }, style.height, contactRadius);
+  const indices = appendLevel(merged, source, scale, random, style);
+  const untexturedIndices = appendStandIn(merged, standIn);
+  const height = Math.max(style.height, standIn.height);
+  const contactRadius = getRadius(source.positions) * scale * 0.55;
+  return finishMesh(merged, { indices, untexturedIndices }, height, contactRadius);
 };

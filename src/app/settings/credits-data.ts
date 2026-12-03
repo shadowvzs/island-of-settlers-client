@@ -124,16 +124,14 @@ const MODELS: readonly CreditEntry[] = [
   {
     author: "Salman Ramezani",
     authorUrl: `${SKETCHFAB}/Salman_3d_artist`,
-    changes: "three taro / elephant ear clumps and two broadleaf herb clumps cut from the pack, " +
-      "re-pivoted to their roots, rescaled and decimated, each with a vertex coloured low detail " +
-      "level; the texture cropped onto a shared plant atlas with alpha blending replaced by alpha " +
-      "testing and the herb leaves slightly more saturated, encoded as KTX2; leaf textures also cropped " +
-      "into the shared leaf library",
+    changes: "the taro / elephant ear leaf and the lanceolate herb leaf textures cropped into the " +
+      "shared leaf library of the plant atlas with alpha blending replaced by alpha testing, encoded " +
+      "as KTX2; the game grows its own taro and herb clumps from these leaves",
     licence: "cc-by-4.0",
     sourceUrl: `${SKETCHFAB}/3d-models/plants-ready-7cb66b15705447f9a3fb533a33e2d73f`,
     title: "Plants Ready",
-    usedFor: "Taro / elephant ear and broadleaf herb clumps on warm river banks, in wet forest " +
-      "and in jungle undergrowth"
+    usedFor: "Leaves of the taro / elephant ear and broadleaf herb clumps on warm river banks, in " +
+      "wet forest and in jungle undergrowth"
   },
   {
     author: "Natural_Disbuster",

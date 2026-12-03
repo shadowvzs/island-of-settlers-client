@@ -29,8 +29,9 @@ import {
   createWoodyShrubVariant
 } from "./plants/library-shrubs";
 import { createMushrooms } from "./plants/mushrooms";
-import { createCoverHerb, createWorldFern, createWorldHerb, createWorldTaro } from "./plants/pack-plants";
+import { createWorldFern } from "./plants/pack-plants";
 import { createReeds, createSedge } from "./plants/riverbank-plants";
+import { createCoverHerb, createWorldHerb, createWorldTaro } from "./plants/rosette-plants";
 import { createSparseSwampTree } from "./plants/swamp-tree";
 import { createWaterLily } from "./plants/water-lily";
 import { COVER, getVariantCount, PROP_KIND_COUNT } from "./prop-mesh-layout";

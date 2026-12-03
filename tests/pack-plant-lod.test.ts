@@ -37,23 +37,27 @@ describe("pack plant detail levels", () => {
   });
 
   it.each([
-    ["taro", PROP.taro, [2500, 3000]],
-    ["broadleaf herb", PROP.broadleafHerb, [600, 1100]]
-  ] as const)("gives %s a textured High level and an untextured Minimal / far level", (_, kind, high) => {
-    expect(isPackPlantKind(kind)).toBe(true);
-    for (const mesh of variantsOf(kind)) {
-      expect(triangles(mesh.indices)).toBeGreaterThanOrEqual(high[0]);
-      expect(triangles(mesh.indices)).toBeLessThanOrEqual(high[1]);
-      expect(triangles(mesh.lodMinimalIndices)).toBeGreaterThanOrEqual(150);
-      expect(triangles(mesh.lodMinimalIndices)).toBeLessThanOrEqual(250);
-      expect(isTextured(mesh, mesh.indices)).toBe(true);
-      expect(isUntextured(mesh, mesh.lodMinimalIndices!)).toBe(true);
-      const minimal = withoutPackTexture(mesh);
-      expect(minimal.indices).toBe(mesh.lodMinimalIndices);
-      expect(minimal.lodMinimalIndices).toBeUndefined();
-      expect(toPlantSpriteSource(mesh, kind).indices).toBe(mesh.indices);
-    }
-  });
+    ["taro", PROP.taro, [2000, 3000], 100, "taroLeaf"],
+    ["broadleaf herb", PROP.broadleafHerb, [800, 1100], 80, "herbLeaf"]
+  ] as const)("grows %s from library leaves with a textured light level and an untextured stand-in",
+    (_, kind, high, lightTriangles, leafCell) => {
+      const leaf = getLeafCell(leafCell);
+      expect(isPackPlantKind(kind)).toBe(true);
+      for (const mesh of variantsOf(kind)) {
+        expect(triangles(mesh.indices)).toBeGreaterThanOrEqual(high[0]);
+        expect(triangles(mesh.indices)).toBeLessThanOrEqual(high[1]);
+        expect(triangles(mesh.lodMinimalIndices)).toBeLessThanOrEqual(lightTriangles);
+        const leafIndices = [...mesh.indices].filter((index) => mesh.uvs[index * 2]! >= 0);
+        expect(leafIndices.every((index) => mesh.uvs[index * 2]! >= leaf.u0 && mesh.uvs[index * 2]! <= leaf.u1))
+          .toBe(true);
+        expect(leafIndices.every((index) => mesh.leaves![index * 4 + 3]! >= 0)).toBe(true);
+        expect(isTextured(mesh, mesh.lodMinimalIndices!.filter((index) => mesh.leaves![index * 4 + 3]! >= 0)))
+          .toBe(true);
+        expect(isUntextured(mesh, mesh.untexturedIndices!)).toBe(true);
+        expect(withoutPackTexture(mesh).indices).toBe(mesh.untexturedIndices);
+        expect(toPlantSpriteSource(mesh, kind).indices).toBe(mesh.indices);
+      }
+    });
 
   it.each([
     ["woody shrub", PROP.bush, LIBRARY_SHRUB_VARIANT_COUNT, 130, "glossyDark"],
@@ -119,11 +123,11 @@ describe("pack plant detail levels", () => {
     }
   });
 
-  it("plants the herb's untextured Minimal level as jungle cover", () => {
+  it("plants a sparse untextured herb rosette as jungle cover", () => {
     for (const variant of [4, 5]) {
       const cover = createPropMesh(SEED, COVER.jungleGrass, variant);
       expect(isUntextured(cover, cover.indices)).toBe(true);
-      expect(triangles(cover.indices)).toBeLessThanOrEqual(150);
+      expect(triangles(cover.indices)).toBeLessThanOrEqual(100);
       expect(cover.height).toBeLessThan(0.25);
     }
   });
