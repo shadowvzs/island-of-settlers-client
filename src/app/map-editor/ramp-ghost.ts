@@ -1,3 +1,4 @@
+import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
 import type { RampPlan } from "../../shared/world/editing/ramps/ramp-apply";
 import { RAMP_CELL, RAMP_RISE, type RampParams, type RampPoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
@@ -27,7 +28,7 @@ const toHeat = (rise: number): RampHeat => {
 };
 
 /** The heat map cells of one ramp of a plan (on the heights the plan would write). */
-export const toPlanGhost = (plan: RampPlan, ramp: RampParams): RampGhost => {
+const toPlanGhost = (plan: RampPlan, ramp: RampParams): RampGhost => {
   const shape = plan.shapes.get(ramp.id);
   const { heights, region, stride } = plan.window, columns = stride - 1;
   const cells: RampGhostCell[] = [];
@@ -40,6 +41,19 @@ export const toPlanGhost = (plan: RampPlan, ramp: RampParams): RampGhost => {
     });
   }
   return { cells, path: ramp.path, refused: plan.refusal !== null };
+};
+
+/** A new ramp worked out from the drawn points: its stored path, its plan (null when it does not fit), refusal. */
+export interface RampCandidate {
+  plan: RampPlan | null;
+  ramp: RampParams;
+  refusal: EditRefusal | null;
+}
+
+/** A candidate's ghost: its heat map, or only its laid out path (red) when the layout does not fit. */
+export const toCandidateGhost = ({ plan, ramp, refusal }: RampCandidate): RampGhost => {
+  if (!plan) return { cells: [], path: ramp.path, refused: true };
+  return { ...toPlanGhost(plan, ramp), refused: refusal !== null };
 };
 
 /** The heat map of a placed ramp from the world's layers (its surface cells near its path). */

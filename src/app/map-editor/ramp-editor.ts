@@ -1,5 +1,6 @@
 import { isCliffWallCell } from "../../shared/world/cliff-relief";
 import { countUnreachableBuildable } from "../../shared/world/editing/cliffs/cliff-reachability";
+import { layoutRamp } from "../../shared/world/editing/ramps/ramp-layout";
 import { toStoredRampPath } from "../../shared/world/editing/ramps/ramp-path";
 import { checkRampChange, createRampSculpt } from "../../shared/world/editing/ramps/ramp-sculpt";
 import { getRampRegion } from "../../shared/world/editing/ramps/ramp-window";
@@ -12,10 +13,10 @@ import type { EditorHistory } from "./editor-history";
 import { type EditorStore, isSameTool } from "./editor-store";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 import { layDragOnRampPlane, type ProjectPoint } from "./ramp-drag-plane";
-import { type RampGhost, toPlacedGhost, toPlanGhost } from "./ramp-ghost";
+import { type RampCandidate, type RampGhost, toCandidateGhost, toPlacedGhost } from "./ramp-ghost";
 import {
-  createDefaultRampFields, getRampReadout, nextRampId, type RampSettings, toRampFields, toRampOptions,
-  toRampSettings
+  createDefaultRampFields, getRampReadout, nextRampId, type RampSettings, toRampFields, toRampLayoutMode,
+  toRampOptions, toRampSettings
 } from "./ramp-helpers";
 import { createRampPathInput } from "./ramp-path-input";
 import { createSectionStore, keepOption } from "./section-store";
@@ -37,8 +38,11 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     heightAt: (x: number, z: number) => sampleSmooth(world, world.heights, x, z),
     isWall: (x: number, z: number) => isCliffWallCell(world, Math.floor(x), Math.floor(z))
   };
-  const path = createRampPathInput(points => layDragOnRampPlane(points, ground, project));
-  let preview: { key: string; ghost: RampGhost } | null = null;
+  const path = createRampPathInput({
+    isTwoPoint: () => toRampLayoutMode(section.get()) !== null,
+    layDrag: points => layDragOnRampPlane(points, ground, project)
+  });
+  let preview: { candidate: RampCandidate | null; ghost: RampGhost | null; key: string } | null = null;
 
   const isArmed = () => isSameTool(store.getState().tool, RAMP_TOOL, 0);
   const getSelected = () => listRamps(world).find(ramp => String(ramp.id) === section.get().selected) ?? null;
@@ -56,11 +60,26 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     return false;
   };
 
-  /** A new ramp along a drawn path with the fields' settings, and its check against the placed ramps. */
-  const checkNewRamp = (points: readonly RampPoint[], settings: RampSettings) => {
-    const ramps = listRamps(world);
+  /**
+   * A new ramp with the fields' settings and its check against the placed ramps: along the drawn path
+   * (freehand), or the smart layout from the start and aim (owner Q21; null until the aim points somewhere).
+   */
+  const planNewRamp = (points: readonly RampPoint[], settings: RampSettings): RampCandidate | null => {
+    const ramps = listRamps(world), mode = toRampLayoutMode(section.get());
     const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredRampPath(points) };
-    return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
+    if (!mode) return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
+    const start = points[0]!, aim = points[points.length - 1]!;
+    const layout = layoutRamp(world, ramps, { aim, mode, ramp, start });
+    return layout && { plan: layout.plan, ramp: { ...ramp, path: layout.path }, refusal: layout.refusal };
+  };
+
+  /** The candidate for the drawn points (cached per points and fields: the ghost's, reused on release). */
+  const getCandidate = (points: readonly RampPoint[], settings: RampSettings) => {
+    const key = JSON.stringify([points, section.get().layout, settings]);
+    if (preview?.key === key) return preview;
+    const candidate = planNewRamp(points, settings);
+    preview = { candidate, ghost: candidate && toCandidateGhost(candidate), key };
+    return preview;
   };
 
   /**
@@ -90,7 +109,9 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     if (!settings) return refuse(M.ramps.hints.invalid);
     const ramps = listRamps(world);
     if (ramps.length >= RAMP_LIMITS.maxRamps) return refuse(M.ramps.hints.limit);
-    const { ramp, refusal } = checkNewRamp(points, settings);
+    const { candidate } = getCandidate(points, settings);
+    if (!candidate) return false;
+    const { ramp, refusal } = candidate;
     if (refusal) return refuse(REFUSAL_HINTS[refusal]);
     if (!write([...ramps, ramp], M.ramps.hints.applied, true)) return false;
     section.update({ selected: String(ramp.id) });
@@ -98,16 +119,15 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     return true;
   };
 
-  /** The ghost of a candidate ramp (cached per path and fields; the plan never touches the world). */
+  /** The ghost of a candidate ramp (the plan never touches the world); a layout that does not fit shows red. */
   const planGhost = (points: readonly RampPoint[]) => {
     const settings = toRampSettings(section.get());
     if (!settings || points.length < 2) return null;
-    const key = JSON.stringify([points, settings]);
-    if (preview?.key === key) return preview.ghost;
-    const { plan, ramp, refusal } = checkNewRamp(points, settings);
-    const ghost = { ...toPlanGhost(plan, ramp), refused: refusal !== null };
-    preview = { ghost, key };
-    const drop = plan.shapes.get(ramp.id)?.drop ?? 0;
+    const cached = preview;
+    const { candidate, ghost } = getCandidate(points, settings);
+    if (!candidate || cached === preview) return ghost;
+    const { plan, ramp, refusal } = candidate;
+    const drop = plan?.shapes.get(ramp.id)?.drop ?? 0;
     store.setHint(refusal ? REFUSAL_HINTS[refusal] : getRampReadout(ramp.path, drop, settings), refusal !== null);
     return ghost;
   };
@@ -127,7 +147,8 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
   const pick = () => {
     store.toggleTool(RAMP_TOOL, 0);
     path.cancel();
-    if (isArmed()) store.setHint(M.ramps.hints.click);
+    if (!isArmed()) return;
+    store.setHint(toRampLayoutMode(section.get()) ? M.ramps.hints.layoutClick : M.ramps.hints.click);
   };
 
   const stamp = (point: RampPoint, first: boolean) => path.add(point, first);

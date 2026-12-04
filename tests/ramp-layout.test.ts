@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createRampPathInput } from "../src/app/map-editor/ramp-path-input";
 import { readCellLift } from "../src/shared/world/editing/ramps/ramp-layout-fit";
 import { layoutRamp, type RampLayoutMode } from "../src/shared/world/editing/ramps/ramp-layout";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
@@ -58,5 +59,19 @@ describe("ramp smart layout (owner Q21)", () => {
     expect(lay(world, "straight", 6, { x: 30, z: 30 }, { x: 38, z: 30 }).refusal).toBe("rampLayoutStart");
     const edge = plateauWorld(8, 10, 64);
     expect(lay(edge, "straight", 6, { x: 40, z: 32 }, { x: 48, z: 32 }).refusal).toBe("rampLayoutEdge");
+  });
+});
+
+describe("ramp path input for a smart layout", () => {
+  it("finishes on the second click and keeps only a drag's ends", () => {
+    const input = createRampPathInput({ isTwoPoint: () => true });
+    input.add({ x: 1, z: 1 }, true);
+    expect(input.release()).toBeNull();
+    input.add({ x: 5, z: 1 }, true);
+    expect(input.release()).toEqual([{ x: 1, z: 1 }, { x: 5, z: 1 }]);
+    input.add({ x: 0, z: 0 }, true);
+    input.add({ x: 2, z: 1 }, false);
+    input.add({ x: 4, z: 0 }, false);
+    expect(input.release()).toEqual([{ x: 0, z: 0 }, { x: 4, z: 0 }]);
   });
 });

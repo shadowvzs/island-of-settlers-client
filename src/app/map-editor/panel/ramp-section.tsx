@@ -3,7 +3,7 @@ import type { EditorStore } from "../editor-store";
 import { rampFieldText as text } from "../field-texts";
 import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import type { RampEditor } from "../ramp-editor";
-import { RAMP_PROFILE_OPTIONS, RAMP_TILE_OPTIONS } from "../ramp-helpers";
+import { RAMP_LAYOUT_OPTIONS, RAMP_PROFILE_OPTIONS, RAMP_TILE_OPTIONS } from "../ramp-helpers";
 import {
   ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, ListSelect, NumberField
 } from "./fields";
@@ -26,7 +26,10 @@ interface RampSectionProps {
   editor: RampEditor;
   store: EditorStore;
 }
-/** Ramps (terrain tiers plan v2, A2): draw a ramp, its width, landing and profile; select, change or delete one. */
+/**
+ * Ramps (terrain tiers plan v2, A2): lay or draw a ramp, its layout, width, landing and profile; select, change
+ * or delete one.
+ */
 export const RampSection = ({ editor, store }: RampSectionProps) => {
   const { drawPressed, field, hasSelection, options, selected } = useRampSection(editor, store);
   return (
@@ -36,6 +39,7 @@ export const RampSection = ({ editor, store }: RampSectionProps) => {
           pressed={drawPressed} onClick={editor.pick} />
       </ActionRow>
       <AuthoringControls>
+        <ChoiceField {...field("layout")} {...text("layout")} options={RAMP_LAYOUT_OPTIONS} />
         <NumberField {...field("width")} {...text("width")} max={width.max} min={width.min} required step="1" />
         <NumberField {...field("landing")} {...text("landing")} max={landing.max} min={landing.min} required
           step=".5" />

@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import type { Browser, ConsoleMessage, Page } from "playwright-core";
 
 import { launchBrowser, startDevServer } from "../bench/browser";
+import { openFixturePage, writeFlatIslandGame } from "../bench/flat-island-fixture";
 import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
 import { CAPTURES, PARITY_VIEWPORT, settleFrame } from "../bench/parity-helpers";
 import { dumpWorld } from "./world-dump";
@@ -17,9 +18,13 @@ import { dumpWorld } from "./world-dump";
  *   OUTPUT_DIR=<dir> [RAMP_QUALITIES=high,minimal] [RAMP_DUMP=1] npx tsx tools/review/ramp-review.ts
  *
  * RAMP_DUMP writes each quality's world with both ramps (<quality>-world.json: tools/review/world-dump.ts).
+ * RAMP_SET=layout instead lays smart layout ramps (owner Q21) on a flat island: a straight width-6 ramp, an Auto
+ * width-24 ramp, a width-6 left turn and a width-24 switchback down a 16-level cliff, each from a press on the lip
+ * dragged the way down; gameplay, close and corner captures.
  */
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "ramps"));
 const QUALITIES = (process.env.RAMP_QUALITIES ?? "high,minimal").split(",");
+const LAYOUT_SET = process.env.RAMP_SET === "layout";
 
 /** A plateau with one ramp: the path's points are offsets (cells) from the spot, from the top down to the meadow. */
 interface Spot {
@@ -182,25 +187,28 @@ const paintGrass = (page: Page, x: number, z: number) => page.evaluate(({ cx, cz
   debug.api.mapEdit.refreshChunks([...chunks.values()], false);
 }, { cx: x, cz: z, material: GRASS });
 
-/** One Sheer dab of the Cliff brush (a press and release at the spot). */
-const paintPlateau = async (page: Page, spot: Spot, x: number, z: number) => {
+/** Sheer dabs of the Cliff brush (a press and release at the spot), at most 8 levels each. */
+const paintPlateau = async (page: Page, spot: Pick<Spot, "levels" | "name" | "radius">, x: number, z: number) => {
   const panel = page.locator(".map-editor");
   await page.getByRole("tab", { name: "Cliffs, rock formations and rock materials", exact: true }).click();
   const sheer = panel.getByRole("button", { name: /^Sheer:/ });
   if (await sheer.getAttribute("aria-pressed") !== "true") await sheer.click();
   await panel.getByRole("combobox", { name: "Wall style" }).selectOption("cliff");
-  await panel.getByRole("spinbutton", { name: "Sheer level step (−8 … +8)" }).fill(String(spot.levels));
   await panel.getByRole("spinbutton", { name: "Edge roughness (%)" }).fill("30");
   await panel.getByRole("spinbutton", { name: "Size", exact: true }).fill(String(spot.radius));
-  await dragThrough(page, [{ x, z }, { x: x + 0.05, z }]);
-  await waitForTerrain(page, spot.name);
+  for (let left = spot.levels; left > 0; left -= 8) {
+    await panel.getByRole("spinbutton", { name: "Sheer level step (−8 … +8)" }).fill(String(Math.min(8, left)));
+    await dragThrough(page, [{ x, z }, { x: x + 0.05, z }]);
+    await waitForTerrain(page, spot.name);
+  }
   await sheer.click();
 };
 
 /** Drags the spot's ramp path with the Ramp tool (it starts 3 cells inside the lip); returns the ramp count. */
 const drawRamp = async (page: Page, spot: Spot, x: number, z: number) => {
   const panel = page.locator(".map-editor");
-  await panel.getByRole("button", { name: /^Draw a ramp/ }).click();
+  await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
+  await panel.getByRole("combobox", { name: "Ramp layout" }).selectOption({ label: "Freehand" });
   await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill("6");
   await panel.getByRole("combobox", { name: "Surface tile" }).selectOption({ label: spot.tile ?? "Dirt" });
   await dragRampPath(page, spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })));
@@ -319,7 +327,7 @@ const buildSpots = async (page: Page, quality: string, spots: readonly [number, 
     await paintPlateau(page, spot, x, z);
     console.log(`${quality} ${spot.name}`, JSON.stringify(await drawRamp(page, spot, x, z)));
     await page.screenshot({ path: join(OUT, `${quality}-${spot.name}-editor-ghost.png`) });
-    await page.locator(".map-editor").getByRole("button", { name: /^Draw a ramp/ }).click();
+    await page.locator(".map-editor").getByRole("button", { name: /^Lay a ramp/ }).click();
   }
   await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
   await page.waitForTimeout(4000);
@@ -337,11 +345,107 @@ const watchErrors = (page: Page) => {
   return errors;
 };
 
+/** A smart layout spot (RAMP_SET=layout): a plateau and the ramp laid from its east lip with a layout mode. */
+interface LayoutSpot {
+  levels: number;
+  /** The Ramp layout field's choice (its label). */
+  mode: string;
+  name: string;
+  radius: number;
+  width: number;
+  x: number;
+  z: number;
+  /** Gameplay view zoom (the whole ramp in view). */
+  zoom: number;
+}
+
+const LAYOUT_CELLS = 256;
+const LAYOUT_SPOTS: readonly LayoutSpot[] = [
+  { levels: 3, mode: "Straight", name: "straight-w6", radius: 8, width: 6, x: 48, z: 48, zoom: 1 },
+  { levels: 5, mode: "Auto", name: "auto-w24", radius: 14, width: 24, x: 48, z: 128, zoom: 0.7 },
+  { levels: 5, mode: "Turn left", name: "turn-left-w6", radius: 10, width: 6, x: 48, z: 212, zoom: 0.9 },
+  { levels: 16, mode: "Switchback", name: "switchback-w24", radius: 18, width: 24, x: 160, z: 200, zoom: 0.45 }
+];
+
+/** Opens a flat grass island (the fixture's startup game) for the layout spots. */
+const openFlatIsland = async (page: Page, url: string, quality: string) => {
+  await openFixturePage(page, url);
+  await writeFlatIslandGame(page, {
+    buildings: [], cells: LAYOUT_CELLS, grassGround: true, name: "Ramp layout review", nation: "roman", settlers: 4
+  });
+  await page.goto(`${url}?quality=${quality}&cache=0&skipLogin=1&time=day&reveal=1&renderer=webgl`);
+  await page.waitForFunction(() => (globalThis as any).__islandReady === true, null, { timeout: 300_000 });
+  await page.locator("#loading-screen").waitFor({ state: "detached", timeout: 300_000 });
+};
+
+/** The spot's ramp laid with the Ramp tool: a press on the lip dragged 8 cells the way down (east). */
+const layRamp = async (page: Page, quality: string, spot: LayoutSpot) => {
+  const panel = page.locator(".map-editor"), start = { x: spot.x + spot.radius - 2, z: spot.z };
+  await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
+  await panel.getByRole("combobox", { name: "Ramp layout" }).selectOption({ label: spot.mode });
+  await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill(String(spot.width));
+  const started = Date.now();
+  await dragThrough(page, [start, { x: start.x + 8, z: start.z }]);
+  await waitForTerrain(page, `${spot.name} ramp`);
+  const hint = await panel.evaluate(element => (element as HTMLElement).innerText.split("\n").at(-1));
+  console.log(`${quality} ${spot.name}: placed and rebuilt in ${Date.now() - started} ms; hint: ${hint}`);
+  await page.screenshot({ path: join(OUT, `${quality}-layout-${spot.name}-editor-ghost.png`) });
+  await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
+};
+
+/** The last placed ramp's path bounds: centre, top end and foot end. */
+const readRampBounds = (page: Page) => page.evaluate(() => {
+  const path: { x: number; z: number }[] = (globalThis as any).__atmosphereLiveDebug.world.ramps.at(-1).path;
+  const xs = path.map(point => point.x), zs = path.map(point => point.z);
+  const centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+  return { centre, foot: path.at(-1)!, length: path.length, top: path[0]! };
+});
+
+/** Gameplay, close and oblique views of a laid ramp, then its upper corners at the lip and its foot. */
+const captureLayoutSpot = async (page: Page, quality: string, spot: LayoutSpot,
+  bounds: Awaited<ReturnType<typeof readRampBounds>>) => {
+  const { centre, foot, top } = bounds, prefix = `${quality}-layout-${spot.name}`;
+  const views = [
+    ["gameplay", spot.zoom, 0, 0], ["close", spot.zoom * 1.7, 0, 0], ["oblique", spot.zoom * 1.4, 0.9, 0.35]
+  ] as const;
+  for (const [view, zoom, yaw, tilt] of views) {
+    await captureView(page, `${prefix}-${view}.png`, { centerX: centre.x, centerZ: centre.z, tilt, yaw, zoom });
+  }
+  const corners = [["corner-left", top.x, top.z - spot.width / 2], ["corner-right", top.x, top.z + spot.width / 2],
+    ["foot", foot.x, foot.z]] as const;
+  for (const [view, x, z] of corners) {
+    await captureView(page, `${prefix}-${view}.png`, { centerX: x, centerZ: z, tilt: 0.35, yaw: 0.9, zoom: 2.2 });
+  }
+};
+
+/** RAMP_SET=layout: plateaus and smart layout ramps on a flat island, then High or Minimal captures. */
+const captureLayouts = async (page: Page, url: string, quality: string) => {
+  await openFlatIsland(page, url, quality);
+  await openEditor(page);
+  const placed: Awaited<ReturnType<typeof readRampBounds>>[] = [];
+  for (const spot of LAYOUT_SPOTS) {
+    await centreOn(page, spot.x + spot.radius, spot.z);
+    await paintPlateau(page, spot, spot.x, spot.z);
+    await layRamp(page, quality, spot);
+    placed.push(await readRampBounds(page));
+    console.log(`${quality} ${spot.name}`, JSON.stringify(placed.at(-1)));
+  }
+  await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
+  await page.waitForTimeout(4000);
+  await page.addStyleTag({ content: HIDE_UI });
+  await pinScene(page, "day", true);
+  for (const [index, spot] of LAYOUT_SPOTS.entries()) await captureLayoutSpot(page, quality, spot, placed[index]!);
+};
+
 const capture = async (browser: Browser, url: string, quality: string) => {
   const page = await browser.newPage({ deviceScaleFactor: 1, viewport: PARITY_VIEWPORT });
   const errors = watchErrors(page);
   await patchReviewRoutes(page);
   try {
+    if (LAYOUT_SET) {
+      await captureLayouts(page, url, quality);
+      return errors;
+    }
     await openIsland(page, url, quality);
     const spots = await findSpots(page, SPOTS.length);
     await openIsland(page, url, quality, `&view=${spots[0]![0]},${spots[0]![1]},0.8`);

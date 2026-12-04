@@ -2141,14 +2141,14 @@ export const MAP_EDITOR_MESSAGES = {
   ramps: {
     help: msg({
       id: "mapEditor.ramps.help",
-      message: "Draw a ramp from a raised cliff top down to the lower ground: drag a path, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Buildings, units, roads, trees and other objects on the ramp and its shoulders are removed (undo brings them back). Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
+      message: "Lay a ramp from a raised cliff top down to the lower ground. With a layout (Auto, Straight, Turn left, Turn right, Switchback) press on the upper lip and drag the way down, or click the start and then a point the way down: the ramp takes the length its drop needs, turns or switches back as chosen and keeps clear of water, rock formations, other walls, ramps and the map edge. Freehand draws the path itself: drag it, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Buildings, units, roads, trees and other objects on the ramp and its shoulders are removed (undo brings them back). Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
     }),
     section: msg({ id: "mapEditor.ramps.section", message: "Ramps" }),
     actions: {
       apply: msg({ id: "mapEditor.ramps.actions.apply", message: "Apply the fields to the selected ramp" }),
       draw: msg({
         id: "mapEditor.ramps.actions.draw",
-        message: "Draw a ramp: drag from a cliff top down to the ground, or click points"
+        message: "Lay a ramp: drag from a cliff's upper lip the way down, or click points"
       }),
       remove: msg({ id: "mapEditor.ramps.actions.remove", message: "Delete the selected ramp" })
     },
@@ -2159,6 +2159,7 @@ export const MAP_EDITOR_MESSAGES = {
     },
     fields: {
       landing: msg({ id: "mapEditor.ramps.fields.landing", message: "Landing length (0–3 cells)" }),
+      layout: msg({ id: "mapEditor.ramps.fields.layout", message: "Ramp layout" }),
       placed: msg({ id: "mapEditor.ramps.fields.placed", message: "Placed ramps" }),
       profile: msg({ id: "mapEditor.ramps.fields.profile", message: "Slope profile" }),
       tile: msg({ id: "mapEditor.ramps.fields.tile", message: "Surface tile" }),
@@ -2166,6 +2167,7 @@ export const MAP_EDITOR_MESSAGES = {
     },
     labels: {
       landing: msg({ id: "mapEditor.ramps.labels.landing", message: "Landing" }),
+      layout: msg({ id: "mapEditor.ramps.labels.layout", message: "Layout" }),
       profile: msg({ id: "mapEditor.ramps.labels.profile", message: "Profile" }),
       tile: msg({ id: "mapEditor.ramps.labels.tile", message: "Surface" }),
       width: msg({ id: "mapEditor.ramps.labels.width", message: "Width" })
@@ -2174,6 +2176,10 @@ export const MAP_EDITOR_MESSAGES = {
       landing: msg({
         id: "mapEditor.ramps.tooltips.landing",
         message: "Flat length at the top and the foot before the slope starts (0–3 cells)."
+      }),
+      layout: msg({
+        id: "mapEditor.ramps.tooltips.layout",
+        message: "How a new ramp is laid: Auto takes the shortest shape that fits; Straight, Turn left, Turn right and Switchback (level hairpins) force one; Freehand follows the drawn path."
       }),
       profile: msg({
         id: "mapEditor.ramps.tooltips.profile",
@@ -2184,6 +2190,14 @@ export const MAP_EDITOR_MESSAGES = {
         message: "Ground tile painted over the ramp's walkable surface (any tile roads may cross)."
       }),
       width: msg({ id: "mapEditor.ramps.tooltips.width", message: "Walkable width of the ramp in cells (6–24)." })
+    },
+    layouts: {
+      auto: msg({ id: "mapEditor.ramps.layouts.auto", message: "Auto" }),
+      freehand: msg({ id: "mapEditor.ramps.layouts.freehand", message: "Freehand" }),
+      straight: msg({ id: "mapEditor.ramps.layouts.straight", message: "Straight" }),
+      switchback: msg({ id: "mapEditor.ramps.layouts.switchback", message: "Switchback" }),
+      turnLeft: msg({ id: "mapEditor.ramps.layouts.turnLeft", message: "Turn left" }),
+      turnRight: msg({ id: "mapEditor.ramps.layouts.turnRight", message: "Turn right" })
     },
     profiles: {
       eased: msg({ id: "mapEditor.ramps.profiles.eased", message: "Eased" }),
@@ -2199,6 +2213,10 @@ export const MAP_EDITOR_MESSAGES = {
       invalid: msg({
         id: "mapEditor.ramps.hints.invalid",
         message: "Check the ramp fields: width 6–24 and landing 0–3 cells."
+      }),
+      layoutClick: msg({
+        id: "mapEditor.ramps.hints.layoutClick",
+        message: "Press on a cliff's upper lip and drag the way down, or click the start and then a point the way down. Esc cancels."
       }),
       length: msg({
         id: "mapEditor.ramps.hints.length",

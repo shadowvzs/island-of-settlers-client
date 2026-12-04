@@ -1,4 +1,5 @@
 import { DIAGONAL_RISE, EASED_PEAK } from "../../shared/world/editing/ramps/constants";
+import { RAMP_LAYOUT_MODES, type RampLayoutMode } from "../../shared/world/editing/ramps/ramp-layout";
 import { createRampCentreline } from "../../shared/world/editing/ramps/ramp-path";
 import {
   DEFAULT_RAMP, RAMP_LIMITS, RAMP_PROFILES, RAMP_RISE, RAMP_TILES, type RampParams, type RampPoint, type RampProfile
@@ -10,6 +11,8 @@ import { type FieldOption, toValueAsNumber } from "./section-store";
 /** The ramp fields (a section snapshot) and the placed ramp list's view. */
 export interface RampFields {
   landing: string;
+  /** A RAMP_LAYOUT_CHOICES id: a smart layout mode or "freehand". */
+  layout: string;
   options: readonly FieldOption[];
   /** A RAMP_PROFILES id. */
   profile: string;
@@ -24,9 +27,19 @@ export interface RampFields {
 export type RampSettings = Pick<RampParams, "landing" | "profile" | "tile" | "width">;
 
 export const createDefaultRampFields = (): RampFields => ({
-  landing: String(DEFAULT_RAMP.landing), options: [], profile: DEFAULT_RAMP.profile, selected: "",
+  landing: String(DEFAULT_RAMP.landing), layout: "auto", options: [], profile: DEFAULT_RAMP.profile, selected: "",
   tile: String(DEFAULT_RAMP.tile), width: String(DEFAULT_RAMP.width)
 });
+
+/** The layout choices (owner Q21): the smart layout's modes, then the freehand path. */
+const RAMP_LAYOUT_CHOICES = [...RAMP_LAYOUT_MODES, "freehand"] as const;
+
+export const RAMP_LAYOUT_OPTIONS: readonly FieldOption[] =
+  RAMP_LAYOUT_CHOICES.map(layout => ({ label: M.ramps.layouts[layout], value: layout }));
+
+/** The fields' smart layout mode, or null for a freehand path. */
+export const toRampLayoutMode = (fields: Pick<RampFields, "layout">): RampLayoutMode | null =>
+  (RAMP_LAYOUT_MODES.includes(fields.layout as RampLayoutMode) ? fields.layout as RampLayoutMode : null);
 
 export const RAMP_PROFILE_OPTIONS: readonly FieldOption[] =
   RAMP_PROFILES.map(profile => ({ label: M.ramps.profiles[profile], value: profile }));

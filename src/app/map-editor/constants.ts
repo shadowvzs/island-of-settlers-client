@@ -46,7 +46,7 @@ export const ARCH_SPAN_TOOL = "rockArchSpan";
 /** The ramp tool's ghost (screen space): its path line and the slope heat map fills (plan 3.2). */
 export const RAMP_GUIDE = Object.freeze({
   heat: { buildable: "rgb(70 200 95 / 45%)", refused: "rgb(230 60 50 / 55%)", road: "rgb(240 200 40 / 50%)" },
-  lineWidth: 2, outlineColour: "rgb(0 0 0 / 45%)", pathColour: "#f6f1de", refusedColour: "#ff8a7a"
+  endRadius: 5, lineWidth: 2, outlineColour: "rgb(0 0 0 / 45%)", pathColour: "#f6f1de", refusedColour: "#ff8a7a"
 } as const);
 
 export const ARCH_SPAN_GUIDE = Object.freeze({
