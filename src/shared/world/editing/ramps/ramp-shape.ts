@@ -144,15 +144,20 @@ interface LegPair {
   otherTarget: number;
 }
 
+/** Widest gap (world units) between two legs' walkable edges that the cross grade spans. */
+const LEG_GRADE_GAP = LEG_GRADE_STEP / LEG_GRADE;
+
 /**
  * The leg of a path folding back on itself (a switchback) across from a point's nearest leg, when the point lies
- * between the two within grading reach of both. Null elsewhere.
+ * in a strip at most LEG_GRADE_GAP wide between the two legs' edges. Null elsewhere (an inside bend's ground
+ * further from both stays as it is).
  */
 const findLegPair = (context: ShapeContext, x: number, z: number, near: CentrelineProjection): LegPair | null => {
   const { halfWidth, line } = context;
-  const reach = near.distance + LEG_GRADE_STEP / LEG_GRADE;
+  const reach = near.distance + LEG_GRADE_GAP, strip = 2 * (halfWidth + SURFACE_EDGE) + LEG_GRADE_GAP;
   const other = projectOnCentreline(line, x, z, reach, { along: near.along, distance: 2 * halfWidth });
-  if (other.distance > reach || isPastEnd(line, other.along) || !isBetween(x, z, near, other)) return null;
+  if (other.distance > reach || near.distance + other.distance > strip) return null;
+  if (isPastEnd(line, other.along) || !isBetween(x, z, near, other)) return null;
   return { near, nearTarget: readTarget(context, near.along), other, otherTarget: readTarget(context, other.along) };
 };
 
