@@ -303,12 +303,6 @@ const findHoles = (world: WorldData, set: "full" | "lite", centre: readonly [num
  */
 const FULL_HOLE_SHARE = 1e-4;
 
-/**
- * Lite-set hole rays a world may still show (none by default): the switchback's one ray into its rock retaining
- * wall's open top at the top landing's lip corner, where the rock ends short of the landing (a pixel; open issue).
- */
-const LITE_HOLE_ALLOWANCE: Partial<Record<string, number>> = { switchback: 1 };
-
 beforeAll(() => formationMeshReady);
 
 /** Raised vertices standing over a lower top without a 2x2-cell window of their own level around them. */
@@ -400,9 +394,9 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["switchback", switchbackWorld, "full", SWITCHBACK_SPOT], ["switchback", switchbackWorld, "lite", SWITCHBACK_SPOT]
   ] as const)(
     "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s, %s set)",
-    (name, createWorld, set, centre) => {
+    (_, createWorld, set, centre) => {
       const { holes, rays } = findHoles(createWorld(), set, centre);
-      const allowed = set === "lite" ? LITE_HOLE_ALLOWANCE[name] ?? 0 : Math.floor(rays * FULL_HOLE_SHARE);
+      const allowed = set === "lite" ? 0 : Math.floor(rays * FULL_HOLE_SHARE);
       expect(holes.length, holes.slice(0, 8).join("  ")).toBeLessThanOrEqual(allowed);
     }, 300_000);
 
