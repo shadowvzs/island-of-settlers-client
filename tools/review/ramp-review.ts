@@ -19,8 +19,7 @@ import { dumpWorld } from "./world-dump";
  *
  * RAMP_DUMP writes each quality's world with both ramps (<quality>-world.json: tools/review/world-dump.ts).
  * RAMP_SET=layout instead lays smart layout ramps (owner Q21) on a flat island: a straight width-6 ramp, an Auto
- * width-24 ramp, a width-6 left turn and a width-24 switchback down a 10-level cliff (16 levels reach the summit
- * snow line), each from a press on the lip dragged the way down; overview, gameplay, close and corner captures
+ * width-24 ramp, a width-6 left turn and a width-24 switchback down a 10- and a 16-level cliff, each from a press on the lip dragged the way down; overview, gameplay, close and corner captures
  * (RAMP_ONLY=<names> picks spots, e.g. switchback-w24).
  */
 const OUT = resolve(process.env.OUTPUT_DIR ?? join(CAPTURES, "ramps"));
@@ -365,12 +364,13 @@ interface LayoutSpot {
   zoom: number;
 }
 
-const LAYOUT_CELLS = 256;
+const LAYOUT_CELLS = 320;
 const LAYOUT_SPOTS: readonly LayoutSpot[] = [
   { levels: 3, mode: "Straight", name: "straight-w6", radius: 8, width: 6, x: 48, z: 48, zoom: 1 },
   { levels: 5, mode: "Auto", name: "auto-w24", radius: 14, width: 24, x: 48, z: 128, zoom: 0.7 },
   { levels: 5, mode: "Turn left", name: "turn-left-w6", radius: 10, width: 6, x: 48, z: 212, zoom: 0.9 },
-  { levels: 10, mode: "Switchback", name: "switchback-w24", radius: 16, width: 24, x: 130, z: 200, zoom: 0.5 }
+  { levels: 10, mode: "Switchback", name: "switchback-w24", radius: 16, width: 24, x: 130, z: 200, zoom: 0.5 },
+  { levels: 16, mode: "Switchback", name: "switchback16-w24", radius: 16, width: 24, x: 150, z: 92, zoom: 0.4 }
 ];
 
 /** Opens a flat grass island (the fixture's startup game) for the layout spots. */
@@ -390,11 +390,19 @@ const layRamp = async (page: Page, quality: string, spot: LayoutSpot) => {
   await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
   await panel.getByRole("combobox", { name: "Ramp layout" }).selectOption({ label: spot.mode });
   await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill(String(spot.width));
+  const [from, to] = await Promise.all([start, { x: start.x + 8, z: start.z }]
+    .map(point => projectGround(page, point.x, point.z)));
+  await page.mouse.move(from!.x, from!.y);
+  await page.mouse.down();
+  await page.mouse.move(to!.x, to!.y, { steps: 12 });
+  // the live ghost (heat map, end marker, read-out) before the release places the ramp
+  await page.waitForTimeout(800);
+  console.log(`${quality} ${spot.name} ghost: ${await readHint(page)}`);
+  await page.screenshot({ path: join(OUT, `${quality}-layout-${spot.name}-editor-ghost.png`) });
   const started = Date.now();
-  await dragThrough(page, [start, { x: start.x + 8, z: start.z }]);
+  await page.mouse.up();
   await waitForTerrain(page, `${spot.name} ramp`);
   console.log(`${quality} ${spot.name}: placed and rebuilt in ${Date.now() - started} ms; ${await readHint(page)}`);
-  await page.screenshot({ path: join(OUT, `${quality}-layout-${spot.name}-editor-ghost.png`) });
   await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
 };
 
@@ -411,7 +419,8 @@ const captureLayoutSpot = async (page: Page, quality: string, spot: LayoutSpot,
   bounds: Awaited<ReturnType<typeof readRampBounds>>) => {
   const { centre, foot, top } = bounds, prefix = `${quality}-layout-${spot.name}`;
   const views = [
-    ["overview", spot.zoom * 0.6, 0, 0], ["gameplay", spot.zoom, 0, 0], ["close", spot.zoom * 1.7, 0, 0], ["oblique", spot.zoom * 1.4, 0.9, 0.35]
+    ["overview", spot.zoom * 0.6, 0, 0], ["gameplay", spot.zoom, 0, 0], ["close", spot.zoom * 1.7, 0, 0],
+    ["oblique", spot.zoom * 1.4, 0.9, 0.35], ["between", spot.zoom * 2.4, 0.9, 0.35]
   ] as const;
   for (const [view, zoom, yaw, tilt] of views) {
     await captureView(page, `${prefix}-${view}.png`, { centerX: centre.x, centerZ: centre.z, tilt, yaw, zoom });
