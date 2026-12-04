@@ -19,7 +19,8 @@ import { deriveSeed } from "../src/shared/world/rng";
 import type { WorldData } from "../src/shared/world/world-data";
 import { collectSkirts, collectTerrain } from "./helpers/cliff-scene";
 import {
-  brushStroke, flatWorld, rampedTierWorld, REVIEW_RAMP_SPOT, reviewRampWorld, SHEER, SWITCHBACK_SPOT, switchbackWorld
+  brushStroke, flatWorld, rampedTierWorld, REVIEW_RAMP_SPOT, reviewRampWorld, SHEER, SWITCHBACK_SPOT, switchbackWorld,
+  TURN_LEFT_SPOT, turnLeftWorld
 } from "./helpers/cliff-world";
 import {
   castRay, mergeScenes, sceneOf, showsHole, upwardOf, type Vec3, VIEW_DIRECTIONS
@@ -205,6 +206,45 @@ const CAMERA_VIEW_REACH = 11;
 /** Depth (world units) past the first rock face from which a ray sees through the rock (not into a fold). */
 const SEE_THROUGH_DEPTH = 1;
 
+/** Least height (world units) over the ground of a skirt vertex that stands on the wall (not its plinth). */
+const STANDING_HEIGHT = 0.5;
+/** Cells around a rock vertex searched for ground at its height, and the farthest a wall's rock stands out of it. */
+const STANDING_SEARCH = 3;
+const STANDING_REACH = 2.5;
+/** Height (world units) under a rock vertex at which ground counts as reaching it. */
+const STANDING_TOLERANCE = 0.3;
+
+/** Distance (cells) from a point to the nearest terrain corner at least `height` high (STANDING_SEARCH at most). */
+const measureGroundReach = (world: WorldData, x: number, z: number, height: number) => {
+  const stride = world.cellsX + 1;
+  let best = STANDING_SEARCH;
+  for (let cornerZ = Math.floor(z - STANDING_SEARCH); cornerZ <= Math.ceil(z + STANDING_SEARCH); cornerZ += 1) {
+    for (let cornerX = Math.floor(x - STANDING_SEARCH); cornerX <= Math.ceil(x + STANDING_SEARCH); cornerX += 1) {
+      if (world.heights[cornerZ * stride + cornerX]! < height) continue;
+      best = Math.min(best, Math.hypot(cornerX - x, cornerZ - z));
+    }
+  }
+  return best;
+};
+
+/**
+ * Skirt vertices up a wall (over its plinth) farther than STANDING_REACH from any ground as high: rock standing out
+ * on the level ground as a pillar (a break line run out past the wall's end, owner review 2026-12-04).
+ */
+const findStandingRock = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
+  const standing: string[] = [];
+  for (const { indices, positions } of collectSkirts(world, [centreX, centreZ])[set]) {
+    for (const vertex of new Set(Array.from(indices))) {
+      const x = positions[vertex * 3]!, y = positions[vertex * 3 + 1]!, z = positions[vertex * 3 + 2]!;
+      if (Math.abs(x - centreX) > CAMERA_VIEW_REACH || Math.abs(z - centreZ) > CAMERA_VIEW_REACH) continue;
+      if (y < sampleSmooth(world, world.heights, x, z) + STANDING_HEIGHT) continue;
+      const reach = measureGroundReach(world, x, z, y - STANDING_TOLERANCE);
+      if (reach > STANDING_REACH) standing.push(`${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}:${reach.toFixed(2)}`);
+    }
+  }
+  return standing;
+};
+
 /** The iso camera's view direction (toward the scene) turned by a yaw, and its screen axes. */
 const createCameraAxes = (yaw: number) => {
   const flat = Math.cos(ISO_PITCH) / Math.SQRT2;
@@ -378,7 +418,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   it.each([
     ["terrace", terraceWorld, TEST_CENTRE, 5000], ["real terrace", realTerraceWorld, REAL_SPOT, 5000],
     ["rough stack", roughStackWorld, TEST_CENTRE, 5000], ["ramp", rampedTierWorld, TEST_CENTRE, 3000],
-    ["review ramp", reviewRampWorld, REVIEW_RAMP_SPOT, 2500], ["switchback", switchbackWorld, SWITCHBACK_SPOT, 900]
+    ["review ramp", reviewRampWorld, REVIEW_RAMP_SPOT, 2500], ["switchback", switchbackWorld, SWITCHBACK_SPOT, 900],
+    ["turn left", turnLeftWorld, TURN_LEFT_SPOT, 900]
   ] as const)(
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
     (_, createWorld, centre, leastRoots) => {
@@ -409,7 +450,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE],
     ["review ramp", "full", reviewRampWorld, REVIEW_RAMP_SPOT],
     ["review ramp", "lite", reviewRampWorld, REVIEW_RAMP_SPOT],
-    ["switchback", "full", switchbackWorld, SWITCHBACK_SPOT], ["switchback", "lite", switchbackWorld, SWITCHBACK_SPOT]
+    ["switchback", "full", switchbackWorld, SWITCHBACK_SPOT], ["switchback", "lite", switchbackWorld, SWITCHBACK_SPOT],
+    ["turn left", "full", turnLeftWorld, TURN_LEFT_SPOT], ["turn left", "lite", turnLeftWorld, TURN_LEFT_SPOT]
   ] as const)("hangs no rock over the ground beside a wall (%s, %s set: no arch, no sheet without a foot)",
     (_, set, createWorld, centre) => {
       const { overhangs, samples } = findOverhangs(createWorld(), set, centre);
@@ -424,11 +466,21 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["ramp", "full", rampedTierWorld, TEST_CENTRE], ["ramp", "lite", rampedTierWorld, TEST_CENTRE],
     ["review ramp", "full", reviewRampWorld, REVIEW_RAMP_SPOT],
     ["review ramp", "lite", reviewRampWorld, REVIEW_RAMP_SPOT],
-    ["switchback", "full", switchbackWorld, SWITCHBACK_SPOT], ["switchback", "lite", switchbackWorld, SWITCHBACK_SPOT]
+    ["switchback", "full", switchbackWorld, SWITCHBACK_SPOT], ["switchback", "lite", switchbackWorld, SWITCHBACK_SPOT],
+    ["turn left", "full", turnLeftWorld, TURN_LEFT_SPOT], ["turn left", "lite", turnLeftWorld, TURN_LEFT_SPOT]
   ] as const)("shows the game camera no see-through gap in the rock (%s, %s set, every camera turn)",
     (_, set, createWorld, centre) => {
       const gaps = findSeeThrough(createWorld(), set, centre);
       expect(gaps.length, gaps.slice(0, 8).join("  ")).toBe(0);
+    }, 300_000);
+
+  it.each([
+    ["switchback", "full", switchbackWorld, SWITCHBACK_SPOT], ["switchback", "lite", switchbackWorld, SWITCHBACK_SPOT],
+    ["turn left", "full", turnLeftWorld, TURN_LEFT_SPOT], ["turn left", "lite", turnLeftWorld, TURN_LEFT_SPOT]
+  ] as const)("stands no rock pillar out on the level ground past a ramp rock wall's end (%s, %s set)",
+    (_, set, createWorld, centre) => {
+      const standing = findStandingRock(createWorld(), set, centre);
+      expect(standing.length, standing.slice(0, 8).join("  ")).toBe(0);
     }, 300_000);
 
   it.each([["terrace", terraceWorld], ["rough stack", roughStackWorld]] as const)(

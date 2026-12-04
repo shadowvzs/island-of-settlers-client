@@ -347,12 +347,18 @@ export const isTopGround = (height: number, low: number, high: number, wallDista
   return height >= (wallDistance < ON_WALL ? high - rise * BREAK_SHARE : low + rise * 0.5);
 };
 
-/** Top points: near a face wall, ground of its top (isTopGround). */
+/** Least rise (world units) of a point's levels for its ground to count as a wall's top (not the level ground). */
+const TOP_LEAST_RISE = 0.3;
+
+/**
+ * Top points: near a face wall, ground of its top (isTopGround). Level ground (no rise in its levels, where a ramp
+ * rock wall runs out into the ground beside it) is no top: the break line there would stand rock out on the ground.
+ */
 const markTop = (grid: SkirtGrid, ground: Float32Array, levels: { high: Float32Array; low: Float32Array }) =>
   Uint8Array.from(ground, (height, index) => {
-    const wallDistance = grid.wallDistance[index]!;
-    const top = isTopGround(height, levels.low[index]!, levels.high[index]!, wallDistance);
-    return wallDistance < SKIRT_WALL_SEARCH && top ? 1 : 0;
+    const wallDistance = grid.wallDistance[index]!, low = levels.low[index]!, high = levels.high[index]!;
+    if (wallDistance >= SKIRT_WALL_SEARCH || high - low < TOP_LEAST_RISE) return 0;
+    return isTopGround(height, low, high, wallDistance) ? 1 : 0;
   });
 
 /** Neighbour of a grid point one step along x or z, or -1 past the grid's border. */

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { createCliffDabSculpt, createCliffWallSculpt } from "../../src/shared/world/editing/cliffs/cliff-sculpts";
 import { isLiftedVertex } from "../../src/shared/world/editing/cliffs/cliff-spikes";
 import {
@@ -126,5 +128,47 @@ export const switchbackWorld = () => {
   const layout = layoutRamp(world, [], { aim: { x: 56, z: 64 }, mode: "switchback", ramp, start: { x: 48, z: 64 } });
   if (!layout || layout.refusal) throw new Error(`switchback refused: ${layout?.refusal}`);
   applyRamps(world, state, [{ ...ramp, path: layout.path }]);
+  return world;
+};
+
+/** The ramp review's left turn (tests/fixtures/turn-left-review.json): its ground, walls and ramp, 160 cells north. */
+const TURN_LEFT_FIXTURE_URL = new URL("../fixtures/turn-left-review.json", import.meta.url);
+const TURN_LEFT_FIXTURE = JSON.parse(readFileSync(TURN_LEFT_FIXTURE_URL, "utf8")) as {
+  cliffLift: number[][]; cliffWall: string[]; heights: number[][]; origin: [number, number];
+  ramp: Pick<RampParams, "landing" | "path" | "profile" | "width">;
+};
+const TURN_LEFT_SHIFT = 160;
+/** The ramp review's layout island seed (tools/review/ramp-review.ts RAMP_SET=layout). */
+const REVIEW_LAYOUT_SEED = 1234;
+
+/** Where the left turn's bend and the rock retaining wall round its outer corner lie. */
+export const TURN_LEFT_SPOT = [62, 52] as const;
+
+/**
+ * The ramp review's width-6 left turn down its 5-level Sheer plateau replayed (owner review 2026-12-04,
+ * ramp-layout7): the plateau's ground and walls as reviewed, the reviewed ramp laid again. The retaining wall round
+ * the bend's outer corner stood a pillar out on the ground there, with arched gaps beside it.
+ */
+export const turnLeftWorld = () => {
+  const { cliffLift, cliffWall, heights, origin, ramp } = TURN_LEFT_FIXTURE;
+  const world = flatWorld(128), state = createTerrainEditState(), stride = world.cellsX + 1;
+  const [originX, originZ] = [origin[0], origin[1] - TURN_LEFT_SHIFT];
+  world.seed = REVIEW_LAYOUT_SEED;
+  world.seaLevel = 0;
+  world.waterSurface.fill(0);
+  world.heights.fill(heights[0]![0]!);
+  world.cliffLift = new Float32Array(world.heights.length);
+  world.cliffWall = new Uint8Array(world.cellsX * world.cellsZ);
+  world.cliffStyle = new Uint8Array(world.cellsX * world.cellsZ);
+  heights.forEach((row, dz) => row.forEach((height, dx) => {
+    const vertex = (originZ + dz) * stride + originX + dx;
+    world.heights[vertex] = height;
+    world.cliffLift![vertex] = cliffLift[dz]![dx]!;
+  }));
+  cliffWall.forEach((row, dz) => [...row].forEach((wall, dx) => {
+    world.cliffWall![(originZ + dz) * world.cellsX + originX + dx] = Number(wall);
+  }));
+  const path = ramp.path.map(({ x, z }) => ({ x, z: z - TURN_LEFT_SHIFT }));
+  applyRamps(world, state, [{ ...DEFAULT_RAMP, ...ramp, id: 1, path }]);
   return world;
 };
