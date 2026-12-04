@@ -8,7 +8,9 @@ import {
   getEditRevision,
   type TaggedEditResult
 } from "../render-common/map-edit/edit-revision";
-import type { RegionRebuild, RegionRebuildRequest } from "../render-common/map-edit/region-rebuild";
+import {
+  mergeRegionRebuilds, type RegionRebuild, type RegionRebuildRequest, splitRegionRebuild
+} from "../render-common/map-edit/region-rebuild";
 import { ADVENTURE_PROP_CACHE_VERSION } from "../render-common/props/adventure-prop-kinds";
 import type { CoverField } from "../render-common/props/cover-field";
 import type { PropMesh } from "../render-common/props/mesh-builder";
@@ -29,6 +31,8 @@ type RockBodies = ReturnType<typeof buildIslandRockBodies>;
 
 /** Workers sharing the chunks of one terrain surface. */
 const TERRAIN_PARTS = 2;
+/** Workers sharing the chunks of one map editor rebuild (the development pool runs two). */
+const EDIT_REGION_PARTS = 2;
 
 /** One promise per key: a build requested twice (prefetch, then the renderer) runs once. */
 const memoize = <T>(cache: Map<string, Promise<unknown>>, key: string, build: () => Promise<T>) => {
@@ -163,10 +167,13 @@ export const createPoolBuilders = (
         revision: request.revision ?? getEditRevision(world),
         rockSkinDetail: request.rockSkinDetail ?? activeRockSkinDetail
       };
-      return pool.runUrgent<RegionRebuild>(
-        { kind: "editRegion", part: "main", request, world },
-        "edit region"
-      );
+      // the chunks' meshing split over workers (a ramp or wall edit's skirts take seconds on one)
+      const shares = splitRegionRebuild(world, request, EDIT_REGION_PARTS);
+      const results = await Promise.all(shares.map((share, index) => pool.runUrgent<RegionRebuild>(
+        { kind: "editRegion", part: "main", request: share, world },
+        `edit region ${index + 1}/${shares.length}`
+      )));
+      return mergeRegionRebuilds(results);
     },
     keepEditWorkers: pool.keepAlive,
     editedNav: (rocks, revision = getEditRevision(world)) =>

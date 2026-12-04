@@ -35,7 +35,7 @@ const createRecordingPool = () => {
 };
 
 describe("editor region worker payloads", () => {
-  it("schedules one main region job, with no empty skin jobs and a revision tag", async () => {
+  it("schedules main region jobs sharing the chunks, with no empty skin jobs and a revision tag", async () => {
     const island = world();
     const { jobs, pool, runUrgent } = createRecordingPool();
     const builders = createPoolBuilders(pool, {} as SharedContentBuilders, island, "test island");
@@ -55,14 +55,16 @@ describe("editor region worker payloads", () => {
 
     const result = await builders.editRegion({ ...request, modes: [...request.modes] });
 
-    expect(runUrgent).toHaveBeenCalledTimes(1);
-    const body = jobs[0]!;
-    expect(body.kind).toBe("editRegion");
-    if (body.kind !== "editRegion") throw new Error("expected an editRegion job");
-    expect(body.part).toBe("main");
-    expect(body.request.cells).toEqual(request.cells);
-    expect(body.request.chunks).toHaveLength(3);
-    expect(body.request.revision).toEqual(revision);
+    expect(runUrgent).toHaveBeenCalledTimes(2);
+    const meshed = jobs.flatMap(body => {
+      if (body.kind !== "editRegion") throw new Error("expected an editRegion job");
+      expect(body.part).toBe("main");
+      expect(body.request.cells).toEqual(request.cells);
+      expect(body.request.chunks).toHaveLength(3);
+      expect(body.request.revision).toEqual(revision);
+      return body.request.meshChunks ?? [];
+    });
+    expect(meshed).toHaveLength(3);
     expect(result.revision).toEqual(revision);
     expect(result.rocks).toEqual([]);
   });

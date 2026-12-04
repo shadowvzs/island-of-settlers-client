@@ -1,3 +1,4 @@
+import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import type { CellRegion } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
 import { createVertexFog, type SurfaceMode } from "../chunk-sampling";
@@ -14,7 +15,7 @@ import { useAreaRockContact } from "../rocks/rock-contact";
 import type { RockInstance } from "../rocks/rock-instances";
 import type { RockSkinDetail } from "../rocks/rock-skin";
 import { createWorldRockTerrain } from "../rocks/rock-terrain";
-import { buildChunk, type ChunkKey, type ChunkVertexData } from "../terrain-chunks";
+import { buildChunk, CHUNK_CELLS, type ChunkKey, type ChunkVertexData } from "../terrain-chunks";
 import { buildWaterWeedsRegion, type WaterWeeds } from "../water/water-weeds";
 import { createWaterFieldPatch, type WaterFieldPatch } from "../water-field";
 import { type EditRevision,getEditRevision } from "./edit-revision";
@@ -27,6 +28,11 @@ export interface RegionRebuildRequest {
   /** The edited cells (the water field patch and regional weed rebuild stay inside them). */
   cells: CellRegion;
   chunks: ChunkKey[];
+  /**
+   * The chunks this job meshes (rock bodies, terrain), a share of `chunks` (splitRegionRebuild); every job still
+   * places the rocks of all `chunks`, so each share meshes exactly what one whole job would.
+   */
+  meshChunks?: ChunkKey[];
   /** Surface modes of the renderer's terrain chunks ("terrain" and "water"). */
   modes: SurfaceMode[];
   /** The island's placed rocks so far (the area's are placed afresh, the rest kept). */
@@ -108,9 +114,10 @@ export const buildEditedRegion = (
   const placed = [...outside, ...placeIslandRocks(world, terrain)];
   rememberIslandRocks(world, placed);
   useAreaRockContact(world, createChunkFilter(request.chunks, CONTACT_MARGIN));
-  const rocks = buildIslandRockBodies(world, fog, request.chunks).chunks;
+  const meshed = request.meshChunks ?? request.chunks;
+  const rocks = buildIslandRockBodies(world, fog, meshed).chunks;
   const chunks = request.modes.flatMap((mode) =>
-    request.chunks.map((key): RebuiltChunk => ({
+    meshed.map((key): RebuiltChunk => ({
       data: buildChunk(world, fog, key.chunkX, key.chunkZ, mode),
       key,
       mode
@@ -123,3 +130,43 @@ export const buildEditedRegion = (
     chunks, placed, revision: getEditRevision(world), rocks, waterField, waterWeeds
   };
 };
+
+/** Weight of a chunk without wall rock against one wall cell's (its terrain build; the wall skirt meshing dominates). */
+const CHUNK_BASE_WEIGHT = 60;
+
+/** A chunk's rebuild cost estimate: its terrain plus its wall rock cells (the skirt meshing). */
+const weighChunk = (world: WorldData, { chunkX, chunkZ }: ChunkKey) => {
+  let weight = CHUNK_BASE_WEIGHT;
+  const maxX = Math.min(world.cellsX, (chunkX + 1) * CHUNK_CELLS);
+  const maxZ = Math.min(world.cellsZ, (chunkZ + 1) * CHUNK_CELLS);
+  for (let z = chunkZ * CHUNK_CELLS; z < maxZ; z += 1) {
+    for (let x = chunkX * CHUNK_CELLS; x < maxX; x += 1) if (isCliffFaceCell(world, z * world.cellsX + x)) weight += 1;
+  }
+  return weight;
+};
+
+/**
+ * One rebuild split into `parts` jobs that run on separate workers: the heaviest chunks first, each to the lightest
+ * share; only the first share rebuilds the water field. Fewer jobs when there are fewer chunks.
+ */
+export const splitRegionRebuild = (world: WorldData, request: RegionRebuildRequest, parts: number) => {
+  const count = Math.min(parts, request.chunks.length);
+  if (count <= 1) return [request];
+  const shares = Array.from({ length: count }, () => ({ chunks: [] as ChunkKey[], weight: 0 }));
+  const weighed = request.chunks.map(key => ({ key, weight: weighChunk(world, key) }))
+    .sort((first, second) => second.weight - first.weight);
+  for (const { key, weight } of weighed) {
+    const lightest = shares.reduce((best, share) => (share.weight < best.weight ? share : best));
+    lightest.chunks.push(key);
+    lightest.weight += weight;
+  }
+  return shares.map((share, index): RegionRebuildRequest =>
+    ({ ...request, meshChunks: share.chunks, waterField: request.waterField && index === 0 }));
+};
+
+/** The shares' results as one rebuild (every share placed the same rocks; the first carries the water). */
+export const mergeRegionRebuilds = (results: readonly RegionRebuild[]): RegionRebuild => ({
+  ...results[0]!,
+  chunks: results.flatMap(result => result.chunks),
+  rocks: results.flatMap(result => result.rocks)
+});
