@@ -8,7 +8,7 @@ import { formationMeshReady } from "../src/render-common/formations/formation-me
 import { ISO_PITCH } from "../src/render-common/iso-projection";
 import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
 import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
-import { isAnyCliffWallCell, measureCliffDistance } from "../src/shared/world/cliff-relief";
+import { isAnyCliffWallCell, isRampRockCell, measureCliffDistance } from "../src/shared/world/cliff-relief";
 import { isInLevelWindow } from "../src/shared/world/editing/cliffs/cliff-ledges";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
@@ -160,11 +160,14 @@ const OVERHANG_SPACING = 0.2;
 const OVERHANG_DEPTH = 0.08;
 
 /**
- * Ground samples next to the walls (drawn level terrain, open to the sky or not) over which a ray straight up meets
+ * Ground samples next to the walls or ramp rock (drawn level terrain, open to the sky or not) over which a ray straight up meets
  * the face of rock first though the rock's foot stands clear of it: a wall's face curving out over its own foot or a
  * lower tier (an arch with a void under it, an upper wall's sheet standing over a strip without its own foot). Ground
  * the rock covers (the ray starts inside it and leaves through the rock's top) is no overhang.
  */
+/** Whether a cell stands rock: a cliff wall or a ramp's rock retaining step. */
+const isWallOrRampRock = (world: WorldData, cell: number) => isAnyCliffWallCell(world, cell) || isRampRockCell(world, cell);
+
 const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
   const terrainScene = sceneOf(collectTerrain(world, [centreX, centreZ]));
   const scene = mergeScenes(terrainScene, sceneOf(collectSkirts(world, [centreX, centreZ])[set]));
@@ -177,7 +180,7 @@ const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ
   let samples = 0;
   for (let z = centreZ - 12; z <= centreZ + 12; z += OVERHANG_SPACING) {
     for (let x = centreX - 12; x <= centreX + 12; x += OVERHANG_SPACING) {
-      if (measureCliffDistance(world, x, z, OVERHANG_REACH, isAnyCliffWallCell) >= OVERHANG_REACH) continue;
+      if (measureCliffDistance(world, x, z, OVERHANG_REACH, isWallOrRampRock) >= OVERHANG_REACH) continue;
       const { drawn: ground } = castRay(terrainScene, [x, 40, z], [0, -1, 0]);
       if (!ground || upwardOf(terrainScene, ground.triangle) < 0.7) continue;
       samples += 1;
