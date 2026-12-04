@@ -80,7 +80,7 @@ export const RAMP_TOP = { x: 30, z: 32 } as const;
 /** A ramp from inside a centred tier's top east down to the ground (16 cells of path). */
 export const createTestRamp = (overrides: Partial<RampParams> = {}): RampParams => ({
   id: 1, landing: 1, path: [RAMP_TOP, { x: 37, z: 32.3 }, { x: 46, z: 32 }], profile: "eased", tile: MATERIAL.dirt,
-  width: 4, ...overrides
+  width: 6, ...overrides
 });
 
 /** A round tier of `levels` (radius 8, smooth outline) at the 64-cell map's centre with the test ramp down it. */

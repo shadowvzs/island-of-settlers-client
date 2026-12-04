@@ -2126,7 +2126,7 @@ export const MAP_EDITOR_MESSAGES = {
       placed: msg({ id: "mapEditor.ramps.fields.placed", message: "Placed ramps" }),
       profile: msg({ id: "mapEditor.ramps.fields.profile", message: "Slope profile" }),
       tile: msg({ id: "mapEditor.ramps.fields.tile", message: "Surface tile" }),
-      width: msg({ id: "mapEditor.ramps.fields.width", message: "Width (3–8 cells)" })
+      width: msg({ id: "mapEditor.ramps.fields.width", message: "Width (6–24 cells)" })
     },
     labels: {
       landing: msg({ id: "mapEditor.ramps.labels.landing", message: "Landing" }),
@@ -2147,7 +2147,7 @@ export const MAP_EDITOR_MESSAGES = {
         id: "mapEditor.ramps.tooltips.tile",
         message: "Ground tile painted over the ramp's walkable surface (any tile roads may cross)."
       }),
-      width: msg({ id: "mapEditor.ramps.tooltips.width", message: "Walkable width of the ramp in cells (3–8)." })
+      width: msg({ id: "mapEditor.ramps.tooltips.width", message: "Walkable width of the ramp in cells (6–24)." })
     },
     profiles: {
       eased: msg({ id: "mapEditor.ramps.profiles.eased", message: "Eased" }),
@@ -2162,7 +2162,7 @@ export const MAP_EDITOR_MESSAGES = {
       }),
       invalid: msg({
         id: "mapEditor.ramps.hints.invalid",
-        message: "Check the ramp fields: width 3–8 and landing 0–3 cells."
+        message: "Check the ramp fields: width 6–24 and landing 0–3 cells."
       }),
       length: msg({
         id: "mapEditor.ramps.hints.length",

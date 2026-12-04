@@ -34,7 +34,7 @@ export const RAMP_LIMITS = {
   /** Points of a stored path (the editor thins a freehand stroke to this). */
   maxPoints: 128,
   maxRamps: 64,
-  width: { max: 8, min: 3 }
+  width: { max: 24, min: 6 }
 } as const;
 
 /** `rampCell` values: the walkable surface, and the shoulders that blend it into the ground beside it. */
@@ -53,7 +53,7 @@ export const RAMP_HIDDEN_WALL = 2;
 export const RAMP_TILES: readonly number[] = listTileMaterials(tile => tile.road !== false);
 
 export const DEFAULT_RAMP: Omit<RampParams, "id" | "path"> = {
-  landing: 1, profile: "eased", tile: MATERIAL.dirt, width: 4
+  landing: 1, profile: "eased", tile: MATERIAL.dirt, width: 6
 };
 
 const finiteIn = (value: unknown, min: number, max: number) =>

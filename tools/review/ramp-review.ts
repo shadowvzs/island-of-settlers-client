@@ -201,7 +201,7 @@ const paintPlateau = async (page: Page, spot: Spot, x: number, z: number) => {
 const drawRamp = async (page: Page, spot: Spot, x: number, z: number) => {
   const panel = page.locator(".map-editor");
   await panel.getByRole("button", { name: /^Draw a ramp/ }).click();
-  await panel.getByRole("spinbutton", { name: "Width (3–8 cells)" }).fill("4");
+  await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill("6");
   await panel.getByRole("combobox", { name: "Surface tile" }).selectOption({ label: spot.tile ?? "Dirt" });
   await dragRampPath(page, spot.path.map(([dx, dz]) => ({ x: x + spot.radius + dx - 3, z: z + dz })));
   await waitForTerrain(page, `${spot.name} ramp`);
@@ -224,7 +224,7 @@ const describeRamp = (page: Page, spot: Spot, x: number, z: number) => page.eval
     const screen = debugWorker.projectGround(point.x, point.z), hit = debugWorker.pickGround(screen.x, screen.y);
     return hit ? { x: +hit.x.toFixed(2), z: +hit.z.toFixed(2) } : null;
   });
-  const ramps = world.ramps ?? [], ramp = { id: 99, landing: 1, path, profile: "eased", tile: 3, width: 4 };
+  const ramps = world.ramps ?? [], ramp = { id: 99, landing: 1, path, profile: "eased", tile: 3, width: 6 };
   const { plan, refusal } = checkRampChange(world, ramps, [...ramps, ramp]);
   const shape = plan.shapes.get(99), { region, stride } = plan.window;
   const steep = [...(shape?.rises ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([cell, rise]) => {

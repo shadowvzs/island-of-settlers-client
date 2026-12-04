@@ -1,6 +1,6 @@
 import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { toGroundVariantTile } from "../../shared/world/ground-variants";
-import { isRampSurfacePoint } from "../../shared/world/ramps";
+import { isRampPoint, isRampSurfacePoint } from "../../shared/world/ramps";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
 import { toByte } from "../color";
 import { createDrawnTerrainTop } from "../rocks/drawn-terrain-top";
@@ -315,6 +315,18 @@ const pressUnderDrawnTop = (mesh: SdfMesh, field: CliffSkirtField, drawnTop: Dra
   }
 };
 
+/**
+ * Locks the lite slab's vertices over a ramp's cells (its surface and shoulders): the wall's blunt end block there
+ * stands only a little over the shoulder's lowered ground, a wedge Minimal's coarse simplification would fold over
+ * (a back face showing past the end).
+ */
+const lockRampEnds = (lock: Uint8Array, position: Float32Array, world: WorldData) => {
+  if (!world.rampCell) return;
+  for (let vertex = 0; vertex < lock.length; vertex += 1) {
+    if (isRampPoint(world, position[vertex * 3]!, position[vertex * 3 + 2]!)) lock[vertex] = 1;
+  }
+};
+
 /** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
 const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
   layerAt: GroundLayerAt, drawnTop: DrawnTop) => {
@@ -486,6 +498,7 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const layerAt = createGroundLayerSampler(world), drawnTop = createDrawnTerrainTop(world, rect, field);
   const detailed = meshSkirtPart(field, terrain, rect, false, layerAt, drawnTop);
   const coarse = meshSkirtPart(field, terrain, rect, true, layerAt, drawnTop);
+  lockRampEnds(coarse.lock, coarse.mesh.position, world);
   if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
   const { lock, mesh } = detailed;
   // even triangles: a sliver folded over on the level top would show as a pinhole
