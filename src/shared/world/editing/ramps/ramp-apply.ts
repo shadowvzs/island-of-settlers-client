@@ -6,7 +6,9 @@ import { writeVertexHeight } from "../cliffs/cliff-stroke";
 import type { EditRefusal } from "../edit-refusal";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
 import { type RampShape, shapeRamp, writeRampShape } from "./ramp-shape";
-import { createRampWindow, getRampRegion, type RampWindow, resetRampWindow, toWorldVertex } from "./ramp-window";
+import {
+  createRampWindow, getRampRegion, type RampWindow, resetRampWindow, toWorldCell, toWorldVertex
+} from "./ramp-window";
 
 const overlaps = (first: CellRegion, second: CellRegion) =>
   first.minX <= second.maxX && second.minX <= first.maxX && first.minZ <= second.maxZ && second.minZ <= first.maxZ;
@@ -83,11 +85,10 @@ export const writeRampPlan = (world: WorldData, state: TerrainEditState, plan: R
     if (world.heights[worldVertex] === window.heights[vertex]) continue;
     waterChanged = writeVertexHeight(world, state, worldVertex, window.heights[vertex]!) || waterChanged;
   }
-  const columns = window.stride - 1, { region } = window;
   for (let cell = 0; cell < window.cells.length; cell += 1) {
-    const worldCell = (region.minZ + Math.floor(cell / columns)) * world.cellsX + region.minX + (cell % columns);
+    const worldCell = toWorldCell(world, window, cell);
     cells[worldCell] = window.cells[cell]!;
     if (world.cliffWall) world.cliffWall[worldCell] = window.walls[cell]!;
   }
-  return { cells: region, waterChanged };
+  return { cells: window.region, waterChanged };
 };

@@ -57,6 +57,11 @@ export const toWorldVertex = (world: WorldData, window: RampWindow, vertex: numb
   (window.region.minZ + Math.floor(vertex / window.stride)) * (world.cellsX + 1) + window.region.minX +
   (vertex % window.stride);
 
+export const toWorldCell = (world: WorldData, window: RampWindow, cell: number) => {
+  const columns = window.stride - 1;
+  return (window.region.minZ + Math.floor(cell / columns)) * world.cellsX + window.region.minX + (cell % columns);
+};
+
 /** Every ramp gone from the window: heights without their deltas, covered walls back. */
 export const resetRampWindow = (window: RampWindow) => {
   for (let vertex = 0; vertex < window.heights.length; vertex += 1) {
