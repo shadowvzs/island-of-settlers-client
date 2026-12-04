@@ -54,7 +54,7 @@ export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
  * Whether a point lies on a ramp's own ground (its surface or a shoulder cell without wall rock): the drawn terrain
  * keeps the ramp's heightfield there; a wall's rock ends bluntly beside it.
  */
-export const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
+const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
   if (!isRampPoint(world, x, z)) return false;
   const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
   const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));

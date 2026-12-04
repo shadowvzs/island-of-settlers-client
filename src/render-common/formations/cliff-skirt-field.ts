@@ -1,4 +1,4 @@
-import { isBesideOpenRamp, isOpenRampPoint } from "../../shared/world/cliff-relief";
+import { isBesideOpenRamp } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint } from "../../shared/world/ramps";
 import { deriveSeed } from "../../shared/world/rng";
@@ -305,8 +305,6 @@ const readDrawnGround = (world: SkirtWorld, grid: SkirtGrid, x: number, z: numbe
   if (isRampSurfacePoint(world, x, z)) return height;
   const breakDistance = sampleSkirtGrid(grid, grid.signedTop, x, z);
   if (breakDistance > 0) return Math.min(height, sampleSkirtGrid(grid, grid.low, x, z));
-  // so does its shoulder's ground over the foot
-  if (isOpenRampPoint(world, x, z)) return height;
   if (breakDistance <= -DRAWN_DIP_REACH) return height;
   const dipped = sampleSkirtGrid(grid, grid.lip, x, z) - EDGE_DIP;
   // a quad beside a ramp's own ground slopes down to it from the dipped edge row

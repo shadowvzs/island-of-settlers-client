@@ -1,4 +1,4 @@
-import { hasCliffCells, isCliffFaceCell, isOpenRampPoint } from "../../shared/world/cliff-relief";
+import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
@@ -114,8 +114,6 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     // its lip a higher step's (its wall or its top), never this one's
     if (nested && (groundY < low - NESTED_SPAN || groundY > high + NESTED_SPAN)) return undefined;
     const place = ledgeFoot ? "foot" : placeOf(x, z, groundY, low, high);
-    // a ramp's own ground over the foot keeps its heightfield (the wall's blunt end and its block stand beside it)
-    if (place !== "foot" && isOpenRampPoint(world, x, z)) return undefined;
     const isTop = place === "top" || place === "rim";
     // top ground near the curve stands at its edge, wall ground just outside it, foot ground under the slab's face
     // (the ground runs level into the rock): every steep piece lies in the slab
