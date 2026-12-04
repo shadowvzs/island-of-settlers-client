@@ -19,6 +19,8 @@ export interface CameraState {
    * flatter; the renderer clamps it so the camera stays above the ground.
    */
   tilt: number;
+  /** Review captures only: a fixed aim height (world y), instead of the eased ground sample. */
+  targetHeight?: number;
 }
 
 /** Pitch limits of a tilted camera: never flatter than 12 degrees, never past 85. */

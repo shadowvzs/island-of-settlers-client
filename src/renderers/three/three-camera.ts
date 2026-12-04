@@ -134,8 +134,13 @@ export const createThreeCameraRig = (groundHeight: GroundHeight, now = () => per
   let lastTime = Number.NEGATIVE_INFINITY;
 
   const easeTarget = (state: CameraState) => {
-    const wanted = sampleViewGround(state, groundHeight);
     const time = now();
+    if (state.targetHeight !== undefined) {
+      targetHeight = state.targetHeight;
+      lastTime = time;
+      return;
+    }
+    const wanted = sampleViewGround(state, groundHeight);
     const seconds = (time - lastTime) / 1000;
     lastTime = time;
     if (!(seconds >= 0 && seconds < TARGET_RESET)) targetHeight = wanted;

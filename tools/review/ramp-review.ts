@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Browser, ConsoleMessage, Page } from "playwright-core";
 
+import { ADAPTIVE_PERFORMANCE_KEY } from "../../src/app/render-budget/constants";
 import { launchBrowser, startDevServer } from "../bench/browser";
 import { openFixturePage, writeFlatIslandGame } from "../bench/flat-island-fixture";
 import { HIDE_UI, patchReviewRoutes, pinScene } from "../bench/frozen-frame-review";
@@ -389,6 +390,11 @@ interface LayoutSpot {
 }
 
 const LAYOUT_CELLS = 320;
+/**
+ * The layout set's ground pick grid (cells): the editor's picks snap to it, so a stroke or press aimed at a grid point
+ * lands exactly there whatever the pan's noise (a press 1e-6 off a cell line can flip a layout's whole ramp).
+ */
+const PICK_SNAP = 1 / 8;
 const LAYOUT_SPOTS: readonly LayoutSpot[] = [
   { levels: 3, mode: "Straight", name: "straight-w6", radius: 8, width: 6, x: 48, z: 48, zoom: 1 },
   { levels: 5, mode: "Auto", name: "auto-w24", radius: 14, width: 24, x: 48, z: 128, zoom: 0.7 },
@@ -397,8 +403,26 @@ const LAYOUT_SPOTS: readonly LayoutSpot[] = [
   { levels: 16, mode: "Switchback", name: "switchback16-w24", radius: 16, width: 24, x: 150, z: 92, zoom: 0.4 }
 ];
 
-/** Opens a flat grass island (the fixture's startup game) for the layout spots. */
+/** Snaps the editor's ground picks to PICK_SNAP (the review's own aim reads the exact pick through __worker). */
+const snapGroundPicks = (page: Page) => page.evaluate(step => {
+  const renderer = (globalThis as any).__atmosphereLiveDebug.api;
+  const pick = renderer.pickGround.bind(renderer);
+  const snap = (value: number) => Math.round(value / step) * step;
+  renderer.pickGround = (x: number, y: number) => {
+    const hit = pick(x, y);
+    return hit && { ...hit, x: snap(hit.x), z: snap(hit.z) };
+  };
+}, PICK_SNAP);
+
+/**
+ * Opens a flat grass island (the fixture's startup game) for the layout spots, at a fixed full render scale (the
+ * adaptive scale would differ between runs).
+ */
 const openFlatIsland = async (page: Page, url: string, quality: string) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: ADAPTIVE_PERFORMANCE_KEY,
+    value: JSON.stringify({ auto: false, frameRateLimit: "display", lowestScale: "100" })
+  });
   await openFixturePage(page, url);
   await writeFlatIslandGame(page, {
     buildings: [], cells: LAYOUT_CELLS, grassGround: true, name: "Ramp layout review", nation: "roman", settlers: 4
@@ -410,7 +434,8 @@ const openFlatIsland = async (page: Page, url: string, quality: string) => {
 
 /** The spot's ramp laid with the Ramp tool: a press on the lip dragged 8 cells the way down (east). */
 const layRamp = async (page: Page, quality: string, spot: LayoutSpot) => {
-  const panel = page.locator(".map-editor"), start = { x: spot.x + spot.radius - 2, z: spot.z };
+  const panel = page.locator(".map-editor");
+  const start = { x: spot.x + spot.radius - 2, z: spot.z };
   await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
   await panel.getByRole("combobox", { name: "Ramp layout" }).selectOption({ label: spot.mode });
   await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill(String(spot.width));
@@ -429,35 +454,48 @@ const layRamp = async (page: Page, quality: string, spot: LayoutSpot) => {
   await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
 };
 
-/** The last placed ramp's path bounds: centre, top end and foot end. */
-const readRampBounds = (page: Page) => page.evaluate(() => {
-  const path: { x: number; z: number }[] = (globalThis as any).__atmosphereLiveDebug.world.ramps.at(-1).path;
+/**
+ * The last placed ramp's path bounds (centre, top end and foot end, snapped to a quarter cell) and the views' fixed
+ * aim height: halfway between the meadow west of the plateau and the plateau's middle, both away from the ramp. The
+ * camera then frames every run (and a master run) alike, whatever the ramp's own ground does to the view's sample.
+ */
+const readRampBounds = (page: Page, spot: LayoutSpot) => page.evaluate(({ meadowX, x, z }) => {
+  const world = (globalThis as any).__atmosphereLiveDebug.world;
+  const path: { x: number; z: number }[] = world.ramps.at(-1).path;
+  const snap = (value: number) => Math.round(value * 4) / 4;
+  const snapPoint = (point: { x: number; z: number }) => ({ x: snap(point.x), z: snap(point.z) });
   const xs = path.map(point => point.x), zs = path.map(point => point.z);
   const centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
-  return { centre, foot: path.at(-1)!, length: path.length, top: path[0]! };
-});
+  const height = (vx: number, vz: number): number => world.heights[vz * (world.cellsX + 1) + vx];
+  const aimHeight = Math.round((height(meadowX, z) + height(x, z)) * 50) / 100;
+  return { aimHeight, centre: snapPoint(centre), foot: snapPoint(path.at(-1)!), length: path.length,
+    top: snapPoint(path[0]!) };
+}, { meadowX: spot.x - spot.radius - 6, x: spot.x, z: spot.z });
 
 /** Gameplay, close and oblique views of a laid ramp, then its upper corners at the lip and its foot. */
 const captureLayoutSpot = async (page: Page, quality: string, spot: LayoutSpot,
   bounds: Awaited<ReturnType<typeof readRampBounds>>) => {
-  const { centre, foot, top } = bounds, prefix = `${quality}-layout-${spot.name}`;
+  const { aimHeight, centre, foot, top } = bounds, prefix = `${quality}-layout-${spot.name}`;
   const views = [
     ["overview", spot.zoom * 0.6, 0, 0], ["gameplay", spot.zoom, 0, 0], ["close", spot.zoom * 1.7, 0, 0],
     ["oblique", spot.zoom * 1.4, 0.9, 0.35], ["between", spot.zoom * 2.4, 0.9, 0.35]
   ] as const;
   for (const [view, zoom, yaw, tilt] of views) {
-    await captureView(page, `${prefix}-${view}.png`, { centerX: centre.x, centerZ: centre.z, tilt, yaw, zoom });
+    const camera = { centerX: centre.x, centerZ: centre.z, targetHeight: aimHeight, tilt, yaw, zoom };
+    await captureView(page, `${prefix}-${view}.png`, camera);
   }
   const corners = [["corner-left", top.x, top.z - spot.width / 2], ["corner-right", top.x, top.z + spot.width / 2],
     ["foot", foot.x, foot.z]] as const;
   for (const [view, x, z] of corners) {
-    await captureView(page, `${prefix}-${view}.png`, { centerX: x, centerZ: z, tilt: 0.35, yaw: 0.9, zoom: 2.2 });
+    const camera = { centerX: x, centerZ: z, targetHeight: aimHeight, tilt: 0.35, yaw: 0.9, zoom: 2.2 };
+    await captureView(page, `${prefix}-${view}.png`, camera);
   }
 };
 
 /** RAMP_SET=layout: plateaus and smart layout ramps on a flat island, then High or Minimal captures. */
 const captureLayouts = async (page: Page, url: string, quality: string) => {
   await openFlatIsland(page, url, quality);
+  await snapGroundPicks(page);
   await openEditor(page);
   const placed: Awaited<ReturnType<typeof readRampBounds>>[] = [];
   const spots = LAYOUT_SPOTS.filter(({ name }) => (process.env.RAMP_ONLY ?? name).split(",").includes(name));
@@ -467,7 +505,7 @@ const captureLayouts = async (page: Page, url: string, quality: string) => {
     await centreOn(page, spot.x + spot.radius, spot.z);
     await page.screenshot({ path: join(OUT, `${quality}-layout-${spot.name}-plateau.png`) });
     await layRamp(page, quality, spot);
-    placed.push(await readRampBounds(page));
+    placed.push(await readRampBounds(page, spot));
     console.log(`${quality} ${spot.name}`, JSON.stringify(placed.at(-1)));
   }
   if (process.env.RAMP_DUMP) {
