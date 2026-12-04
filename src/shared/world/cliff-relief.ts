@@ -1,3 +1,4 @@
+import { CLIFF_LEVEL_HEIGHT } from "./constants";
 import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
 import { isRampCell, isRampPoint, RAMP_CELL, RAMP_HIDDEN_WALL } from "./ramps";
@@ -32,14 +33,40 @@ export const createReliefHeights = (inputs: ReliefInputs): Float32Array => {
 export const isCliffWallCell = (world: GridSize & { cliffWall?: Uint8Array }, cellX: number, cellZ: number) =>
   world.cliffWall?.[cellZ * world.cellsX + cellX] === 1;
 
-type CliffLayers = GridSize & { cliffStyle?: Uint8Array; cliffWall?: Uint8Array; rampCell?: Uint8Array };
+type CliffLayers = GridSize & {
+  cliffStyle?: Uint8Array; cliffWall?: Uint8Array; heights?: Float32Array; rampCell?: Uint8Array;
+  rampDelta?: Float32Array;
+};
 
 /**
- * Whether a wall cell a ramp hides lies in the ramp's shoulder (not its walkable surface): the wall's rock still
- * stands there for the eye, following the shoulder's eased ground down to the ramp (it wraps the ramp's side).
+ * Least share of a hidden wall's own rise (its corners without the ramps' change) its shoulder cell must still drop
+ * to show the wall's rock: a shoulder lying almost level there would leave only a thin sliver of rock standing (owner
+ * 2026-12-04: no fins; the wall ends in its blunt cap instead).
+ */
+const SHOULDER_WALL_SHARE = 0.5;
+
+const readCornerRange = (heights: Float32Array, corners: readonly number[], delta?: Float32Array) => {
+  const values = corners.map(vertex => heights[vertex]! - (delta?.[vertex] ?? 0));
+  return Math.max(...values) - Math.min(...values);
+};
+
+/** Whether a cell's corners still drop a fair share of the wall's own rise (true without heights to read). */
+const dropsLikeWall = (world: CliffLayers, cell: number) => {
+  if (!world.heights) return true;
+  const stride = world.cellsX + 1, corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
+  const corners = [corner, corner + 1, corner + stride, corner + stride + 1];
+  const ownRise = readCornerRange(world.heights, corners, world.rampDelta);
+  return readCornerRange(world.heights, corners) >= Math.max(CLIFF_LEVEL_HEIGHT / 2, ownRise) * SHOULDER_WALL_SHARE;
+};
+
+/**
+ * Whether a wall cell a ramp hides lies in the ramp's shoulder (not its walkable surface) and still drops like a
+ * wall: the wall's rock stands there for the eye, following the shoulder's eased ground down to the ramp (it wraps
+ * the ramp's side).
  */
 export const isShoulderWallCell = (world: CliffLayers, cell: number) =>
-  world.cliffWall?.[cell] === RAMP_HIDDEN_WALL && world.rampCell?.[cell] === RAMP_CELL.shoulder;
+  world.cliffWall?.[cell] === RAMP_HIDDEN_WALL && world.rampCell?.[cell] === RAMP_CELL.shoulder &&
+  dropsLikeWall(world, cell);
 
 /**
  * Whether a cell is drawn as a continuous rock face (the wall skirt), not as a boulder band: a cliff wall, or a hidden
