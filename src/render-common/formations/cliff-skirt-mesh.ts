@@ -1,5 +1,6 @@
 import { isCliffFaceCell } from "../../shared/world/cliff-relief";
 import { toGroundVariantTile } from "../../shared/world/ground-variants";
+import { isRampSurfacePoint } from "../../shared/world/ramps";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
 import { toByte } from "../color";
 import { createDrawnTerrainTop } from "../rocks/drawn-terrain-top";
@@ -103,13 +104,46 @@ const lockJoins = (position: Float32Array, rect: SkirtRect) => {
   return lock;
 };
 
+/** Offsets (cells) from a vertex to the centres of the four cells around it. */
+const CELLS_AROUND = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const;
+/** Reach (vertices) searched around a point for a crown tile off a ramp's surface. */
+const CROWN_SEARCH = 2;
+
+type GroundLayerWorld = Pick<WorldData, "cellsX" | "cellsZ" | "groundVariants" | "rampCell" | "splat">;
+
+/** Whether a vertex is a corner of a ramp's surface (painted with the ramp's tile). */
+const isRampSurfaceCorner = (world: GroundLayerWorld, vertexX: number, vertexZ: number) =>
+  CELLS_AROUND.some(([dx, dz]) => isRampSurfacePoint(world, vertexX + dx, vertexZ + dz));
+
+/**
+ * The vertex whose tile crowns the rock at a point: the nearest, or beside a ramp the nearest one off its surface
+ * (a wall's end keeps its own top's tile instead of a stepped patch of the ramp's tile).
+ */
+const pickCrownVertex = (world: GroundLayerWorld, x: number, z: number) => {
+  const vertexX = Math.round(clamp(x, 0, world.cellsX)), vertexZ = Math.round(clamp(z, 0, world.cellsZ));
+  const stride = world.cellsX + 1;
+  if (!world.rampCell || !isRampSurfaceCorner(world, vertexX, vertexZ)) return vertexZ * stride + vertexX;
+  let picked = vertexZ * stride + vertexX, nearest = Infinity;
+  for (let nextZ = vertexZ - CROWN_SEARCH; nextZ <= vertexZ + CROWN_SEARCH; nextZ += 1) {
+    for (let nextX = vertexX - CROWN_SEARCH; nextX <= vertexX + CROWN_SEARCH; nextX += 1) {
+      const outside = nextX < 0 || nextZ < 0 || nextX > world.cellsX || nextZ > world.cellsZ;
+      if (outside || isRampSurfaceCorner(world, nextX, nextZ)) continue;
+      const distance = Math.hypot(nextX - x, nextZ - z);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      picked = nextZ * stride + nextX;
+    }
+  }
+  return picked;
+};
+
 /**
  * Ground texture layer (the crown tile array: splat materials, then the painted variants) that dominates at a point;
  * -1 where that is rock (bare rock).
  */
-const createGroundLayerSampler = (world: Pick<WorldData, "cellsX" | "cellsZ" | "groundVariants" | "splat">) =>
+const createGroundLayerSampler = (world: GroundLayerWorld) =>
   (x: number, z: number) => {
-    const vertex = Math.round(clamp(z, 0, world.cellsZ)) * (world.cellsX + 1) + Math.round(clamp(x, 0, world.cellsX));
+    const vertex = pickCrownVertex(world, x, z);
     let layer = 0, weight = -1;
     for (let material = 0; material < MATERIAL_COUNT; material += 1) {
       const value = world.splat[vertex * MATERIAL_COUNT + material]!;
