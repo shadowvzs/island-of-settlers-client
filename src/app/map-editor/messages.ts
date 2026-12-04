@@ -1218,7 +1218,7 @@ export const MAP_EDITOR_MESSAGES = {
   help: {
     decorativeTrees: msg({
       id: "mapEditor.help.decorativeTrees",
-      message: "Decorative trees stay forever: woodcutters never fell them and the computer players do not count them as wood. Use them for trees on ramps, cliff banks and other scenery. Woodcutters also skip trees they cannot walk to. Decorative trees are marked while this brush is active."
+      message: "Decorative trees stay forever: woodcutters never fell them, the computer players do not count them as wood, and no player or computer building or road may clear them (map editor tools still can). Use them for trees on ramps, cliff banks and other scenery. Woodcutters also skip trees they cannot walk to. Decorative trees are marked while this brush is active."
     }),
     tileRules: msg({
       id: "mapEditor.help.tileRules",

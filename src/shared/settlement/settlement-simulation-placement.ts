@@ -8,6 +8,7 @@ import { marblePlotBlocked } from "./colony-marble-deposits";
 import {
   type ConstructionStockLookup, constructionStockReason, createCachedConstructionStock
 } from "./construction-stock-reason";
+import { DECORATIVE_TREE_PLOT_REASON, decorativeTreeBlocksPlot } from "./decorative-tree-plots";
 import { contextIslandRole } from "./island-role";
 import {
   hasIslandMaterialChoice, materialProducerLockLevel, materialProducerRefusal
@@ -63,10 +64,18 @@ interface OwnedDraftPlacement {
   owner: number;
 }
 
-/** Why the owner may not use the draft's plot: the marble outcrop, the placement rules, the owner's territory. */
+/** The plot rules, then the decorative trees no player or computer claim may clear. */
+const playablePlotReason = (context: SettlementContext, building: SettlementBuilding) =>
+  placementReason(context, building) ??
+    (decorativeTreeBlocksPlot(context, building) ? DECORATIVE_TREE_PLOT_REASON : null);
+
+/**
+ * Why the owner may not use the draft's plot: the marble outcrop, the placement rules, a decorative
+ * tree, the owner's territory.
+ */
 export const ownedPlotReason = (context: SettlementContext, building: SettlementBuilding, owner: number) => {
   if (marblePlotBlocked(context, building)) return MARBLE_PLOT_REASON;
-  return placementReason(context, building) ?? territoryPlacementReason(context, building, owner);
+  return playablePlotReason(context, building) ?? territoryPlacementReason(context, building, owner);
 };
 
 /**
@@ -204,7 +213,7 @@ export const createSimulationPlacement = (context: SettlementContext, systems: S
     const limited = refusal(typeId);
     if (limited) return limited;
     const draft = draftBuilding(context, typeId, x, z, rotation);
-    return placementReason(context, draft) ?? territoryPlacementReason(context, draft);
+    return playablePlotReason(context, draft) ?? territoryPlacementReason(context, draft);
   };
   const cachedFreeStock = createCachedConstructionStock(context);
   /**
