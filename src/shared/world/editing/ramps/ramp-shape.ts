@@ -136,24 +136,54 @@ const LEG_GRADE = RAMP_SHOULDER.grade;
 const isBetween = (x: number, z: number, near: CentrelineProjection, other: CentrelineProjection) =>
   (near.x! - x) * (other.x! - x) + (near.z! - z) * (other.z! - z) < 0;
 
+/** The other leg of a path folding back on itself beside a point, and both legs' surface heights there. */
+interface LegPair {
+  near: CentrelineProjection;
+  nearTarget: number;
+  other: CentrelineProjection;
+  otherTarget: number;
+}
+
 /**
- * Between two legs of a path folding back on itself (a switchback), the height of a point within reach of both
- * where their step is too small for a rock retaining wall: a straight grade across their middle at the shoulder
- * grade, so no earth step or ridge stands between them past the wall's end. Null elsewhere.
+ * The leg of a path folding back on itself (a switchback) across from a point's nearest leg, when the point lies
+ * between the two within grading reach of both. Null elsewhere.
  */
-const blendLegs = (context: ShapeContext, x: number, z: number, near: CentrelineProjection) => {
+const findLegPair = (context: ShapeContext, x: number, z: number, near: CentrelineProjection): LegPair | null => {
   const { halfWidth, line } = context;
   const reach = near.distance + LEG_GRADE_STEP / LEG_GRADE;
   const other = projectOnCentreline(line, x, z, reach, { along: near.along, distance: 2 * halfWidth });
   if (other.distance > reach || isPastEnd(line, other.along) || !isBetween(x, z, near, other)) return null;
-  const nearTarget = readTarget(context, near.along), otherTarget = readTarget(context, other.along);
-  const step = Math.abs(nearTarget - otherTarget), half = step / (2 * LEG_GRADE);
-  const fromMiddle = (other.distance - near.distance) / 2;
-  if (step >= LEG_GRADE_STEP || fromMiddle >= half) return null;
+  return { near, nearTarget: readTarget(context, near.along), other, otherTarget: readTarget(context, other.along) };
+};
+
+/**
+ * Between two legs whose step is too small for a rock retaining wall, a point's height: a straight grade across
+ * their middle at the shoulder grade, level with its nearest leg past the grade, so no earth step, ridge or
+ * trench stands between them past the wall's end. Null where the step is a retaining wall's.
+ */
+const gradeLegs = ({ near, nearTarget, other, otherTarget }: LegPair) => {
+  const step = Math.abs(nearTarget - otherTarget);
+  if (step >= LEG_GRADE_STEP) return null;
+  const half = step / (2 * LEG_GRADE), fromMiddle = (other.distance - near.distance) / 2;
+  if (fromMiddle >= half) return nearTarget;
   const middle = (nearTarget + otherTarget) / 2, graded = middle + (nearTarget - middle) * (fromMiddle / half);
   // the grade fades out towards a step the rock retains, so the legs' surface runs on smoothly along them
   const weight = 1 - smoothstep01((step - LEG_FADE_STEP) / (LEG_GRADE_STEP - LEG_FADE_STEP));
   return nearTarget + (graded - nearTarget) * weight;
+};
+
+/** Gap (cells) past its walkable edge within which a point's other leg abuts its nearest one. */
+const ABUTTING_LEG_GAP = 1;
+
+/**
+ * The ground a shoulder blends into: between two abutting legs it stays within their heights, so the retaining
+ * step between them never dips under the lower leg (a hollow under the rock) or rises over the upper one. Null
+ * elsewhere (legs further apart keep the ground between them).
+ */
+const readShoulderGround = (ground: number, legs: LegPair | null, edge: number) => {
+  if (!legs || legs.other.distance > edge + ABUTTING_LEG_GAP) return null;
+  const low = Math.min(legs.nearTarget, legs.otherTarget), high = Math.max(legs.nearTarget, legs.otherTarget);
+  return Math.min(high, Math.max(low, ground));
 };
 
 /** The ramp's height for a window vertex, or null where it leaves the ground as it is. */
@@ -162,14 +192,16 @@ const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, 
   const edge = halfWidth + SURFACE_EDGE, outer = edge + RAMP_SHOULDER.maxReach;
   const near = projectOnCentreline(line, x, z, outer), { along, distance } = near;
   if (distance > outer || isPastEnd(line, along)) return null;
+  const legs = findLegPair(context, x, z, near);
+  const graded = legs && gradeLegs(legs);
+  if (graded !== null) return graded;
   const target = readTarget(context, along);
-  const ground = window.heights[vertex]!;
-  const blended = blendLegs(context, x, z, near);
-  if (blended !== null) return blended;
   if (distance <= edge) return target;
+  const between = readShoulderGround(window.heights[vertex]!, legs, edge);
+  const ground = between ?? window.heights[vertex]!;
   const reach = getShoulderReach(target - ground,
     measureWallDistance(window, vertex % window.stride, Math.floor(vertex / window.stride)));
-  if (distance >= edge + reach) return null;
+  if (distance >= edge + reach) return between;
   return target + (ground - target) * smoothstep01((distance - edge) / reach);
 };
 
