@@ -3,13 +3,29 @@ import { useState } from "react";
 import { TILE_RULE_TOOL } from "../../../shared/world/editing/tile-rules";
 import { isShallowEqual } from "../../components/ui-store";
 import type { EditorState, EditorStore } from "../editor-store";
-import { getTimberAppearance, isLocalBiomeTree } from "./palette-helpers";
+import { DECORATIVE_TREE_MODE, getTimberAppearance, isLocalBiomeTree } from "./palette-helpers";
 import { useDraftNumber, useEditorState } from "./use-editor-store";
 
 const isBiomeTool = (state: EditorState) => state.tool?.kind === "biome";
 
 /** The biome to paint (a local choice) and the paint toggle; a new choice repicks an active biome tool. */
 const isTileRuleTool = (state: EditorState) => state.tool?.kind === "tileRule";
+
+const isDecorativeTreeTool = (state: EditorState) => state.tool?.kind === "decorativeTree";
+
+/** The Decorative trees section: mark or clear, and its brush (marking first). */
+export const useDecorativeTreeControls = (store: EditorStore) => {
+  const [mode, setMode] = useState<string>(DECORATIVE_TREE_MODE.mark);
+  return {
+    mode,
+    pressed: useEditorState(store, isDecorativeTreeTool),
+    onModeChange: (value: string) => {
+      setMode(value);
+      if (store.getState().tool?.kind === "decorativeTree") store.selectTool("decorativeTree", Number(value));
+    },
+    onPaint: () => store.toggleTool("decorativeTree", Number(mode))
+  };
+};
 
 /** The Tile rules section: the chosen rule and its brush (blocking buildings first). */
 export const useTileRuleControls = (store: EditorStore) => {

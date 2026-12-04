@@ -24,6 +24,14 @@ export const TILE_RULE_OPTIONS: readonly FieldOption[] = (
     "reset"] as const
 ).map(rule => ({ label: M.option.tileRule[rule], value: String(TILE_RULE_TOOL[rule]) }));
 
+/** The decorative tree brush's values (the `decorativeTree` tool value): mark or clear the flag. */
+export const DECORATIVE_TREE_MODE = { clear: "0", mark: "1" } as const;
+
+export const DECORATIVE_TREE_OPTIONS: readonly FieldOption[] = [
+  { label: M.option.decorativeTree.mark, value: DECORATIVE_TREE_MODE.mark },
+  { label: M.option.decorativeTree.clear, value: DECORATIVE_TREE_MODE.clear }
+];
+
 /**
  * The Tiles section's help text: every grass/cover kind with the nations whose homeland typically grows it
  * (NATION-TERRAIN). The map editor has no grass-kind buttons yet; BIOME-GRASS adds them beside this text.

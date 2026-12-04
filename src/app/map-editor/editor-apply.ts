@@ -10,6 +10,7 @@ import { DEFAULT_AUTHORED_ANIMAL_AGE, MAX_ANIMAL_STAMP_POPULATION } from "../../
 import { paintBiome } from "../../shared/world/editing/biome-paint";
 import type { Brush } from "../../shared/world/editing/brush";
 import { type EditGround,refreshBuildLayers } from "../../shared/world/editing/build-refresh";
+import { setDecorativeTreesInBrush } from "../../shared/world/editing/decorative-trees";
 import type { EditRefusal } from "../../shared/world/editing/edit-refusal";
 import { paintGround } from "../../shared/world/editing/ground-paint";
 import { eraseMineLand, stampOreDeposit } from "../../shared/world/editing/mine-land";
@@ -38,6 +39,7 @@ import { getGroundVariantOfTile } from "../../shared/world/ground-variants";
 import { getSandColorOfTile } from "../../shared/world/tile-materials";
 import { MATERIAL, type Ore, PROP, type WorldData } from "../../shared/world/world-data";
 import type { EditorTool, EditorToolKind } from "./editor-store";
+import { bumpBuildRevision } from "./helpers";
 import { editorMessage, type EditorText, MAP_EDITOR_MESSAGES as M } from "./messages";
 
 /** Soft edge share of the brush and how far one stamp moves the ground to the material. */
@@ -298,6 +300,15 @@ const paintTileRuleTool = (context: EditContext, brush: Brush, tool: number): Ed
   return { ...NOTHING, notice: isRegionEmpty(region) ? M.hints.tileRuleNone : M.hints.tileRulePainted };
 };
 
+/** Marks the trees under the brush decorative (value 1) or fellable again (value 0); nothing is redrawn. */
+const decorativeTreeTool = (context: EditContext, brush: Brush, value: number): EditOutcome => {
+  const decorative = value === 1;
+  if (setDecorativeTreesInBrush(context.world, brush, decorative).length === 0)
+    return { ...NOTHING, notice: M.hints.decorativeTreesNone };
+  bumpBuildRevision(context.world);
+  return { ...NOTHING, notice: decorative ? M.hints.decorativeTreesMarked : M.hints.decorativeTreesCleared };
+};
+
 /**
  * The tools that act at once; the others change nothing here (the terrain tools apply through the terrain
  * tool, the scenario, road, river, marble and decoration tools through their own editors).
@@ -308,6 +319,7 @@ const TOOLS: Partial<Record<EditorToolKind, (context: EditContext, brush: Brush,
     cells: paintBiome(context.world, brush, theme, context.brushStrength ?? GROUND_STRENGTH),
     ground: true }),
   cover: paintCoverTool,
+  decorativeTree: decorativeTreeTool,
   eraser: (context, brush) =>
     removeTool(context, brush, (index) => TREE_PROPS.has(context.world.props.types[index]!)),
   ground: paintGroundTool,

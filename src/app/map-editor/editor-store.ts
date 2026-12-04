@@ -18,6 +18,8 @@ export type EditorToolKind =
   | "cover"
   | "decoration"
   | "decorationPalette"
+  /** Trees: marks the trees under the brush decorative (value 1, never felled) or fellable (value 0). */
+  | "decorativeTree"
   | "marble"
   | "river"
   | "scenario"

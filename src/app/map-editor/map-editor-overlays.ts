@@ -6,6 +6,7 @@ import { createCliffBrushEditor } from "./cliff-brush-editor";
 import { createCoastReshapeEditor } from "./coast-reshape-editor";
 import { createDecorationEditor } from "./decoration-editor";
 import { createDecorationPaletteEditor } from "./decoration-palette-editor";
+import { createDecorativeTreeOverlay } from "./decorative-tree-overlay";
 import type { EditorTabId } from "./editor-catalog";
 import type { EditorHistory } from "./editor-history";
 import type { EditRefresher } from "./editor-refresh";
@@ -81,6 +82,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
   const navigationOverlay = createNavigationOverlay(world, viewport, renderer);
   const harbourSpotOverlay = createHarbourSpotOverlay(world, viewport, renderer, i18n);
   const tileRuleOverlay = createTileRuleOverlay(world, viewport, renderer, store);
+  const decorativeTreeOverlay = createDecorativeTreeOverlay(world, viewport, renderer, store);
   const generatedFeatures = createGeneratedFeatureInspector(world, viewport, renderer);
   const originalFeatures = createOriginalFeatureSelector(world, viewport, renderer, history, store,
     onEdit, () => terrain.stats.busy, regenerateSeedWorld);
@@ -143,6 +145,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     navigationOverlay.draw(enabled);
     harbourSpotOverlay.draw(enabled);
     tileRuleOverlay.draw(enabled);
+    decorativeTreeOverlay.draw(enabled);
     generatedFeatures.draw(enabled);
     originalFeatures.draw(enabled);
     coastReshape.draw(enabled);
@@ -155,6 +158,7 @@ export const createEditorOverlays = (options: EditorOverlaysOptions) => {
     coastReshape,
     decorationEditor,
     decorationPalette,
+    decorativeTreeOverlay,
     draw,
     environmentDefaults,
     fishingWater,

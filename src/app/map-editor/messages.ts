@@ -162,6 +162,10 @@ export const MAP_EDITOR_MESSAGES = {
     normalTime: msg({ id: "mapEditor.actions.normalTime", message: "Use normal time and weather" }),
     paintBiome: msg({ id: "mapEditor.actions.paintBiome", message: "Paint selected biome" }),
     paintTileRule: msg({ id: "mapEditor.actions.paintTileRule", message: "Paint the selected tile rule" }),
+    paintDecorativeTrees: msg({
+      id: "mapEditor.actions.paintDecorativeTrees",
+      message: "Paint the selected decorative tree setting on the trees under the brush"
+    }),
     localBiomeTree: msg({
       id: "mapEditor.actions.localBiomeTree",
       message: "Place tree for local biome"
@@ -333,6 +337,7 @@ export const MAP_EDITOR_MESSAGES = {
     normalTime: msg({ id: "mapEditor.captions.normalTime", message: "Normal time" }),
     paintBiome: msg({ id: "mapEditor.captions.paintBiome", message: "Paint biome" }),
     paintTileRule: msg({ id: "mapEditor.captions.paintTileRule", message: "Paint rule" }),
+    paintDecorativeTrees: msg({ id: "mapEditor.captions.paintDecorativeTrees", message: "Paint trees" }),
     place: msg({ id: "mapEditor.captions.place", message: "Place" }),
     placeBuilding: msg({ id: "mapEditor.captions.placeBuilding", message: "Place building" }),
     placeGroup: msg({ id: "mapEditor.captions.placeGroup", message: "Place group" }),
@@ -542,6 +547,7 @@ export const MAP_EDITOR_MESSAGES = {
     }),
     biome: msg({ id: "mapEditor.fields.biome", message: "Terrain biome" }),
     tileRule: msg({ id: "mapEditor.fields.tileRule", message: "Tile rule" }),
+    decorativeTrees: msg({ id: "mapEditor.fields.decorativeTrees", message: "Decorative trees" }),
     baselineName: msg({ id: "mapEditor.fields.baselineName", message: "Terrain baseline name" }),
     brushRadius: msg({ id: "mapEditor.fields.brushRadius", message: "Coast brush radius" }),
     buildingAppearance: msg({
@@ -673,6 +679,18 @@ export const MAP_EDITOR_MESSAGES = {
     tileRuleNone: msg({
       id: "mapEditor.hints.tileRuleNone",
       message: "These cells already follow this rule."
+    }),
+    decorativeTreesNone: msg({
+      id: "mapEditor.hints.decorativeTreesNone",
+      message: "No tree under the brush changes."
+    }),
+    decorativeTreesMarked: msg({
+      id: "mapEditor.hints.decorativeTreesMarked",
+      message: "Trees marked decorative: woodcutters never fell them."
+    }),
+    decorativeTreesCleared: msg({
+      id: "mapEditor.hints.decorativeTreesCleared",
+      message: "Trees are fellable again."
     }),
     tileRulePainted: msg({
       id: "mapEditor.hints.tileRulePainted",
@@ -1198,6 +1216,10 @@ export const MAP_EDITOR_MESSAGES = {
     })
   },
   help: {
+    decorativeTrees: msg({
+      id: "mapEditor.help.decorativeTrees",
+      message: "Decorative trees stay forever: woodcutters never fell them and the computer players do not count them as wood. Use them for trees on ramps, cliff banks and other scenery. Woodcutters also skip trees they cannot walk to. Decorative trees are marked while this brush is active."
+    }),
     tileRules: msg({
       id: "mapEditor.help.tileRules",
       message: "Every tile allows or refuses buildings, mines, roads and farm fields from the tile catalog. Paint a rule to override one of them on these cells only (for example keep a meadow free of buildings, or close a pass to roads); the other rules keep their value. Overridden cells are marked while the rule brush is active. Reset returns cells to their tile's catalog rules."
@@ -1529,6 +1551,10 @@ export const MAP_EDITOR_MESSAGES = {
     walking: msg({ id: "mapEditor.navLayer.walking", message: "Walking point clearance" })
   },
   option: {
+    decorativeTree: {
+      clear: msg({ id: "mapEditor.option.decorativeTree.clear", message: "Make fellable" }),
+      mark: msg({ id: "mapEditor.option.decorativeTree.mark", message: "Decorative (never felled)" })
+    },
     tileRule: {
       allowBuildings: msg({ id: "mapEditor.option.tileRule.allowBuildings", message: "Allow buildings" }),
       allowFields: msg({ id: "mapEditor.option.tileRule.allowFields", message: "Allow farm fields" }),
@@ -2643,6 +2669,7 @@ export const MAP_EDITOR_MESSAGES = {
     authoredScenario: msg({ id: "mapEditor.sections.authoredScenario", message: "Authored scenario" }),
     biome: msg({ id: "mapEditor.sections.biome", message: "Biome painting" }),
     tileRules: msg({ id: "mapEditor.sections.tileRules", message: "Tile rules" }),
+    decorativeTrees: msg({ id: "mapEditor.sections.decorativeTrees", message: "Decorative trees" }),
     connectedRivers: msg({ id: "mapEditor.sections.connectedRivers", message: "Connected rivers" }),
     coast: msg({
       id: "mapEditor.sections.coast",

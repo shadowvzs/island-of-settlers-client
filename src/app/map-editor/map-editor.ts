@@ -119,6 +119,7 @@ export interface MapEditorOptions {
 const BRUSH_TOOLS: ReadonlySet<EditorToolKind> = new Set<EditorToolKind>([
   "biome",
   "cover",
+  "decorativeTree",
   "eraser",
   "ground",
   "ore",
@@ -248,7 +249,8 @@ export const createMapEditor = (options: MapEditorOptions) => {
     world
   });
   const {
-    cliffBrush, coastReshape, decorationEditor, decorationPalette, environmentDefaults, fishingWater,
+    cliffBrush, coastReshape, decorationEditor, decorationPalette, decorativeTreeOverlay, environmentDefaults,
+    fishingWater,
     generatedFeatures, generatedTransforms, groundPalette, harbourSpotOverlay, marbleEditor, navigationOverlay,
     oreEditor, originalFeatures, patrolEditor, ramps, riverEditor, rockFormations, scenarioEditor, scenarioOverlay,
     scenarioRoads, scenarioSpace, scopedRestore, scriptWindow, terrainFeatures, tileRuleOverlay, vegetationRegrowth
@@ -401,6 +403,7 @@ export const createMapEditor = (options: MapEditorOptions) => {
       input.dispose();
       harbourSpotOverlay.dispose();
       tileRuleOverlay.dispose();
+      decorativeTreeOverlay.dispose();
       panel?.dispose();
       scriptWindow.dispose();
       terrain.dispose();

@@ -15,11 +15,14 @@ import { MAP_EDITOR_MESSAGES as M } from "../messages";
 import { ActionButton, ActionRow, AuthoringControls, ChoiceField, EditorSection, NumberField } from "./fields";
 import { toChoiceSpecs, toEntrySpec } from "./helpers";
 import {
-  ANIMAL_AGE_OPTIONS, BIOME_OPTIONS, getCoverNationsInfo, TILE_RULE_OPTIONS, TREE_AGE_OPTIONS
+  ANIMAL_AGE_OPTIONS, BIOME_OPTIONS, DECORATIVE_TREE_OPTIONS, getCoverNationsInfo, TILE_RULE_OPTIONS,
+  TREE_AGE_OPTIONS
 } from "./palette-helpers";
 import { ToolGrid } from "./tool-grid";
 import { useCoverDensity } from "./use-editor-store";
-import { useAnimalAuthoring, useBiomeControls, useTileRuleControls, useTreePalette } from "./use-palettes";
+import {
+  useAnimalAuthoring, useBiomeControls, useDecorativeTreeControls, useTileRuleControls, useTreePalette
+} from "./use-palettes";
 
 const TILE_SPECS = toChoiceSpecs("ground", GROUND_CHOICES);
 const PEBBLE_SPECS = toChoiceSpecs("stone", STONE_DOODAD_CHOICES.filter(choice => choice.value !== PROP.largeRock));
@@ -154,6 +157,21 @@ export const TreesSection = ({ store }: StoreProps) => (
     <TreePalette store={store} />
   </EditorSection>
 );
+
+/** Marks trees decorative (never felled, not counted as wood) or fellable again with the brush. */
+export const DecorativeTreesSection = ({ store }: StoreProps) => {
+  const { mode, pressed, onModeChange, onPaint } = useDecorativeTreeControls(store);
+  return (
+    <EditorSection info={M.help.decorativeTrees} title={M.sections.decorativeTrees}>
+      <AuthoringControls>
+        <ChoiceField label={M.fields.decorativeTrees} options={DECORATIVE_TREE_OPTIONS} value={mode}
+          onChange={onModeChange} />
+        <ActionButton caption={M.captions.paintDecorativeTrees} icon="tree-oak"
+          label={M.actions.paintDecorativeTrees} pressed={pressed} onClick={onPaint} />
+      </AuthoringControls>
+    </EditorSection>
+  );
+};
 
 const AnimalAuthoring = ({ store }: StoreProps) => {
   const { age, population, onAgeChange } = useAnimalAuthoring(store);

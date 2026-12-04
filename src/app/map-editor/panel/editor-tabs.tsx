@@ -16,8 +16,8 @@ import { NavigationSection, PatrolSection, ScenarioSpaceSection } from "./inspec
 import { EnvironmentSection, GroundPaletteSection, MapLibrarySection, RoadsSection } from "./map-sections";
 import { DecorationSection, VegetationSection } from "./object-sections";
 import {
-  AnimalsSection, BiomeSection, GrassSection, MineSection, ObjectEraserSection, PebbleSection, TileRulesSection,
-  TilesSection, TreesSection
+  AnimalsSection, BiomeSection, DecorativeTreesSection, GrassSection, MineSection, ObjectEraserSection,
+  PebbleSection, TileRulesSection, TilesSection, TreesSection
 } from "./palette-sections";
 import { CoastSection, ScopedRestoreSection } from "./reshape-sections";
 import { RampSection } from "./ramp-section";
@@ -84,6 +84,7 @@ const DepositsTab = ({ fishing, marble, ore, store }: TabProps) => (
 const TreesTab = ({ store, vegetation }: TabProps) => (
   <>
     <TreesSection store={store} />
+    <DecorativeTreesSection store={store} />
     <VegetationSection editor={vegetation} />
   </>
 );
