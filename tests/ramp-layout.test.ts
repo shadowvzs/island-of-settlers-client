@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createRampPathInput } from "../src/app/map-editor/ramp-path-input";
-import { readCellLift } from "../src/shared/world/editing/ramps/ramp-layout-fit";
+import { findWallNormal, readCellLift } from "../src/shared/world/editing/ramps/ramp-layout-fit";
 import { layoutRamp, type RampLayoutMode } from "../src/shared/world/editing/ramps/ramp-layout";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { DEFAULT_RAMP, RAMP_RISE, type RampParams } from "../src/shared/world/ramps";
@@ -62,6 +62,16 @@ describe("ramp smart layout (owner Q21)", () => {
       Math.atan2(path.at(-1)!.z - path[0]!.z, path.at(-1)!.x - path[0]!.x);
     expect(Math.abs(heading(snapped))).toBeLessThan(0.2);
     expect(heading(free)).toBeCloseTo(Math.atan2(6, 8), 1);
+  });
+
+  it("turns the wall's normal only a little for a start moved a little on a rough lip", () => {
+    const world = flatWorld(), state = createTerrainEditState();
+    brushStroke(world, state, { ...SHEER, levels: 5, radius: 10, roughness: 0.3, seed: 1408867118 }, [{ x: 32, z: 32 }]);
+    const aim = { x: 1, z: 0 }, base = findWallNormal(world, { x: 40, z: 32 }, aim)!;
+    for (const [dx, dz] of [[0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]]) {
+      const moved = findWallNormal(world, { x: 40 + dx!, z: 32 + dz! }, aim)!;
+      expect(Math.acos(Math.min(1, base.x * moved.x + base.z * moved.z))).toBeLessThan(0.05);
+    }
   });
 
   it("refuses a start off a lip and a layout that runs off the map", () => {

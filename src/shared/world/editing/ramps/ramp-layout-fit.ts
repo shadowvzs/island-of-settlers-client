@@ -85,28 +85,41 @@ export const findLayoutSite = (world: WorldData, picked: RampPoint, down: Ground
   };
 };
 
-/** Cells around the start read for the wall's normal. */
+/** Cells around the start read for the wall's normal (their weight fades out towards it). */
 const NORMAL_REACH = 6;
+/** Cells around the start whose highest lift is the top the normal measures drops from. */
+const NORMAL_TOP_REACH = 1.5;
 /** Least share of a full level drop the normal reading needs (a flat start has no wall to face). */
 const NORMAL_STRENGTH = 0.5;
 
+/** The world cells whose centres lie within `reach` of a point: their centre offsets and lift. */
+const listCellsAround = (world: WorldData, point: RampPoint, reach: number) => {
+  const cells: { dx: number; dz: number; distance: number; lift: number }[] = [];
+  for (let z = Math.floor(point.z - reach); z <= Math.floor(point.z + reach); z += 1) {
+    for (let x = Math.floor(point.x - reach); x <= Math.floor(point.x + reach); x += 1) {
+      const dx = x + 0.5 - point.x, dz = z + 0.5 - point.z, distance = Math.hypot(dx, dz);
+      if (distance > reach || !isInside(world, x + 0.5, z + 0.5)) continue;
+      cells.push({ distance, dx, dz, lift: readCellLift(world, x + 0.5, z + 0.5) });
+    }
+  }
+  return cells;
+};
+
 /**
  * The way straight down the wall at a start (owner 2026-12-04: a layout faces the wall's normal unless Shift
- * frees it): the lift drop around the start weighted by direction, or null where no wall drops on the side the
- * aim points to.
+ * frees it): the lift drop from the top beside the start to the cells around it, weighted by direction and fading
+ * with distance (a start moved a little turns it a little, also on a rough lip), or null where no wall drops on the
+ * side the aim points to.
  */
 export const findWallNormal = (world: WorldData, start: RampPoint, aim: GroundDirection): GroundDirection | null => {
-  const lift = readCellLift(world, start.x, start.z);
+  const top = Math.max(0, ...listCellsAround(world, start, NORMAL_TOP_REACH).map(cell => cell.lift));
   let x = 0, z = 0, weight = 0;
-  for (let dz = -NORMAL_REACH; dz <= NORMAL_REACH; dz += 1) {
-    for (let dx = -NORMAL_REACH; dx <= NORMAL_REACH; dx += 1) {
-      const distance = Math.hypot(dx, dz), px = start.x + dx, pz = start.z + dz;
-      if (distance === 0 || distance > NORMAL_REACH || !isInside(world, px, pz)) continue;
-      const drop = Math.max(0, lift - readCellLift(world, px, pz));
-      x += (dx / distance) * drop;
-      z += (dz / distance) * drop;
-      weight += 1;
-    }
+  for (const cell of listCellsAround(world, start, NORMAL_REACH)) {
+    if (cell.distance < 1e-6) continue;
+    const fade = 1 - cell.distance / NORMAL_REACH, drop = Math.max(0, top - cell.lift) * fade;
+    x += (cell.dx / cell.distance) * drop;
+    z += (cell.dz / cell.distance) * drop;
+    weight += fade;
   }
   const length = Math.hypot(x, z);
   if (weight === 0 || length / weight < NORMAL_STRENGTH * RAMP_MIN_DROP) return null;
