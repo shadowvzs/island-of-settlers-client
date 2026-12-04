@@ -340,9 +340,10 @@ export const createMapEditor = (options: MapEditorOptions) => {
     canvas: viewport.querySelector("canvas") ?? viewport,
     isActive, onCancel: store.clearTool,
     onEscape: () => rockFormations.archSpan.cancel() || ramps.cancel(),
-    onHover: (point, ctrl) => {
+    onHover: (point, ctrl, shift) => {
       pointer.hover = point;
       pointer.ctrl = ctrl;
+      ramps.setFreeDirection(shift);
     },
     onStamp: stampHandler.stamp,
     onStrokeEnd: () => {

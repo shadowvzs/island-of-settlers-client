@@ -16,8 +16,8 @@ export interface EditorInputOptions {
   onCancel: () => void;
   /** Escape over the map: true when a tool consumed it (a pending two-click placement dropped its first point). */
   onEscape?: () => boolean;
-  /** The ground under the cursor (null off the island) and whether Ctrl is held. */
-  onHover: (point: GroundPoint | null, ctrl: boolean) => void;
+  /** The ground under the cursor (null off the island) and whether Ctrl and Shift are held. */
+  onHover: (point: GroundPoint | null, ctrl: boolean, shift: boolean) => void;
   /** One stamp of the tool at a ground point (`first`: the press itself, Ctrl held or not). */
   onStamp: (point: GroundPoint, press: StampPress) => void;
   onStrokeEnd: () => void;
@@ -67,13 +67,13 @@ export const createEditorInput = (options: EditorInputOptions) => {
   /** The pointer of the current stroke (-1: none). */
   let strokePointerId = -1;
   /** The pointer over the canvas (CSS pixels), null once it left. */
-  let pointer: { ctrl: boolean; x: number; y: number } | null = null;
+  let pointer: { ctrl: boolean; shift: boolean; x: number; y: number } | null = null;
 
   const pickEvent = (event: PointerEvent) => {
     const bounds = canvas.getBoundingClientRect();
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
-    pointer = { ctrl: event.ctrlKey, x, y };
+    pointer = { ctrl: event.ctrlKey, shift: event.shiftKey, x, y };
     return options.pick(pointer.x, pointer.y);
   };
 
@@ -83,7 +83,7 @@ export const createEditorInput = (options: EditorInputOptions) => {
    */
   const refreshHover = () => {
     if (!pointer || !options.isActive()) return;
-    options.onHover(options.pick(pointer.x, pointer.y), pointer.ctrl);
+    options.onHover(options.pick(pointer.x, pointer.y), pointer.ctrl, pointer.shift);
   };
 
   const beginStroke = (point: GroundPoint | null, ctrl: boolean) => {
@@ -121,7 +121,7 @@ export const createEditorInput = (options: EditorInputOptions) => {
     canvas.setPointerCapture(event.pointerId);
     strokePointerId = event.pointerId;
     const point = pickEvent(event);
-    options.onHover(point, event.ctrlKey);
+    options.onHover(point, event.ctrlKey, event.shiftKey);
     if (event.pointerType !== "touch") {
       beginStroke(point, event.ctrlKey);
       return;
@@ -131,7 +131,7 @@ export const createEditorInput = (options: EditorInputOptions) => {
 
   const onPointerMove = (event: PointerEvent) => {
     const point = options.isActive() ? pickEvent(event) : null;
-    options.onHover(point, event.ctrlKey);
+    options.onHover(point, event.ctrlKey, event.shiftKey);
     if (event.pointerId !== strokePointerId) return;
     event.stopPropagation();
     if (!isTouchStrokeReady(event) || !point) return;
@@ -158,13 +158,19 @@ export const createEditorInput = (options: EditorInputOptions) => {
 
   const onPointerLeave = () => {
     pointer = null;
-    options.onHover(null, false);
+    options.onHover(null, false, false);
   };
 
-  /** Ctrl pressed or let go over a resting pointer: the preview flips at once (raise / lower). */
+  /**
+   * Ctrl pressed or let go over a resting pointer: the preview flips at once (raise / lower); Shift frees a ramp
+   * layout's direction from the wall's normal.
+   */
   const onControlKey = (event: KeyboardEvent) => {
-    if (event.key !== "Control" || !pointer) return;
-    pointer.ctrl = event.type === "keydown";
+    if (!pointer) return;
+    if (event.key === "Control") pointer.ctrl = event.type === "keydown";
+    if (event.key !== "Shift") return;
+    pointer.shift = event.type === "keydown";
+    refreshHover();
   };
   /** Escape first goes to a pending two-click placement (capture phase, before the panels' own Escape). */
   const onEscapeKey = (event: KeyboardEvent) => {
@@ -175,7 +181,7 @@ export const createEditorInput = (options: EditorInputOptions) => {
   const keyTarget = canvas.ownerDocument?.defaultView ?? null;
   const stopCancellation = createMapToolCancel({
     active: options.isActive,
-    cancel: () => { endStroke(); options.onCancel(); options.onHover(null, false); },
+    cancel: () => { endStroke(); options.onCancel(); options.onHover(null, false, false); },
     surface: canvas
   });
 

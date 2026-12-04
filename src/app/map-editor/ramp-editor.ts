@@ -43,6 +43,8 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     layDrag: points => layDragOnRampPlane(points, ground, project)
   });
   let preview: { candidate: RampCandidate | null; ghost: RampGhost | null; key: string } | null = null;
+  /** Shift held: a layout keeps the aim's own direction instead of the wall's normal. */
+  let freeDirection = false;
 
   const isArmed = () => isSameTool(store.getState().tool, RAMP_TOOL, 0);
   const getSelected = () => listRamps(world).find(ramp => String(ramp.id) === section.get().selected) ?? null;
@@ -69,13 +71,13 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredRampPath(points) };
     if (!mode) return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
     const start = points[0]!, aim = points[points.length - 1]!;
-    const layout = layoutRamp(world, ramps, { aim, mode, ramp, start });
+    const layout = layoutRamp(world, ramps, { aim, free: freeDirection, mode, ramp, start });
     return layout && { plan: layout.plan, ramp: { ...ramp, path: layout.path }, refusal: layout.refusal };
   };
 
   /** The candidate for the drawn points (cached per points and fields: the ghost's, reused on release). */
   const getCandidate = (points: readonly RampPoint[], settings: RampSettings) => {
-    const key = JSON.stringify([points, section.get().layout, settings]);
+    const key = JSON.stringify([points, section.get().layout, freeDirection, settings]);
     if (preview?.key === key) return preview;
     const candidate = planNewRamp(points, settings);
     preview = { candidate, ghost: candidate && toCandidateGhost(candidate), key };
@@ -184,7 +186,12 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
   history.subscribe(render);
   render();
 
-  return { apply, cancel: path.cancel, finish, getGhost, pick, remove, section, select, stamp };
+  /** Shift held or let go (the editor input's hover). */
+  const setFreeDirection = (free: boolean) => {
+    freeDirection = free;
+  };
+
+  return { apply, cancel: path.cancel, finish, getGhost, pick, remove, section, select, setFreeDirection, stamp };
 };
 
 export type RampEditor = ReturnType<typeof createRampEditor>;

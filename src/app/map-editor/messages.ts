@@ -2141,7 +2141,7 @@ export const MAP_EDITOR_MESSAGES = {
   ramps: {
     help: msg({
       id: "mapEditor.ramps.help",
-      message: "Lay a ramp from a raised cliff top down to the lower ground. With a layout (Auto, Straight, Turn left, Turn right, Switchback) press on the upper lip and drag the way down, or click the start and then a point the way down: the ramp takes the length its drop needs, turns or switches back as chosen and keeps clear of water, rock formations, other walls, ramps and the map edge. Freehand draws the path itself: drag it, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Buildings, units, roads, trees and other objects on the ramp and its shoulders are removed (undo brings them back). Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
+      message: "Lay a ramp from a raised cliff top down to the lower ground. With a layout (Auto, Straight, Turn left, Turn right, Switchback) press on the upper lip and drag the way down, or click the start and then a point the way down: the ramp faces straight down the wall (hold Shift while dragging to aim it freely), takes the length its drop needs, turns or switches back as chosen and keeps clear of water, rock formations, other walls, ramps and the map edge. Freehand draws the path itself: drag it, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Buildings, units, roads, trees and other objects on the ramp and its shoulders are removed (undo brings them back). Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
     }),
     section: msg({ id: "mapEditor.ramps.section", message: "Ramps" }),
     actions: {
@@ -2216,7 +2216,7 @@ export const MAP_EDITOR_MESSAGES = {
       }),
       layoutClick: msg({
         id: "mapEditor.ramps.hints.layoutClick",
-        message: "Press on a cliff's upper lip and drag the way down, or click the start and then a point the way down. Esc cancels."
+        message: "Press on a cliff's upper lip and drag the way down, or click the start and then a point the way down. The ramp faces straight down the wall; hold Shift while dragging to aim it freely. Esc cancels."
       }),
       length: msg({
         id: "mapEditor.ramps.hints.length",

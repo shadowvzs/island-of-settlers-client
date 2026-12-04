@@ -3,7 +3,7 @@ import type { WorldData } from "../../world-data";
 import type { EditRefusal } from "../edit-refusal";
 import { EASED_PEAK, RAMP_LAYOUT, RAMP_MIN_DROP } from "./constants";
 import type { RampPlan } from "./ramp-apply";
-import { findLayoutMisfit, findLayoutSite, type LayoutSite } from "./ramp-layout-fit";
+import { findLayoutMisfit, findLayoutSite, findWallNormal, type LayoutSite } from "./ramp-layout-fit";
 import {
   getQuarterRadius, getTurnSide, type GroundDirection, type LayoutFrame, layStraight, laySwitchback, layTurn
 } from "./ramp-layout-geometry";
@@ -19,6 +19,8 @@ export type RampLayoutMode = typeof RAMP_LAYOUT_MODES[number];
 export interface RampLayoutRequest {
   /** A point the way down points at (the drag's end or the second click). */
   aim: RampPoint;
+  /** The aim's own direction (Shift held); otherwise the way down snaps to the wall's normal at the start. */
+  free?: boolean;
   mode: RampLayoutMode;
   /** The new ramp (its path is replaced by the layout). */
   ramp: RampParams;
@@ -155,14 +157,15 @@ const getNeededSlope = (drop: number, ramp: RampParams, down: GroundDirection) =
 /**
  * The smart layout (owner Q21): from a start on the upper lip and the way down, the slope length the drop needs
  * (eased peak, direction, landings) laid out as the mode asks; Auto takes the first shape that fits (straight, a
- * turn either way, then switchbacks with ever shorter legs). The result is an ordinary stored path. Null until the
- * aim points somewhere.
+ * turn either way, then switchbacks with ever shorter legs). The way down faces the wall's normal at the start unless
+ * the request is free. The result is an ordinary stored path. Null until the aim points somewhere.
  */
 export const layoutRamp = (world: WorldData, ramps: readonly RampParams[],
   request: RampLayoutRequest): RampLayout | null => {
   const dx = request.aim.x - request.start.x, dz = request.aim.z - request.start.z, aim = Math.hypot(dx, dz);
   if (aim < 1) return null;
-  const down = { x: dx / aim, z: dz / aim };
+  const aimed = { x: dx / aim, z: dz / aim };
+  const down = request.free ? aimed : findWallNormal(world, request.start, aimed) ?? aimed;
   const site = findLayoutSite(world, request.start, down);
   const refusedStart: RampLayout = { path: [request.start, request.aim], plan: null, refusal: "rampLayoutStart" };
   if (!site || site.topHeight - site.footHeight < RAMP_MIN_DROP) return refusedStart;

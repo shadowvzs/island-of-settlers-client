@@ -54,6 +54,16 @@ describe("ramp smart layout (owner Q21)", () => {
     expect(steepest(layout)).toBeLessThanOrEqual(RAMP_RISE.buildable);
   });
 
+  it("faces the wall's normal unless the direction is free (Shift)", () => {
+    const world = plateauWorld(3, 10);
+    const request = { aim: { x: 80, z: 70 }, mode: "straight" as const, ramp: newRamp(6), start: { x: 72, z: 64 } };
+    const snapped = layoutRamp(world, [], request)!.path, free = layoutRamp(world, [], { ...request, free: true })!.path;
+    const heading = (path: readonly { x: number; z: number }[]) =>
+      Math.atan2(path.at(-1)!.z - path[0]!.z, path.at(-1)!.x - path[0]!.x);
+    expect(Math.abs(heading(snapped))).toBeLessThan(0.2);
+    expect(heading(free)).toBeCloseTo(Math.atan2(6, 8), 1);
+  });
+
   it("refuses a start off a lip and a layout that runs off the map", () => {
     const world = plateauWorld(3, 10);
     expect(lay(world, "straight", 6, { x: 30, z: 30 }, { x: 38, z: 30 }).refusal).toBe("rampLayoutStart");

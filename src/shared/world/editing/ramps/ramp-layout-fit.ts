@@ -85,6 +85,35 @@ export const findLayoutSite = (world: WorldData, picked: RampPoint, down: Ground
   };
 };
 
+/** Cells around the start read for the wall's normal. */
+const NORMAL_REACH = 6;
+/** Least share of a full level drop the normal reading needs (a flat start has no wall to face). */
+const NORMAL_STRENGTH = 0.5;
+
+/**
+ * The way straight down the wall at a start (owner 2026-12-04: a layout faces the wall's normal unless Shift
+ * frees it): the lift drop around the start weighted by direction, or null where no wall drops on the side the
+ * aim points to.
+ */
+export const findWallNormal = (world: WorldData, start: RampPoint, aim: GroundDirection): GroundDirection | null => {
+  const lift = readCellLift(world, start.x, start.z);
+  let x = 0, z = 0, weight = 0;
+  for (let dz = -NORMAL_REACH; dz <= NORMAL_REACH; dz += 1) {
+    for (let dx = -NORMAL_REACH; dx <= NORMAL_REACH; dx += 1) {
+      const distance = Math.hypot(dx, dz), px = start.x + dx, pz = start.z + dz;
+      if (distance === 0 || distance > NORMAL_REACH || !isInside(world, px, pz)) continue;
+      const drop = Math.max(0, lift - readCellLift(world, px, pz));
+      x += (dx / distance) * drop;
+      z += (dz / distance) * drop;
+      weight += 1;
+    }
+  }
+  const length = Math.hypot(x, z);
+  if (weight === 0 || length / weight < NORMAL_STRENGTH * RAMP_MIN_DROP) return null;
+  const normal = { x: x / length, z: z / length };
+  return normal.x * aim.x + normal.z * aim.z > 0 ? normal : null;
+};
+
 /** What the fit test reads besides the world: the site, the ramp's width and where its wall crossing ends. */
 export interface LayoutFitContext {
   /** Arc length (cells) up to which the ribbon may cross the start's wall and top. */
