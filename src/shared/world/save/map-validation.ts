@@ -220,11 +220,12 @@ const hasValidZoneIds = (mineZone: LayerArray, zoneCount: number) =>
 /** Content checks the renderers rely on: known prop types, mine zone ids with a record. */
 /**
  * Cliff wall cells are 0, 1 or a wall a ramp covers, styles a known look; the lift is a finite height within the
- * brush's reach; ramp cells a known cover and ramp deltas finite.
+ * brush's reach; ramp cells a known cover, fill marks 0 or 1 and ramp deltas finite.
  */
 const hasValidCliffLayers = (layers: Map<string, LayerArray>) =>
   !layers.get("cliffWall")?.some(value => value > RAMP_HIDDEN_WALL) &&
   !layers.get("rampCell")?.some(value => value > RAMP_CELL.shoulder) &&
+  !layers.get("rampFill")?.some(value => value > 1) &&
   !layers.get("rampDelta")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT) &&
   !layers.get("cliffStyle")?.some(value => value >= CLIFF_STYLES.length) &&
   !layers.get("cliffLift")?.some(value => !Number.isFinite(value) || Math.abs(value) > MAX_CLIFF_LIFT);

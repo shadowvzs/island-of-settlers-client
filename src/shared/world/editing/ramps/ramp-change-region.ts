@@ -1,8 +1,9 @@
 import { type CellRegion, EMPTY_REGION } from "../../grid-geometry";
 import { MATERIAL_COUNT, type WorldData } from "../../world-data";
 
-/** The window's layers a ramp change may write, copied before it does (heights, paint, ramp cells, walls). */
+/** The window's layers a ramp change may write, copied before it does (heights, paint, ramp cells and fill, walls). */
 export interface RampWindowSnapshot {
+  fill: Uint8Array;
   heights: Float32Array;
   rampCell: Uint8Array;
   region: CellRegion;
@@ -32,15 +33,17 @@ const countCells = (region: CellRegion) => (region.maxX - region.minX + 1) * (re
 export const snapshotRampWindow = (world: WorldData, region: CellRegion): RampWindowSnapshot => {
   const heights = new Float32Array(countVertices(region)), splat = new Uint8Array(heights.length * MATERIAL_COUNT);
   const rampCell = new Uint8Array(countCells(region)), walls = new Uint8Array(rampCell.length);
+  const fill = new Uint8Array(rampCell.length);
   forEachVertex(world, region, (vertex, index) => {
     heights[index] = world.heights[vertex]!;
     splat.set(world.splat.subarray(vertex * MATERIAL_COUNT, (vertex + 1) * MATERIAL_COUNT), index * MATERIAL_COUNT);
   });
   forEachCell(world, region, (cell, index) => {
     rampCell[index] = world.rampCell?.[cell] ?? 0;
+    fill[index] = world.rampFill?.[cell] ?? 0;
     walls[index] = world.cliffWall?.[cell] ?? 0;
   });
-  return { heights, rampCell, region, splat, walls };
+  return { fill, heights, rampCell, region, splat, walls };
 };
 
 const growRegion = (region: CellRegion, x: number, z: number): CellRegion => ({
@@ -73,7 +76,8 @@ export const findRampChangeRegion = (world: WorldData, snapshot: RampWindowSnaps
   });
   const cellColumns = columns - 1;
   forEachCell(world, region, (cell, index) => {
-    const sameCell = (world.rampCell?.[cell] ?? 0) === snapshot.rampCell[index];
+    const sameCell = (world.rampCell?.[cell] ?? 0) === snapshot.rampCell[index] &&
+      (world.rampFill?.[cell] ?? 0) === snapshot.fill[index];
     if (sameCell && (world.cliffWall?.[cell] ?? 0) === snapshot.walls[index]) return;
     changed = growRegion(changed, region.minX + (index % cellColumns), region.minZ + Math.floor(index / cellColumns));
   });

@@ -103,7 +103,10 @@ const roughStackWorld = () => {
   return world;
 };
 
-/** Distance (cells) from a wall cell within which grass roots are checked (the skirt grid's wall search). */
+/** Whether a cell stands rock: a cliff wall or a ramp's rock retaining step. */
+const isWallOrRampRock: CliffCellTest = (world, cell) => isAnyCliffWallCell(world, cell) || isRampRockCell(world, cell);
+
+/** Distance (cells) from a wall or ramp rock cell within which grass roots are checked (the skirt grid's search). */
 const CLIFF_BAND = 3;
 
 const isOnRamp = (world: WorldData, x: number, z: number) =>
@@ -131,8 +134,8 @@ const findStrayGrassRoots = (world: WorldData, [centreX, centreZ]: readonly [num
   const stray: string[] = [];
   let roots = 0;
   for (let z = centreZ - 12; z <= centreZ + 12; z += 0.21) for (let x = centreX - 12; x <= centreX + 12; x += 0.21) {
-    // the walls' band only: the real ground's own steep knolls (no cliff) are not the skirt's ground
-    if (measureCliffDistance(world, x, z, CLIFF_BAND, isAnyCliffWallCell) >= CLIFF_BAND) continue;
+    // the rock's band only: the real ground's own steep knolls (no cliff) are not the skirt's ground
+    if (measureCliffDistance(world, x, z, CLIFF_BAND, isWallOrRampRock) >= CLIFF_BAND) continue;
     const column = Math.floor(x / spacing), row = Math.floor(z / spacing);
     const fx = x / spacing - column, fz = z / spacing - row;
     const corners = [sampleAt(column, row), sampleAt(column + 1, row), sampleAt(column, row + 1),
@@ -168,9 +171,6 @@ const OVERHANG_DEPTH = 0.08;
  * lower tier (an arch with a void under it, an upper wall's sheet standing over a strip without its own foot). Ground
  * the rock covers (the ray starts inside it and leaves through the rock's top) is no overhang.
  */
-/** Whether a cell stands rock: a cliff wall or a ramp's rock retaining step. */
-const isWallOrRampRock: CliffCellTest = (world, cell) => isAnyCliffWallCell(world, cell) || isRampRockCell(world, cell);
-
 const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
   const terrainScene = sceneOf(collectTerrain(world, [centreX, centreZ]));
   const scene = mergeScenes(terrainScene, sceneOf(collectSkirts(world, [centreX, centreZ])[set]));
@@ -434,7 +434,8 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
     ["ramp", rampedTierWorld, "full", TEST_CENTRE], ["ramp", rampedTierWorld, "lite", TEST_CENTRE],
     ["review ramp", reviewRampWorld, "full", REVIEW_RAMP_SPOT],
     ["review ramp", reviewRampWorld, "lite", REVIEW_RAMP_SPOT],
-    ["switchback", switchbackWorld, "full", SWITCHBACK_SPOT], ["switchback", switchbackWorld, "lite", SWITCHBACK_SPOT]
+    ["switchback", switchbackWorld, "full", SWITCHBACK_SPOT], ["switchback", switchbackWorld, "lite", SWITCHBACK_SPOT],
+    ["turn left", turnLeftWorld, "full", TURN_LEFT_SPOT], ["turn left", turnLeftWorld, "lite", TURN_LEFT_SPOT]
   ] as const)(
     "shows no hole at a ledge's foot, no slit along a seam between steps and no see-through notch (%s, %s set)",
     (_, createWorld, set, centre) => {

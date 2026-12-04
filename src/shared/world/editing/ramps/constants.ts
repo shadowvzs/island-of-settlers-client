@@ -15,6 +15,9 @@ export const RAMP_SHOULDER = Object.freeze({ grade: 0.4, maxReach: 9, minReach: 
  */
 export const RAMP_RETAINING_REACH = 1;
 
+/** The most a shoulder grades within its reach: a larger step is a rock retaining step. */
+export const RAMP_GRADED_STEP = RAMP_SHOULDER.grade * RAMP_SHOULDER.maxReach;
+
 /**
  * Beside a wall the ramp crosses (owner 2026-12-03): within `radius` cells of a wall cell the shoulder blends over
  * `reach` cells at most, so the top beside the wall's end stays level and the meadow under it stays low up to the

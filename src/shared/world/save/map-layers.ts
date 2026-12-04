@@ -100,6 +100,7 @@ export const MAP_LAYERS: readonly LayerSpec[] = [
   worldLayer("cliffStyle", "cell", "u8", "content", 1, true),
   worldLayer("rampDelta", "vertex", "f32", "content", 1, true),
   worldLayer("rampCell", "cell", "u8", "content", 1, true),
+  worldLayer("rampFill", "cell", "u8", "content", 1, true),
   worldLayer("blocking", "cell", "u8", "derived"),
   worldLayer("buildCap", "cell", "u8", "derived"),
   worldLayer("buildClass", "cell", "u8", "derived"),

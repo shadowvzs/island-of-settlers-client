@@ -147,6 +147,15 @@ export const projectOnCentreline = (line: RampCentreline, x: number, z: number,
   return best;
 };
 
+/** The centreline's unit heading at an arc length (the end segments run on past either end). */
+export const readCentrelineHeading = (line: RampCentreline, along: number): readonly [number, number] => {
+  const last = line.points.length - 2;
+  const index = Math.min(last, Math.max(0, Math.floor(along / RAMP_SAMPLE_STEP)));
+  const from = line.points[index]!, to = line.points[index + 1]!;
+  const span = distanceBetween(from, to);
+  return [(to.x - from.x) / span, (to.z - from.z) / span];
+};
+
 /** The drawn path thinned to points at least `spacing` apart (ends kept) and at most `maxPoints` long. */
 export const thinRampPath = (path: readonly RampPoint[], spacing: number, maxPoints: number) => {
   const points = dropRepeats(path);

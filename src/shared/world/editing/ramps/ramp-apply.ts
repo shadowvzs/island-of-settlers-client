@@ -85,9 +85,12 @@ export const writeRampPlan = (world: WorldData, state: TerrainEditState, plan: R
     if (world.heights[worldVertex] === window.heights[vertex]) continue;
     waterChanged = writeVertexHeight(world, state, worldVertex, window.heights[vertex]!) || waterChanged;
   }
+  // the fill layer only once a bend's fill raised a cell (without it the skirt reads no fill)
+  const fills = window.fill.includes(1) ? (world.rampFill ??= new Uint8Array(cellCount)) : world.rampFill;
   for (let cell = 0; cell < window.cells.length; cell += 1) {
     const worldCell = toWorldCell(world, window, cell);
     cells[worldCell] = window.cells[cell]!;
+    if (fills) fills[worldCell] = window.fill[cell]!;
     if (world.cliffWall) world.cliffWall[worldCell] = window.walls[cell]!;
   }
   return { cells: window.region, waterChanged };

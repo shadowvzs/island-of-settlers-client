@@ -44,10 +44,13 @@ const isRockSeamCell = (world: WorldData, cell: number) => {
 /**
  * Which corners of a ramp cell take the ramp's tile whole: every corner of a surface cell and of the shoulder cell
  * joining it to a rock retaining wall; the upper corners of a rock retaining wall's cell, its top and lip (owner
- * 2026-12-04: the ramp's ground, no grass crown; its foot keeps the ground beside it); none of an earth shoulder's.
+ * 2026-12-04: the ramp's ground, no grass crown; its foot keeps the ground beside it); none of an earth shoulder's,
+ * nor of a cell a bend's fill raised (the landing keeps the ground's tile up to its edge's lip).
  */
 const readTopTest = (world: WorldData, vertices: readonly number[], kind: number, cell: number) => {
-  if (kind === RAMP_CELL.surface || isRockSeamCell(world, cell)) return () => true;
+  if (kind === RAMP_CELL.surface) return () => true;
+  if (world.rampFill?.[cell] === 1) return () => false;
+  if (isRockSeamCell(world, cell)) return () => true;
   if (!isRampRockCell(world, cell)) return () => false;
   const levels = vertices.map(vertex => world.heights[vertex]!);
   const middle = (Math.max(...levels) + Math.min(...levels)) / 2;

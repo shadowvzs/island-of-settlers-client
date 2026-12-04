@@ -14,6 +14,8 @@ export interface RampWindow {
   cells: Uint8Array;
   /** `rampDelta` of the window's vertices. */
   delta: Float32Array;
+  /** `rampFill` of the window's cells. */
+  fill: Uint8Array;
   heights: Float32Array;
   region: CellRegion;
   /** Vertex columns of the window. */
@@ -36,7 +38,8 @@ export const createRampWindow = (world: WorldData, region: CellRegion): RampWind
   const columns = stride - 1;
   const window: RampWindow = {
     cells: new Uint8Array(columns * (rows - 1)), delta: new Float32Array(stride * rows),
-    heights: new Float32Array(stride * rows), region, stride, walls: new Uint8Array(columns * (rows - 1))
+    fill: new Uint8Array(columns * (rows - 1)), heights: new Float32Array(stride * rows), region, stride,
+    walls: new Uint8Array(columns * (rows - 1))
   };
   const worldStride = world.cellsX + 1;
   for (let z = 0; z < rows; z += 1) {
@@ -47,6 +50,7 @@ export const createRampWindow = (world: WorldData, region: CellRegion): RampWind
   for (let z = 0; z < rows - 1; z += 1) {
     const from = (region.minZ + z) * world.cellsX + region.minX;
     if (world.rampCell) window.cells.set(world.rampCell.subarray(from, from + columns), z * columns);
+    if (world.rampFill) window.fill.set(world.rampFill.subarray(from, from + columns), z * columns);
     if (world.cliffWall) window.walls.set(world.cliffWall.subarray(from, from + columns), z * columns);
   }
   return window;
@@ -71,6 +75,7 @@ export const resetRampWindow = (window: RampWindow) => {
   for (let cell = 0; cell < window.cells.length; cell += 1) {
     if (window.walls[cell] === RAMP_HIDDEN_WALL) window.walls[cell] = 1;
     window.cells[cell] = RAMP_CELL.none;
+    window.fill[cell] = 0;
   }
 };
 

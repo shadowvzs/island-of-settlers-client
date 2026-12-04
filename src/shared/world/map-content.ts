@@ -55,6 +55,11 @@ export interface MapContent {
   rampDelta?: Float32Array;
   /** Ramp cover per cell (RAMP_CELL: surface or shoulder); covered wall cells read `RAMP_HIDDEN_WALL`. */
   rampCell?: Uint8Array;
+  /**
+   * Ramp cells a bend's pocket fill raised (1; ramp-pocket.ts): only there does a ramp's rock join a cliff wall's
+   * skirt. Absent until a fill raises a cell.
+   */
+  rampFill?: Uint8Array;
   /** Initial age in seconds of editor-authored trees; elapsed growth belongs to runtime saves. */
   authoredTreeAges?: Record<number, number>;
   authoredRivers?: AuthoredRiver[];

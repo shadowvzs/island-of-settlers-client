@@ -192,6 +192,7 @@ const assembleWorld = (header: MapHeader, layers: Map<string, LayerArray>): Worl
     cliffStyle: layers.has("cliffStyle") ? take.u8("cliffStyle") : undefined,
     rampDelta: layers.has("rampDelta") ? take.f32("rampDelta") : undefined,
     rampCell: layers.has("rampCell") ? take.u8("rampCell") : undefined,
+    rampFill: layers.has("rampFill") ? take.u8("rampFill") : undefined,
     mineZone: take.u16("mineZone"),
     mineZones: contentHeader.mineZones,
     moisture: take.u8("moisture"),

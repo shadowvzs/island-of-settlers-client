@@ -13,10 +13,10 @@ const isSurface = (world: WorldData, x: number, z: number) =>
 describe("ramp paint (owner 2026-12-04: a retaining wall's top is the ramp's ground)", () => {
   const world = switchbackWorld(), stride = world.cellsX + 1;
 
-  it("paints the top corner of every rock retaining wall cell with the ramp's tile", () => {
+  it("paints the top corner of every rock retaining wall cell with the ramp's tile (a bend's landing aside)", () => {
     let rocks = 0;
     for (let cell = 0; cell < world.cellsX * world.cellsZ; cell += 1) {
-      if (!isRampRockCell(world, cell)) continue;
+      if (!isRampRockCell(world, cell) || world.rampFill?.[cell] === 1) continue;
       rocks += 1;
       const corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
       const corners = [corner, corner + 1, corner + stride, corner + stride + 1];
@@ -24,6 +24,21 @@ describe("ramp paint (owner 2026-12-04: a retaining wall's top is the ramp's gro
       expect(isDirt(world, top), `rock cell ${cell}`).toBe(true);
     }
     expect(rocks).toBeGreaterThan(20);
+  });
+
+  it("keeps the ground's tile on a bend's landing, its edge's lip too (only the surface takes the ramp's tile)", () => {
+    const isLandingCell = (x: number, z: number) => world.rampFill?.[z * world.cellsX + x] === 1;
+    let landing = 0;
+    const painted: string[] = [];
+    for (let z = 1; z < world.cellsZ; z += 1) for (let x = 1; x < world.cellsX; x += 1) {
+      // a vertex whose four cells all lie on the landing (no surface or other ramp cell paints it)
+      const cells = [[x - 1, z - 1], [x, z - 1], [x - 1, z], [x, z]] as const;
+      if (!cells.every(([cellX, cellZ]) => isLandingCell(cellX, cellZ))) continue;
+      landing += 1;
+      if (isDirt(world, z * stride + x)) painted.push(`${x},${z}`);
+    }
+    expect(landing).toBeGreaterThan(20);
+    expect(painted).toEqual([]);
   });
 
   it("leaves no line of the ground's tile in a two-cell strip between two legs", () => {
