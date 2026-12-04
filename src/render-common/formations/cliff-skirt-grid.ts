@@ -451,8 +451,12 @@ const findNearestFaceCell = (world: CliffWorld, x: number, z: number, accepts: C
   return found;
 };
 
-/** Distance (cells) across a ramp rock wall its foot and lip are read at (its one-cell retaining step and a little). */
-const ROCK_LEVEL_REACH = 1;
+/**
+ * Distance (cells) across a ramp rock wall its foot and lip are read at: past its one-cell retaining step, so a point
+ * on the step's upper corner (where the cell's own drop is small) still reads the whole rise and the slab stands
+ * there (no earth sheet with a slot behind the rock).
+ */
+const ROCK_LEVEL_REACH = 2;
 /** Step (cells) of the finite differences that find the way across a ramp rock wall. */
 const ROCK_GRADIENT_STEP = 0.5;
 
