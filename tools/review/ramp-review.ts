@@ -129,9 +129,32 @@ const dragOnScreen = async (page: Page, screen: readonly { x: number; y: number 
   await page.mouse.up();
 };
 
-/** A mouse drag through ground points (the Flatten brush's rows). */
-const dragThrough = async (page: Page, points: readonly { x: number; z: number }[]) =>
-  dragOnScreen(page, await Promise.all(points.map(point => projectGround(page, point.x, point.z))));
+/**
+ * The screen point (fractional pixels) whose ground pick lands on the world point: the projection refined by a few
+ * Newton steps on the live pick, so a stroke lands on the same cells whatever the camera's pan (deterministic runs).
+ */
+const aimGround = (page: Page, x: number, z: number): Promise<{ x: number; y: number }> =>
+  page.evaluate(({ gx, gz }) => {
+    const worker = (window as any).__worker;
+    const pick = (sx: number, sy: number) => worker.pickGround(sx, sy) as { x: number; z: number } | null;
+    let screen = worker.projectGround(gx, gz) as { x: number; y: number };
+    for (let step = 0; step < 4; step += 1) {
+      const hit = pick(screen.x, screen.y), right = pick(screen.x + 1, screen.y), down = pick(screen.x, screen.y + 1);
+      if (!hit || !right || !down) break;
+      const ax = right.x - hit.x, az = right.z - hit.z, bx = down.x - hit.x, bz = down.z - hit.z;
+      const determinant = ax * bz - bx * az, ex = gx - hit.x, ez = gz - hit.z;
+      if (Math.abs(determinant) < 1e-9 || Math.hypot(ex, ez) < 1e-3) break;
+      screen = { x: screen.x + (ex * bz - bx * ez) / determinant, y: screen.y + (ax * ez - ex * az) / determinant };
+    }
+    return screen;
+  }, { gx: x, gz: z });
+
+/** A mouse drag through ground points (the Flatten brush's rows, the Cliff brush's dabs), aimed exactly. */
+const dragThrough = async (page: Page, points: readonly { x: number; z: number }[]) => {
+  const screen: { x: number; y: number }[] = [];
+  for (const point of points) screen.push(await aimGround(page, point.x, point.z));
+  await dragOnScreen(page, screen);
+};
 
 /**
  * A ramp drag as a player draws it: through the path's points on the ramp's own plane (the height running evenly
@@ -390,11 +413,10 @@ const layRamp = async (page: Page, quality: string, spot: LayoutSpot) => {
   await panel.getByRole("button", { name: /^Lay a ramp/ }).click();
   await panel.getByRole("combobox", { name: "Ramp layout" }).selectOption({ label: spot.mode });
   await panel.getByRole("spinbutton", { name: "Width (6–24 cells)" }).fill(String(spot.width));
-  const [from, to] = await Promise.all([start, { x: start.x + 8, z: start.z }]
-    .map(point => projectGround(page, point.x, point.z)));
-  await page.mouse.move(from!.x, from!.y);
+  const from = await aimGround(page, start.x, start.z), to = await aimGround(page, start.x + 8, start.z);
+  await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(to!.x, to!.y, { steps: 12 });
+  await page.mouse.move(to.x, to.y, { steps: 12 });
   // the live ghost (heat map, end marker, read-out) before the release places the ramp
   await page.waitForTimeout(800);
   console.log(`${quality} ${spot.name} ghost: ${await readHint(page)}`);
