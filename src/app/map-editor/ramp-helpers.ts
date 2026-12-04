@@ -1,5 +1,5 @@
 import { DIAGONAL_RISE, EASED_PEAK } from "../../shared/world/editing/ramps/constants";
-import { createRampCentreline, thinRampPath } from "../../shared/world/editing/ramps/ramp-path";
+import { createRampCentreline } from "../../shared/world/editing/ramps/ramp-path";
 import {
   DEFAULT_RAMP, RAMP_LIMITS, RAMP_PROFILES, RAMP_RISE, RAMP_TILES, type RampParams, type RampPoint, type RampProfile
 } from "../../shared/world/ramps";
@@ -61,16 +61,6 @@ export const toRampOptions = (ramps: readonly RampParams[]): FieldOption[] => ra
 
 /** A free ramp id (one past the highest). */
 export const nextRampId = (ramps: readonly RampParams[]) => ramps.reduce((id, ramp) => Math.max(id, ramp.id + 1), 0);
-
-/**
- * Least spacing (cells) of a stored path's points: a freehand drag records many more, with the ground pick's
- * jitter, which thinning to this spacing (then the centreline's smoothing) turns into a kink-free curve.
- */
-const PATH_SPACING = 2;
-
-/** A drawn path as stored: thinned, within the point limit. */
-export const toStoredPath = (path: readonly RampPoint[]) =>
-  thinRampPath(path, PATH_SPACING, RAMP_LIMITS.maxPoints).map(point => ({ x: point.x, z: point.z }));
 
 /** How much steeper a cell's corner range reads than the grade along the path's overall direction. */
 const getDirectionRise = (path: readonly RampPoint[]) => {

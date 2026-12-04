@@ -1,0 +1,124 @@
+import { RAMP_CELL, type RampPoint } from "../../ramps";
+import type { WorldData } from "../../world-data";
+import type { EditRefusal } from "../edit-refusal";
+import { RAMP_LAYOUT, RAMP_MIN_DROP, RAMP_SHOULDER } from "./constants";
+import type { GroundDirection } from "./ramp-layout-geometry";
+import type { RampCentreline } from "./ramp-path";
+
+/** Spacing (cells) of the layout's probes: along the way down and across the ribbon. */
+const PROBE_STEP = 0.5;
+/** Cells a start on a wall's face may move back up onto the top. */
+const START_REACH = 6;
+
+/** Where a layout starts and what it runs down to: the snapped start, the foot's distance, the levels. */
+export interface LayoutSite {
+  /** Distance (cells) from the start along the way down to the first cell of lower ground past the wall. */
+  foot: number;
+  /** Height of the foot's ground (its lowest corner). */
+  footHeight: number;
+  start: RampPoint;
+  /** Mean Cliff brush lift of the start's cell (its tier). */
+  topLift: number;
+  /** Height of the top (the start cell's highest corner). */
+  topHeight: number;
+}
+
+const cellIndex = (world: WorldData, x: number, z: number) => Math.floor(z) * world.cellsX + Math.floor(x);
+
+const isInside = (world: WorldData, x: number, z: number) =>
+  x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ;
+
+const readCorners = (world: WorldData, x: number, z: number) => {
+  const stride = world.cellsX + 1, corner = Math.floor(z) * stride + Math.floor(x);
+  return [corner, corner + 1, corner + stride, corner + stride + 1];
+};
+
+/** Mean Cliff brush lift of the cell under a point (which tier it lies on). */
+export const readCellLift = (world: WorldData, x: number, z: number) => {
+  if (!world.cliffLift) return 0;
+  return readCorners(world, x, z).reduce((sum, vertex) => sum + world.cliffLift![vertex]!, 0) / 4;
+};
+
+const isWallAt = (world: WorldData, x: number, z: number) => world.cliffWall?.[cellIndex(world, x, z)] === 1;
+
+const isWetAt = (world: WorldData, x: number, z: number) => readCorners(world, x, z).some(vertex =>
+  world.waterDepth[vertex]! > 0 || world.heights[vertex]! < world.waterSurface[vertex]!);
+
+/** The start moved back (against the way down) off a wall's face onto the top, or null when none is near. */
+const snapStart = (world: WorldData, start: RampPoint, down: GroundDirection) => {
+  for (let back = 0; back <= START_REACH; back += PROBE_STEP) {
+    const x = start.x - down.x * back, z = start.z - down.z * back;
+    if (!isInside(world, x, z)) return null;
+    if (!isWallAt(world, x, z)) return { x, z };
+  }
+  return null;
+};
+
+/**
+ * The layout's site (owner Q21: a start on the upper lip and the way down): the start snapped onto the top, then
+ * the first cell of dry lower ground past the wall along the way down; null when no wall drops there.
+ */
+export const findLayoutSite = (world: WorldData, picked: RampPoint, down: GroundDirection): LayoutSite | null => {
+  const start = snapStart(world, picked, down);
+  if (!start) return null;
+  const topLift = readCellLift(world, start.x, start.z);
+  for (let foot = PROBE_STEP; foot <= RAMP_LAYOUT.footReach; foot += PROBE_STEP) {
+    const x = start.x + down.x * foot, z = start.z + down.z * foot;
+    if (!isInside(world, x, z) || isWetAt(world, x, z)) return null;
+    if (isWallAt(world, x, z) || readCellLift(world, x, z) > topLift - RAMP_MIN_DROP) continue;
+    const heights = (corners: number[]) => corners.map(vertex => world.heights[vertex]!);
+    return {
+      foot, footHeight: Math.min(...heights(readCorners(world, x, z))), start, topLift,
+      topHeight: Math.max(...heights(readCorners(world, start.x, start.z)))
+    };
+  }
+  return null;
+};
+
+/** What the fit test reads besides the world: the site, the ramp's width and where its wall crossing ends. */
+export interface LayoutFitContext {
+  /** Arc length (cells) up to which the ribbon may cross the start's wall and top. */
+  crossing: number;
+  site: LayoutSite;
+  width: number;
+}
+
+const headingOf = (line: RampCentreline, index: number): GroundDirection => {
+  const from = line.points[Math.max(0, index - 1)]!, to = line.points[Math.min(line.points.length - 1, index + 1)]!;
+  const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+  return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
+};
+
+/** Why a ribbon probe is in the way: off the map (shoulders included), water, rock, another ramp, a wall. */
+const probeRefusal = (world: WorldData, x: number, z: number, across: number, crossed: boolean,
+  context: LayoutFitContext): EditRefusal | null => {
+  const half = context.width / 2;
+  if (!isInside(world, x, z)) return "rampLayoutEdge";
+  if (across > half + 1) return null;
+  if (isWetAt(world, x, z)) return "rampLayoutWater";
+  const cell = cellIndex(world, x, z);
+  if (world.formationFootprint?.[cell]) return "rampLayoutRock";
+  if ((world.rampCell?.[cell] ?? RAMP_CELL.none) !== RAMP_CELL.none) return "rampLayoutRamp";
+  if (across > half || !crossed) return null;
+  const onTier = readCellLift(world, x, z) > context.site.topLift - RAMP_MIN_DROP;
+  return isWallAt(world, x, z) || onTier ? "rampLayoutWall" : null;
+};
+
+/**
+ * Why a laid out centreline does not fit (owner Q21), or null: its surface ribbon (and the shoulders' room for the
+ * map edge) must stay on dry land off rock formations and other ramps, and past its wall crossing off every wall
+ * and off the start's tier (another wall, or back up onto the top).
+ */
+export const findLayoutMisfit = (world: WorldData, line: RampCentreline, context: LayoutFitContext) => {
+  const reach = context.width / 2 + RAMP_SHOULDER.maxReach;
+  for (let index = 0; index < line.points.length; index += 1) {
+    const point = line.points[index]!, heading = headingOf(line, index);
+    const crossed = line.distances[index]! > context.crossing;
+    for (let across = -reach; across <= reach; across += PROBE_STEP) {
+      const x = point.x - heading.z * across, z = point.z + heading.x * across;
+      const refusal = probeRefusal(world, x, z, Math.abs(across), crossed, context);
+      if (refusal) return refusal;
+    }
+  }
+  return null;
+};

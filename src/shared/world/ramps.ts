@@ -31,8 +31,13 @@ export interface RampParams {
 
 export const RAMP_LIMITS = {
   landing: { max: 3, min: 0 },
-  /** Points of a stored path (the editor thins a freehand stroke to this). */
-  maxPoints: 128,
+  /**
+   * Arc length (world units) of a stored path: a smart layout down a 70-unit cliff at 20 degrees needs about 360
+   * (owner Q21); validation and shaping stay bounded.
+   */
+  maxLength: 1024,
+  /** Points of a stored path (the editor thins a freehand stroke or a laid out path to this). */
+  maxPoints: 512,
   maxRamps: 64,
   width: { max: 24, min: 6 }
 } as const;
@@ -59,10 +64,16 @@ export const DEFAULT_RAMP: Omit<RampParams, "id" | "path"> = {
 const finiteIn = (value: unknown, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
+const isPathPoint = (point: unknown, width: number, height: number): point is RampPoint =>
+  typeof point === "object" && point !== null &&
+  finiteIn((point as RampPoint).x, 0, width) && finiteIn((point as RampPoint).z, 0, height);
+
+const measurePath = (path: readonly RampPoint[]) => path.reduce((length, point, index) =>
+  (index === 0 ? 0 : length + Math.hypot(point.x - path[index - 1]!.x, point.z - path[index - 1]!.z)), 0);
+
 const validPath = (path: unknown, width: number, height: number) =>
   Array.isArray(path) && path.length >= 2 && path.length <= RAMP_LIMITS.maxPoints &&
-  path.every(point => typeof point === "object" && point !== null &&
-    finiteIn((point as RampPoint).x, 0, width) && finiteIn((point as RampPoint).z, 0, height));
+  path.every(point => isPathPoint(point, width, height)) && measurePath(path) <= RAMP_LIMITS.maxLength;
 
 const validRamp = (ramp: RampParams, width: number, height: number) =>
   Number.isInteger(ramp.id) && ramp.id >= 0 && RAMP_PROFILES.includes(ramp.profile) && RAMP_TILES.includes(ramp.tile) &&

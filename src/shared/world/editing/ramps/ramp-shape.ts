@@ -1,9 +1,10 @@
 import { smoothstep01 } from "../../noise";
-import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE, type RampParams, type RampProfile } from "../../ramps";
+import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE, type RampParams } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { EditRefusal } from "../edit-refusal";
 import { RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_SHOULDER, RAMP_WALL_SHOULDER } from "./constants";
 import { createRampCentreline, projectOnCentreline, type RampCentreline } from "./ramp-path";
+import { createDropProfile, getDropShare, type RampDropProfile } from "./ramp-profile";
 import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
 
 /** The heights along a ramp: its top and foot height, and which end of the drawn path is the top. */
@@ -62,14 +63,12 @@ const readRampEnds = (world: WorldData, window: RampWindow, ramp: RampParams): R
  * centre lies on the ramp (half a cell diagonal), so a top end drawn right at a rough lip leaves no lip corner.
  */
 const END_TOLERANCE = 0.75;
-
-const smootherstep = (value: number) => value * value * value * (value * (value * 6 - 15) + 10);
-
-/** The share of the drop reached at `along` from the top (flat landings at both ends). */
-const getDropShare = (profile: RampProfile, landing: number, length: number, along: number) => {
-  const share = Math.min(1, Math.max(0, (along - landing) / (length - 2 * landing)));
-  return profile === "eased" ? smootherstep(share) : share;
-};
+/**
+ * Distance (world units) past the walkable half width still at the surface's height: every corner of a surface
+ * cell (its centre on the width, half a cell diagonal), so an edge cell of a raised stretch stays level and its
+ * shoulder starts beyond it.
+ */
+const SURFACE_EDGE = Math.SQRT1_2;
 
 /**
  * How far the shoulder beside the surface reaches where the ramp lies `step` above or below the ground, `wall` cells
@@ -97,10 +96,10 @@ const measureWallDistance = (window: RampWindow, vertexX: number, vertexZ: numbe
 };
 
 interface ShapeContext {
+  drop: RampDropProfile;
   ends: RampEnds;
   halfWidth: number;
   line: RampCentreline;
-  ramp: RampParams;
 }
 
 /**
@@ -112,17 +111,19 @@ const isPastEnd = (line: RampCentreline, along: number, tolerance = END_TOLERANC
 
 /** The ramp's height for a window vertex, or null where it leaves the ground as it is. */
 const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, x: number, z: number) => {
-  const { ends, halfWidth, line, ramp } = context;
-  const { along, distance } = projectOnCentreline(line, x, z);
-  if (distance > halfWidth + RAMP_SHOULDER.maxReach || isPastEnd(line, along)) return null;
-  const fromTop = ends.reversed ? line.length - along : along;
-  const target = ends.top + (ends.bottom - ends.top) * getDropShare(ramp.profile, ramp.landing, line.length, fromTop);
+  const { drop, ends, halfWidth, line } = context;
+  const edge = halfWidth + SURFACE_EDGE, outer = edge + RAMP_SHOULDER.maxReach;
+  const { along, distance } = projectOnCentreline(line, x, z, outer);
+  if (distance > outer || isPastEnd(line, along)) return null;
+  // the profile is symmetric: from the far end its share is the rest of the drop
+  const fromStart = getDropShare(drop, along);
+  const target = ends.top + (ends.bottom - ends.top) * (ends.reversed ? 1 - fromStart : fromStart);
   const ground = window.heights[vertex]!;
-  if (distance <= halfWidth) return target;
+  if (distance <= edge) return target;
   const reach = getShoulderReach(target - ground,
     measureWallDistance(window, vertex % window.stride, Math.floor(vertex / window.stride)));
-  if (distance >= halfWidth + reach) return null;
-  return target + (ground - target) * smoothstep01((distance - halfWidth) / reach);
+  if (distance >= edge + reach) return null;
+  return target + (ground - target) * smoothstep01((distance - edge) / reach);
 };
 
 /** The new heights of the window's vertices the ramp moves. */
@@ -146,7 +147,8 @@ const classifyCells = (context: ShapeContext, window: RampWindow, heights: Map<n
     for (let x = 0; x < columns; x += 1) {
       const corner = z * window.stride + x;
       const corners = [corner, corner + 1, corner + window.stride, corner + window.stride + 1];
-      const centre = projectOnCentreline(context.line, window.region.minX + x + 0.5, window.region.minZ + z + 0.5);
+      const centre = projectOnCentreline(context.line, window.region.minX + x + 0.5, window.region.minZ + z + 0.5,
+        context.halfWidth);
       const surface = centre.distance <= context.halfWidth && !isPastEnd(context.line, centre.along, 0);
       if (!surface && !corners.some(vertex => heights.has(vertex))) continue;
       cells.set(z * columns + x, surface ? RAMP_CELL.surface : RAMP_CELL.shoulder);
@@ -184,8 +186,9 @@ export const shapeRamp = (world: WorldData, window: RampWindow, ramp: RampParams
   const ends = line && readRampEnds(world, window, ramp);
   if (!line || !ends) return refusedShape("rampEnds");
   const drop = ends.top - ends.bottom;
-  if (line.length - 2 * ramp.landing <= 1) return refusedShape("rampSteep", drop);
-  const context: ShapeContext = { ends, halfWidth: ramp.width / 2, line, ramp };
+  const profile = createDropProfile(line, ramp.profile, ramp.landing, ramp.width);
+  if (profile.slope <= 1) return refusedShape("rampSteep", drop);
+  const context: ShapeContext = { drop: profile, ends, halfWidth: ramp.width / 2, line };
   const heights = shapeHeights(context, window);
   const shape = { drop, heights, ...classifyCells(context, window, heights) };
   return { ...shape, refusal: findShapeRefusal(world, window, shape, isProtected) };

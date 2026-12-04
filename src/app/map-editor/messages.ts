@@ -1801,6 +1801,30 @@ export const MAP_EDITOR_MESSAGES = {
       id: "mapEditor.refusal.rampEnds",
       message: "Draw the ramp from a raised cliff top down to the lower ground below it."
     }),
+    rampLayoutEdge: msg({
+      id: "mapEditor.refusal.rampLayoutEdge",
+      message: "The ramp this drop needs runs off the map: start farther from the edge or pick another layout."
+    }),
+    rampLayoutRamp: msg({
+      id: "mapEditor.refusal.rampLayoutRamp",
+      message: "The ramp this drop needs runs into another ramp: pick another direction or layout."
+    }),
+    rampLayoutRock: msg({
+      id: "mapEditor.refusal.rampLayoutRock",
+      message: "The ramp this drop needs runs into a rock formation: pick another direction or layout."
+    }),
+    rampLayoutStart: msg({
+      id: "mapEditor.refusal.rampLayoutStart",
+      message: "Start on a cliff top's edge and point down over its wall to dry lower ground."
+    }),
+    rampLayoutWall: msg({
+      id: "mapEditor.refusal.rampLayoutWall",
+      message: "The ramp this drop needs runs into another cliff wall: pick another direction or layout."
+    }),
+    rampLayoutWater: msg({
+      id: "mapEditor.refusal.rampLayoutWater",
+      message: "The ramp this drop needs runs into water: pick another direction or layout."
+    }),
     rampSteep: msg({
       id: "mapEditor.refusal.rampSteep",
       message: "Too steep for a ramp: draw a longer path (roads fit up to 33 degrees)."

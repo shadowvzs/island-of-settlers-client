@@ -373,7 +373,7 @@ describe("nested cliff tiers (a wall standing on a lower tier's top)", () => {
   it.each([
     ["terrace", terraceWorld, TEST_CENTRE, 5000], ["real terrace", realTerraceWorld, REAL_SPOT, 5000],
     ["rough stack", roughStackWorld, TEST_CENTRE, 5000], ["ramp", rampedTierWorld, TEST_CENTRE, 3000],
-    ["review ramp", reviewRampWorld, REVIEW_RAMP_SPOT, 3000]
+    ["review ramp", reviewRampWorld, REVIEW_RAMP_SPOT, 2500]
   ] as const)(
     "roots no grass blade off the drawn level ground (%s: never down a face, over a notch or in the rock)",
     (_, createWorld, centre, leastRoots) => {

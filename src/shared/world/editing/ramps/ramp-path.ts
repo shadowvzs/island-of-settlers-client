@@ -1,17 +1,31 @@
 import { DMath } from "../../../math/deterministic-math";
-import type { RampPoint } from "../../ramps";
+import { RAMP_LIMITS, type RampPoint } from "../../ramps";
 
 /** Spacing (world units) of the resampled centreline (plan 3.4). */
 export const RAMP_SAMPLE_STEP = 0.5;
 /** Chaikin corner-cutting rounds: no kinks, ends kept. */
 const SMOOTHING_ROUNDS = 3;
 
-/** A resampled centreline: its points and each point's distance along it from the first. */
+/** Bounds of a run of consecutive segments (the nearest-point search skips runs farther than its best). */
+interface SegmentRun {
+  first: number;
+  last: number;
+  maxX: number;
+  maxZ: number;
+  minX: number;
+  minZ: number;
+}
+
+/** A resampled centreline: its points, each point's distance along it from the first, its segment runs. */
 export interface RampCentreline {
   length: number;
   points: RampPoint[];
   distances: number[];
+  runs: SegmentRun[];
 }
+
+/** Segments per run of the nearest-point search. */
+const RUN_SEGMENTS = 16;
 
 const distanceBetween = (first: RampPoint, second: RampPoint) =>
   DMath.hypot(second.x - first.x, second.z - first.z);
@@ -53,6 +67,21 @@ const resample = (path: readonly RampPoint[], step: number): RampPoint[] => {
   return points;
 };
 
+/** The bounds of every RUN_SEGMENTS consecutive segments. */
+const createSegmentRuns = (points: readonly RampPoint[]): SegmentRun[] => {
+  const runs: SegmentRun[] = [];
+  for (let first = 0; first < points.length - 1; first += RUN_SEGMENTS) {
+    const last = Math.min(points.length - 2, first + RUN_SEGMENTS - 1);
+    const covered = points.slice(first, last + 2);
+    runs.push({
+      first, last,
+      maxX: Math.max(...covered.map(point => point.x)), maxZ: Math.max(...covered.map(point => point.z)),
+      minX: Math.min(...covered.map(point => point.x)), minZ: Math.min(...covered.map(point => point.z))
+    });
+  }
+  return runs;
+};
+
 /** The smoothed, evenly resampled centreline of a drawn path (null when it has no length). */
 export const createRampCentreline = (path: readonly RampPoint[]): RampCentreline | null => {
   let points = dropRepeats(path);
@@ -65,7 +94,7 @@ export const createRampCentreline = (path: readonly RampPoint[]): RampCentreline
     distances.push(distances[index - 1]! + distanceBetween(points[index - 1]!, points[index]!));
   }
   const length = distances[distances.length - 1]!;
-  return length > 0 ? { distances, length, points } : null;
+  return length > 0 ? { distances, length, points, runs: createSegmentRuns(points) } : null;
 };
 
 /**
@@ -83,19 +112,32 @@ const getShareLimits = (index: number, segments: number) => ({
   min: index === 0 ? -Infinity : 0
 });
 
-/** The nearest point of the centreline to (x, z) (segment by segment, the first of equal ones). */
-export const projectOnCentreline = (line: RampCentreline, x: number, z: number): CentrelineProjection => {
+/** Distance from (x, z) to a run's bounds (0 inside them). */
+const distanceToRun = (run: SegmentRun, x: number, z: number) =>
+  Math.hypot(Math.max(run.minX - x, 0, x - run.maxX), Math.max(run.minZ - z, 0, z - run.maxZ));
+
+/**
+ * The nearest point of the centreline to (x, z) (segment by segment, the first of equal ones). The end segments
+ * run on, so a run holding one is never skipped; other runs farther than the best so far, or than `reach`, are
+ * (a point farther than `reach` from every segment reads some distance over `reach`).
+ */
+export const projectOnCentreline = (line: RampCentreline, x: number, z: number,
+  reach = Infinity): CentrelineProjection => {
   let best: CentrelineProjection = { along: 0, distance: Infinity };
   const segments = line.points.length - 1;
-  for (let index = 0; index < segments; index += 1) {
-    const from = line.points[index]!, to = line.points[index + 1]!, limits = getShareLimits(index, segments);
-    const spanX = to.x - from.x, spanZ = to.z - from.z, spanSquared = spanX * spanX + spanZ * spanZ;
-    const projected = ((x - from.x) * spanX + (z - from.z) * spanZ) / spanSquared;
-    const share = Math.min(limits.max, Math.max(limits.min, projected));
-    const distance = DMath.hypot(x - from.x - spanX * share, z - from.z - spanZ * share);
-    if (distance >= best.distance) continue;
-    const along = line.distances[index]! + (line.distances[index + 1]! - line.distances[index]!) * share;
-    best = { along, distance };
+  for (const run of line.runs) {
+    const open = run.first === 0 || run.last === segments - 1;
+    if (!open && distanceToRun(run, x, z) >= Math.min(best.distance, reach)) continue;
+    for (let index = run.first; index <= run.last; index += 1) {
+      const from = line.points[index]!, to = line.points[index + 1]!, limits = getShareLimits(index, segments);
+      const spanX = to.x - from.x, spanZ = to.z - from.z, spanSquared = spanX * spanX + spanZ * spanZ;
+      const projected = ((x - from.x) * spanX + (z - from.z) * spanZ) / spanSquared;
+      const share = Math.min(limits.max, Math.max(limits.min, projected));
+      const distance = DMath.hypot(x - from.x - spanX * share, z - from.z - spanZ * share);
+      if (distance >= best.distance) continue;
+      const along = line.distances[index]! + (line.distances[index + 1]! - line.distances[index]!) * share;
+      best = { along, distance };
+    }
   }
   return best;
 };
@@ -113,3 +155,13 @@ export const thinRampPath = (path: readonly RampPoint[], spacing: number, maxPoi
   const stride = (thinned.length - 1) / (maxPoints - 1);
   return Array.from({ length: maxPoints }, (_, index) => thinned[Math.round(index * stride)]!);
 };
+
+/**
+ * Least spacing (cells) of a stored path's points: a freehand drag records many more, with the ground pick's
+ * jitter, which thinning to this spacing (then the centreline's smoothing) turns into a kink-free curve.
+ */
+const PATH_SPACING = 2;
+
+/** A drawn or laid out path as stored: thinned, within the point limit. */
+export const toStoredRampPath = (path: readonly RampPoint[]) =>
+  thinRampPath(path, PATH_SPACING, RAMP_LIMITS.maxPoints).map(point => ({ x: point.x, z: point.z }));

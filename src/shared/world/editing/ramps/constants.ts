@@ -24,3 +24,20 @@ export const EASED_PEAK = 1.875;
 
 /** Corner range of a cell against the grade along a diagonal path (the worst direction). */
 export const DIAGONAL_RISE = Math.SQRT2;
+
+/**
+ * The smart layout (owner Q21): `legGap` cells between two side-by-side legs of a switchback (its rock retaining
+ * wall), `footReach` cells a start may lie from the foot of its wall, `arcStep` spacing (cells) of laid out turn
+ * points, `turnClearance` cells between a turned leg's inner edge and the wall's foot, `legLengths` the switchback leg
+ * lengths tried (longest first), `riseMargin` the share of the buildable rise a layout is sized for (the eased
+ * profile and the cells' corners add a little), `sizingRounds` the validation rounds that lengthen a layout.
+ */
+export const RAMP_LAYOUT = Object.freeze({
+  arcStep: 1.5,
+  footReach: 16,
+  legGap: 2,
+  legLengths: [48, 32, 20],
+  riseMargin: 0.95,
+  sizingRounds: 3,
+  turnClearance: 1
+} as const);

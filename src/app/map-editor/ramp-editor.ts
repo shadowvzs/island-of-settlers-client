@@ -1,5 +1,6 @@
 import { isCliffWallCell } from "../../shared/world/cliff-relief";
 import { countUnreachableBuildable } from "../../shared/world/editing/cliffs/cliff-reachability";
+import { toStoredRampPath } from "../../shared/world/editing/ramps/ramp-path";
 import { checkRampChange, createRampSculpt } from "../../shared/world/editing/ramps/ramp-sculpt";
 import { getRampRegion } from "../../shared/world/editing/ramps/ramp-window";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
@@ -14,7 +15,7 @@ import { layDragOnRampPlane, type ProjectPoint } from "./ramp-drag-plane";
 import { type RampGhost, toPlacedGhost, toPlanGhost } from "./ramp-ghost";
 import {
   createDefaultRampFields, getRampReadout, nextRampId, type RampSettings, toRampFields, toRampOptions,
-  toRampSettings, toStoredPath
+  toRampSettings
 } from "./ramp-helpers";
 import { createRampPathInput } from "./ramp-path-input";
 import { createSectionStore, keepOption } from "./section-store";
@@ -58,7 +59,7 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
   /** A new ramp along a drawn path with the fields' settings, and its check against the placed ramps. */
   const checkNewRamp = (points: readonly RampPoint[], settings: RampSettings) => {
     const ramps = listRamps(world);
-    const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredPath(points) };
+    const ramp: RampParams = { ...settings, id: nextRampId(ramps), path: toStoredRampPath(points) };
     return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
   };
 
