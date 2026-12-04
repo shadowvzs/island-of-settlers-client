@@ -1,4 +1,4 @@
-import { isCliffFaceCell } from "../../shared/world/cliff-relief";
+import { isCliffFaceCell, isRampRockCell } from "../../shared/world/cliff-relief";
 import { toGroundVariantTile } from "../../shared/world/ground-variants";
 import { isRampPoint, isRampSurfacePoint } from "../../shared/world/ramps";
 import { MATERIAL, MATERIAL_COUNT, type WorldData } from "../../shared/world/world-data";
@@ -109,20 +109,31 @@ const CELLS_AROUND = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as con
 /** Reach (vertices) searched around a point for a crown tile off a ramp's surface. */
 const CROWN_SEARCH = 2;
 
-type GroundLayerWorld = Pick<WorldData, "cellsX" | "cellsZ" | "groundVariants" | "rampCell" | "splat">;
+type GroundLayerWorld = Pick<WorldData,
+  "cellsX" | "cellsZ" | "cliffWall" | "groundVariants" | "heights" | "rampCell" | "splat">;
 
 /** Whether a vertex is a corner of a ramp's surface (painted with the ramp's tile). */
 const isRampSurfaceCorner = (world: GroundLayerWorld, vertexX: number, vertexZ: number) =>
   CELLS_AROUND.some(([dx, dz]) => isRampSurfacePoint(world, vertexX + dx, vertexZ + dz));
 
+const isBesideRampRock = (world: GroundLayerWorld, vertexX: number, vertexZ: number) =>
+  CELLS_AROUND.some(([dx, dz]) => {
+    const cellX = Math.floor(vertexX + dx), cellZ = Math.floor(vertexZ + dz);
+    const inside = cellX >= 0 && cellZ >= 0 && cellX < world.cellsX && cellZ < world.cellsZ;
+    return inside && isRampRockCell(world, cellZ * world.cellsX + cellX);
+  });
+
 /**
  * The vertex whose tile crowns the rock at a point: the nearest, or beside a ramp the nearest one off its surface
- * (a wall's end keeps its own top's tile instead of a stepped patch of the ramp's tile).
+ * (a wall's end keeps its own top's tile instead of a stepped patch of the ramp's tile; ramp-made rock takes the
+ * ramp's).
  */
 const pickCrownVertex = (world: GroundLayerWorld, x: number, z: number) => {
   const vertexX = Math.round(clamp(x, 0, world.cellsX)), vertexZ = Math.round(clamp(z, 0, world.cellsZ));
   const stride = world.cellsX + 1;
   if (!world.rampCell || !isRampSurfaceCorner(world, vertexX, vertexZ)) return vertexZ * stride + vertexX;
+  // ramp-made rock is crowned by the ramp's ground (ramp-paint.ts paints its top)
+  if (isBesideRampRock(world, vertexX, vertexZ)) return vertexZ * stride + vertexX;
   let picked = vertexZ * stride + vertexX, nearest = Infinity;
   for (let nextZ = vertexZ - CROWN_SEARCH; nextZ <= vertexZ + CROWN_SEARCH; nextZ += 1) {
     for (let nextX = vertexX - CROWN_SEARCH; nextX <= vertexX + CROWN_SEARCH; nextX += 1) {

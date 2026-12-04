@@ -17,7 +17,8 @@ import { dumpWorld } from "./world-dump";
  *
  *   OUTPUT_DIR=<dir> [RAMP_QUALITIES=high,minimal] [RAMP_DUMP=1] npx tsx tools/review/ramp-review.ts
  *
- * RAMP_DUMP writes each quality's world with both ramps (<quality>-world.json: tools/review/world-dump.ts).
+ * RAMP_DUMP writes each quality's world with both ramps (<quality>-world.json: tools/review/world-dump.ts; the
+ * layout set's as <quality>-layout-world.json).
  * RAMP_SET=layout instead lays smart layout ramps (owner Q21) on a flat island: a straight width-6 ramp, an Auto
  * width-24 ramp, a width-6 left turn and a width-24 switchback down a 10- and a 16-level cliff, each from a press on the lip dragged the way down; overview, gameplay, close and corner captures
  * (RAMP_ONLY=<names> picks spots, e.g. switchback-w24).
@@ -468,6 +469,10 @@ const captureLayouts = async (page: Page, url: string, quality: string) => {
     await layRamp(page, quality, spot);
     placed.push(await readRampBounds(page));
     console.log(`${quality} ${spot.name}`, JSON.stringify(placed.at(-1)));
+  }
+  if (process.env.RAMP_DUMP) {
+    const centres = spots.map(({ x, z }) => [x, z] as const);
+    writeFileSync(join(OUT, `${quality}-layout-world.json`), await dumpWorld(page, centres));
   }
   await page.evaluate(() => (window as any).__settlement.mapEditor.setEnabled(false));
   await page.waitForTimeout(4000);
