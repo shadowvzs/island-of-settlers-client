@@ -2,9 +2,11 @@ import { CLIFF_LEVEL_HEIGHT } from "../../constants";
 
 /**
  * The earth shoulders beside a ramp (plan Q8, A2: a natural earth/grass shoulder): the ground beside the surface
- * blends into the ramp over `|ramp - ground| / grade` cells, at least `minReach` and at most `maxReach`.
+ * blends into the ramp over `|ramp - ground| / grade` cells, at least `minReach` and at most `maxReach`. The eased
+ * blend peaks at 1.5 times that mean grade: 0.6 stays under the steep slope where the grass cover thins (owner
+ * 2026-12-04: no pale steep strip on a wide ramp's shoulders).
  */
-export const RAMP_SHOULDER = Object.freeze({ grade: 0.6, maxReach: 6, minReach: 1.5 } as const);
+export const RAMP_SHOULDER = Object.freeze({ grade: 0.4, maxReach: 9, minReach: 1.5 } as const);
 
 /**
  * Beside a wall the ramp crosses (owner 2026-12-03): within `radius` cells of a wall cell the shoulder blends over
