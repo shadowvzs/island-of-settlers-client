@@ -8,6 +8,7 @@ import { checkRampChange, createRampSculpt } from "../src/shared/world/editing/r
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
+import { RAMP_ROCK_DROP } from "../src/shared/world/cliff-relief";
 import { createMapScenario } from "../src/shared/world/map-scenario";
 import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE } from "../src/shared/world/ramps";
 import { readMapFile } from "../src/shared/world/save/map-reader";
@@ -51,6 +52,18 @@ const isWalkable = (world: WorldData, from: { x: number; z: number }, to: { x: n
   }
   return false;
 };
+
+/**
+ * A 2-level tier (radius 14) with a 2-level tier (radius 6) on its west side: a ramp starting on the upper tier near
+ * its south wall runs east down onto the lower one, so the middle tier lies past its top end beside its south shoulder.
+ */
+const nestedCornerWorld = () => {
+  const world = flatWorld(), state = createTerrainEditState();
+  cliffStroke(world, state, { ...SHEER, levels: 2, radius: 14, roughness: 0 }, [{ x: 32, z: 32 }]);
+  cliffStroke(world, state, { ...SHEER, levels: 2, radius: 6, roughness: 0 }, [{ x: 26, z: 32 }]);
+  return { state, world };
+};
+const CORNER_RAMP_PATH = [{ x: 29, z: 35 }, { x: 37, z: 35 }, { x: 44, z: 35 }];
 
 const listSurfaceCells = (world: WorldData) =>
   [...world.rampCell!.keys()].filter(cell => world.rampCell![cell] === RAMP_CELL.surface);
@@ -111,6 +124,26 @@ describe("ramps (terrain tiers plan v2, A2)", () => {
     const upward = createRamp({ path: [{ x: 46, z: 32 }, { x: 37, z: 32.3 }, TOP] });
     expect(checkRampChange(world, [], [upward]).refusal).toBeNull();
   });
+
+  it.each([["top first", CORNER_RAMP_PATH], ["foot first", [...CORNER_RAMP_PATH].reverse()]])(
+    "grades its shoulder past the top end down onto the lower tier there, with no thin rock step (%s)",
+    (_, path) => {
+      const { state, world } = nestedCornerWorld();
+      const middleLift = world.cliffLift![42 * (world.cellsX + 1) + 36]!;
+      applyRamps(world, state, [createRamp({ path })]);
+      const stride = world.cellsX + 1;
+      // the cells west of the top end and south of the upper tier's wall, all four corners on the middle tier
+      for (let z = 38; z < 44; z += 1) {
+        for (let x = 20; x < 29; x += 1) {
+          const corner = z * stride + x;
+          const corners = [corner, corner + 1, corner + stride, corner + stride + 1];
+          if (corners.some(vertex => world.cliffLift![vertex]! !== middleLift)) continue;
+          expect(getRise(world, z * world.cellsX + x)).toBeLessThan(RAMP_ROCK_DROP);
+        }
+      }
+      // the shoulder reaches onto the middle tier past the end: its corner is graded, not cut square
+      expect(world.heights[38 * stride + 27]!).toBeGreaterThan(world.heights[38 * stride + 24]! + 1);
+    });
 
   it("gives the ground and the walls back when it is removed", () => {
     const { state, world } = tierWorld(2);
