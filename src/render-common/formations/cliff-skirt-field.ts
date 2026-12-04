@@ -50,6 +50,8 @@ const RAMP_END_RELIEF = Object.freeze({ broad: 0.22, fine: 0.08, lite: 0.18 } as
  */
 const RAMP_BLOCK_REACH: readonly [number, number] = [1.4, 2];
 const RAMP_BLOCK_DEPTH = 1;
+/** Distances (cells) from a ramp's surface over which a wall's joints and blocks return. */
+const RAMP_JOINT_CALM: readonly [number, number] = [0.5, 2];
 /** Width (cells) over which the tuck's fall eases in (no crease the mesher's fitted vertices could fold at). */
 const TUCK_EASE = 0.1;
 /**
@@ -342,7 +344,7 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
    * `lip` are the heights over the foot and under the lip in shape rises (a tall wall keeps a low wall's ends).
    */
   const faceOffset = (x: number, y: number, z: number, rise: number, foot: number, lip: number, depth: number,
-    lite: boolean) => {
+    lite: boolean, jointed: number) => {
     // footed rock: the foot stands on the ground as a plinth at the face's full reach, fluted down its height (upright
     // flutes, no face turned up to the sky); no height stands farther out than the plinth under it (an arch or a
     // sheet over the ground otherwise), so jutting blocks run straight down into it
@@ -358,7 +360,7 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     // Minimal: the broad planar facets only (crisp planes around the same lip)
     if (lite) return standOnPlinth(LIP_OFFSET + form + scale * LITE_FACETS * broad(x, y, z), footed, standing);
     const surface = 0.28 * (broad(x, y, z) + 0.5) + 0.08 * (fine(x, y, z) + 0.5) +
-      blocks(x, y, z).displacement + 0.24 - joints(x, y, z);
+      jointed * blocks(x, y, z).displacement + 0.24 - jointed * joints(x, y, z);
     return standOnPlinth(LIP_OFFSET + form + scale * (Math.max(0, surface) - RELIEF_MEAN), footed, standing);
   };
   const drawnGround = (x: number, z: number) => readDrawnGround(world, grid, x, z);
@@ -384,12 +386,14 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     const shapeRise = getShapeRise(rise);
     // the drawn lip (never over the top's own ground) sets the calm under it and the slab's top
     const lip = at(grid.lip, x, z);
+    const rampGap = nearRamp ? at(grid.rampGap, x, z) : RAMP_BLOCK_REACH[1];
+    // a wall's end at a ramp is massive: its joints and blocks calm toward it (no flute reads as a cave there)
+    const jointed = smoothstep(RAMP_JOINT_CALM[0], RAMP_JOINT_CALM[1], rampGap);
     const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((lip - y) / shapeRise, 0, 1),
-      lip - y, lite);
+      lip - y, lite, jointed);
     // a narrow ledge's slab runs level to the next step's face (the ledge is rock there: cliff-skirt-steps.ts)
     const ledge = breakDistance < 0 ? ledgeAt(x, z) : 0;
     // beside a ramp the wall's end is a block: level and deep under its top, over the shoulder's lower ground
-    const rampGap = nearRamp ? at(grid.rampGap, x, z) : RAMP_BLOCK_REACH[1];
     const block = 1 - smoothstep(RAMP_BLOCK_REACH[0], RAMP_BLOCK_REACH[1], rampGap);
     const horizontal = Math.max(breakDistance - face,
       -breakDistance - SKIRT_TUCK - ledge * LEDGE_TUCK - block * RAMP_BLOCK_DEPTH);
