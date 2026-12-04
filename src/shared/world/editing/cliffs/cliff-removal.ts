@@ -1,5 +1,5 @@
 import { DMath } from "../../../math/deterministic-math";
-import { getReliefHeight } from "../../cliff-relief";
+import { getUnliftedHeight } from "../../cliff-relief";
 import { type CellRegion, EMPTY_REGION, getCircleRegion, unionRegions } from "../../grid-geometry";
 import { createSimplexNoise } from "../../noise";
 import { doesFormationBlockAny } from "../../rock-formation-footprint";
@@ -136,7 +136,7 @@ const restoreGround = (world: WorldData, state: TerrainEditState, stroke: CliffR
     (x, z) => restoring.has(z * stride + x));
   let waterChanged = false;
   for (const vertex of restoring) {
-    waterChanged = writeVertexHeight(world, state, vertex, getReliefHeight(world, vertex)) || waterChanged;
+    waterChanged = writeVertexHeight(world, state, vertex, getUnliftedHeight(world, vertex)) || waterChanged;
     world.cliffLift[vertex] = 0;
     stroke.changed.add(vertex);
   }

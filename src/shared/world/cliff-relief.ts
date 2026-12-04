@@ -3,30 +3,37 @@ import { CLIFF_FACE_STYLE } from "./editing/cliffs/constants";
 import { type GridSize, sampleBilinear, sampleSmooth } from "./grid-geometry";
 import { isRampCell, isRampPoint, RAMP_CELL, RAMP_HIDDEN_WALL } from "./ramps";
 
-/** What the relief reads: the heights and the Cliff brush's per-vertex lift (absent: no cliffs). */
+/** What the relief reads: the heights, the Cliff brush's per-vertex lift and the ramps' change (absent: none). */
 export interface ReliefInputs {
   cliffLift?: Float32Array;
   heights: Float32Array;
+  rampDelta?: Float32Array;
 }
 
 /**
- * Height of a vertex without the Cliff brush's lift (terrain tiers plan v2, 3.3): rules that read
- * absolute altitude (mountain rock, massif, snow, conifers) use it, so a raised top stays ordinary land.
+ * Height of a vertex without the Cliff brush's lift and the ramps' change (terrain tiers plan v2, 3.3): rules that
+ * read absolute altitude (mountain rock, massif, snow, conifers) use it, so a raised top or a ramp up to it stays
+ * ordinary land (owner 2026-12-04: a ramp reads its tiers' snow, as the shader's relief does).
  */
 export const getReliefHeight = (inputs: ReliefInputs, vertex: number) =>
+  inputs.heights[vertex]! - (inputs.cliffLift?.[vertex] ?? 0) - (inputs.rampDelta?.[vertex] ?? 0);
+
+/** Height of a vertex under its tier (without the Cliff brush's lift only): what removing the tier leaves. */
+export const getUnliftedHeight = (inputs: ReliefInputs, vertex: number) =>
   inputs.heights[vertex]! - (inputs.cliffLift?.[vertex] ?? 0);
 
 /** Smooth ground height at a point without the lift (see getReliefHeight). */
 export const sampleReliefHeight = (world: GridSize & ReliefInputs, x: number, z: number) => {
   const height = sampleSmooth(world, world.heights, x, z);
-  return world.cliffLift ? height - sampleBilinear(world, world.cliffLift, x, z) : height;
+  const lift = world.cliffLift ? sampleBilinear(world, world.cliffLift, x, z) : 0;
+  return height - lift - (world.rampDelta ? sampleBilinear(world, world.rampDelta, x, z) : 0);
 };
 
-/** The heights without the lift: the same array when the map has no cliff lift (no copy). */
+/** The heights without the lift: the same array when the map has no cliff lift or ramp (no copy). */
 export const createReliefHeights = (inputs: ReliefInputs): Float32Array => {
-  const { cliffLift, heights } = inputs;
-  if (!cliffLift) return heights;
-  return Float32Array.from(heights, (height, vertex) => height - cliffLift[vertex]!);
+  const { cliffLift, heights, rampDelta } = inputs;
+  if (!cliffLift && !rampDelta) return heights;
+  return Float32Array.from(heights, (_, vertex) => getReliefHeight(inputs, vertex));
 };
 
 /** Whether a cell is a cliff wall (the saved mask). */

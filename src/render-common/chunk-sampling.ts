@@ -407,7 +407,9 @@ export const createVertexSampler = (
     attributes.shading[local * 4 + 2] = Math.round(mixValue(fog, bilinear) * 255);
     attributes.shading[local * 4 + 3] = Math.round(mixValue(canopy, bilinear) * 255);
     attributes.water[local * 4] = water - ground;
-    attributes.water[local * 4 + 1] = world.cliffLift ? mixValue(world.cliffLift, bilinear) : 0;
+    // the relief's lift: the Cliff brush's tiers and the ramps' change (a ramp reads its tiers' snow, owner 2026-12-04)
+    attributes.water[local * 4 + 1] = (world.cliffLift ? mixValue(world.cliffLift, bilinear) : 0) +
+      (world.rampDelta ? mixValue(world.rampDelta, bilinear) : 0);
     attributes.water[local * 4 + 2] = mixValue(world.flow, bilinear, 2, 0);
     attributes.water[local * 4 + 3] = mixValue(world.flow, bilinear, 2, 1);
   };
