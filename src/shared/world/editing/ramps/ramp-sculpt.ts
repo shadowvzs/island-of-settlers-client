@@ -6,6 +6,7 @@ import {
 } from "../footprint-clearing";
 import type { TerrainSculpt } from "../terrain/terrain-apply";
 import { planRampChange, type RampPlan, writeRampPlan } from "./ramp-apply";
+import { findRampChangeRegion, snapshotRampWindow } from "./ramp-change-region";
 import { paintRampSurfaces } from "./ramp-paint";
 
 /** Cells around a ramp change whose blocking, build layers and chunks follow it (the derived reach). */
@@ -42,8 +43,9 @@ export const createRampFootprint = (world: WorldData, plan: RampPlan, before: re
  * A ramp list change (add, edit, remove) as a job of the terrain batch (the same apply, refresh and history
  * path as the Cliff brush): the ramps around it are shaped again from the ground without them and painted
  * with their tiles, the list is stored, and every authored object and prop on the added or edited ramps'
- * surface and shoulders is removed (owner Q22; `getCleared` counts them once applied). A change the check
- * refuses must not be queued.
+ * surface and shoulders is removed (owner Q22; `getCleared` counts them once applied). History captures the
+ * whole window; the apply reports only the cells that changed, so only those chunks are rebuilt. A change the
+ * check refuses must not be queued.
  */
 export const createRampSculpt = (world: WorldData, before: readonly RampParams[],
   after: readonly RampParams[]): TerrainSculpt & { getCleared: () => ClearedObjects } => {
@@ -54,13 +56,16 @@ export const createRampSculpt = (world: WorldData, before: readonly RampParams[]
       const { plan, refusal } = checkRampChange(target, before, after);
       if (refusal) return { cells, mineChanged: false, removed: [], waterChanged: false };
       const footprint = createRampFootprint(target, plan, before, after);
+      const snapshot = snapshotRampWindow(target, plan.window.region);
       const { waterChanged } = writeRampPlan(target, state, plan);
       paintRampSurfaces(target, plan, after);
+      // only what changed is rebuilt (chunks, cliff skirts, derived layers); history keeps the whole window
+      const changed = expandRegion(target, findRampChangeRegion(target, snapshot), RAMP_REFRESH_MARGIN);
       target.ramps = after.length > 0 ? after.map(ramp => structuredClone(ramp)) : undefined;
       const tests = { ground: footprint, props: footprint, standing: footprint };
       const result = clearFootprintObjects(target, tests);
       cleared = result.cleared;
-      return { cells, mineChanged: false, removed: result.removed, waterChanged };
+      return { cells: changed, mineChanged: false, removed: result.removed, waterChanged };
     },
     cells,
     getCleared: () => cleared
