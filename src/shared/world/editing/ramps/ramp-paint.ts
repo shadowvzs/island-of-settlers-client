@@ -29,13 +29,25 @@ const isDividerVertex = (world: WorldData, x: number, z: number) => {
   return (hasSurfaceX(x - 2) && hasSurfaceX(x)) || (hasSurfaceZ(z - 2) && hasSurfaceZ(z));
 };
 
+const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
+
+/** Whether a shoulder cell joins a ramp's surface to its rock retaining wall (both lie beside it). */
+const isRockSeamCell = (world: WorldData, cell: number) => {
+  const x = cell % world.cellsX, z = Math.floor(cell / world.cellsX);
+  const around = NEIGHBOURS.map(([dx, dz]) => [x + dx, z + dz] as const)
+    .filter(([nextX, nextZ]) => nextX >= 0 && nextZ >= 0 && nextX < world.cellsX && nextZ < world.cellsZ)
+    .map(([nextX, nextZ]) => nextZ * world.cellsX + nextX);
+  return !isRampRockCell(world, cell) && around.some(next => isRampRockCell(world, next)) &&
+    around.some(next => world.rampCell?.[next] === RAMP_CELL.surface);
+};
+
 /**
- * Which corners of a ramp cell take the ramp's tile whole: every corner of a surface cell; the upper corners of a
- * rock retaining wall's cell, its top and lip (owner 2026-12-04: the ramp's ground, no grass crown; its foot keeps
- * the ground beside it); none of an earth shoulder's.
+ * Which corners of a ramp cell take the ramp's tile whole: every corner of a surface cell and of the shoulder cell
+ * joining it to a rock retaining wall; the upper corners of a rock retaining wall's cell, its top and lip (owner
+ * 2026-12-04: the ramp's ground, no grass crown; its foot keeps the ground beside it); none of an earth shoulder's.
  */
 const readTopTest = (world: WorldData, vertices: readonly number[], kind: number, cell: number) => {
-  if (kind === RAMP_CELL.surface) return () => true;
+  if (kind === RAMP_CELL.surface || isRockSeamCell(world, cell)) return () => true;
   if (!isRampRockCell(world, cell)) return () => false;
   const levels = vertices.map(vertex => world.heights[vertex]!);
   const middle = (Math.max(...levels) + Math.min(...levels)) / 2;
