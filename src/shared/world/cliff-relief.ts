@@ -80,7 +80,7 @@ export const isShoulderWallCell = (world: CliffLayers, cell: number) =>
  * (its eased peak stays near 0.6), so only a retaining step (between a switchback's legs, along a raised or cut
  * ramp's side) or the short shoulder beside a wall's end reaches it.
  */
-export const RAMP_ROCK_DROP = 1.5 * CLIFF_LEVEL_HEIGHT;
+export const RAMP_ROCK_DROP = CLIFF_LEVEL_HEIGHT;
 
 const isRampRockDrop = (world: CliffLayers, cell: number) => {
   if (world.rampCell?.[cell] !== RAMP_CELL.shoulder || world.cliffWall?.[cell] || !world.heights) return false;

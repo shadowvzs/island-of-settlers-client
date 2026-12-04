@@ -104,6 +104,9 @@ export const createRampCentreline = (path: readonly RampPoint[]): RampCentreline
 export interface CentrelineProjection {
   along: number;
   distance: number;
+  /** The nearest point itself (unset on no projection). */
+  x?: number;
+  z?: number;
 }
 
 /** A segment's share range: the first runs on behind the start, the last beyond the end. */
@@ -119,10 +122,11 @@ const distanceToRun = (run: SegmentRun, x: number, z: number) =>
 /**
  * The nearest point of the centreline to (x, z) (segment by segment, the first of equal ones). The end segments
  * run on, so a run holding one is never skipped; other runs farther than the best so far, or than `reach`, are
- * (a point farther than `reach` from every segment reads some distance over `reach`).
+ * (a point farther than `reach` from every segment reads some distance over `reach`). With `skip`, points within
+ * `skip.distance` of arc length of `skip.along` are passed over (another leg of a path folding back on itself).
  */
 export const projectOnCentreline = (line: RampCentreline, x: number, z: number,
-  reach = Infinity): CentrelineProjection => {
+  reach = Infinity, skip?: CentrelineProjection): CentrelineProjection => {
   let best: CentrelineProjection = { along: 0, distance: Infinity };
   const segments = line.points.length - 1;
   for (const run of line.runs) {
@@ -136,7 +140,8 @@ export const projectOnCentreline = (line: RampCentreline, x: number, z: number,
       const distance = DMath.hypot(x - from.x - spanX * share, z - from.z - spanZ * share);
       if (distance >= best.distance) continue;
       const along = line.distances[index]! + (line.distances[index + 1]! - line.distances[index]!) * share;
-      best = { along, distance };
+      if (skip && Math.abs(along - skip.along) < skip.distance) continue;
+      best = { along, distance, x: from.x + spanX * share, z: from.z + spanZ * share };
     }
   }
   return best;
