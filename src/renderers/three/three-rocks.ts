@@ -176,13 +176,24 @@ void main() {
 }
 `;
 
+/**
+ * The index buffer of a rock mesh, room for its largest level: a level is copied into it (applyLevel), and a cliff
+ * skirt's lite set can be the larger one (a ramp's rock retaining wall the detailed set mostly culls).
+ */
+const createIndexBuffer = ({ indices, liteIndices, lodIndices }: RockMeshData) => {
+  const buffer = new Uint32Array(Math.max(indices.length, liteIndices?.length ?? 0, lodIndices?.length ?? 0));
+  buffer.set(indices);
+  return buffer;
+};
+
 export const toRockGeometry = (data: RockMeshData) => {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(data.positions, 3));
   geometry.setAttribute("normal", new BufferAttribute(data.normals, 3));
   geometry.setAttribute("rockMask", new BufferAttribute(data.mask, 4, true));
   geometry.setAttribute("rockExtra", new BufferAttribute(data.extra, 4, true));
-  geometry.setIndex(new BufferAttribute(data.indices.slice(), 1));
+  geometry.setIndex(new BufferAttribute(createIndexBuffer(data), 1));
+  geometry.setDrawRange(0, data.indices.length);
   geometry.computeBoundingSphere();
   return geometry;
 };
