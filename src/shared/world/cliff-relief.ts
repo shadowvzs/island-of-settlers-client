@@ -76,23 +76,41 @@ export const isShoulderWallCell = (world: CliffLayers, cell: number) =>
   dropsLikeWall(world, cell);
 
 /**
- * Whether a cell is drawn as a continuous rock face (the wall skirt), not as a boulder band: a cliff wall, or a hidden
- * wall in a ramp's shoulder (render only: gameplay reads the saved wall mask).
+ * Least corner range (world units) of a ramp's shoulder cell drawn as rock: steeper than an earth shoulder ever grades
+ * (its eased peak stays near 0.6), so only a retaining step (between a switchback's legs, along a raised or cut
+ * ramp's side) or the short shoulder beside a wall's end reaches it.
+ */
+export const RAMP_ROCK_DROP = 1.5 * CLIFF_LEVEL_HEIGHT;
+
+/**
+ * Whether a ramp's shoulder cell (no wall under it) is a rock retaining wall (owner 2026-12-04: a ramp cut into rock,
+ * the cliff's own rock between a switchback's legs and along its drops): it drops at least RAMP_ROCK_DROP.
+ */
+export const isRampRockCell = (world: CliffLayers, cell: number) => {
+  if (world.rampCell?.[cell] !== RAMP_CELL.shoulder || world.cliffWall?.[cell] || !world.heights) return false;
+  const stride = world.cellsX + 1, corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
+  return readCornerRange(world.heights, [corner, corner + 1, corner + stride, corner + stride + 1]) >= RAMP_ROCK_DROP;
+};
+
+/**
+ * Whether a cell is drawn as a continuous rock face (the wall skirt), not as a boulder band: a cliff wall, a hidden
+ * wall in a ramp's shoulder or a ramp's rock retaining wall (render only: gameplay reads the saved wall mask).
  */
 export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
-  (world.cliffWall?.[cell] === 1 || isShoulderWallCell(world, cell)) &&
-  (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE;
+  isRampRockCell(world, cell) || ((world.cliffWall?.[cell] === 1 || isShoulderWallCell(world, cell)) &&
+  (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE);
 
 
 /**
  * Whether a point lies on a ramp's own ground (its surface or a shoulder cell without wall rock): the drawn terrain
  * keeps the ramp's heightfield there; a wall's rock ends bluntly beside it.
  */
-const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
+export const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
   if (!isRampPoint(world, x, z)) return false;
   const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
   const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
-  return !isShoulderWallCell(world, cellZ * world.cellsX + cellX);
+  const cell = cellZ * world.cellsX + cellX;
+  return !isShoulderWallCell(world, cell) && !isRampRockCell(world, cell);
 };
 
 /** Offsets (cells) to the corners of the render quads around a point. */

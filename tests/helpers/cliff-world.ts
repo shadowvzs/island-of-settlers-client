@@ -3,11 +3,12 @@ import { isLiftedVertex } from "../../src/shared/world/editing/cliffs/cliff-spik
 import {
   type CliffBrushSettings, createCliffStroke, getCliffDabRegion
 } from "../../src/shared/world/editing/cliffs/cliff-stroke";
+import { layoutRamp } from "../../src/shared/world/editing/ramps/ramp-layout";
 import { createRampSculpt } from "../../src/shared/world/editing/ramps/ramp-sculpt";
 import { applyStampChanges } from "../../src/shared/world/editing/terrain/terrain-apply";
 import { createTerrainEditState, type TerrainEditState } from "../../src/shared/world/editing/terrain/terrain-edit-state";
 import { EMPTY_REGION, unionRegions } from "../../src/shared/world/grid-geometry";
-import type { RampParams } from "../../src/shared/world/ramps";
+import { DEFAULT_RAMP, type RampParams } from "../../src/shared/world/ramps";
 import { deriveSeed } from "../../src/shared/world/rng";
 import { MATERIAL, type WorldData } from "../../src/shared/world/world-data";
 import { huntingWorld } from "./hunting-world";
@@ -108,5 +109,22 @@ export const reviewRampWorld = () => {
   const brush = { ...SHEER, roughness: 0.3, seed: deriveSeed(REVIEW_SEED, "cliff-brush") };
   brushStroke(world, state, brush, [{ x: 58, z: 86 }, { x: 58.05, z: 86 }]);
   applyRamps(world, state, [createTestRamp({ id: 0, path: REVIEW_RAMP_PATH, tile: MATERIAL.dirt })]);
+  return world;
+};
+
+/** Where the switchback world's legs and their rock retaining walls lie. */
+export const SWITCHBACK_SPOT = [52, 56] as const;
+
+/**
+ * A width-8 switchback laid by the smart layout down a 4-level Sheer plateau (owner 2026-12-04: rock retaining walls
+ * between its legs and along its outer drop).
+ */
+export const switchbackWorld = () => {
+  const world = flatWorld(128), state = createTerrainEditState();
+  brushStroke(world, state, { ...SHEER, levels: 4, radius: 10, roughness: 0.3 }, [{ x: 40, z: 64 }]);
+  const ramp = { ...DEFAULT_RAMP, id: 1, path: [], width: 8 };
+  const layout = layoutRamp(world, [], { aim: { x: 56, z: 64 }, mode: "switchback", ramp, start: { x: 48, z: 64 } });
+  if (!layout || layout.refusal) throw new Error(`switchback refused: ${layout?.refusal}`);
+  applyRamps(world, state, [{ ...ramp, path: layout.path }]);
   return world;
 };

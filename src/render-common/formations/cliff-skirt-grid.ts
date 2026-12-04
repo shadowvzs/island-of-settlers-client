@@ -1,5 +1,5 @@
 import {
-  type CliffCellTest, isCliffFaceCell, measureCliffDistance
+  type CliffCellTest, isCliffFaceCell, isRampRockCell, measureCliffDistance
 } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint, RAMP_CELL } from "../../shared/world/ramps";
@@ -170,7 +170,8 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
     wallDistance, x0, z0
   };
   const levels = readWallLevels(world, grid, ground, { accepts, levelsOf });
-  const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, readOwnGround(world, grid), levels), world.seed);
+  const signedTop = shapeBreakLine(grid, measureBreakDistance(grid, readOwnGround(world, grid, levels.rock), levels),
+    world.seed);
   const inward = signedTop.map(breakDistance => Math.max(0, -breakDistance));
   const topReach = filterWindow(inward, columns, rows, Math.round(TOP_REACH_RADIUS / SKIRT_GRID_STEP), MAX);
   const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop, topReach };
@@ -187,10 +188,11 @@ const sampleOwnGround = (world: CliffWorld, x: number, z: number) => {
   return world.rampDelta ? height - sampleSmooth(world, world.rampDelta, x, z) : height;
 };
 
-const readOwnGround = (world: CliffWorld, grid: SkirtGrid) => {
+/** The grid's own ground; by a ramp rock wall (`rock`) the ground as the ramp shaped it, the wall retaining it. */
+const readOwnGround = (world: CliffWorld, grid: SkirtGrid, rock: Uint8Array) => {
   if (!world.rampDelta) return grid.ground;
-  return grid.ground.map((_, index) => sampleOwnGround(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
-    grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP));
+  return grid.ground.map((height, index) => rock[index] ? height : sampleOwnGround(world,
+    grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP, grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP));
 };
 
 /** Cells searched around a point for a ramp's surface (past the farthest end a wall's rock is given there). */
@@ -449,18 +451,47 @@ const findNearestFaceCell = (world: CliffWorld, x: number, z: number, accepts: C
   return found;
 };
 
-/** The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high). */
+/** Distance (cells) across a ramp rock wall its foot and lip are read at (its one-cell retaining step and a little). */
+const ROCK_LEVEL_REACH = 1;
+/** Step (cells) of the finite differences that find the way across a ramp rock wall. */
+const ROCK_GRADIENT_STEP = 0.5;
+
+/**
+ * A ramp rock wall's foot and lip at a spot on it: the ground a little way down and up its steepest direction (a
+ * retaining wall's top follows the ramp down its leg; a cell's corners, or a ring that also reads up the leg, would
+ * step it cell by cell).
+ */
+const readRockLevels = (world: CliffWorld, x: number, z: number) => {
+  const at = (px: number, pz: number) => sampleSmooth(world, world.heights, px, pz);
+  const gx = at(x + ROCK_GRADIENT_STEP, z) - at(x - ROCK_GRADIENT_STEP, z);
+  const gz = at(x, z + ROCK_GRADIENT_STEP) - at(x, z - ROCK_GRADIENT_STEP);
+  const length = Math.hypot(gx, gz) || 1, ux = (gx / length) * ROCK_LEVEL_REACH, uz = (gz / length) * ROCK_LEVEL_REACH;
+  const [first, second] = [at(x - ux, z - uz), at(x + ux, z + uz)];
+  return [Math.min(first, second), Math.max(first, second)] as const;
+};
+
+const clampToCell = (value: number, cell: number) => Math.min(cell + 1, Math.max(cell, value));
+
+/**
+ * The lip and foot levels of every grid point: the corner heights of its nearest face cell (see SkirtGrid.high);
+ * `rock` marks the points whose nearest face cell is a ramp rock wall.
+ */
 const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array,
   { accepts, levelsOf }: { accepts: CliffCellTest; levelsOf: CellLevels }) => {
-  const high = Float32Array.from(ground), low = Float32Array.from(ground);
+  const high = Float32Array.from(ground), low = Float32Array.from(ground), rock = new Uint8Array(ground.length);
   for (let index = 0; index < ground.length; index += 1) {
     if (grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
-    const cell = findNearestFaceCell(world, grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP,
-      grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP, accepts);
+    const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+    const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+    const cell = findNearestFaceCell(world, x, z, accepts);
     if (!cell) continue;
-    [low[index], high[index]] = levelsOf(world, cell[0], cell[1]);
+    rock[index] = Number(isRampRockCell(world, cell[1] * world.cellsX + cell[0]));
+    // a rock wall's levels are read at the point's nearest spot on its cell (continuous along the wall)
+    [low[index], high[index]] = rock[index]
+      ? readRockLevels(world, clampToCell(x, cell[0]), clampToCell(z, cell[1]))
+      : levelsOf(world, cell[0], cell[1]);
   }
-  return { high, low };
+  return { high, low, rock };
 };
 
 /**

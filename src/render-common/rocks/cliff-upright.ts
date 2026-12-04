@@ -1,6 +1,5 @@
-import { hasCliffCells, isCliffFaceCell } from "../../shared/world/cliff-relief";
+import { hasCliffCells, isCliffFaceCell, isOpenRampPoint } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
-import { isRampSurfacePoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
@@ -106,8 +105,8 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
   };
   return (x, z, groundY, out, ledgeFoot = false) => {
     out.fill(0);
-    // a ramp's walkable surface keeps its heightfield (the wall's rock ends beside it)
-    if (isRampSurfacePoint(world, x, z)) return undefined;
+    // a ramp's own ground keeps its heightfield (a wall's rock ends beside it; a rock retaining wall's earth ends too)
+    if (isOpenRampPoint(world, x, z)) return undefined;
     const breakDistance = at(grid.signedTop, x, z);
     const low = at(grid.low, x, z), high = at(grid.high, x, z);
     // of nested tiers, ground well under a step's foot is a lower step's (its wall or its foot) and ground well over
@@ -214,7 +213,7 @@ export const createCliffSlabCull = (field: CliffSkirtField, positions: Float32Ar
     flags[vertex] = Number(inside);
     return inside;
   };
-  const isOnSurface = (vertex: number) => isRampSurfacePoint(world, positions[vertex * 3]!, positions[vertex * 3 + 2]!);
+  const isOnSurface = (vertex: number) => isOpenRampPoint(world, positions[vertex * 3]!, positions[vertex * 3 + 2]!);
   // ground touching a ramp's surface (never moved) runs to the wall's blunt end, which stops short of it
   const isOnRamp = (a: number, b: number, c: number) => isOnSurface(a) || isOnSurface(b) || isOnSurface(c);
   return (a: number, b: number, c: number) => {

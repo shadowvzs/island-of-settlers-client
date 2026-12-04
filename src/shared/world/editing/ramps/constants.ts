@@ -9,6 +9,13 @@ import { CLIFF_LEVEL_HEIGHT } from "../../constants";
 export const RAMP_SHOULDER = Object.freeze({ grade: 0.4, maxReach: 9, minReach: 1.5 } as const);
 
 /**
+ * Where a shoulder could not grade within its reach (the ramp stands or cuts more than `grade * maxReach` above or
+ * below the ground beside it), it is a retaining step of `reach` cells instead (owner 2026-12-04: a ramp cut into
+ * rock): the step's cells read as the cliff's rock (cliff-relief.ts, isRampRockCell).
+ */
+export const RAMP_RETAINING_REACH = 1;
+
+/**
  * Beside a wall the ramp crosses (owner 2026-12-03): within `radius` cells of a wall cell the shoulder blends over
  * `reach` cells at most, so the top beside the wall's end stays level and the meadow under it stays low up to the
  * ramp's edge; the wall's rock ends there in a blunt face instead of tapering down a long slope.

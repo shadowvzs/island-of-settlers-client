@@ -2,7 +2,9 @@ import { smoothstep01 } from "../../noise";
 import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE, type RampParams } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { EditRefusal } from "../edit-refusal";
-import { RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_SHOULDER, RAMP_WALL_SHOULDER } from "./constants";
+import {
+  RAMP_CHANGE_EPSILON, RAMP_MIN_DROP, RAMP_RETAINING_REACH, RAMP_SHOULDER, RAMP_WALL_SHOULDER
+} from "./constants";
 import { createRampCentreline, projectOnCentreline, type RampCentreline } from "./ramp-path";
 import { createDropProfile, getDropShare, type RampDropProfile } from "./ramp-profile";
 import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
@@ -70,11 +72,16 @@ const END_TOLERANCE = 0.75;
  */
 const SURFACE_EDGE = Math.SQRT1_2;
 
+/** The most a shoulder grades within its reach: a larger step is a rock retaining step. */
+const GRADED_STEP = RAMP_SHOULDER.grade * RAMP_SHOULDER.maxReach;
+
 /**
  * How far the shoulder beside the surface reaches where the ramp lies `step` above or below the ground, `wall` cells
- * from the nearest wall cell (RAMP_WALL_SHOULDER: shorter beside a wall).
+ * from the nearest wall cell (RAMP_WALL_SHOULDER: shorter beside a wall; RAMP_RETAINING_REACH: a step too high to
+ * grade).
  */
 const getShoulderReach = (step: number, wall: number) => {
+  if (Math.abs(step) > GRADED_STEP) return RAMP_RETAINING_REACH;
   const reach = Math.min(RAMP_SHOULDER.maxReach,
     Math.max(RAMP_SHOULDER.minReach, Math.abs(step) / RAMP_SHOULDER.grade));
   const nearWall = smoothstep01(Math.min(1, wall / RAMP_WALL_SHOULDER.radius));
