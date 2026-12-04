@@ -8,7 +8,9 @@ import { formationMeshReady } from "../src/render-common/formations/formation-me
 import { ISO_PITCH } from "../src/render-common/iso-projection";
 import { createGrassRingGroundSampler } from "../src/render-common/grass/grass-ring-ground";
 import { GRASS_RING_SAMPLE_SPACING } from "../src/render-common/grass/grass-ring-layout";
-import { isAnyCliffWallCell, isRampRockCell, measureCliffDistance } from "../src/shared/world/cliff-relief";
+import {
+  type CliffCellTest, isAnyCliffWallCell, isRampRockCell, measureCliffDistance
+} from "../src/shared/world/cliff-relief";
 import { isInLevelWindow } from "../src/shared/world/editing/cliffs/cliff-ledges";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { sampleSmooth } from "../src/shared/world/grid-geometry";
@@ -166,7 +168,7 @@ const OVERHANG_DEPTH = 0.08;
  * the rock covers (the ray starts inside it and leaves through the rock's top) is no overhang.
  */
 /** Whether a cell stands rock: a cliff wall or a ramp's rock retaining step. */
-const isWallOrRampRock = (world: WorldData, cell: number) => isAnyCliffWallCell(world, cell) || isRampRockCell(world, cell);
+const isWallOrRampRock: CliffCellTest = (world, cell) => isAnyCliffWallCell(world, cell) || isRampRockCell(world, cell);
 
 const findOverhangs = (world: WorldData, set: "full" | "lite", [centreX, centreZ]: readonly [number, number]) => {
   const terrainScene = sceneOf(collectTerrain(world, [centreX, centreZ]));
