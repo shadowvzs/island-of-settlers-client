@@ -508,7 +508,8 @@
 
 .arch-span-preview,
 .build-overlay,
-.brush-preview {
+.brush-preview,
+.ramp-preview {
   position: absolute;
   inset: 0;
   width: 100%;
