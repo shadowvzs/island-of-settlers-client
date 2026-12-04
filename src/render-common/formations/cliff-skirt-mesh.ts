@@ -116,12 +116,17 @@ type GroundLayerWorld = Pick<WorldData,
 const isRampSurfaceCorner = (world: GroundLayerWorld, vertexX: number, vertexZ: number) =>
   CELLS_AROUND.some(([dx, dz]) => isRampSurfacePoint(world, vertexX + dx, vertexZ + dz));
 
-const isBesideRampRock = (world: GroundLayerWorld, vertexX: number, vertexZ: number) =>
-  CELLS_AROUND.some(([dx, dz]) => {
-    const cellX = Math.floor(vertexX + dx), cellZ = Math.floor(vertexZ + dz);
-    const inside = cellX >= 0 && cellZ >= 0 && cellX < world.cellsX && cellZ < world.cellsZ;
-    return inside && isRampRockCell(world, cellZ * world.cellsX + cellX);
-  });
+/** Whether ramp-made rock lies within CROWN_SEARCH cells of a vertex (its blunt end's rounding reaches past it). */
+const isBesideRampRock = (world: GroundLayerWorld, vertexX: number, vertexZ: number) => {
+  const lastX = Math.min(world.cellsX - 1, vertexX + CROWN_SEARCH - 1);
+  const lastZ = Math.min(world.cellsZ - 1, vertexZ + CROWN_SEARCH - 1);
+  for (let cellZ = Math.max(0, vertexZ - CROWN_SEARCH); cellZ <= lastZ; cellZ += 1) {
+    for (let cellX = Math.max(0, vertexX - CROWN_SEARCH); cellX <= lastX; cellX += 1) {
+      if (isRampRockCell(world, cellZ * world.cellsX + cellX)) return true;
+    }
+  }
+  return false;
+};
 
 /**
  * The vertex whose tile crowns the rock at a point: the nearest, or beside a ramp the nearest one off its surface
