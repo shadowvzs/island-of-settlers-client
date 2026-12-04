@@ -1,5 +1,6 @@
-import { hasCliffCells, isCliffFaceCell, isOpenRampPoint } from "../../shared/world/cliff-relief";
+import { hasCliffCells, isCliffFaceCell, isOpenRampPoint, isRampRockCell } from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
+import { RAMP_HIDDEN_WALL } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
@@ -58,6 +59,60 @@ const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]
 
 const TARGET_OFFSET: Record<VertexPlace, number> = {
   foot: FOOT_OFFSET, rim: RIM_OFFSET, top: TOP_OFFSET, wall: SHEET_OFFSET
+};
+
+/**
+ * Most a top vertex moves sideways (cells) beside a hidden wall that turns into a ramp's rock near a bend's fill: the
+ * curve rounds the corner far from the top there, and a longer move stretches the top's last quad open past the rock.
+ */
+const HIDDEN_CORNER_TOP_MOVE = 1;
+
+/** Cells along a cell's edges (x step, z step). */
+const EDGE_STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** A cell and its eight neighbours (x step, z step). */
+const AROUND_STEPS = [[0, 0], ...NEIGHBOURS] as const;
+
+const isWorldCell = (world: WorldData, x: number, z: number) =>
+  x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ;
+
+/** Whether a bend's fill raised a cell within CLIFF_RENDER_REACH of a cell (its drawn rock reaches that far). */
+const isNearFill = (world: WorldData, fill: Uint8Array, cellX: number, cellZ: number) => {
+  const reach = CLIFF_RENDER_REACH;
+  for (let z = Math.max(0, cellZ - reach); z <= Math.min(world.cellsZ - 1, cellZ + reach); z++) {
+    for (let x = Math.max(0, cellX - reach); x <= Math.min(world.cellsX - 1, cellX + reach); x++) {
+      if (fill[z * world.cellsX + x] === 1) return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Whether a hidden wall cell borders a ramp rock wall's cell along an edge (the wall turns into the ramp's rock) near
+ * a bend's fill.
+ */
+const isHiddenRockCorner = (world: WorldData, fill: Uint8Array, cellX: number, cellZ: number) => {
+  if (!isWorldCell(world, cellX, cellZ)) return false;
+  if (world.cliffWall?.[cellZ * world.cellsX + cellX] !== RAMP_HIDDEN_WALL) return false;
+  const turnsIntoRock = EDGE_STEPS.some(([dx, dz]) => isWorldCell(world, cellX + dx, cellZ + dz) &&
+    isRampRockCell(world, (cellZ + dz) * world.cellsX + cellX + dx));
+  return turnsIntoRock && isNearFill(world, fill, cellX, cellZ);
+};
+
+/** Whether a point lies within a cell of a hidden wall turning into a ramp's rock near a bend's fill. */
+const isNearHiddenRockCorner = (world: WorldData, fill: Uint8Array, x: number, z: number) =>
+  AROUND_STEPS.some(([dx, dz]) => isHiddenRockCorner(world, fill, Math.floor(x) + dx, Math.floor(z) + dz));
+
+/**
+ * The sideways move in `out` cut to HIDDEN_CORNER_TOP_MOVE beside a hidden wall turning into a ramp's rock near a
+ * bend's fill (without a fill nothing changes).
+ */
+const capHiddenCornerMove = (world: WorldData, x: number, z: number, out: Float32Array) => {
+  const fill = world.rampFill;
+  if (!fill) return;
+  const moved = Math.hypot(out[0]!, out[1]!);
+  if (moved <= HIDDEN_CORNER_TOP_MOVE || !isNearHiddenRockCorner(world, fill, x, z)) return;
+  out[0] = out[0]! * HIDDEN_CORNER_TOP_MOVE / moved;
+  out[1] = out[1]! * HIDDEN_CORNER_TOP_MOVE / moved;
 };
 
 /** Writes the drawn offset of a vertex into `out`: x, z and a drop (negative: raised to the top level). */
@@ -128,6 +183,7 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     const [px, pz] = project(x, z, TARGET_OFFSET[place]);
     out[0] = (px - x) * band;
     out[1] = (pz - z) * band;
+    if (isTop) capHiddenCornerMove(world, x, z, out);
     // levels where the vertex is drawn (the slab's own there: a lower lip a cell along must not leave it outside)
     const drawnX = x + out[0]!, drawnZ = z + out[1]!;
     // the top runs level over the slab's top; its outermost row dips into the shoulder, where the rock takes over

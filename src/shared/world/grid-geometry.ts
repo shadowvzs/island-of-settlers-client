@@ -1,5 +1,7 @@
 import { DMath } from "../math/deterministic-math";
+import { CLIFF_LEVEL_HEIGHT } from "./constants";
 import { clamp } from "./noise";
+import { RAMP_CELL } from "./ramps";
 
 /** Grid size only; generation steps and queries share it. */
 export interface GridSize {
@@ -212,19 +214,61 @@ const sampleSmoothRow = (
   return limitBetween(curve, near, next, flat);
 };
 
+type CliffGrid = GridSize & { cliffWall?: Uint8Array; rampCell?: Uint8Array; rampFill?: Uint8Array };
+
+const isRampSurfaceCell = (grid: CliffGrid, cellX: number, cellZ: number) =>
+  cellX >= 0 && cellZ >= 0 && cellX < grid.cellsX && cellZ < grid.cellsZ &&
+  grid.rampCell?.[cellZ * grid.cellsX + cellX] === RAMP_CELL.surface;
+
+const isBesideRampSurface = (grid: CliffGrid, cellX: number, cellZ: number) =>
+  isRampSurfaceCell(grid, cellX - 1, cellZ) || isRampSurfaceCell(grid, cellX + 1, cellZ) ||
+  isRampSurfaceCell(grid, cellX, cellZ - 1) || isRampSurfaceCell(grid, cellX, cellZ + 1);
+
 /**
- * Whether a Cliff brush wall lies within CLIFF_FLAT_REACH cells of a cell (terrain tiers plan v2; owner 2026-12-02):
- * there the heights keep within their vertices, so a plateau top stays flat to the edge and the foot has no dip.
+ * Whether a ramp's shoulder cell stands as rock running on from a cliff wall: its corners span a cliff level and no
+ * walkable surface borders it (a leg's own side keeps its curve into the ramp). Callers test the bend fill first.
  */
-const isNearCliffWallCell = (grid: GridSize & { cliffWall?: Uint8Array }, cellX: number, cellZ: number) => {
-  const walls = grid.cliffWall;
-  if (!walls) return false;
+const isWallLikeRampRock = (grid: CliffGrid, values: ArrayLike<number>, cellX: number, cellZ: number) => {
+  if (grid.rampCell?.[cellZ * grid.cellsX + cellX] !== RAMP_CELL.shoulder) return false;
+  const corner = cellZ * (grid.cellsX + 1) + cellX, below = corner + grid.cellsX + 1;
+  const a = values[corner] ?? 0, b = values[corner + 1] ?? 0, c = values[below] ?? 0, d = values[below + 1] ?? 0;
+  if (Math.max(a, b, c, d) - Math.min(a, b, c, d) < CLIFF_LEVEL_HEIGHT) return false;
+  return !isBesideRampSurface(grid, cellX, cellZ);
+};
+
+/** Whether a Cliff brush wall lies within CLIFF_FLAT_REACH cells of a cell (the hot path: one array read a cell). */
+const isNearWall = (grid: GridSize, walls: Uint8Array, cellX: number, cellZ: number) => {
   for (let z = Math.max(0, cellZ - CLIFF_FLAT_REACH); z <= Math.min(grid.cellsZ - 1, cellZ + CLIFF_FLAT_REACH); z++) {
     for (let x = Math.max(0, cellX - CLIFF_FLAT_REACH); x <= Math.min(grid.cellsX - 1, cellX + CLIFF_FLAT_REACH); x++) {
       if (walls[z * grid.cellsX + x] === 1) return true;
     }
   }
   return false;
+};
+
+/** Whether a bend fill's rock running on from a cliff wall lies within CLIFF_FLAT_REACH cells of a cell. */
+const isNearFillRock = (grid: CliffGrid, fill: Uint8Array, values: ArrayLike<number>, cellX: number, cellZ: number) => {
+  if (isRampSurfaceCell(grid, cellX, cellZ) || isBesideRampSurface(grid, cellX, cellZ)) return false;
+  for (let z = Math.max(0, cellZ - CLIFF_FLAT_REACH); z <= Math.min(grid.cellsZ - 1, cellZ + CLIFF_FLAT_REACH); z++) {
+    for (let x = Math.max(0, cellX - CLIFF_FLAT_REACH); x <= Math.min(grid.cellsX - 1, cellX + CLIFF_FLAT_REACH); x++) {
+      const cell = z * grid.cellsX + x;
+      if (fill[cell] === 1 && !grid.cliffWall?.[cell] && isWallLikeRampRock(grid, values, x, z)) return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Whether a Cliff brush wall, or a ramp's rock a bend's fill runs on from one, lies within CLIFF_FLAT_REACH cells of
+ * a cell (terrain tiers plan v2; owner 2026-12-02): there the heights keep within their vertices, so a plateau top
+ * stays flat to the edge and the foot has no dip. The ramp's walkable surface and the cells along it keep their curve.
+ */
+const isNearCliffWallCell = (grid: CliffGrid, values: ArrayLike<number>, cellX: number, cellZ: number) => {
+  const walls = grid.cliffWall;
+  if (!walls) return false;
+  if (isNearWall(grid, walls, cellX, cellZ)) return true;
+  // no bend fill: no fill rock (no per-cell test in the hot path)
+  return grid.rampFill !== undefined && isNearFillRock(grid, grid.rampFill, values, cellX, cellZ);
 };
 
 /**
@@ -240,7 +284,7 @@ export const sampleSmooth = (grid: GridSize, values: ArrayLike<number>, x: numbe
   const z1 = Math.min(Math.floor(cz), grid.cellsZ - 1);
   const fx = cx - x1;
   const fz = cz - z1;
-  const flat = isNearCliffWallCell(grid, x1, z1);
+  const flat = isNearCliffWallCell(grid, values, x1, z1);
   const near = sampleSmoothRow(grid, values, x1, z1, fx, flat);
   const next = sampleSmoothRow(grid, values, x1, z1 + 1, fx, flat);
   const curve = catmullRom(sampleSmoothRow(grid, values, x1, z1 - 1, fx, flat), near, next,

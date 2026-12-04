@@ -42,7 +42,7 @@ export const isCliffWallCell = (world: GridSize & { cliffWall?: Uint8Array }, ce
 
 type CliffLayers = GridSize & {
   cliffStyle?: Uint8Array; cliffWall?: Uint8Array; heights?: Float32Array; rampCell?: Uint8Array;
-  rampDelta?: Float32Array;
+  rampDelta?: Float32Array; rampFill?: Uint8Array;
 };
 
 /**
@@ -110,6 +110,44 @@ export const isCliffFaceCell = (world: CliffLayers, cell: number) =>
   (world.cliffStyle?.[cell] ?? CLIFF_FACE_STYLE) === CLIFF_FACE_STYLE);
 
 
+/** A cell's lowest and highest corner heights. */
+const readCornerSpan = (world: CliffLayers, heights: Float32Array, cell: number) => {
+  const stride = world.cellsX + 1, corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
+  const corners = [corner, corner + 1, corner + stride, corner + stride + 1].map(vertex => heights[vertex]!);
+  return { highest: Math.max(...corners), lowest: Math.min(...corners) };
+};
+
+/** Whether a cell lies at a ramp rock wall's foot (a corner below the rock's mid height). */
+const isAtRockFoot = (world: CliffLayers, cell: number, rock: number) => {
+  if (!world.heights) return false;
+  const { highest, lowest } = readCornerSpan(world, world.heights, rock);
+  return readCornerSpan(world, world.heights, cell).lowest < (highest + lowest) / 2;
+};
+
+/** The cells along a cell's edges (none past the map's border). */
+const listEdgeCells = (world: CliffLayers, cell: number) => {
+  const x = cell % world.cellsX, z = Math.floor(cell / world.cellsX), cells: number[] = [];
+  if (x > 0) cells.push(cell - 1);
+  if (x < world.cellsX - 1) cells.push(cell + 1);
+  if (z > 0) cells.push(cell - world.cellsX);
+  if (z < world.cellsZ - 1) cells.push(cell + world.cellsX);
+  return cells;
+};
+
+/**
+ * Whether a shoulder cell beside a bend fill's ramp rock wall belongs to the rock rather than the ramp's own ground:
+ * its foot, or its top away from the walkable surface (a landing filled up to a plateau's corner, the rock running on
+ * from a cliff wall). They are drawn with the wall's edge like a cliff, not kept open; the shoulder strip between the
+ * surface and the rock's top stays the ramp's ground. Only where the fill raised the cell or the rock.
+ */
+const isRampRockEdge = (world: CliffLayers, fill: Uint8Array, cell: number) => {
+  const edgeCells = listEdgeCells(world, cell);
+  const rocks = edgeCells.filter(edge => (fill[cell] === 1 || fill[edge] === 1) && isRampRockCell(world, edge));
+  if (rocks.length === 0) return false;
+  if (rocks.some(rock => isAtRockFoot(world, cell, rock))) return true;
+  return edgeCells.every(edge => world.rampCell?.[edge] !== RAMP_CELL.surface);
+};
+
 /**
  * Whether a point lies on a ramp's own ground (its surface or a shoulder cell without wall rock): the drawn terrain
  * keeps the ramp's heightfield there; a wall's rock ends bluntly beside it.
@@ -119,7 +157,9 @@ export const isOpenRampPoint = (world: CliffLayers, x: number, z: number) => {
   const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
   const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
   const cell = cellZ * world.cellsX + cellX;
-  return !isShoulderWallCell(world, cell) && !isRampRockCell(world, cell);
+  if (isShoulderWallCell(world, cell) || isRampRockCell(world, cell)) return false;
+  if (!world.rampFill || world.rampCell?.[cell] === RAMP_CELL.surface) return true;
+  return !isRampRockEdge(world, world.rampFill, cell);
 };
 
 /** Offsets (cells) to the corners of the render quads around a point. */
