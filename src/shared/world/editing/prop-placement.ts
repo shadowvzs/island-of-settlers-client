@@ -4,6 +4,7 @@ import { isBlockingProp } from "../generation/gameplay";
 import { addPropWalkCost } from "../generation/walkability";
 import { sampleSmooth } from "../grid-geometry";
 import { propPhase, quantisePropPosition, quantisePropRotation, quantisePropScale } from "../prop-quantum";
+import { isRampCell } from "../ramps";
 import { createRandom, type Random } from "../rng";
 import { bumpBuildRevision, markWorldCellChanged } from "../save/world-change-journal";
 import { BIRCH, COMPETITION, CONIFER, encodeTreeForm, HARDWOOD, HARDWOOD_SOURCE, PALM } from "../tree-forms";
@@ -78,6 +79,8 @@ const pickForm = (kind: number, random: Random, ageSeconds?: number) => {
 /**
  * Why a prop of the kind cannot stand at (x, z), or null when it can: outside the map, on
  * water or a cliff; a blocking kind (tree, stone) also not where another blocking prop stands.
+ * A placed ramp's cells (surface, steep part, shoulders) take any prop however steep (owner
+ * 2026-12-04); placing or editing the ramp itself still clears them.
  */
 export const checkPropSpot = (
   world: WorldData,
@@ -95,7 +98,8 @@ export const checkPropSpot = (
   if (aquatic) return aquatic.refusal;
   const blocking = world.blocking[cell];
   if (blocking === BLOCKING.water) return "water";
-  if (blocking === BLOCKING.cliff || world.slopeClass[cell] === SLOPE.cliff) return "steep";
+  const steep = blocking === BLOCKING.cliff || world.slopeClass[cell] === SLOPE.cliff;
+  if (steep && !isRampCell(world, cell)) return "steep";
   if (blocking !== BLOCKING.prop || !isBlockingProp(kind)) return null;
   return shareBlockedCell?.(cell) ? null : "blocked";
 };

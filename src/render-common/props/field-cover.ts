@@ -11,6 +11,7 @@ import {
 import { GROUND_VARIANT_COUNT, GROUND_VARIANT_IDS, TILLED_SOIL_VARIANT } from "../../shared/world/ground-variants";
 import { favoredCoverKinds, getWorldNationAffinity } from "../../shared/world/nation-terrain-affinity";
 import { createFbm, type Noise2,smoothstep } from "../../shared/world/noise";
+import { isRampCell } from "../../shared/world/ramps";
 import { createCellRandom, deriveSeed, type Random } from "../../shared/world/rng";
 import { listTileMaterials, tileMaterialCode } from "../../shared/world/tile-materials";
 import { MATERIAL, MATERIAL_COUNT, SLOPE, type WorldData } from "../../shared/world/world-data";
@@ -275,11 +276,14 @@ const createPatches = (seed: number): CoverPatches => {
 
 /**
  * A map-authored painted tuft may grow on any dry, non-cliff cell: the author overrides the
- * island's ground-suitability rules. Water, cliffs, roads, plots and buildings still exclude it.
+ * island's ground-suitability rules. Water, cliffs, roads, plots and buildings still exclude it;
+ * a placed ramp's cells take it however steep (owner 2026-12-04: surface, steep part, shoulders).
  */
-export const isPaintedCoverSpot = (world: WorldData, x: number, z: number) =>
-  sampleBilinear(world, world.waterDepth, x, z) <= 0 &&
-  world.slopeClass[Math.floor(z) * world.cellsX + Math.floor(x)]! < SLOPE.steep;
+export const isPaintedCoverSpot = (world: WorldData, x: number, z: number) => {
+  if (sampleBilinear(world, world.waterDepth, x, z) > 0) return false;
+  const cell = Math.floor(z) * world.cellsX + Math.floor(x);
+  return world.slopeClass[cell]! < SLOPE.steep || isRampCell(world, cell);
+};
 
 /** Editor acceptance: painted grass ignores ground suitability, but not water, cliffs, roads or plots. */
 export const isPaintedCoverCell = (context: FieldCoverContext, x: number, z: number) => {
