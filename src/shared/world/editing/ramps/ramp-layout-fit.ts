@@ -54,25 +54,35 @@ const snapStart = (world: WorldData, start: RampPoint, down: GroundDirection) =>
   return null;
 };
 
+/** The lowest dry tier along the way down within the foot reach: its first cell's distance, or null. */
+const findFoot = (world: WorldData, start: RampPoint, down: GroundDirection, topLift: number) => {
+  let best: { foot: number; lift: number } | null = null;
+  for (let foot = PROBE_STEP; foot <= RAMP_LAYOUT.footReach; foot += PROBE_STEP) {
+    const x = start.x + down.x * foot, z = start.z + down.z * foot;
+    if (!isInside(world, x, z) || isWetAt(world, x, z)) break;
+    const lift = readCellLift(world, x, z);
+    if (isWallAt(world, x, z) || lift > topLift - RAMP_MIN_DROP) continue;
+    if (!best || lift < best.lift - RAMP_MIN_DROP) best = { foot, lift };
+  }
+  return best?.foot ?? null;
+};
+
 /**
  * The layout's site (owner Q21: a start on the upper lip and the way down): the start snapped onto the top, then
- * the first cell of dry lower ground past the wall along the way down; null when no wall drops there.
+ * the first cell of the lowest dry ground along the way down (past every ledge of a stacked wall); null when no
+ * wall drops there.
  */
 export const findLayoutSite = (world: WorldData, picked: RampPoint, down: GroundDirection): LayoutSite | null => {
   const start = snapStart(world, picked, down);
   if (!start) return null;
-  const topLift = readCellLift(world, start.x, start.z);
-  for (let foot = PROBE_STEP; foot <= RAMP_LAYOUT.footReach; foot += PROBE_STEP) {
-    const x = start.x + down.x * foot, z = start.z + down.z * foot;
-    if (!isInside(world, x, z) || isWetAt(world, x, z)) return null;
-    if (isWallAt(world, x, z) || readCellLift(world, x, z) > topLift - RAMP_MIN_DROP) continue;
-    const heights = (corners: number[]) => corners.map(vertex => world.heights[vertex]!);
-    return {
-      foot, footHeight: Math.min(...heights(readCorners(world, x, z))), start, topLift,
-      topHeight: Math.max(...heights(readCorners(world, start.x, start.z)))
-    };
-  }
-  return null;
+  const topLift = readCellLift(world, start.x, start.z), foot = findFoot(world, start, down, topLift);
+  if (foot === null) return null;
+  const heights = (corners: number[]) => corners.map(vertex => world.heights[vertex]!);
+  const x = start.x + down.x * foot, z = start.z + down.z * foot;
+  return {
+    foot, footHeight: Math.min(...heights(readCorners(world, x, z))), start, topLift,
+    topHeight: Math.max(...heights(readCorners(world, start.x, start.z)))
+  };
 };
 
 /** What the fit test reads besides the world: the site, the ramp's width and where its wall crossing ends. */
