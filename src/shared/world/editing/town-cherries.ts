@@ -1,5 +1,5 @@
 import { sinHash2 } from "../noise";
-import { BROADLEAF, encodeTreeForm, getFormCompetition } from "../tree-forms";
+import { BROADLEAF, encodeTreeForm, getFormCompetition, replaceTreeFormShape } from "../tree-forms";
 import { PROP, type WorldData } from "../world-data";
 
 /** Broadleaf trees within this many cells of the town centre may blossom as cherries. */
@@ -24,7 +24,8 @@ export const plantTownCherries = (world: WorldData, nation: string, centre = wor
     const share = CHERRY_SHARE * (1 - .5 * distance / TOWN_CHERRY_RADIUS);
     // Deterministic per tree position, so a reload or a revisit plants the same cherries.
     if (sinHash2(props.x[index]!, props.z[index]!) >= share) continue;
-    props.form[index] = encodeTreeForm(BROADLEAF.cherry, getFormCompetition(props.form[index]!));
+    const form = props.form[index]!;
+    props.form[index] = replaceTreeFormShape(form, encodeTreeForm(BROADLEAF.cherry, getFormCompetition(form)));
     planted++;
   }
   return planted;

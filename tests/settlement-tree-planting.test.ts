@@ -38,6 +38,7 @@ const fixture = () => {
     themeWeights: createUniformLayout("meadow")({ grid: { cellsX: size, cellsZ: size } } as never),
     props: {
       count: 0,
+      form: new Uint8Array(2),
       types: new Uint8Array(2),
       x: new Float32Array(2),
       z: new Float32Array(2),

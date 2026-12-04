@@ -1,7 +1,8 @@
 /**
  * Structural tree forms stored in PropSet.form (one byte per prop): the archetype of a species
- * (low nibble) and the forest competition form (high nibble). Gameplay only sees the PROP kind;
- * the form picks the tree's architecture (renderers: island-trees.ts).
+ * (bits 0-3), the forest competition form (bits 4-6) and the authored decorative flag (bit 7).
+ * Gameplay only sees the PROP kind and the flag; the shape bits pick the tree's architecture
+ * (renderers: island-trees.ts).
  */
 
 /** Conifer archetypes (PROP.coniferTree). */
@@ -48,9 +49,27 @@ export const hardwoodBirchForm = (form: number): number | undefined => {
 /** Shape from the local forest density: open-grown, forest interior or forest edge. */
 export const COMPETITION = { open: 0, interior: 1, edge: 2 } as const;
 
+/** Bit 7: an authored decorative tree, never felled by woodcutters and never counted as wood. */
+export const TREE_FORM_DECORATIVE = 0x80;
+/** The shape bits (archetype and competition), without the decorative flag. */
+const TREE_FORM_SHAPE = 0x7f;
+
 export const encodeTreeForm = (archetype: number, competition: number) =>
-  (archetype & 0x0f) | ((competition & 0x0f) << 4);
+  (archetype & 0x0f) | ((competition & 0x07) << 4);
 
 export const getFormArchetype = (form: number) => form & 0x0f;
 
-export const getFormCompetition = (form: number) => (form >> 4) & 0x0f;
+export const getFormCompetition = (form: number) => (form >> 4) & 0x07;
+
+/** The form's shape bits: what the renderers and growth stages pick a tree variant by. */
+export const getFormShape = (form: number) => form & TREE_FORM_SHAPE;
+
+export const isDecorativeTreeForm = (form: number) => (form & TREE_FORM_DECORATIVE) !== 0;
+
+/** The form with the decorative flag set or cleared; the shape stays. */
+export const setTreeFormDecorative = (form: number, decorative: boolean) =>
+  decorative ? form | TREE_FORM_DECORATIVE : form & TREE_FORM_SHAPE;
+
+/** A new shape for a tree that keeps its authored decorative flag. */
+export const replaceTreeFormShape = (form: number, shape: number) =>
+  (form & TREE_FORM_DECORATIVE) | getFormShape(shape);

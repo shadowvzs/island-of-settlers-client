@@ -2,13 +2,14 @@ import { DMath } from "../../shared/math/deterministic-math";
 import {
   buildingMaterialGroup, isForester, isMaterialWoodcutter, isWoodcutter, MATERIAL_TIER_GROUPS
 } from "../../shared/settlement/advanced-material-production";
-import { TREE_TYPES } from "../../shared/settlement/settlement-resources";
+import { isFellableTree, TREE_TYPES } from "../../shared/settlement/fellable-trees";
+import { createTerrainReach } from "../../shared/settlement/settlement-terrain-reach";
 import type { SettlementActor, SettlementBuilding } from "../../shared/settlement/settlement-types";
 import { resourceWorkRadius } from "../../shared/settlement/settlement-work-ranges";
 import { PROP, type WorldData } from "../../shared/world/world-data";
 
-/** Smallest tree scale a woodcutter fells (settlement-resources work targets). */
-const FELLABLE_SCALE = .7;
+/** Reach margin beyond the work radius: a route may bend round a pond or a rock to a tree in range. */
+const REACH_MARGIN = 3;
 
 /** The material tier a woodcutter or forester works: its tier choice (0 = ordinary trees). */
 export const forestryTier = (building: Pick<SettlementBuilding, "selectedOutput" | "typeId">) =>
@@ -34,9 +35,24 @@ const isWorkingWoodcutter = (building: SettlementBuilding, tier: number) =>
   isWoodcutter(building.typeId) && forestryTier(building) === tier && building.construction === 1 &&
   building.worker !== undefined;
 
+/** Distance to the nearest woodcutter in range whose worker can walk beside the tree; Infinity when none. */
+const nearestReachingWoodcutter = (
+  world: WorldData, woodcutters: readonly SettlementBuilding[], id: number, range: number,
+  accessible: ReturnType<typeof createTerrainReach>["accessible"]
+) => {
+  const x = world.props.x[id]!, z = world.props.z[id]!, target = { id, kind: "tree" as const, x, z };
+  let nearest = Infinity;
+  for (const building of woodcutters) {
+    const distance = DMath.hypot(x - building.x, z - building.z);
+    if (distance < nearest && distance <= range && accessible(building, target)) nearest = distance;
+  }
+  return nearest;
+};
+
 /**
- * Mature trees the island's woodcutters of a tier would fell next, nearest to a woodcutter first,
- * never one an actor is already working on: a jump fells these when the measured forest shrinks.
+ * Mature trees the island's woodcutters of a tier would fell next, nearest to a woodcutter that can
+ * walk to them first, never a decorative one or one an actor is already working on: a jump fells
+ * these when the measured forest shrinks.
  */
 export const fellableTrees = (
   world: WorldData, buildings: readonly SettlementBuilding[], actors: readonly SettlementActor[],
@@ -44,13 +60,12 @@ export const fellableTrees = (
 ) => {
   const woodcutters = buildings.filter(building => isWorkingWoodcutter(building, tier));
   const range = resourceWorkRadius("tree"), types = treesFelledBy(tier);
+  const { accessible } = createTerrainReach(world, range + REACH_MARGIN);
   const targeted = new Set(actors.flatMap(actor => actor.target?.kind === "tree" ? [actor.target.id] : []));
   const trees: { distance: number; id: number }[] = [];
   for (let id = 0; id < world.props.count && woodcutters.length; id++) {
-    if (!types.has(world.props.types[id]!) || world.props.scale[id]! < FELLABLE_SCALE) continue;
-    if (targeted.has(id) || !canHarvest(id)) continue;
-    const distance = Math.min(...woodcutters.map(building =>
-      DMath.hypot(world.props.x[id]! - building.x, world.props.z[id]! - building.z)));
+    if (!isFellableTree(world, id, types) || targeted.has(id) || !canHarvest(id)) continue;
+    const distance = nearestReachingWoodcutter(world, woodcutters, id, range, accessible);
     if (distance <= range) trees.push({ distance, id });
   }
   return trees.sort((a, b) => a.distance - b.distance || a.id - b.id).map(tree => tree.id);

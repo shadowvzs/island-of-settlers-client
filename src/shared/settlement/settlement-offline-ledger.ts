@@ -1,7 +1,8 @@
 import { PROP_REMOVED, type WorldData } from "../world/world-data";
 import { storages, takeFromStorages } from "./colony-economy";
+import { isDecorativeTree, TREE_TYPES } from "./fellable-trees";
 import { addGood } from "./production-rules";
-import { freshResourceAmount, TREE_TYPES } from "./settlement-resources";
+import { freshResourceAmount } from "./settlement-resources";
 import type { SettlementSaveV1 } from "./settlement-save-state";
 import type { Goods, SettlementActor, SettlementBuilding } from "./settlement-types";
 
@@ -134,12 +135,12 @@ export const workedResources = (state: SettlementSaveV1) => {
   return { left, used };
 };
 
-/** Trees on the island, any age: a forest that shrinks is never extrapolated. */
+/** Fellable-kind trees on the island, any age, not decorative: a shrinking forest is never extrapolated. */
 export const standingTrees = (world: WorldData) => {
   let count = 0;
   for (let id = 0; id < world.props.count; id++) {
     const type = world.props.types[id]!;
-    if (type !== PROP_REMOVED && TREE_TYPES.has(type)) count++;
+    if (type !== PROP_REMOVED && TREE_TYPES.has(type) && !isDecorativeTree(world, id)) count++;
   }
   return count;
 };

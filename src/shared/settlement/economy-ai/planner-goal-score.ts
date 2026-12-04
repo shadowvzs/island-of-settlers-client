@@ -4,12 +4,12 @@ import { BLOCKING, PROP, SLOPE, type WorldData } from "../../world/world-data";
 import {
   FARM_TYPE_ID, FLAX_FARM_TYPE_ID, FORESTER_TYPE_ID, QUARRY_TYPE_ID, WOODCUTTER_TYPE_ID
 } from "../building-type-ids";
-import { TREE_TYPES } from "../settlement-resources";
+import { hasStandableTreeApproach, isDecorativeTree, TREE_TYPES } from "../fellable-trees";
 import type { SettlementContext } from "../settlement-types";
 import { FIELD_SAMPLE_RADIUS, RESOURCE_SAMPLE_CAP, RESOURCE_SAMPLE_RADIUS } from "./constants";
 
 /**
- * The goal score of a candidate plot (plan §3.5): what its building's work needs within reach. Standing trees
+ * The goal score of a candidate plot (plan §3.5): what its building's work needs within reach. Workable trees
  * for a woodcutter, large rocks for a quarry, free field cells for a farm or forester; other types score 0 and keep the
  * cache's depot-distance order. Counts are capped integers over a fixed square, so the score is cheap and exact.
  * Resource knowledge is the island's for now; EAI3c's per-faction discovered bitset narrows it.
@@ -23,7 +23,10 @@ let counted = 0;
 /** The count a sample stops at: the score's cap, or 1 for a yes/no question. */
 let countCap = RESOURCE_SAMPLE_CAP;
 let sampledWorld: WorldData | undefined;
-const countStandingTree = (prop: number) => isStandingBlocker(sampledWorld!, prop) && ++counted >= countCap;
+/** A standing tree a woodcutter may fell and stand beside (decorative and cliff-bank trees never count). */
+const isWorkableTree = (world: WorldData, prop: number) =>
+  isStandingBlocker(world, prop) && !isDecorativeTree(world, prop) && hasStandableTreeApproach(world, prop);
+const countStandingTree = (prop: number) => isWorkableTree(sampledWorld!, prop) && ++counted >= countCap;
 const countRock = () => ++counted >= countCap;
 
 const sampleRect = { maxX: 0, maxZ: 0, minX: 0, minZ: 0 };

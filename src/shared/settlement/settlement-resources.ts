@@ -13,28 +13,25 @@ import {
 } from "../script-world/nature/nature-events";
 import { queueStoneRespawn } from "./boulder-respawn";
 import { consumeMarble, marbleTargets } from "./colony-marble-deposits";
+import { isDecorativeTree, isFellableTree, TREE_TYPES } from "./fellable-trees";
 import { roadStripIndex } from "./road-reserved-strip";
 import { hasRoadRoute } from "./road-route-helpers";
 import { fishingSites, isFishingCastWet } from "./settlement-fishing";
 import { huntingApproaches } from "./settlement-hunting";
+import { isTerrainClear } from "./settlement-navigation";
 import { economyOwnerOf } from "./settlement-ownership";
 import { resourceApproaches } from "./settlement-resource-approaches";
 import { treePlantingClearsRotors } from "./settlement-rotor-clearance";
 import { stoneTargetAllowed } from "./settlement-stone-area";
 import { productionTalentBonus } from "./settlement-talents";
-import type { ResourceTarget, SettlementActor, SettlementBuilding, SettlementContext } from "./settlement-types";
+import type {
+  ResourceTarget, SettlementActor, SettlementBuilding, SettlementContext, SettlementPoint
+} from "./settlement-types";
 import { resourceWorkRadius } from "./settlement-work-ranges";
 import { outdoorWorkPath } from "./settlement-worker-stock-paths";
 import { type AuditedRandom, auditRandom } from "./simulation-random";
 import { productionCycleRate } from "./workshop-upgrades";
 
-export const TREE_TYPES = new Set<number>([
-  PROP.hardwoodTree, PROP.cedarTree, PROP.walnutTree, PROP.mahoganyTree,
-  PROP.broadleafTree,
-  PROP.coniferTree,
-  PROP.palmTree,
-  PROP.birchTree
-]);
 const plantingRandoms = new WeakMap<SettlementContext, AuditedRandom>();
 const plantingRandom = (context: SettlementContext) => {
   let random = plantingRandoms.get(context);
@@ -71,6 +68,15 @@ export const canPlantAt = (context: SettlementContext, x: number, z: number) => 
     }
   return true;
 };
+/** A tree a woodcutter may work now: not decorative, and grown and standing for the island's hooks. */
+const isHarvestableTree = (context: SettlementContext, id: number) =>
+  !isDecorativeTree(context.options.world, id) && context.options.canHarvestTree?.(id) !== false;
+/**
+ * A trunk-side spot no route can end on (cliff bank, water, rock): the route search would refuse it
+ * at once, so it never spends one of the bounded route attempts.
+ */
+const isUnstandableTreeApproach = (context: SettlementContext, kind: ResourceTarget["kind"],
+  approach: SettlementPoint) => kind === "tree" && !isTerrainClear(context, approach, true);
 export const targetKey = (target: ResourceTarget) => `${target.kind}:${target.id}`;
 /** Units a source worked through the settlement holds before its first use. */
 export const freshResourceAmount = (kind: string) => kind === "stone" ? 6 : 12;
@@ -92,13 +98,10 @@ export const findWorkTarget = (
   let targets: ResourceTarget[] = custom ? [...custom] : [];
   if (!custom && (kind === "tree" || kind === "stone")) {
     for (let index = 0; index < world.props.count; index++) {
-      const type = world.props.types[index]!;
       const suitable =
         kind === "tree"
-          ? TREE_TYPES.has(type) &&
-            world.props.scale[index]! >= 0.7 &&
-            (context.options.canHarvestTree?.(index) ?? true)
-          : type === PROP.largeRock;
+          ? isFellableTree(world, index) && (context.options.canHarvestTree?.(index) ?? true)
+          : world.props.types[index] === PROP.largeRock;
       if (suitable)
         targets.push({ id: index, kind, x: world.props.x[index]!, z: world.props.z[index]! });
     }
@@ -149,11 +152,11 @@ export const findWorkTarget = (
     )
       continue;
     if (kind === "plant" && !canPlantAt(context, target.x, target.z)) continue;
-    if (kind === "tree" && context.options.canHarvestTree?.(target.id) === false) continue;
+    if (kind === "tree" && !isHarvestableTree(context, target.id)) continue;
     if (kind !== "plant" && context.resourceAmounts.get(targetKey(target)) === 0) continue;
     const approaches = kind === "wildlife" ? huntingApproaches(target, building) : resourceApproaches(target);
     for (const approach of approaches) {
-      if (offset++ < search.offset) continue;
+      if (offset++ < search.offset || isUnstandableTreeApproach(context, kind, approach)) continue;
       if (attempts++ >= WORK_PATH_ATTEMPTS) { search.offset = offset - 1; return null; }
       const path = outdoorWorkPath(context, building, approach);
       if (path) { search.offset = 0; return { target, path }; }
@@ -205,7 +208,7 @@ const consumeTarget = (
     return consumeMarble(context, target, buildingMaterialGroup(site)?.stone);
   if (target.kind === "stone" && building?.typeId === 19 && !stoneTargetAllowed(context, building, target)) return false;
   const { options } = context;
-  if (target.kind === "tree" && options.canHarvestTree?.(target.id) === false) return false;
+  if (target.kind === "tree" && !isHarvestableTree(context, target.id)) return false;
   // A road, building, crop or another tree may have appeared while the forester walked here.
   if (target.kind === "plant" && !canPlantAt(context, target.x, target.z)) return false;
   if (target.kind === "fish" && !isFishingCastWet(options.world, target)) return false;

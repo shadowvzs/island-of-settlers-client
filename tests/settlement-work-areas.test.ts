@@ -36,6 +36,7 @@ const fixture = () => {
     buildClass: new Uint8Array(size ** 2).fill(BUILD.large),
     props: {
       count: 0,
+      form: new Uint8Array(4),
       types: new Uint8Array(),
       x: new Float32Array(),
       z: new Float32Array(),

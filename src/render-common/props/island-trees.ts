@@ -1,5 +1,7 @@
 import { createRandom } from "../../shared/world/rng";
-import { BROADLEAF, getFormArchetype, HARDWOOD, hardwoodBirchForm } from "../../shared/world/tree-forms";
+import {
+  BROADLEAF, getFormArchetype, getFormShape, HARDWOOD, hardwoodBirchForm
+} from "../../shared/world/tree-forms";
 import { PROP } from "../../shared/world/world-data";
 import { BARK_FAMILY } from "../trees/bark-uv";
 import { BIRCH_VARIANTS } from "../trees/birch-shape";
@@ -75,7 +77,7 @@ const findVariant = (variants: TreeVariant[], form: number, stage: GrowthStage) 
  */
 export const findTreeVariant = (kind: number, form: number, stage: GrowthStage) => {
   const variants = getTreeVariants(kind);
-  const candidates = [form, getFormArchetype(form), variants[0]!.form];
+  const candidates = [getFormShape(form), getFormArchetype(form), variants[0]!.form];
   for (const candidate of candidates) {
     const index = findVariant(variants, candidate, stage);
     if (index >= 0) return index;

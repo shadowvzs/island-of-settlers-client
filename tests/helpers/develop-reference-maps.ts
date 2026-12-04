@@ -1,11 +1,11 @@
 import { canWorkerEnterBuildingPlot } from "../../src/app/settlement/island-simulation-hooks";
 import { createIslandStockContacts } from "../../src/app/settlement/island-stock-contacts";
 import type { DifficultyLevel } from "../../src/shared/settlement/difficulty";
+import { TREE_TYPES } from "../../src/shared/settlement/fellable-trees";
 import { canLevelRoadGround } from "../../src/shared/settlement/road-ground-leveling";
 import { createRoadNetwork } from "../../src/shared/settlement/road-network";
 import type { RoadPoint } from "../../src/shared/settlement/road-types";
 import { ownerOf } from "../../src/shared/settlement/settlement-ownership";
-import { TREE_TYPES } from "../../src/shared/settlement/settlement-resources";
 import { createSignpostStakes } from "../../src/shared/settlement/settlement-road-strip-placement";
 import { createSettlementSimulation } from "../../src/shared/settlement/settlement-simulation";
 import type { SettlementBuilding } from "../../src/shared/settlement/settlement-types";

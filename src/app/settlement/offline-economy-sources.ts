@@ -9,14 +9,15 @@ import { treeGrowthSeconds, treeGrowthTime } from "../../shared/balance/tree-gro
 import {
   buildingMaterialGroup, isForester, isMaterialQuarry, isWoodcutter, MATERIAL_TIER_GROUPS
 } from "../../shared/settlement/advanced-material-production";
+import { isFellableTree, TREE_TYPES } from "../../shared/settlement/fellable-trees";
 import type { GameSaveV1 } from "../../shared/settlement/game-save";
 import { FORESTER_PLANT_SECONDS } from "../../shared/settlement/outdoor-work-timing";
 import { createRoadNetwork } from "../../shared/settlement/road-network";
 import { flushSavedOccupancy, savedOccupancy } from "../../shared/settlement/save-cell-codecs";
 import { isFishingCastWet } from "../../shared/settlement/settlement-fishing";
-import { resourceApproaches } from "../../shared/settlement/settlement-resource-approaches";
-import { canPlantAt, freshResourceAmount, TREE_TYPES } from "../../shared/settlement/settlement-resources";
+import { canPlantAt, freshResourceAmount } from "../../shared/settlement/settlement-resources";
 import { countSaveIntegrity } from "../../shared/settlement/settlement-save-integrity";
+import { createTerrainReach } from "../../shared/settlement/settlement-terrain-reach";
 import type { ResourceTarget, SettlementBuilding, SettlementContext, SettlementPoint } from "../../shared/settlement/settlement-types";
 import { resourceWorkRadius } from "../../shared/settlement/settlement-work-ranges";
 import { placeProp, restoreRemovedProp } from "../../shared/world/editing/prop-placement";
@@ -282,31 +283,7 @@ export const prepareOfflineEconomySources = (
     if (!state.stoneRespawns.some(entry => entry.kind === kind && entry.id === id))
       state.stoneRespawns.push({ kind, id, restSeconds: 0 });
   };
-  // One bounded terrain flood per building, shared by all of its source checks. This intentionally
-  // excludes disconnected terrain; fine actor footprints and traffic remain approximate.
-  const reach = new Map<number, Set<number>>();
-  const reachable = (building: SettlementBuilding, point: SettlementPoint) => {
-    let cells = reach.get(building.uid);
-    if (!cells) {
-      cells = new Set<number>(); reach.set(building.uid, cells);
-      const origin = building.access, radius = resourceWorkRadius("wildlife") + 3;
-      const first = Math.floor(origin.z) * world.cellsX + Math.floor(origin.x);
-      const pending = [first]; cells.add(first);
-      for (let index = 0; index < pending.length; index++) {
-        const cell = pending[index]!, x = cell % world.cellsX, z = Math.floor(cell / world.cellsX);
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx!, nz = z + dz!, next = nz * world.cellsX + nx;
-          if (nx < 0 || nz < 0 || nx >= world.cellsX || nz >= world.cellsZ || cells.has(next) ||
-            !world.walkCost[next] || occupied[next] === 1 ||
-            DMath.hypot(nx + .5 - origin.x, nz + .5 - origin.z) > radius) continue;
-          cells.add(next); pending.push(next);
-        }
-      }
-    }
-    return cells.has(Math.floor(point.z) * world.cellsX + Math.floor(point.x));
-  };
-  const accessible = (building: SettlementBuilding, target: ResourceTarget) =>
-    resourceApproaches(target).some(point => reachable(building, point));
+  const { accessible, reachable } = createTerrainReach(world, resourceWorkRadius("wildlife") + 3, occupied);
   const growing = new Set(runtime?.growth?.planted.map(([id]) => id) ?? []);
   const plantedAt = new Map(runtime?.growth?.planted ?? []);
   for (const id of runtime?.growth?.grown ?? []) growing.delete(id);
@@ -347,8 +324,7 @@ export const prepareOfflineEconomySources = (
         const type = world.props.types[id]!;
         const species = group ? type === PROP[group.tree]
           : TREE_TYPES.has(type) && !MATERIAL_TIER_GROUPS.some(entry => type === PROP[entry.tree]);
-        if (!species || world.props.scale[id]! < .7 || falling.has(id) ||
-          reserved.has(`tree:${id}`)) continue;
+        if (!species || !isFellableTree(world, id) || falling.has(id) || reserved.has(`tree:${id}`)) continue;
         const target: ResourceTarget = { id, kind: "tree", x: world.props.x[id]!, z: world.props.z[id]! };
         if (!cutters.some(building => DMath.hypot(target.x - building.x, target.z - building.z) <=
           resourceWorkRadius("tree") && accessible(building, target))) continue;
