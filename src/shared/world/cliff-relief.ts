@@ -82,14 +82,23 @@ export const isShoulderWallCell = (world: CliffLayers, cell: number) =>
  */
 export const RAMP_ROCK_DROP = 1.5 * CLIFF_LEVEL_HEIGHT;
 
-/**
- * Whether a ramp's shoulder cell (no wall under it) is a rock retaining wall (owner 2026-12-04: a ramp cut into rock,
- * the cliff's own rock between a switchback's legs and along its drops): it drops at least RAMP_ROCK_DROP.
- */
-export const isRampRockCell = (world: CliffLayers, cell: number) => {
+const isRampRockDrop = (world: CliffLayers, cell: number) => {
   if (world.rampCell?.[cell] !== RAMP_CELL.shoulder || world.cliffWall?.[cell] || !world.heights) return false;
   const stride = world.cellsX + 1, corner = Math.floor(cell / world.cellsX) * stride + (cell % world.cellsX);
   return readCornerRange(world.heights, [corner, corner + 1, corner + stride, corner + stride + 1]) >= RAMP_ROCK_DROP;
+};
+
+/**
+ * Whether a ramp's shoulder cell (no wall under it) is a rock retaining wall (owner 2026-12-04: a ramp cut into rock,
+ * the cliff's own rock between a switchback's legs and along its drops): it drops at least RAMP_ROCK_DROP and so does
+ * a cell beside it (a lone steep cell would stand as a rock spike or sink as a rock pit).
+ */
+export const isRampRockCell = (world: CliffLayers, cell: number) => {
+  if (!isRampRockDrop(world, cell)) return false;
+  const x = cell % world.cellsX, z = Math.floor(cell / world.cellsX);
+  return (x > 0 && isRampRockDrop(world, cell - 1)) || (x < world.cellsX - 1 && isRampRockDrop(world, cell + 1)) ||
+    (z > 0 && isRampRockDrop(world, cell - world.cellsX)) ||
+    (z < world.cellsZ - 1 && isRampRockDrop(world, cell + world.cellsX));
 };
 
 /**
