@@ -15,8 +15,9 @@ const addRectVertices = (world: WorldData, rect: FootprintRect, vertices: Set<nu
 };
 
 /**
- * Vertices the Cliff brush never moves (owner Q2: refuse, never move objects): authored buildings, the
- * headquarters, the harbour plot and roads with their flags; built at a stroke's start (a few rectangles).
+ * Vertices of the authored buildings, the headquarters, the harbour plot and roads with their flags (a few
+ * rectangles): a quarry rock a wall pushes aside never moves onto them. (Cliff and ramp edits clear the
+ * objects on their own footprint instead, owner Q22.)
  */
 export const createCliffProtectedVertices = (world: WorldData): ReadonlySet<number> => {
   const vertices = new Set<number>();
@@ -24,8 +25,11 @@ export const createCliffProtectedVertices = (world: WorldData): ReadonlySet<numb
   return vertices;
 };
 
-/** Whether a corner cell of the vertex carries a live settlement building, road or flag (their ground clearance). */
-const isSettlementVertex = (world: WorldData, x: number, z: number) => {
+/**
+ * Whether a corner cell of the vertex carries a live settlement building, road or flag (their ground
+ * clearance): ground no Cliff or ramp edit moves (the running game owns those objects).
+ */
+export const isLiveSettlementVertex = (world: WorldData, x: number, z: number) => {
   const clearance = world.settlementGroundClearance;
   if (!clearance) return false;
   for (let cellZ = Math.max(0, z - 1); cellZ <= Math.min(world.cellsZ - 1, z); cellZ += 1) {
@@ -36,14 +40,16 @@ const isSettlementVertex = (world: WorldData, x: number, z: number) => {
   return false;
 };
 
-/** Whether the Cliff brush must leave the vertex alone (authored or live settlement objects). */
+/** Whether a quarry rock may not move onto the vertex (authored or live settlement objects). */
 export const isCliffProtectedVertex = (world: WorldData, authored: ReadonlySet<number>, x: number, z: number) =>
-  authored.has(z * (world.cellsX + 1) + x) || isSettlementVertex(world, x, z);
+  authored.has(z * (world.cellsX + 1) + x) || isLiveSettlementVertex(world, x, z);
 
 /** Whether a ramp shapes the vertex (the ramp tool edits it; brushes and Cliff strokes leave it alone). */
 const isRampVertex = (world: WorldData, x: number, z: number) =>
   (world.rampDelta?.[z * (world.cellsX + 1) + x] ?? 0) !== 0;
 
-/** Whether a Cliff stroke must leave the vertex alone: objects on it, or a ramp shaping it. */
-export const isCliffStrokeProtectedVertex = (world: WorldData, authored: ReadonlySet<number>, x: number,
-  z: number) => isCliffProtectedVertex(world, authored, x, z) || isRampVertex(world, x, z);
+/**
+ * Whether a Cliff stroke must leave the vertex alone: live settlement objects on it, or a ramp shaping it.
+ */
+export const isCliffStrokeProtectedVertex = (world: WorldData, x: number, z: number) =>
+  isLiveSettlementVertex(world, x, z) || isRampVertex(world, x, z);

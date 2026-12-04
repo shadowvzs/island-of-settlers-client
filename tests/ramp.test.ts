@@ -3,15 +3,19 @@ import { describe, expect, it } from "vitest";
 import { roadGroundPassable } from "../src/shared/settlement/road-ground-passability";
 import type { RoadSegment } from "../src/shared/settlement/road-types";
 import { applyWorldDiff, createWorldSnapshot } from "../src/shared/world/editing/history/world-diff";
+import { placeProp } from "../src/shared/world/editing/prop-placement";
 import { checkRampChange, createRampSculpt } from "../src/shared/world/editing/ramps/ramp-sculpt";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
+import { createMapScenario } from "../src/shared/world/map-scenario";
 import { RAMP_CELL, RAMP_HIDDEN_WALL, RAMP_RISE } from "../src/shared/world/ramps";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
 import { assignTilePolicies, TILE_ACCESS } from "../src/shared/world/tile-buildable";
-import { BLOCKING, MATERIAL, MATERIAL_COUNT, type WorldData } from "../src/shared/world/world-data";
+import {
+  BLOCKING, MATERIAL, MATERIAL_COUNT, PROP, PROP_REMOVED, type WorldData
+} from "../src/shared/world/world-data";
 import {
   applyRamps, brushStroke as cliffStroke, createTestRamp, flatWorld, RAMP_TOP, SHEER
 } from "./helpers/cliff-world";
@@ -146,6 +150,34 @@ describe("ramps (terrain tiers plan v2, A2)", () => {
     applyWorldDiff(world, state, diff, "after");
     expect(world.heights).toEqual(after);
     expect(world.ramps).toHaveLength(1);
+  });
+
+  it("clears authored objects and props on its surface and shoulders; one undo step restores them", () => {
+    const { state, world } = tierWorld(2);
+    const tree = placeProp(world, { kind: PROP.broadleafTree, seed: 3, x: 41.5, z: 32.5 });
+    const rock = placeProp(world, { kind: PROP.largeRock, seed: 4, x: 43.5, z: 30.5 });
+    const far = placeProp(world, { kind: PROP.broadleafTree, seed: 5, x: 50.5, z: 50.5 });
+    const unit = (id: number, x: number, z: number) =>
+      ({ faction: 2, group: 0, heading: 0, id, rank: 0, type: "shield" as const, x, z });
+    world.scenario = {
+      ...createMapScenario(),
+      buildings: [{ defenders: 0, faction: 2, id: 1, rotation: 0, type: 1, x: 42, z: 32 }], kind: "adventure",
+      units: [unit(2, 44.5, 33.5), unit(3, 10.5, 10.5)]
+    };
+    const scenario = structuredClone(world.scenario), types = world.props.types.slice();
+    const snapshot = createWorldSnapshot(world, state);
+    const sculpts = [createRampSculpt(world, [], [createRamp()])];
+    snapshot.capture({ cells: getTerrainApplyRegion(world, state, [], [], sculpts) });
+    applyStampChanges(world, state, [], null, [], sculpts);
+    expect(world.ramps).toHaveLength(1);
+    expect(world.scenario.buildings).toEqual([]);
+    expect(world.scenario.units.map(entry => entry.id)).toEqual([3]);
+    for (const index of [tree, rock]) expect(world.props.types[index as number]).toBe(PROP_REMOVED);
+    expect(world.props.types[far as number]).toBe(PROP.broadleafTree);
+    expect(sculpts[0]!.getCleared()).toMatchObject({ buildings: 1, stones: 1, trees: 1, units: 1 });
+    applyWorldDiff(world, state, snapshot.diff()!, "before");
+    expect(world.scenario).toEqual(scenario);
+    expect(world.props.types).toEqual(types);
   });
 
   it.each(["map", "game"] as const)("survives a %s save and load", async profile => {

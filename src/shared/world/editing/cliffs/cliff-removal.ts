@@ -6,11 +6,12 @@ import { doesFormationBlockAny } from "../../rock-formation-footprint";
 import { type FormationParams, rockFormations } from "../../rock-formations";
 import type { WorldData } from "../../world-data";
 import type { EditRefusal } from "../edit-refusal";
+import { type ClearedObjects, NO_CLEARED_OBJECTS } from "../footprint-clearing";
 import { FORMATION_REACH } from "../formation-gameplay";
 import { removePropsWhere } from "../prop-removal";
 import { bakeTouchedStamps } from "../terrain/terrain-brush";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
-import { createCliffProtectedVertices, isCliffStrokeProtectedVertex } from "./cliff-protection";
+import { isCliffStrokeProtectedVertex } from "./cliff-protection";
 import { addSpikeVertices, isLiftedVertex } from "./cliff-spikes";
 import {
   type CliffDabResult, type CliffOutline, type CliffStyle, getSheerReach, isInsideSheerDab, writeVertexHeight
@@ -33,11 +34,12 @@ export interface CliffRemovalSettings {
  */
 export interface CliffRemovalStroke extends CliffOutline {
   changed: Set<number>;
+  /** The objects the release cleared off the stroke's footprint (owner Q22). */
+  cleared: ClearedObjects;
   /** Cells whose centre lay inside a dab: their walls are derived again on release. */
   erased: Set<number>;
   formations: FormationParams[];
   props: number[];
-  protectedVertices: ReadonlySet<number>;
   refusal: EditRefusal | null;
   region: CellRegion;
   settings: CliffRemovalSettings;
@@ -48,13 +50,13 @@ interface GroundPoint {
   z: number;
 }
 
-export const createCliffRemovalStroke = (world: WorldData, settings: CliffRemovalSettings): CliffRemovalStroke => ({
+export const createCliffRemovalStroke = (settings: CliffRemovalSettings): CliffRemovalStroke => ({
   changed: new Set(),
+  cleared: NO_CLEARED_OBJECTS,
   erased: new Set(),
   formations: [],
   noise: createSimplexNoise(settings.seed),
   props: [],
-  protectedVertices: createCliffProtectedVertices(world),
   refusal: null,
   region: EMPTY_REGION,
   settings
@@ -99,7 +101,7 @@ const listLiftedVertices = (world: WorldData, stroke: CliffRemovalStroke, point:
       if (inCell && isInsideSheerDab(stroke, point, x + 0.5, z + 0.5)) stroke.erased.add(z * world.cellsX + x);
       const vertex = z * stride + x;
       if (!isLiftedVertex(world.cliffLift, vertex) || !isInsideSheerDab(stroke, point, x, z)) continue;
-      if (isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z)) {
+      if (isCliffStrokeProtectedVertex(world, x, z)) {
         stroke.refusal ??= "blocked";
         continue;
       }
@@ -122,7 +124,7 @@ const trimRemovalSpikes = (world: WorldData, stroke: CliffRemovalStroke, cells: 
     }
   };
   addSpikeVertices(world, listCells, restoring, (x, z, nextToRestored) =>
-    !nextToRestored || isCliffStrokeProtectedVertex(world, stroke.protectedVertices, x, z));
+    !nextToRestored || isCliffStrokeProtectedVertex(world, x, z));
 };
 
 /** Restores the vertices to their ground under the tier (height minus lift) and clears their lift. */

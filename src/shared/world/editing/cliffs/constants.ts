@@ -73,12 +73,6 @@ export const ROCK_MOVE_REACH = CLIFF_WALL_MARGIN;
 export const UNCLEAR_ROCK_CELL_RANK = (2 * ROCK_MOVE_REACH + 1) ** 2;
 
 /**
- * Release passes that give a stuck quarry rock's cell back to its ground: each pass may turn neighbouring cells
- * into walls with rocks of their own, so it repeats until every rock is free or this cap.
- */
-export const ROCK_REFUSAL_PASSES = 4;
-
-/**
  * Highest ground (world height) a Cliff brush stroke may raise to, Sheer and Auto alike (owner 2026-12-02: the same
  * cap as a formation's height). Ground picking searches above it with a margin (PICK_HEIGHT_RANGE, ground-pick.ts).
  */

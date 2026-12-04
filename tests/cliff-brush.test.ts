@@ -11,6 +11,7 @@ import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/ed
 import { TERRAIN_BRUSH_MODES } from "../src/shared/world/editing/terrain/terrain-brush";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { getCellTerrain } from "../src/shared/world/generation/gameplay";
+import { createMapScenario, type MapScenario } from "../src/shared/world/map-scenario";
 import { createMountainField } from "../src/shared/world/rock-cover";
 import { createFormationParams, validRockFormations } from "../src/shared/world/rock-formations";
 import { readMapFile } from "../src/shared/world/save/map-reader";
@@ -132,12 +133,35 @@ describe("cliff brush: Sheer", () => {
     expect(other.cliffWall).not.toEqual(first.cliffWall);
   });
 
-  it("leaves authored buildings and roads unchanged and reports the refusal", () => {
-    const world = flatWorld();
-    world.scenario = { buildings: [], roads: [{ end: { x: 40, z: 32 }, start: { x: 28, z: 32 } }] } as never;
-    const stroke = brushStroke(world, createTerrainEditState(), SHEER, [CENTRE]);
-    expect(stroke.refusal).toBe("blocked");
-    expect(world.heights[32 * (world.cellsX + 1) + 32]).toBe(2);
+  it("clears buildings and roads on moved ground, units on a new wall; one undo restores them", () => {
+    const world = flatWorld(), state = createTerrainEditState();
+    const probe = structuredClone(world);
+    brushStroke(probe, createTerrainEditState(), SHEER, [CENTRE]);
+    const { inside, wall, z } = scanRay(probe);
+    const unit = (id: number, x: number) =>
+      ({ faction: 2, group: 0, heading: 0, id, rank: 0, type: "shield", x, z });
+    world.scenario = {
+      ...createMapScenario(),
+      buildings: [{ defenders: 0, faction: 2, id: 1, rotation: 0, type: 1, x: 32, z: 32 }], kind: "adventure",
+      roads: [
+        { end: { x: 30, z: 35 }, start: { x: 28, z: 35 }, tier: "dirt" },
+        { end: { x: 30, z: 12 }, start: { x: 28, z: 12 }, tier: "dirt" }
+      ],
+      units: [unit(2, wall + 0.5), unit(3, inside + 0.5), unit(4, 8.5)]
+    } as MapScenario;
+    const scenario = structuredClone(world.scenario);
+    const snapshot = createWorldSnapshot(world, state);
+    const { sculpts, stroke } = planStroke(world, SHEER, [CENTRE]);
+    snapshot.capture({ cells: getTerrainApplyRegion(world, state, [], [], sculpts) });
+    applyStampChanges(world, state, [], null, [], sculpts);
+    expect(stroke.refusal).toBeNull();
+    expect(world.heights[32 * (world.cellsX + 1) + 32]).toBeCloseTo(2 + CLIFF_LEVEL_HEIGHT, 5);
+    expect(world.scenario!.buildings).toEqual([]);
+    expect(world.scenario!.units.map(entry => entry.id)).toEqual([3, 4]);
+    expect(world.scenario!.roads!.map(road => road.start.z)).toEqual([12]);
+    expect(stroke.cleared).toMatchObject({ buildings: 1, roads: 1, units: 1 });
+    applyWorldDiff(world, state, snapshot.diff()!, "before");
+    expect(world.scenario).toEqual(scenario);
   });
 });
 

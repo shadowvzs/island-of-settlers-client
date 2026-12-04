@@ -5,6 +5,7 @@ import { getRampRegion } from "../../shared/world/editing/ramps/ramp-window";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { listRamps, RAMP_LIMITS, type RampParams, type RampPoint } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
+import { withClearedNotice } from "./cleared-notice";
 import { REFUSAL_HINTS } from "./editor-catalog";
 import type { EditorHistory } from "./editor-history";
 import { type EditorStore, isSameTool } from "./editor-store";
@@ -23,10 +24,10 @@ import type { TerrainTool } from "./terrain-tool";
 export const RAMP_TOOL = "ramp";
 
 /**
- * The Ramp tool of the Cliffs & Rocks tab (terrain tiers plan v2, A2): a path dragged or clicked from a cliff top
- * down to the ground becomes a ramp with the fields' width, landing and profile; a placed ramp is selected from the
- * list to change or delete it. Every change is one job of the terrain tool's batch (history, refresh and chunk
- * rebuild are the Cliff brush's own); a refused change never reaches the world.
+ * The Ramp tool of the Cliffs & Rocks tab (terrain tiers plan v2, A2): a path dragged or clicked from a
+ * cliff top down to the ground becomes a ramp with the fields' width, landing and profile; a placed ramp is
+ * selected from the list to change or delete it. Every change is one job of the terrain tool's batch
+ * (history, refresh and chunk rebuild are the Cliff brush's own); a refused change never reaches the world.
  */
 export const createRampEditor = (world: WorldData, store: EditorStore, history: EditorHistory,
   terrain: TerrainTool, project: ProjectPoint, onEdit: () => boolean | void) => {
@@ -61,19 +62,24 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     return { ramp, ...checkRampChange(world, ramps, [...ramps, ramp]) };
   };
 
-  /** Applies a ramp list change as one undo step, then reports land the starts still cannot reach. */
+  /**
+   * Applies a ramp list change as one undo step, then reports what it cleared off its ground and land the
+   * starts still cannot reach.
+ */
   const write = (after: RampParams[], doneHint: EditorText, checked = false) => {
     const before = listRamps(world);
     const refusal = checked ? null : checkRampChange(world, before, after).refusal;
     if (refusal) return refuse(REFUSAL_HINTS[refusal]);
     if (onEdit() === false) return false;
     history.begin(undefined, { deferLayers: true });
-    terrain.sculpt(createRampSculpt(world, before, after));
+    const sculpt = createRampSculpt(world, before, after);
+    terrain.sculpt(sculpt);
     terrain.flush();
     history.endStroke();
     render();
     const count = countUnreachableBuildable(world);
-    store.setHint(count === 0 ? doneHint : editorMessage(M.ramps.hints.unreachable, { count }));
+    const done = count === 0 ? doneHint : editorMessage(M.ramps.hints.unreachable, { count });
+    store.setHint(withClearedNotice(done, sculpt.getCleared()));
     return true;
   };
 
@@ -105,7 +111,10 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     return ghost;
   };
 
-  /** What the overlay shows: the path being drawn, else the selected ramp's heat map while the tool is armed. */
+  /**
+   * What the overlay shows: the path being drawn, else the selected ramp's heat map while the tool is
+   * armed.
+   */
   const getGhost = (hover: RampPoint | null) => {
     if (!isArmed()) return null;
     const drawing = path.getPreview(hover);

@@ -6,6 +6,7 @@ import {
 import { type CellRegion, EMPTY_REGION, unionRegions } from "../../shared/world/grid-geometry";
 import { deriveSeed } from "../../shared/world/rng";
 import type { WorldData } from "../../shared/world/world-data";
+import { withClearedNotice } from "./cleared-notice";
 import {
   createDefaultCliffFields, isCliffRemoverTool, toCliffRingRadius, toCliffSettings
 } from "./cliff-brush-helpers";
@@ -32,11 +33,12 @@ interface OpenStroke {
 }
 
 /**
- * The Cliff brush of the Cliffs & Rocks tab (terrain tiers plan v2, B-mode, owner Q18): Sheer raises or lowers
- * whole levels at once, Auto cliff sculpts softly and turns steep drops into walls on release. Every dab is a job
- * of the terrain tool's batch (history, stamp baking and chunk refresh are the brushes' own); the release adds the
- * wall mask job, applies the batch at once and reports refusals or land cut off from the starts. The Remove mode
- * shares the size, roughness, seed and wall style fields (cliff-removal-editor.ts).
+ * The Cliff brush of the Cliffs & Rocks tab (terrain tiers plan v2, B-mode, owner Q18): Sheer raises or
+ * lowers whole levels at once, Auto cliff sculpts softly and turns steep drops into walls on release. Every
+ * dab is a job of the terrain tool's batch (history, stamp baking and chunk refresh are the brushes' own);
+ * the release adds the wall mask job, applies the batch at once and reports refusals or land cut off from
+ * the starts. The Remove mode shares the size, roughness, seed and wall style fields
+ * (cliff-removal-editor.ts).
  */
 export const createCliffBrushEditor = (world: WorldData, store: EditorStore, terrain: TerrainTool,
   refreshFormations: RefreshFormations) => {
@@ -50,11 +52,13 @@ export const createCliffBrushEditor = (world: WorldData, store: EditorStore, ter
       store.setHint(M.cliffs.hints.invalid, true);
       return null;
     }
-    return { cells: EMPTY_REGION, stroke: createCliffStroke(world, settings),
+    return { cells: EMPTY_REGION, stroke: createCliffStroke(settings),
       unreachableBefore: countUnreachableBuildable(world) };
   };
 
-  /** A press starts the stroke (Ctrl or the Lower toggle flips its direction); every drag point adds a dab. */
+  /**
+   * A press starts the stroke (Ctrl or the Lower toggle flips its direction); every drag point adds a dab.
+   */
   const stamp = (point: GroundPoint, first: boolean, flip: boolean) => {
     if (isCliffRemoverTool(store.getState().tool)) {
       remover.stamp(point, first);
@@ -66,18 +70,19 @@ export const createCliffBrushEditor = (world: WorldData, store: EditorStore, ter
     terrain.sculpt(createCliffDabSculpt(world, open.stroke, point));
   };
 
-  /** The refusal of the stroke, else how much buildable land no start reaches (never changed automatically). */
+  /**
+   * The refusal of the stroke, else what it cleared off its footprint and how much buildable land no start
+   * reaches (never changed automatically).
+ */
   const report = ({ stroke, unreachableBefore }: OpenStroke) => {
     if (stroke.refusal) {
       store.setHint(REFUSAL_HINTS[stroke.refusal], true);
       return;
     }
     const count = countUnreachableBuildable(world);
-    if (count === 0) {
-      store.setHint(M.cliffs.hints.applied);
-      return;
-    }
-    store.setHint(editorMessage(M.cliffs.hints.unreachable, { added: count - unreachableBefore, count }));
+    const done = count === 0 ? M.cliffs.hints.applied
+      : editorMessage(M.cliffs.hints.unreachable, { added: count - unreachableBefore, count });
+    store.setHint(withClearedNotice(done, stroke.cleared));
   };
 
   /** The release: the wall mask job joins the batch, which applies at once; then the status line. */

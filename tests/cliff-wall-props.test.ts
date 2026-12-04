@@ -125,7 +125,7 @@ describe("cliff brush: props in new walls", () => {
     expect(world.props.y[rock]).toBeCloseTo(world.heights[Math.floor(z) * (world.cellsX + 1) + Math.floor(x)]!, 0);
   });
 
-  it("refuses the cell of a quarry rock without free ground around it: it stays on unlifted ground", () => {
+  it("removes a quarry rock without free ground around it (owner Q22): the wall stands", () => {
     const world = flatWorld();
     const wall = findWallCell(world);
     const rock = place(world, PROP.largeRock, wall.x + 0.5, wall.z + 0.5);
@@ -136,14 +136,10 @@ describe("cliff brush: props in new walls", () => {
       }
     }
     const stroke = brushStroke(world, createTerrainEditState(), SETTINGS, [CENTRE]);
-    expect(stroke.refusal).toBe("quarryRock");
-    expect(world.props.types[rock]).toBe(PROP.largeRock);
-    expect(world.props.x[rock]).toBe(wall.x + 0.5);
-    expect(world.cliffWall![wall.z * world.cellsX + wall.x]).toBe(0);
-    const stride = world.cellsX + 1, corner = wall.z * stride + wall.x;
-    for (const vertex of [corner, corner + 1, corner + stride, corner + stride + 1]) {
-      expect(world.cliffLift![vertex]).toBeCloseTo(0, 5);
-    }
+    expect(stroke.refusal).toBeNull();
+    expect(world.props.types[rock]).toBe(PROP_REMOVED);
+    expect(world.cliffWall![wall.z * world.cellsX + wall.x]).toBe(1);
+    expect(stroke.cleared.stones).toBeGreaterThanOrEqual(1);
   });
 
   it("undoes the moved rock and the removed stones with the stroke's one undo step", () => {
@@ -173,7 +169,7 @@ describe("cliff brush: props in new walls", () => {
 const removeEast = (world: WorldData, state: TerrainEditState) => {
   const settings = { radius: 6, roughness: 0.4, seed: 11, style: "cliff" as const };
   const point = { x: CENTRE.x + 7, z: CENTRE.z };
-  const stroke = createCliffRemovalStroke(world, settings);
+  const stroke = createCliffRemovalStroke(settings);
   const cells = getCliffRemovalDabRegion(world, settings, point);
   applyStampChanges(world, state, [], null, [], [createCliffRemovalDabSculpt(world, stroke, point),
     createCliffRemovalWallSculpt(world, stroke, cells)]);

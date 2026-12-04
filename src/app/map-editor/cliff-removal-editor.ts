@@ -7,6 +7,7 @@ import {
 import type { TerrainSculpt } from "../../shared/world/editing/terrain/terrain-apply";
 import { type CellRegion, EMPTY_REGION, unionRegions } from "../../shared/world/grid-geometry";
 import type { WorldData } from "../../shared/world/world-data";
+import { withClearedNotice } from "./cleared-notice";
 import { type CliffBrushFields, toCliffRemovalSettings } from "./cliff-brush-helpers";
 import { REFUSAL_HINTS } from "./editor-catalog";
 import type { EditorStore } from "./editor-store";
@@ -26,11 +27,11 @@ interface OpenStroke {
 }
 
 /** The status line after a stroke: its refusal, what it removed, or that nothing raised was there. */
-const toRemovalHint = ({ changed, formations, props, refusal }: CliffRemovalStroke) => {
+const toRemovalHint = ({ changed, cleared, formations, props, refusal }: CliffRemovalStroke) => {
   if (refusal) return { hint: REFUSAL_HINTS[refusal], refused: true };
   if (changed.size + formations.length + props.length === 0) return { hint: M.cliffs.hints.removeNothing };
-  const hint = editorMessage(M.cliffs.hints.removed, { formations: formations.length, rocks: props.length });
-  return { hint };
+  const done = editorMessage(M.cliffs.hints.removed, { formations: formations.length, rocks: props.length });
+  return { hint: withClearedNotice(done, cleared) };
 };
 
 /**
@@ -49,7 +50,7 @@ export const createCliffRemovalEditor = (world: WorldData, store: EditorStore, t
       store.setHint(M.cliffs.hints.invalid, true);
       return null;
     }
-    return { cells: EMPTY_REGION, stroke: createCliffRemovalStroke(world, settings) };
+    return { cells: EMPTY_REGION, stroke: createCliffRemovalStroke(settings) };
   };
 
   /** The dab job; formations it removed rebuild their chunks and footprint before the batch derives the cells. */

@@ -21,11 +21,15 @@ const plotRect = (entry: { rotation: number; x: number; z: number }, cells: read
   };
 };
 
+/** Where an authored building is stored: the headquarters, the harbour plot or a building by its id. */
+export type ScenarioBuildingSource = "harbour" | "headquarters" | number;
+
 /** An authored building: its catalog type, placement and plot (`bandit`: a bandit camp, no own flag). */
 export interface ScenarioBuildingPlot {
   bandit: boolean;
   plot: FootprintRect;
   rotation: number;
+  source: ScenarioBuildingSource;
   type: number;
   x: number;
   z: number;
@@ -38,17 +42,18 @@ const HARBOUR_TYPE = 39;
 export const forEachScenarioBuilding = (scenario: MapScenario | undefined,
   visit: (building: ScenarioBuildingPlot) => void) => {
   if (!scenario) return;
-  const visitTyped = (entry: { rotation: number; x: number; z: number }, type: number) => visit({
-    bandit: false, plot: plotRect(entry, getBuildingDefinition(type).gridFootprint), rotation: entry.rotation, type,
-    x: entry.x, z: entry.z
+  const visitTyped = (entry: { rotation: number; x: number; z: number }, type: number,
+    source: ScenarioBuildingSource) => visit({
+    bandit: false, plot: plotRect(entry, getBuildingDefinition(type).gridFootprint), rotation: entry.rotation,
+    source, type, x: entry.x, z: entry.z
   });
-  if (scenario.headquarters) visitTyped(scenario.headquarters, HEADQUARTERS_TYPE);
-  if (scenario.harbourPlot) visitTyped(scenario.harbourPlot, HARBOUR_TYPE);
+  if (scenario.headquarters) visitTyped(scenario.headquarters, HEADQUARTERS_TYPE, "headquarters");
+  if (scenario.harbourPlot) visitTyped(scenario.harbourPlot, HARBOUR_TYPE, "harbour");
   for (const building of scenario.buildings) {
-    if (building.bandit === undefined) { visitTyped(building, building.type); continue; }
+    if (building.bandit === undefined) { visitTyped(building, building.type, building.id); continue; }
     visit({
       bandit: true, plot: plotRect(building, banditCampPlan(building.bandit).cells), rotation: building.rotation,
-      type: building.type, x: building.x, z: building.z
+      source: building.id, type: building.type, x: building.x, z: building.z
     });
   }
 };

@@ -36,7 +36,7 @@ export const flatWorld = (size = 64) => {
 /** One stroke's terrain batch jobs, as the editor queues them: the dabs, then the wall mask on release. */
 export const planStroke = (world: WorldData, settings: CliffBrushSettings,
   points: readonly { x: number; z: number }[]) => {
-  const stroke = createCliffStroke(world, settings);
+  const stroke = createCliffStroke(settings);
   const dabs = points.map(point => createCliffDabSculpt(world, stroke, point));
   const dabCells = points.reduce((cells, point) =>
     unionRegions(cells, getCliffDabRegion(world, settings, point)), EMPTY_REGION);

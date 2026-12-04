@@ -1797,17 +1797,9 @@ export const MAP_EDITOR_MESSAGES = {
       message: "The animal needs open, walkable ground there."
     }),
     outside: msg({ id: "mapEditor.refusal.outside", message: "That is outside the map." }),
-    quarryRock: msg({
-      id: "mapEditor.refusal.quarryRock",
-      message: "A quarry rock has no free ground beside the wall to move to: its spot stays at its old height."
-    }),
     rampEnds: msg({
       id: "mapEditor.refusal.rampEnds",
       message: "Draw the ramp from a raised cliff top down to the lower ground below it."
-    }),
-    rampRock: msg({
-      id: "mapEditor.refusal.rampRock",
-      message: "A quarry rock stands on the ramp's path: move it or draw the ramp beside it."
     }),
     rampSteep: msg({
       id: "mapEditor.refusal.rampSteep",
@@ -2007,7 +1999,7 @@ export const MAP_EDITOR_MESSAGES = {
   cliffs: {
     help: msg({
       id: "mapEditor.cliffs.help",
-      message: "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Buildings, roads and flags are never moved, and ground is never lowered below the sea. Remove returns Cliff brush ground in the painted area to its original height and clears the rock formations, small stones and pebbles there; trees, plants, quarry rocks and deposits stay."
+      message: "Sheer raises or lowers the painted area by whole levels at once: its edge becomes a cliff wall that blocks walking, building and roads, while the top and the floor stay ordinary land up to the lip. Auto cliff sculpts softly and turns tall, steep drops into walls when you release. Ctrl or the Lower toggle flips the direction. Authored buildings and roads on ground the brush moves, and objects, units, trees and plants on a new wall, are removed (undo brings them back); quarry rocks move aside where they can. Ground is never lowered below the sea. Remove returns Cliff brush ground in the painted area to its original height and clears the rock formations, small stones and pebbles there; trees and plants on its top stay."
     }),
     section: msg({ id: "mapEditor.cliffs.section", message: "Cliff brush" }),
     actions: {
@@ -2102,10 +2094,30 @@ export const MAP_EDITOR_MESSAGES = {
       })
     }
   },
+  cleared: {
+    notice: msg({ id: "mapEditor.cleared.notice", message: "{done} Removed from its ground: {list}." }),
+    join: msg({ id: "mapEditor.cleared.join", message: "{list}, {item}" }),
+    last: msg({ id: "mapEditor.cleared.last", message: "{list} and {item}" }),
+    kinds: {
+      buildings: msg({
+        id: "mapEditor.cleared.buildings", message: "{count, plural, one {# building} other {# buildings}}"
+      }),
+      objects: msg({
+        id: "mapEditor.cleared.objects", message: "{count, plural, one {# map object} other {# map objects}}"
+      }),
+      plants: msg({ id: "mapEditor.cleared.plants", message: "{count, plural, one {# plant} other {# plants}}" }),
+      roads: msg({
+        id: "mapEditor.cleared.roads", message: "{count, plural, one {# road segment} other {# road segments}}"
+      }),
+      stones: msg({ id: "mapEditor.cleared.stones", message: "{count, plural, one {# stone} other {# stones}}" }),
+      trees: msg({ id: "mapEditor.cleared.trees", message: "{count, plural, one {# tree} other {# trees}}" }),
+      units: msg({ id: "mapEditor.cleared.units", message: "{count, plural, one {# unit} other {# units}}" })
+    }
+  },
   ramps: {
     help: msg({
       id: "mapEditor.ramps.help",
-      message: "Draw a ramp from a raised cliff top down to the lower ground: drag a path, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
+      message: "Draw a ramp from a raised cliff top down to the lower ground: drag a path, or click points and click the last one again. The width is the walkable surface; earth shoulders blend it into the ground beside it and the cliff wall ends there. Buildings, units, roads, trees and other objects on the ramp and its shoulders are removed (undo brings them back). Ramp cells steeper than 20 degrees are road-only (no buildings or fields); ramps steeper than 33 degrees are refused, so a longer path makes a gentler ramp. Select a placed ramp to change or delete it."
     }),
     section: msg({ id: "mapEditor.ramps.section", message: "Ramps" }),
     actions: {

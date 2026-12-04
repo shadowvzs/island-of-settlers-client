@@ -13,6 +13,7 @@ import { placeProp } from "../src/shared/world/editing/prop-placement";
 import { applyStampChanges, getTerrainApplyRegion } from "../src/shared/world/editing/terrain/terrain-apply";
 import { createTerrainEditState, type TerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
 import { EMPTY_REGION, unionRegions } from "../src/shared/world/grid-geometry";
+import { createMapScenario } from "../src/shared/world/map-scenario";
 import { createFormationParams } from "../src/shared/world/rock-formations";
 import { readMapFile } from "../src/shared/world/save/map-reader";
 import { writeMapFile } from "../src/shared/world/save/map-writer";
@@ -26,7 +27,7 @@ type Point = { x: number; z: number };
 
 /** One remover stroke's terrain batch jobs, as the editor queues them: the dabs, then the walls on release. */
 const planRemoval = (world: WorldData, settings: CliffRemovalSettings, points: readonly Point[]) => {
-  const stroke = createCliffRemovalStroke(world, settings);
+  const stroke = createCliffRemovalStroke(settings);
   const dabs = points.map(point => createCliffRemovalDabSculpt(world, stroke, point));
   const dabCells = points.reduce((cells, point) =>
     unionRegions(cells, getCliffRemovalDabRegion(world, settings, point)), EMPTY_REGION);
@@ -131,14 +132,19 @@ describe("cliff remover: ground", () => {
     expectNoSpikes(world, stroke.changed);
   });
 
-  it("refuses lifted ground of authored roads and leaves it raised", () => {
+  it("clears authored roads on the ground it lowers and keeps the others", () => {
     const world = flatWorld();
     const state = createTerrainEditState();
     brushStroke(world, state, { ...SHEER, levels: 2, radius: 9 }, [CENTRE]);
-    world.scenario = { buildings: [], roads: [{ end: { x: 36, z: 32 }, start: { x: 28, z: 32 } }] } as never;
+    const kept = { end: { x: 30, z: 6 }, start: { x: 28, z: 6 }, tier: "dirt" } as const;
+    world.scenario = {
+      ...createMapScenario(), roads: [{ end: { x: 36, z: 32 }, start: { x: 28, z: 32 }, tier: "dirt" }, kept]
+    };
     const stroke = removeStroke(world, state, REMOVE, [CENTRE]);
-    expect(stroke.refusal).toBe("blocked");
-    expect(isLiftedVertex(world.cliffLift, CENTRE.z * (world.cellsX + 1) + CENTRE.x)).toBe(true);
+    expect(stroke.refusal).toBeNull();
+    expect(isLiftedVertex(world.cliffLift, CENTRE.z * (world.cellsX + 1) + CENTRE.x)).toBe(false);
+    expect(world.scenario.roads).toEqual([kept]);
+    expect(stroke.cleared.roads).toBe(1);
   });
 });
 

@@ -1,7 +1,7 @@
 import { type CellRegion, EMPTY_REGION, isRegionEmpty, unionRegions } from "../../grid-geometry";
 import type { RampParams } from "../../ramps";
 import type { WorldData } from "../../world-data";
-import { isCliffProtectedVertex } from "../cliffs/cliff-protection";
+import { isLiveSettlementVertex } from "../cliffs/cliff-protection";
 import { writeVertexHeight } from "../cliffs/cliff-stroke";
 import type { EditRefusal } from "../edit-refusal";
 import type { TerrainEditState } from "../terrain/terrain-edit-state";
@@ -41,11 +41,13 @@ export interface RampPlan {
 }
 
 /**
- * Every ramp around a change shaped again from the ground without them, in list order, on a window copy (the
- * world is untouched): `before` and `after` are the ramp lists either side of the change.
+ * Every ramp around a change shaped again from the ground without them, in list order, on a window copy
+ * (the world is untouched): `before` and `after` are the ramp lists either side of the change. Authored
+ * objects on the changed ramps' ground are cleared when it applies (owner Q22); live settlement objects
+ * refuse it.
  */
-export const planRampChange = (world: WorldData, before: readonly RampParams[], after: readonly RampParams[],
-  protectedVertices: ReadonlySet<number>): RampPlan => {
+export const planRampChange = (world: WorldData, before: readonly RampParams[],
+  after: readonly RampParams[]): RampPlan => {
   const changed = [...before.filter(ramp => !after.includes(ramp)), ...after.filter(ramp => !before.includes(ramp))];
   const dirty = changed.reduce((region, ramp) => unionRegions(region, getRampRegion(world, ramp)), EMPTY_REGION);
   const { region, ramps } = collectInvolvedRamps(world, after, dirty);
@@ -53,7 +55,7 @@ export const planRampChange = (world: WorldData, before: readonly RampParams[], 
   resetRampWindow(window);
   const stride = world.cellsX + 1;
   const isProtected = (vertex: number) =>
-    isCliffProtectedVertex(world, protectedVertices, vertex % stride, Math.floor(vertex / stride));
+    isLiveSettlementVertex(world, vertex % stride, Math.floor(vertex / stride));
   const shapes = new Map<number, RampShape>();
   let refusal: EditRefusal | null = null;
   for (const ramp of ramps) {
@@ -65,7 +67,10 @@ export const planRampChange = (world: WorldData, before: readonly RampParams[], 
   return { refusal, shapes, window };
 };
 
-/** Writes a plan's window into the world (heights with the terrain tool's state, ramp layers, covered walls). */
+/**
+ * Writes a plan's window into the world (heights with the terrain tool's state, ramp layers, covered
+ * walls).
+ */
 export const writeRampPlan = (world: WorldData, state: TerrainEditState, plan: RampPlan) => {
   const { window } = plan;
   const vertexCount = world.heights.length, cellCount = world.cellsX * world.cellsZ;

@@ -2,9 +2,9 @@ import { type CellRegion, expandRegion, forEachRegionCell, isRegionEmpty } from 
 import { RAMP_HIDDEN_WALL } from "../../ramps";
 import type { WorldData } from "../../world-data";
 import type { TerrainSculpt } from "../terrain/terrain-apply";
+import { clearCliffFootprint } from "./cliff-footprint";
 import { applyCliffRemovalDab, type CliffRemovalStroke, getCliffRemovalDabRegion } from "./cliff-removal";
 import { isLiftedVertex } from "./cliff-spikes";
-import { clearCliffWallProps } from "./cliff-wall-props";
 import { readCorners } from "./cliff-walls";
 import { CLIFF_STYLES, CLIFF_WALL_MARGIN, CLIFF_WALL_RISE } from "./constants";
 
@@ -20,9 +20,10 @@ const isAffectedCell = (stroke: CliffRemovalStroke, cell: number, corners: Corne
   stroke.erased.has(cell) || corners.vertices.some(vertex => stroke.changed.has(vertex));
 
 /**
- * Whether a touched cell is a wall of the remaining tier: it keeps a lifted corner and its corner rise reaches the
- * Sheer rule (an existing wall keeps it down to the hysteresis rise). A new wall needs a corner on original ground
- * too (the tier's new edge); cells without any lift are ground again, so no wall stands on flat or natural ground.
+ * Whether a touched cell is a wall of the remaining tier: it keeps a lifted corner and its corner rise
+ * reaches the Sheer rule (an existing wall keeps it down to the hysteresis rise). A new wall needs a corner
+ * on original ground too (the tier's new edge); cells without any lift are ground again, so no wall stands
+ * on flat or natural ground.
  */
 const isRemainingWall = (world: WorldData, corners: Corners, wasWall: boolean) => {
   const lifted = corners.vertices.filter(vertex => isLiftedVertex(world.cliffLift, vertex)).length;
@@ -33,9 +34,9 @@ const isRemainingWall = (world: WorldData, corners: Corners, wasWall: boolean) =
 };
 
 /**
- * On stroke release: the walls and wall styles of the touched cells (plus the margin scan) in a fixed row-major
- * order. Walls of removed ground go, the remaining tier's new edge becomes wall with the stroke's style, walls that
- * remain keep theirs. Returns the scanned cells (empty when the stroke touched nothing).
+ * On stroke release: the walls and wall styles of the touched cells (plus the margin scan) in a fixed
+ * row-major order. Walls of removed ground go, the remaining tier's new edge becomes wall with the stroke's
+ * style, walls that remain keep theirs. Returns the scanned cells (empty when the stroke touched nothing).
  */
 export const updateCliffRemovalWalls = (world: WorldData, stroke: CliffRemovalStroke): CellRegion => {
   if (isRegionEmpty(stroke.region)) return stroke.region;
@@ -64,9 +65,10 @@ export const createCliffRemovalDabSculpt = (world: WorldData, stroke: CliffRemov
 });
 
 /**
- * The stroke's release as the batch's last job: the walls of the dabs' cells plus the margin are derived again and
- * the props the remaining tier's new walls would swallow move or go (cliff-wall-props.ts; a quarry rock without free
- * ground stays and the stroke reports it).
+ * The stroke's release as the batch's last job: the walls of the dabs' cells plus the margin are derived
+ * again and the stroke's footprint is cleared (cliff-footprint.ts: authored objects on the lowered ground
+ * or a new wall, the props the remaining tier's new walls would swallow; quarry rocks move aside when they
+ * can).
  */
 export const createCliffRemovalWallSculpt = (world: WorldData, stroke: CliffRemovalStroke,
   dabCells: CellRegion): TerrainSculpt => {
@@ -74,10 +76,9 @@ export const createCliffRemovalWallSculpt = (world: WorldData, stroke: CliffRemo
   return {
     apply: target => {
       const derived = updateCliffRemovalWalls(target, stroke);
-      const { removed, stuck } = isRegionEmpty(derived) || !target.cliffWall
-        ? { removed: [], stuck: [] }
-        : clearCliffWallProps(target, stroke.protectedVertices, derived);
-      if (stuck.length > 0) stroke.refusal ??= "quarryRock";
+      if (isRegionEmpty(derived)) return { cells, mineChanged: false, removed: [], waterChanged: false };
+      const { cleared, removed } = clearCliffFootprint(target, stroke.changed, derived);
+      stroke.cleared = cleared;
       return { cells, mineChanged: false, removed, waterChanged: false };
     },
     cells
