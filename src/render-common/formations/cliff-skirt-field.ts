@@ -389,8 +389,10 @@ const createSkirtLayer = (world: SkirtWorld, grid: SkirtGrid, parts: SkirtParts,
     const rampGap = nearRamp ? at(grid.rampGap, x, z) : RAMP_BLOCK_REACH[1];
     // a wall's end at a ramp is massive: its joints and blocks calm toward it (no flute reads as a cave there)
     const jointed = smoothstep(RAMP_JOINT_CALM[0], RAMP_JOINT_CALM[1], rampGap);
-    const face = faceOffset(x, y, z, rise, clamp((y - low) / shapeRise, 0, 1), clamp((lip - y) / shapeRise, 0, 1),
-      lip - y, lite, jointed);
+    // the face stands on its plinth up to where the drawn ground in front meets it (a ramp's ground over a buried foot)
+    const contact = grid.contact === grid.low ? low : at(grid.contact, x, z);
+    const face = faceOffset(x, y, z, rise, clamp((y - contact) / shapeRise, 0, 1),
+      clamp((lip - y) / shapeRise, 0, 1), lip - y, lite, jointed);
     // a narrow ledge's slab runs level to the next step's face (the ledge is rock there: cliff-skirt-steps.ts)
     const ledge = breakDistance < 0 ? ledgeAt(x, z) : 0;
     // beside a ramp the wall's end is a block: level and deep under its top, over the shoulder's lower ground

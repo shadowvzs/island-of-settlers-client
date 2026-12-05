@@ -1,5 +1,5 @@
 import {
-  type CliffCellTest, isCliffFaceCell, isRampRockCell, measureCliffDistance
+  type CliffCellTest, isCliffFaceCell, isOpenRampPoint, isRampRockCell, measureCliffDistance
 } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint, RAMP_CELL } from "../../shared/world/ramps";
@@ -37,6 +37,12 @@ export interface SkirtGrid {
   /** The face cells this grid's walls are made of (one step of nested tiers: cliff-skirt-steps.ts). */
   accepts: CliffCellTest;
   columns: number;
+  /**
+   * The level where the drawn ground in front of a face meets it, from which the face stands on its foot plinth: the
+   * foot (`low`, the same array when nothing raises it), or a ramp's own ground in front of a wall the ramp's shoulder
+   * buried (it keeps its heightfield over the wall's foot), so the face's relief never overhangs that ground.
+   */
+  contact: Float32Array;
   /**
    * Ground gradient averaged over WALL_RADIUS: across a wall it is the wall's own uphill direction and rise (the
    * skirt shifts the ground along it), on open ground it stays small.
@@ -162,7 +168,7 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
   const wallRadius = Math.round(WALL_RADIUS / SKIRT_GRID_STEP);
   const { gradientX, gradientZ } = createGradients(ground, columns, rows);
   const grid: SkirtGrid = {
-    accepts, columns, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rampGap: ground, rows,
+    accepts, columns, contact: ground, gradientX, gradientZ, ground, high: ground, lip: ground, low: ground, rampGap: ground, rows,
     signedTop: ground,
     topReach: ground,
     wallX: filterWindow(gradientX, columns, rows, wallRadius, MEAN),
@@ -175,7 +181,48 @@ export const createSkirtGrid = (world: CliffWorld, rect: SkirtRect, pad: number,
   const inward = signedTop.map(breakDistance => Math.max(0, -breakDistance));
   const topReach = filterWindow(inward, columns, rows, Math.round(TOP_REACH_RADIUS / SKIRT_GRID_STEP), MAX);
   const shaped = { ...grid, ...smoothLevels(grid, levels), signedTop, topReach };
-  return { ...shaped, lip: capLipByTop(world, shaped), rampGap: measureRampGaps(world, grid) };
+  return {
+    ...shaped, contact: readFaceContact(world, shaped, levels.rock), lip: capLipByTop(world, shaped),
+    rampGap: measureRampGaps(world, grid)
+  };
+};
+
+/** Break distance (cells) in front of a face where the ground it stands on is read: past its farthest foot plinth. */
+const CONTACT_BREAK = 1;
+/** Grid steps a contact's rise over the foot is spread and then averaged over (no step in the face's relief). */
+const CONTACT_SPREAD = 2;
+
+/**
+ * How far a ramp's own ground in front of a wall point stands over the foot (0 elsewhere): read past the face on the
+ * break distance's gradient, never over the lip.
+ */
+const readContactRise = (world: CliffWorld, grid: SkirtGrid, index: number) => {
+  const x = grid.x0 + (index % grid.columns) * SKIRT_GRID_STEP;
+  const z = grid.z0 + Math.floor(index / grid.columns) * SKIRT_GRID_STEP;
+  const [frontX, frontZ] = projectOnBreak(grid, x, z, CONTACT_BREAK);
+  if (!isOpenRampPoint(world, frontX, frontZ)) return 0;
+  const ground = Math.min(sampleSmooth(world, world.heights, frontX, frontZ), grid.high[index]!);
+  return Math.max(0, ground - grid.low[index]!);
+};
+
+/**
+ * The contact level (SkirtGrid.contact): a ramp rock wall reads its foot on the ground the ramp shaped (its `low`
+ * already), a buried wall's face stands on the ramp's ground in front of it. The rise is spread and averaged, so the
+ * face's plinth follows the ground smoothly; without a ramp's ground over a foot the grid keeps `low` itself.
+ */
+const readFaceContact = (world: CliffWorld, grid: SkirtGrid, rock: Uint8Array) => {
+  if (!world.rampCell) return grid.low;
+  const rise = new Float32Array(grid.low.length);
+  let raised = false;
+  for (let index = 0; index < rise.length; index += 1) {
+    if (rock[index] || grid.wallDistance[index]! >= SKIRT_WALL_SEARCH) continue;
+    rise[index] = readContactRise(world, grid, index);
+    raised ||= rise[index]! > 0;
+  }
+  if (!raised) return grid.low;
+  const spread = filterWindow(filterWindow(rise, grid.columns, grid.rows, CONTACT_SPREAD, MAX), grid.columns,
+    grid.rows, CONTACT_SPREAD, MEAN);
+  return grid.low.map((low, index) => low + spread[index]!);
 };
 
 /**
