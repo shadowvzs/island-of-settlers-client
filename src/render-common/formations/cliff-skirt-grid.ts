@@ -520,24 +520,25 @@ const ROCK_LEVEL_LIMIT = 6;
 /** Rise per walk step (ROCK_GRADIENT_STEP) the ground still climbs on a rock wall's step (RAMP_ROCK_DROP per cell). */
 const ROCK_STEP_RISE = 0.55;
 
-/** Whether a point lies on a ramp rock wall's cell (a tall fill's retaining step). */
-const isOnRampRock = (world: CliffWorld, x: number, z: number) => {
+/** Whether a point lies on a cliff's own face cell (not a ramp's rock): a tall fill's walk stops before it. */
+const isOnCliffFace = (world: CliffWorld, x: number, z: number) => {
   const cellX = Math.floor(x), cellZ = Math.floor(z);
-  if (cellX < 0 || cellZ < 0 || cellX >= world.cellsX || cellZ >= world.cellsZ) return false;
-  return isRampRockCell(world, cellZ * world.cellsX + cellX);
+  if (cellX < 0 || cellZ < 0 || cellX >= world.cellsX || cellZ >= world.cellsZ) return true;
+  const cell = cellZ * world.cellsX + cellX;
+  return isCliffFaceCell(world, cell) && !isRampRockCell(world, cell);
 };
 
 /**
  * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads along its steepest direction (ux, uz: up it):
- * ROCK_LEVEL_REACH away, or farther while the read still lies on the wall's rock and the step still climbs that way
- * (a tall fill keeps its full height instead of a two-cell slice; the walk never runs on into a cliff's own wall).
+ * ROCK_LEVEL_REACH away, or farther while the ground still climbs that way (a tall fill keeps its full height instead
+ * of a two-cell slice, down into the drawn ground's dip at its foot); the walk never runs on into a cliff's own wall.
  */
 const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readonly [number, number], rise: number) => {
   const at = (reach: number) => sampleSmooth(world, world.heights, x + ux * rise * reach, z + uz * rise * reach);
   let reach = ROCK_LEVEL_REACH, level = at(reach);
   while (reach < ROCK_LEVEL_LIMIT) {
     const further = reach + ROCK_GRADIENT_STEP;
-    if (!isOnRampRock(world, x + ux * rise * further, z + uz * rise * further)) break;
+    if (isOnCliffFace(world, x + ux * rise * further, z + uz * rise * further)) break;
     const next = at(further);
     if ((next - level) * rise < ROCK_STEP_RISE) break;
     [reach, level] = [further, next];
