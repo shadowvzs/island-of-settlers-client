@@ -155,3 +155,53 @@ export const showsHole = (scene: RayScene, origin: Vec3, direction: Vec3) => {
   const { drawn, nearest } = castRay(scene, origin, direction);
   return !drawn || drawn.distance > nearest!.distance + FOLD_DEPTH;
 };
+
+/** Where a probed scene's meshes end (cells): their outer open edges are no holes. */
+export interface ProbeRegion {
+  maxX: number;
+  maxZ: number;
+  minX: number;
+  minZ: number;
+}
+
+/** Step (world units) along a view ray at which it is checked to stay above the ground. */
+const AIR_STEP = 0.25;
+/** Depth (world units) under the ground from which a ray point counts as underground. */
+const AIR_SLACK = 0.5;
+/** Distance (world units) before the hit from which the ground check stops (the hit's own wall). */
+const AIR_STOP = 1.5;
+/** Margin (cells) inside a probe region's edge within which a back face is the region's own cut. */
+const REGION_MARGIN = 0.75;
+
+/**
+ * Hole gate for chunk-limited cliff and ramp scenes (owner gate method, 2026-12-07): like showsHole, but only a hole
+ * a real camera can see. A ray that runs underground before its first back face (a long probe ray's start buried in
+ * a tall plateau) and a back face at the probed chunks' own outer edge are probe artefacts, not holes: the plain
+ * count of showsHole over a tall ramp was almost all of them.
+ */
+export const showsOpenAirHole = (scene: RayScene, origin: Vec3, direction: Vec3,
+  groundAt: (x: number, z: number) => number, region: ProbeRegion) => {
+  const { drawn, nearest } = castRay(scene, origin, direction);
+  if (!nearest || (drawn && drawn.distance <= nearest.distance + FOLD_DEPTH)) return false;
+  const hitX = origin[0] + direction[0] * nearest.distance, hitZ = origin[2] + direction[2] * nearest.distance;
+  if (hitX < region.minX + REGION_MARGIN || hitX > region.maxX - REGION_MARGIN) return false;
+  if (hitZ < region.minZ + REGION_MARGIN || hitZ > region.maxZ - REGION_MARGIN) return false;
+  for (let distance = 0; distance < nearest.distance - AIR_STOP; distance += AIR_STEP) {
+    const x = origin[0] + direction[0] * distance, z = origin[2] + direction[2] * distance;
+    if (origin[1] + direction[1] * distance < groundAt(x, z) - AIR_SLACK) return false;
+  }
+  return true;
+};
+
+/** Least upward share of a triangle's normal from which it is ground, not a steep slope. */
+const STEEP_UPWARD = 0.5;
+
+/**
+ * Shard gate (owner gate method, 2026-12-07): whether the first drawn face along a view ray is a steep terrain
+ * triangle (indices below `terrainTriangles`), a stretched wall slope showing beside or under the rock. Count these
+ * over a cliff's area and view directions; a stretched-terrain fix must bring the count clearly down.
+ */
+export const showsSteepTerrain = (scene: RayScene, origin: Vec3, direction: Vec3, terrainTriangles: number) => {
+  const { drawn } = castRay(scene, origin, direction);
+  return drawn !== null && drawn.triangle < terrainTriangles && upwardOf(scene, drawn.triangle) < STEEP_UPWARD;
+};

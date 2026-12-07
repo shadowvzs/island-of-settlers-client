@@ -520,12 +520,25 @@ const ROCK_LEVEL_LIMIT = 6;
 /** Rise per walk step (ROCK_GRADIENT_STEP) the ground still climbs on a rock wall's step (RAMP_ROCK_DROP per cell). */
 const ROCK_STEP_RISE = 0.55;
 
-/** Whether a point lies on a cliff's own face cell (not a ramp's rock): a tall fill's walk stops before it. */
-const isOnCliffFace = (world: CliffWorld, x: number, z: number) => {
+/** Whether a point lies on a cliff's own wall cell (any style, not a ramp's rock): a fill's walk stops before it. */
+const isOnCliffWall = (world: CliffWorld, x: number, z: number) => {
   const cellX = Math.floor(x), cellZ = Math.floor(z);
   if (cellX < 0 || cellZ < 0 || cellX >= world.cellsX || cellZ >= world.cellsZ) return true;
   const cell = cellZ * world.cellsX + cellX;
-  return isCliffFaceCell(world, cell) && !isRampRockCell(world, cell);
+  return Boolean(world.cliffWall?.[cell]) && !isRampRockCell(world, cell);
+};
+
+/** Reach (cells) around a spot within which a cliff's own wall keeps a ramp rock wall at its two-cell read. */
+const CLIFF_JOIN_REACH = 4;
+
+/** Whether a cliff's own wall cell lies within CLIFF_JOIN_REACH of a spot (a fill's rock meeting a cliff wall). */
+export const isNearCliffWall = (world: CliffWorld, x: number, z: number) => {
+  for (let dz = -CLIFF_JOIN_REACH; dz <= CLIFF_JOIN_REACH; dz += 1) {
+    for (let dx = -CLIFF_JOIN_REACH; dx <= CLIFF_JOIN_REACH; dx += 1) {
+      if (isOnCliffWall(world, x + dx, z + dz)) return true;
+    }
+  }
+  return false;
 };
 
 /** The lowest heightfield corner of the cell under a point (the ground under the smoothing's dip at a wall's foot). */
@@ -548,7 +561,7 @@ const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readon
   let reach = ROCK_LEVEL_REACH, level = levelAt(reach);
   while (reach < ROCK_LEVEL_LIMIT) {
     const further = reach + ROCK_GRADIENT_STEP;
-    if (isOnCliffFace(world, ...pointAt(further))) break;
+    if (isOnCliffWall(world, ...pointAt(further))) break;
     const next = levelAt(further);
     if ((next - level) * rise < ROCK_STEP_RISE) break;
     [reach, level] = [further, next];
@@ -569,7 +582,10 @@ const readRockLevels = (world: CliffWorld, x: number, z: number) => {
   const gz = at(x, z + ROCK_GRADIENT_STEP) - at(x, z - ROCK_GRADIENT_STEP);
   const length = Math.hypot(gx, gz) || 1, ux = gx / length, uz = gz / length;
   const reachX = ux * ROCK_LEVEL_REACH, reachZ = uz * ROCK_LEVEL_REACH;
-  const down = at(x - reachX, z - reachZ) <= at(x + reachX, z + reachZ) ? -1 : 1;
+  const [behind, ahead] = [at(x - reachX, z - reachZ), at(x + reachX, z + reachZ)];
+  // where the fill's rock meets a cliff's own wall the two slabs join at the two-cell read
+  if (isNearCliffWall(world, x, z)) return [Math.min(behind, ahead), Math.max(behind, ahead)] as const;
+  const down = behind <= ahead ? -1 : 1;
   const foot = walkRockLevel(world, x, z, [ux * down, uz * down], -1);
   return [foot, walkRockLevel(world, x, z, [-ux * down, -uz * down], 1)] as const;
 };

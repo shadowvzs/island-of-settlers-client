@@ -7,7 +7,7 @@ import type { WorldData } from "../../shared/world/world-data";
 import {
   type CliffSkirtField, createCliffSkirtField, EDGE_DIP, LIP_OFFSET, SKIRT_BAND_FADE
 } from "../formations/cliff-skirt-field";
-import { isTopGround, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
+import { isNearCliffWall, isTopGround, sampleSkirtGrid, type SkirtGrid } from "../formations/cliff-skirt-grid";
 import { findNarrowLedge } from "../formations/cliff-skirt-steps";
 import { smoothstep } from "../formations/sdf-math";
 import type { VertexRegion } from "./face-upright";
@@ -156,13 +156,14 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
   /**
    * Whether a vertex on a ramp rock wall borders a ramp's own ground at the wall's foot (a ramp leg running along a
    * retaining wall): that ground never moves, so the vertex lies down on the foot under the slab, or the step's slope
-   * between them would stand out of the face under the rock.
+   * between them would stand out of the face under the rock. Where the fill's rock joins a cliff's own wall the
+   * ground keeps the plain wall's shaping.
    */
   const isOverRampFoot = (x: number, z: number, footTop: number) => isOnRampRockCell(world, x, z) &&
     NEIGHBOURS.some(([dx, dz]) => {
       const nx = x + dx * spacing, nz = z + dz * spacing;
       return sampleSmooth(world, world.heights, nx, nz) <= footTop && isOpenRampPoint(world, nx, nz);
-    });
+    }) && !isNearCliffWall(world, x, z);
   const placeOf = (x: number, z: number, groundY: number, low: number, high: number): VertexPlace => {
     if (isTopAt(x, z, groundY, low, high)) return isRim(x, z, low, high) ? "rim" : "top";
     const footTop = low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE);
