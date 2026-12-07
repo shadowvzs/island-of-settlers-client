@@ -25,6 +25,13 @@ export const RAMP_GRADED_STEP = RAMP_SHOULDER.grade * RAMP_SHOULDER.maxReach;
  */
 export const RAMP_WALL_SHOULDER = Object.freeze({ radius: 2, reach: 1.5 } as const);
 
+/**
+ * Widest slot (cells) of lower-tier ground between a ramp's raised side and a higher tier across from it, each a rock
+ * face, that the ramp closes (owner 2026-12-05): ground boxed in that narrowly would stand as a dark crevice between
+ * two rock faces (ramp-slot.ts).
+ */
+export const RAMP_SLOT_WIDTH = 2;
+
 /** Least drop (height units) from a ramp's top to its foot, and least lift difference: half a cliff level. */
 export const RAMP_MIN_DROP = CLIFF_LEVEL_HEIGHT / 2;
 

@@ -30,7 +30,7 @@ const RAY_STEPS = { axis: 8, diagonal: 6 } as const;
 /** Rays of the eight a pocket's vertex has blocked by the ramp or by ground at least as high as its fill. */
 const POCKET_BLOCKED_RAYS = 6;
 /** Least rise (world units) of a shoulder vertex that blocks a ray (a shoulder's faint fringe far out does not). */
-const BLOCKING_RISE = 0.15;
+export const BLOCKING_RISE = 0.15;
 /** Cosine of the least turn between a pocket's legs: 60 degrees (a straight ramp's corner by its plateau is none). */
 const BEND_COSINE = 0.5;
 /** Smoothing passes over the fill's heights (the nearest leg's target steps where the nearer leg changes). */
@@ -45,7 +45,7 @@ const PLATEAU_GRADE_REACH = 3;
 const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
 
 /** The vertex `steps` along a direction from a vertex, or -1 off the window. */
-const stepVertex = (grid: PocketGrid, vertex: number, [dx, dz]: readonly [number, number], steps: number) => {
+export const stepVertex = (grid: PocketGrid, vertex: number, [dx, dz]: readonly [number, number], steps: number) => {
   const x = (vertex % grid.stride) + dx * steps, z = Math.floor(vertex / grid.stride) + dz * steps;
   if (x < 0 || z < 0 || x >= grid.stride || z >= grid.rows) return -1;
   return z * grid.stride + x;

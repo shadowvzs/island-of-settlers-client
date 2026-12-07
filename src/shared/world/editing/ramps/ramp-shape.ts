@@ -11,6 +11,7 @@ import {
 } from "./ramp-path";
 import { fillBendPockets, type PocketGrid, type PocketRamp } from "./ramp-pocket";
 import { createDropProfile, getDropShare, type RampDropProfile } from "./ramp-profile";
+import { bankSlots, closeSlots, findSlots } from "./ramp-slot";
 import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
 
 /**
@@ -38,6 +39,8 @@ export interface RampShape {
   fills: Set<number>;
   /** Corner range rise of every surface cell (window cells): the slope heat map. */
   rises: Map<number, number>;
+  /** Window vertices its slot handling (ramp-slot.ts) raised visibly: the editor warns. */
+  slots: number;
 }
 
 /** Mean Cliff brush lift of a world cell's corners (which tier the cell lies on). */
@@ -97,13 +100,17 @@ const getShoulderReach = (step: number, wall: number) => {
   return Math.min(reach, RAMP_WALL_SHOULDER.reach + (reach - RAMP_WALL_SHOULDER.reach) * nearWall);
 };
 
-/** Distance (cells) from a window vertex to the nearest wall cell (shown or hidden), at most the wall radius. */
-const measureWallDistance = (window: RampWindow, vertexX: number, vertexZ: number) => {
+/**
+ * Distance (cells) from a window vertex to the nearest wall cell (shown or hidden), at most the wall radius; walls
+ * facing the ramp across a slot do not count.
+ */
+const measureWallDistance = (window: RampWindow, vertexX: number, vertexZ: number,
+  slotCells: ReadonlySet<number>) => {
   const columns = window.stride - 1, rows = window.walls.length / columns, reach = RAMP_WALL_SHOULDER.radius;
   let best: number = reach;
   for (let z = Math.max(0, vertexZ - reach - 1); z <= Math.min(rows - 1, vertexZ + reach); z += 1) {
     for (let x = Math.max(0, vertexX - reach - 1); x <= Math.min(columns - 1, vertexX + reach); x += 1) {
-      if (window.walls[z * columns + x] === 0) continue;
+      if (window.walls[z * columns + x] === 0 || slotCells.has(z * columns + x)) continue;
       const dx = Math.max(x - vertexX, 0, vertexX - x - 1), dz = Math.max(z - vertexZ, 0, vertexZ - z - 1);
       best = Math.min(best, Math.hypot(dx, dz));
     }
@@ -118,6 +125,12 @@ interface ShapeContext {
   line: RampCentreline;
   /** The Cliff brush lift of a window vertex (0 without cliffs). */
   readLift: (vertex: number) => number;
+  /** Window cells around a slot the ramp boxed in against a higher tier (ramp-slot.ts, findSlots). */
+  slotCells: ReadonlySet<number>;
+  /** Window vertices in such a slot. */
+  slotVertices: ReadonlySet<number>;
+  /** Whether the shoulder grades past a higher tier too (the warning's reference shape, countSlotFills). */
+  seesPastTiers?: boolean;
 }
 
 /**
@@ -202,6 +215,42 @@ const readShoulderGround = (ground: number, legs: LegPair | null, edge: number) 
 /** Distance (world units) from the centreline within which the ramp shapes the ground: surface and shoulder. */
 const getShapeReach = (context: ShapeContext) => context.halfWidth + SURFACE_EDGE + RAMP_SHOULDER.maxReach;
 
+/** Sample spacing (cells) along a sight line over the tiers (past an end back to its corner; to the ramp). */
+const END_SIGHT_STEP = 0.5;
+
+/** The Cliff brush lift at a window point (cells from the window's corner), bilinear between its cell's corners. */
+const sampleLift = (context: ShapeContext, window: RampWindow, x: number, z: number) => {
+  const rows = window.heights.length / window.stride;
+  const cellX = Math.min(window.stride - 2, Math.floor(x)), cellZ = Math.min(rows - 2, Math.floor(z));
+  const corner = cellZ * window.stride + cellX, fx = x - cellX, fz = z - cellZ;
+  const near = context.readLift(corner) + (context.readLift(corner + 1) - context.readLift(corner)) * fx;
+  const far = context.readLift(corner + window.stride) +
+    (context.readLift(corner + window.stride + 1) - context.readLift(corner + window.stride)) * fx;
+  return near + (far - near) * fz;
+};
+
+/** Least run (cells) of higher tier on the line from a vertex to the ramp that hides the vertex behind it. */
+const BEHIND_TIER_RUN = 3;
+
+/**
+ * Whether a higher tier (half a level over a vertex's own) stands between a window vertex and the ramp's walkable
+ * edge, over at least BEHIND_TIER_RUN of the line to its nearest centreline point (owner 2026-12-05): ground behind a
+ * plateau's far wall is no shoulder's (a line grazing a tier's corner still sees the ramp).
+ */
+const isBehindTier = (context: ShapeContext, window: RampWindow, vertex: number, point: { x: number; z: number },
+  near: CentrelineProjection) => {
+  const length = near.distance - context.halfWidth - SURFACE_EDGE;
+  const lift = context.readLift(vertex) + RAMP_MIN_DROP - RAMP_CHANGE_EPSILON;
+  const dx = (near.x! - point.x) / near.distance, dz = (near.z! - point.z) / near.distance;
+  let run = 0;
+  for (let travelled = END_SIGHT_STEP; travelled < length; travelled += END_SIGHT_STEP) {
+    const x = point.x + dx * travelled - window.region.minX, z = point.z + dz * travelled - window.region.minZ;
+    run = sampleLift(context, window, x, z) >= lift ? run + END_SIGHT_STEP : 0;
+    if (run >= BEHIND_TIER_RUN) return true;
+  }
+  return false;
+};
+
 /** The ramp's height for a window vertex at (x, z) nearest `near`, or null where it leaves the ground as it is. */
 const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, x: number, z: number,
   near: CentrelineProjection) => {
@@ -212,10 +261,12 @@ const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, 
   if (graded !== null) return graded;
   const target = readTarget(context, along);
   if (distance <= edge) return target;
+  const seesRamp = context.seesPastTiers || context.slotVertices.has(vertex);
+  if (!seesRamp && isBehindTier(context, window, vertex, { x, z }, near)) return null;
   const between = readShoulderGround(window.heights[vertex]!, legs, edge);
   const ground = between ?? window.heights[vertex]!;
   const reach = getShoulderReach(target - ground,
-    measureWallDistance(window, vertex % window.stride, Math.floor(vertex / window.stride)));
+    measureWallDistance(window, vertex % window.stride, Math.floor(vertex / window.stride), context.slotCells));
   if (distance >= edge + reach) return between;
   return target + (ground - target) * smoothstep01((distance - edge) / reach);
 };
@@ -236,20 +287,6 @@ type PastEnd = ReturnType<typeof readPastEnd>;
 /** Whether a window vertex lies on a tier at least half a level below an end's. */
 const isBelowEndTier = (context: ShapeContext, end: PastEnd, vertex: number) =>
   end.lift - context.readLift(vertex) >= RAMP_MIN_DROP - RAMP_CHANGE_EPSILON;
-
-/** Sample spacing (cells) along the line from a point past an end back to the end's corner. */
-const END_SIGHT_STEP = 0.5;
-
-/** The Cliff brush lift at a window point (cells from the window's corner), bilinear between its cell's corners. */
-const sampleLift = (context: ShapeContext, window: RampWindow, x: number, z: number) => {
-  const rows = window.heights.length / window.stride;
-  const cellX = Math.min(window.stride - 2, Math.floor(x)), cellZ = Math.min(rows - 2, Math.floor(z));
-  const corner = cellZ * window.stride + cellX, fx = x - cellX, fz = z - cellZ;
-  const near = context.readLift(corner) + (context.readLift(corner + 1) - context.readLift(corner)) * fx;
-  const far = context.readLift(corner + window.stride) +
-    (context.readLift(corner + window.stride + 1) - context.readLift(corner + window.stride)) * fx;
-  return near + (far - near) * fz;
-};
 
 /**
  * Whether the ground from a point past an end back towards the end's corner (up to a cell short of it) lies below the
@@ -342,7 +379,7 @@ const shapeEndShoulders = (context: ShapeContext, window: RampWindow, heights: M
 
 /**
  * The new heights of the window's vertices the ramp moves, the inside of its bends filled, the shoulders past its
- * ends graded onto a lower tier, and the cells with a corner the fill raised.
+ * ends graded onto a lower tier, the cells with a corner the fill raised and the shaped grid (the slot test reads it).
  */
 const shapeHeights = (context: ShapeContext, window: RampWindow) => {
   const heights = new Map<number, number>(), count = window.heights.length, reach = getShapeReach(context);
@@ -371,10 +408,57 @@ const shapeHeights = (context: ShapeContext, window: RampWindow) => {
   for (const [vertex, fill] of fillBendPockets(grid, createPocketRamp(context, window))) {
     if (fill <= (heights.get(vertex) ?? window.heights[vertex]!) + RAMP_CHANGE_EPSILON) continue;
     heights.set(vertex, fill);
+    grid.shaped[vertex] = fill;
     for (const cell of listVertexCells(window, vertex)) fills.add(cell);
   }
   shapeEndShoulders(context, window, heights, pastEnds);
-  return { fills, heights };
+  for (const { vertex } of pastEnds) grid.shaped[vertex] = heights.get(vertex) ?? window.heights[vertex]!;
+  return { fills, grid, heights };
+};
+
+/** Shaping rounds that let the shoulder grade at full reach against walls across a slot it boxed in. */
+const SLOT_ROUNDS = 2;
+
+/**
+ * How many window vertices the slot handling raised by half a level or more over the ramp shaped without it (and
+ * without the stop behind a higher tier, whose slots it fills back): a slot it filled or a wall it took in. The editor
+ * warns; smaller moves of the shoulder around them do not show.
+ */
+const countSlotFills = (context: ShapeContext, window: RampWindow, shaped: Float32Array) => {
+  const open = shapeHeights({ ...context, seesPastTiers: true }, window).grid.shaped;
+  let raised = 0;
+  for (let vertex = 0; vertex < shaped.length; vertex += 1) {
+    if (shaped[vertex]! - open[vertex]! >= RAMP_MIN_DROP) raised += 1;
+  }
+  return raised;
+};
+
+/**
+ * The shaped heights with no slot boxed in between the ramp and a higher tier's wall (owner 2026-12-05: no crevice
+ * between two rock faces): where a round leaves one, the next shapes again with the walls around it not shortening
+ * the shoulder (it grades up against them) and a graded slot vertex beside the tier banks up to it; a slot still left
+ * (a retaining step too high to grade) closes to its lower rim. `slots` counts the vertices this visibly raised.
+ */
+const shapeWithoutSlots = (context: ShapeContext, window: RampWindow) => {
+  const plainContext = context;
+  let shaped = shapeHeights(context, window);
+  for (let round = 0; round < SLOT_ROUNDS; round += 1) {
+    const found = findSlots({ ...shaped.grid, readLift: context.readLift }, RAMP_WALL_SHOULDER.radius);
+    const cells = [...found.cells].filter(cell => window.walls[cell] !== 0 && !context.slotCells.has(cell));
+    const vertices = [...found.vertices].filter(vertex => !context.slotVertices.has(vertex));
+    if (cells.length === 0 && vertices.length === 0) break;
+    context = {
+      ...context,
+      slotCells: new Set([...context.slotCells, ...cells]),
+      slotVertices: new Set([...context.slotVertices, ...vertices])
+    };
+    shaped = shapeHeights(context, window);
+  }
+  const slotGrid = { ...shaped.grid, readLift: context.readLift };
+  for (const [vertex, height] of bankSlots(slotGrid, context.slotVertices)) shaped.heights.set(vertex, height);
+  for (const [vertex, height] of closeSlots(slotGrid)) shaped.heights.set(vertex, height);
+  const slots = context.slotVertices.size === 0 ? 0 : countSlotFills(plainContext, window, slotGrid.shaped);
+  return { ...shaped, slots };
 };
 
 /** Surface cells (centre on the walkable width), shoulder cells (a corner moved) and each surface cell's rise. */
@@ -411,7 +495,7 @@ const findShapeRefusal = (world: WorldData, window: RampWindow, shape: Omit<Ramp
 };
 
 const refusedShape = (refusal: EditRefusal, drop = 0): RampShape =>
-  ({ cells: new Map(), drop, fills: new Set(), heights: new Map(), refusal, rises: new Map() });
+  ({ cells: new Map(), drop, fills: new Set(), heights: new Map(), refusal, rises: new Map(), slots: 0 });
 
 /**
  * One ramp shaped over the window's current ground (the ground without ramps, or with the ramps before it in the
@@ -427,9 +511,11 @@ export const shapeRamp = (world: WorldData, window: RampWindow, ramp: RampParams
   const profile = createDropProfile(line, ramp.profile, ramp.landing, ramp.width);
   if (profile.slope <= 1) return refusedShape("rampSteep", drop);
   const readLift = (vertex: number) => world.cliffLift?.[toWorldVertex(world, window, vertex)] ?? 0;
-  const context: ShapeContext = { drop: profile, ends, halfWidth: ramp.width / 2, line, readLift };
-  const { fills, heights } = shapeHeights(context, window);
-  const shape = { drop, fills, heights, ...classifyCells(context, window, heights) };
+  const context: ShapeContext = {
+    drop: profile, ends, halfWidth: ramp.width / 2, line, readLift, slotCells: new Set(), slotVertices: new Set()
+  };
+  const { fills, heights, slots } = shapeWithoutSlots(context, window);
+  const shape = { drop, fills, heights, slots, ...classifyCells(context, window, heights) };
   return { ...shape, refusal: findShapeRefusal(world, window, shape, isProtected) };
 };
 

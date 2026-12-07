@@ -85,8 +85,8 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
   };
 
   /**
-   * Applies a ramp list change as one undo step, then reports what it cleared off its ground and land the
-   * starts still cannot reach.
+   * Applies a ramp list change as one undo step, then reports what it cleared off its ground, land the starts still
+   * cannot reach and a slot it left beside another cliff (filled).
  */
   const write = (after: RampParams[], doneHint: EditorText, checked = false) => {
     const before = listRamps(world);
@@ -100,7 +100,8 @@ export const createRampEditor = (world: WorldData, store: EditorStore, history: 
     history.endStroke();
     render();
     const count = countUnreachableBuildable(world);
-    const done = count === 0 ? doneHint : editorMessage(M.ramps.hints.unreachable, { count });
+    const reached = count === 0 ? doneHint : editorMessage(M.ramps.hints.unreachable, { count });
+    const done = sculpt.hasSlots() ? editorMessage(M.ramps.hints.slotFilled, { done: reached }) : reached;
     store.setHint(withClearedNotice(done, sculpt.getCleared()));
     return true;
   };

@@ -2250,6 +2250,10 @@ export const MAP_EDITOR_MESSAGES = {
       }),
       limit: msg({ id: "mapEditor.ramps.hints.limit", message: "The map already has the most ramps it can hold." }),
       removed: msg({ id: "mapEditor.ramps.hints.removed", message: "Ramp deleted." }),
+      slotFilled: msg({
+        id: "mapEditor.ramps.hints.slotFilled",
+        message: "{done} The ramp left a gap narrower than 2 cells beside another cliff; it was filled automatically."
+      }),
       unreachable: msg({
         id: "mapEditor.ramps.hints.unreachable",
         message: "Ramp applied. {count} buildable cells still cannot be reached from the start."
