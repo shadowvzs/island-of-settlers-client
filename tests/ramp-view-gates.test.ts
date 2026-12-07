@@ -55,13 +55,14 @@ const probeSpot = (world: WorldData, spot: readonly [number, number]) => {
 /**
  * Probed spots of the switchback16 layout with their most holes and shards (measured 2026-12-07 with the tall-fill
  * retaining walls; master 83ac604 before them: slot 24/27 holes and 1180 shards, wall 2/2 and 500, bend 11/7 and
- * 8538, one ray fewer each: the fixture's cut north edge and a lite slit at 186, 107). A change of the cliff skirt or
- * upright must stay at or under them.
+ * 8538, one ray fewer each: the fixture's cut north edge and a lite slit at 186, 107). The shard bounds were raised
+ * from 801, 398 and 8254 when a walked lip stopped standing on the smoothing's overshoot past a wall's edge (the
+ * captures read better). A change of the cliff skirt or upright must stay at or under them.
  */
 const GATES = [
-  { fullHoles: 13, liteHoles: 13, name: "hairpin slot", shards: 801, spot: [200, 80] },
-  { fullHoles: 0, liteHoles: 0, name: "tall hairpin wall", shards: 398, spot: [200, 60] },
-  { fullHoles: 12, liteHoles: 8, name: "diagonal bend", shards: 8254, spot: [174, 105] }
+  { fullHoles: 13, liteHoles: 13, name: "hairpin slot", shards: 815, spot: [200, 80] },
+  { fullHoles: 0, liteHoles: 0, name: "tall hairpin wall", shards: 408, spot: [200, 60] },
+  { fullHoles: 12, liteHoles: 8, name: "diagonal bend", shards: 8256, spot: [174, 105] }
 ] as const;
 
 describe("ramp view gates (switchback16 layout)", () => {
