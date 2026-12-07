@@ -541,12 +541,16 @@ export const isNearCliffWall = (world: CliffWorld, x: number, z: number) => {
   return false;
 };
 
-/** The lowest heightfield corner of the cell under a point (the ground under the smoothing's dip at a wall's foot). */
-const readCellFloor = (world: CliffWorld, x: number, z: number) => {
+/**
+ * The lowest (rise -1) or highest (rise 1) heightfield corner of the cell under a point: the ground under the
+ * smoothing's dip at a wall's foot, or over its overshoot at a wall's lip.
+ */
+const readCellBound = (world: CliffWorld, x: number, z: number, rise: number) => {
   const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
   const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
   const stride = world.cellsX + 1, corner = cellZ * stride + cellX, heights = world.heights;
-  return Math.min(heights[corner]!, heights[corner + 1]!, heights[corner + stride]!, heights[corner + stride + 1]!);
+  const corners = [heights[corner]!, heights[corner + 1]!, heights[corner + stride]!, heights[corner + stride + 1]!];
+  return rise > 0 ? Math.max(...corners) : Math.min(...corners);
 };
 
 /** The highest heightfield corner of the cell under a point and its eight neighbours (a wall cell's own rise). */
@@ -564,8 +568,8 @@ const readAroundTop = (world: CliffWorld, x: number, z: number) => {
 /**
  * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads from a spot on it the way (ux, uz) that side
  * lies: ROCK_LEVEL_REACH away, or farther while the ground still falls or climbs that way, so a tall fill keeps its
- * full height instead of a two-cell slice. The walk never runs on into a cliff's own wall, and a foot it followed
- * stays on the heightfield's floor there (not in the smoothing's dip before the step).
+ * full height instead of a two-cell slice. The walk never runs on into a cliff's own wall, and a level it followed
+ * stays within the heightfield's corners there (not in the smoothing's dip before a step or its overshoot past one).
  */
 const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readonly [number, number], rise: number) => {
   const pointAt = (reach: number) => [x + ux * reach, z + uz * reach] as const;
@@ -578,8 +582,9 @@ const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readon
     if ((next - level) * rise < ROCK_STEP_RISE) break;
     [reach, level] = [further, next];
   }
-  if (rise > 0 || reach === ROCK_LEVEL_REACH) return level;
-  return Math.max(level, readCellFloor(world, ...pointAt(reach)));
+  if (reach === ROCK_LEVEL_REACH) return level;
+  const bound = readCellBound(world, ...pointAt(reach), rise);
+  return rise > 0 ? Math.min(level, bound) : Math.max(level, bound);
 };
 
 /** Whether the ground dips over RAMP_ROCK_DROP under a spot's own on the way (ux, uz) to its two-cell read. */
@@ -635,7 +640,47 @@ const readWallLevels = (world: CliffWorld, grid: SkirtGrid, ground: Float32Array
       ? readRockLevels(world, clampToCell(x, cell[0]), clampToCell(z, cell[1]))
       : levelsOf(world, cell[0], cell[1]);
   }
-  return { high, low, rock };
+  return { high: dropRockSpecks(grid, high, rock), low, rock };
+};
+
+/** Neighbours (of eight) a ramp rock point's lip must stand apart from, all the same way, to be a speck. */
+const SPECK_NEIGHBOURS = 7;
+
+/**
+ * A ramp rock wall's lips without specks: a point (or a pair) whose read stands over LEVEL_STEP_LIMIT apart from
+ * nearly all its neighbours, the same way, while those agree on one level, takes their median. Such a read (a corner
+ * where the steepest way points along the wall) is no tier step, which always has a side of its own level, and the
+ * smoothing keeps it sharp: a notch in the slab's top, with the terrain's upright standing a flap out of the ground
+ * over it. Where the neighbours themselves span tiers (a hairpin's slot between two walls) every read stays.
+ */
+const dropRockSpecks = (grid: SkirtGrid, values: Float32Array, rock: Uint8Array) => {
+  const { columns, rows } = grid, result = Float32Array.from(values), around: number[] = [];
+  for (let row = 1; row < rows - 1; row += 1) for (let column = 1; column < columns - 1; column += 1) {
+    const index = row * columns + column;
+    if (!rock[index]) continue;
+    readAround(values, index, columns, around);
+    if (!isSpeck(values[index]!, around)) continue;
+    result[index] = (around[3]! + around[4]!) / 2;
+  }
+  return result;
+};
+
+/** The eight neighbours' values of a grid point into `around`, sorted. */
+const readAround = (values: Float32Array, index: number, columns: number, around: number[]) => {
+  around.length = 0;
+  for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
+    if (dx !== 0 || dz !== 0) around.push(values[index + dz * columns + dx]!);
+  }
+  around.sort((first, second) => first - second);
+};
+
+/** Whether a level stands apart from SPECK_NEIGHBOURS of its sorted neighbours one way, and those agree on a level. */
+const isSpeck = (centre: number, around: readonly number[]) => {
+  const over = around.filter(value => value - centre > LEVEL_STEP_LIMIT).length;
+  const under = around.filter(value => centre - value > LEVEL_STEP_LIMIT).length;
+  if (Math.max(over, under) < SPECK_NEIGHBOURS) return false;
+  const spread = Math.min(around[6]! - around[0]!, around[7]! - around[1]!);
+  return spread <= LEVEL_STEP_LIMIT;
 };
 
 /**
