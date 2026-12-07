@@ -528,36 +528,50 @@ const isOnCliffFace = (world: CliffWorld, x: number, z: number) => {
   return isCliffFaceCell(world, cell) && !isRampRockCell(world, cell);
 };
 
+/** The lowest heightfield corner of the cell under a point (the ground under the smoothing's dip at a wall's foot). */
+const readCellFloor = (world: CliffWorld, x: number, z: number) => {
+  const cellX = Math.min(world.cellsX - 1, Math.max(0, Math.floor(x)));
+  const cellZ = Math.min(world.cellsZ - 1, Math.max(0, Math.floor(z)));
+  const stride = world.cellsX + 1, corner = cellZ * stride + cellX, heights = world.heights;
+  return Math.min(heights[corner]!, heights[corner + 1]!, heights[corner + stride]!, heights[corner + stride + 1]!);
+};
+
 /**
- * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads along its steepest direction (ux, uz: up it):
- * ROCK_LEVEL_REACH away, or farther while the ground still climbs that way (a tall fill keeps its full height instead
- * of a two-cell slice, down into the drawn ground's dip at its foot); the walk never runs on into a cliff's own wall.
+ * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads from a spot on it the way (ux, uz) that side
+ * lies: ROCK_LEVEL_REACH away, or farther while the ground still falls or climbs that way, so a tall fill keeps its
+ * full height instead of a two-cell slice. The walk never runs on into a cliff's own wall, and a foot it followed
+ * stays on the heightfield's floor there (not in the smoothing's dip before the step).
  */
 const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readonly [number, number], rise: number) => {
-  const at = (reach: number) => sampleSmooth(world, world.heights, x + ux * rise * reach, z + uz * rise * reach);
-  let reach = ROCK_LEVEL_REACH, level = at(reach);
+  const pointAt = (reach: number) => [x + ux * reach, z + uz * reach] as const;
+  const levelAt = (reach: number) => sampleSmooth(world, world.heights, ...pointAt(reach));
+  let reach = ROCK_LEVEL_REACH, level = levelAt(reach);
   while (reach < ROCK_LEVEL_LIMIT) {
     const further = reach + ROCK_GRADIENT_STEP;
-    if (isOnCliffFace(world, x + ux * rise * further, z + uz * rise * further)) break;
-    const next = at(further);
+    if (isOnCliffFace(world, ...pointAt(further))) break;
+    const next = levelAt(further);
     if ((next - level) * rise < ROCK_STEP_RISE) break;
     [reach, level] = [further, next];
   }
-  return level;
+  if (rise > 0 || reach === ROCK_LEVEL_REACH) return level;
+  return Math.max(level, readCellFloor(world, ...pointAt(reach)));
 };
 
 /**
  * A ramp rock wall's foot and lip at a spot on it: the ground down and up its steepest direction (a retaining wall's
  * top follows the ramp down its leg; a cell's corners, or a ring that also reads up the leg, would step it cell by
- * cell).
+ * cell). The lower of the two reads ROCK_LEVEL_REACH away is the foot's side (at a corner the gradient may point
+ * past it), and each read walks on only away from the other.
  */
 const readRockLevels = (world: CliffWorld, x: number, z: number) => {
   const at = (px: number, pz: number) => sampleSmooth(world, world.heights, px, pz);
   const gx = at(x + ROCK_GRADIENT_STEP, z) - at(x - ROCK_GRADIENT_STEP, z);
   const gz = at(x, z + ROCK_GRADIENT_STEP) - at(x, z - ROCK_GRADIENT_STEP);
   const length = Math.hypot(gx, gz) || 1, ux = gx / length, uz = gz / length;
-  const [first, second] = [walkRockLevel(world, x, z, [ux, uz], -1), walkRockLevel(world, x, z, [ux, uz], 1)];
-  return [Math.min(first, second), Math.max(first, second)] as const;
+  const reachX = ux * ROCK_LEVEL_REACH, reachZ = uz * ROCK_LEVEL_REACH;
+  const down = at(x - reachX, z - reachZ) <= at(x + reachX, z + reachZ) ? -1 : 1;
+  const foot = walkRockLevel(world, x, z, [ux * down, uz * down], -1);
+  return [foot, walkRockLevel(world, x, z, [-ux * down, -uz * down], 1)] as const;
 };
 
 const clampToCell = (value: number, cell: number) => Math.min(cell + 1, Math.max(cell, value));
