@@ -343,6 +343,20 @@ const lockRampEnds = (lock: Uint8Array, position: Float32Array, world: WorldData
   }
 };
 
+/**
+ * Locks the detailed slab's up-facing vertices over a ramp's cells (the rock top under its shoulders): High's
+ * simplification runs over the whole chunk, so without them a change anywhere in it re-cuts the top there, and a
+ * stretched triangle carries the meadow's layer across the shoulder's soil.
+ */
+const lockRampTops = (lock: Uint8Array, mesh: SdfMesh, world: WorldData) => {
+  if (!world.rampCell) return;
+  const { normal, position } = mesh;
+  for (let vertex = 0; vertex < lock.length; vertex += 1) {
+    if (normal[vertex * 3 + 1]! < TOP_FACING) continue;
+    if (isRampPoint(world, position[vertex * 3]!, position[vertex * 3 + 2]!)) lock[vertex] = 1;
+  }
+};
+
 /** One meshed, cut and baked part of a chunk's skirt (the detailed or the lite slab). */
 const meshSkirtPart = (field: CliffSkirtField, terrain: RockTerrain, rect: SkirtRect, lite: boolean,
   layerAt: GroundLayerAt, drawnTop: DrawnTop) => {
@@ -515,6 +529,7 @@ export const buildCliffSkirtMesh = (world: WorldData, terrain: RockTerrain, rect
   const detailed = meshSkirtPart(field, terrain, rect, false, layerAt, drawnTop);
   const coarse = meshSkirtPart(field, terrain, rect, true, layerAt, drawnTop);
   lockRampEnds(coarse.lock, coarse.mesh.position, world);
+  lockRampTops(detailed.lock, detailed.mesh, world);
   if (detailed.mesh.index.length === 0 || coarse.mesh.index.length === 0) return null;
   const { lock, mesh } = detailed;
   // even triangles: a sliver folded over on the level top would show as a pinhole

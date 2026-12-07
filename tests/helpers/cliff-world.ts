@@ -172,3 +172,51 @@ export const turnLeftWorld = () => {
   applyRamps(world, state, [{ ...DEFAULT_RAMP, ...ramp, id: 1, path }]);
   return world;
 };
+
+/** A ramp review layout's plateau and ramp (tests/fixtures/ramp-slot-*.json): its lifts, walls and laid ramp. */
+export interface SlotFixture {
+  cliffLift: number[][];
+  cliffStyle: number[][];
+  cliffWall: number[][];
+  ground: number;
+  origin: [number, number];
+  ramp: RampParams;
+}
+
+export const readSlotFixture = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8")) as SlotFixture;
+
+/** A fixture's plateau on a flat world of `size` cells (no ramp yet). */
+export const createSlotWorld = (fixture: SlotFixture, size = 128) => {
+  const world = flatWorld(size), stride = world.cellsX + 1, [originX, originZ] = fixture.origin;
+  world.heights.fill(fixture.ground);
+  world.cliffLift = new Float32Array(world.heights.length);
+  world.cliffWall = new Uint8Array(world.cellsX * world.cellsZ);
+  world.cliffStyle = new Uint8Array(world.cellsX * world.cellsZ);
+  fixture.cliffLift.forEach((row, dz) => row.forEach((lift, dx) => {
+    const vertex = (originZ + dz) * stride + originX + dx;
+    world.cliffLift![vertex] = lift;
+    world.heights[vertex] = fixture.ground + lift;
+  }));
+  fixture.cliffWall.forEach((row, dz) => row.forEach((wall, dx) => {
+    const cell = (originZ + dz) * world.cellsX + originX + dx;
+    world.cliffWall![cell] = wall;
+    world.cliffStyle![cell] = fixture.cliffStyle[dz]![dx]!;
+  }));
+  return world;
+};
+
+/** Map size (cells) of the ramp review's layout island. */
+const LAYOUT_ISLAND_SIZE = 320;
+
+/**
+ * The ramp review's switchback16 layout replayed (switchback16-w24, its seed): the +16 terraced hill and the width-24
+ * switchback down it, with its tall rock fills and the narrow slot at its middle hairpin.
+ */
+export const switchback16World = () => {
+  const fixture = readSlotFixture("ramp-slot-switchback16");
+  const world = createSlotWorld(fixture, LAYOUT_ISLAND_SIZE);
+  world.seed = REVIEW_LAYOUT_SEED;
+  applyRamps(world, createTerrainEditState(), [fixture.ramp]);
+  return world;
+};

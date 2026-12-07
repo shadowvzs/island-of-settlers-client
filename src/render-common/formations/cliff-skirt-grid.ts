@@ -1,5 +1,5 @@
 import {
-  type CliffCellTest, isCliffFaceCell, isOpenRampPoint, isRampRockCell, measureCliffDistance
+  type CliffCellTest, isCliffFaceCell, isOpenRampPoint, isRampRockCell, measureCliffDistance, RAMP_ROCK_DROP
 } from "../../shared/world/cliff-relief";
 import { type GridSize, sampleSmooth } from "../../shared/world/grid-geometry";
 import { isRampSurfacePoint, RAMP_CELL } from "../../shared/world/ramps";
@@ -549,6 +549,18 @@ const readCellFloor = (world: CliffWorld, x: number, z: number) => {
   return Math.min(heights[corner]!, heights[corner + 1]!, heights[corner + stride]!, heights[corner + stride + 1]!);
 };
 
+/** The highest heightfield corner of the cell under a point and its eight neighbours (a wall cell's own rise). */
+const readAroundTop = (world: CliffWorld, x: number, z: number) => {
+  const cellX = Math.floor(x), cellZ = Math.floor(z), stride = world.cellsX + 1;
+  let top = -Infinity;
+  for (let vertexZ = Math.max(0, cellZ - 1); vertexZ <= Math.min(world.cellsZ, cellZ + 2); vertexZ += 1) {
+    for (let vertexX = Math.max(0, cellX - 1); vertexX <= Math.min(world.cellsX, cellX + 2); vertexX += 1) {
+      top = Math.max(top, world.heights[vertexZ * stride + vertexX]!);
+    }
+  }
+  return top;
+};
+
 /**
  * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads from a spot on it the way (ux, uz) that side
  * lies: ROCK_LEVEL_REACH away, or farther while the ground still falls or climbs that way, so a tall fill keeps its
@@ -570,6 +582,15 @@ const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readon
   return Math.max(level, readCellFloor(world, ...pointAt(reach)));
 };
 
+/** Whether the ground dips over RAMP_ROCK_DROP under a spot's own on the way (ux, uz) to its two-cell read. */
+const isReadAcrossSlot = (world: CliffWorld, x: number, z: number, [ux, uz]: readonly [number, number]) => {
+  const floor = sampleSmooth(world, world.heights, x, z) - RAMP_ROCK_DROP;
+  for (let reach = ROCK_GRADIENT_STEP; reach < ROCK_LEVEL_REACH; reach += ROCK_GRADIENT_STEP) {
+    if (sampleSmooth(world, world.heights, x + ux * reach, z + uz * reach) < floor) return true;
+  }
+  return false;
+};
+
 /**
  * A ramp rock wall's foot and lip at a spot on it: the ground down and up its steepest direction (a retaining wall's
  * top follows the ramp down its leg; a cell's corners, or a ring that also reads up the leg, would step it cell by
@@ -587,7 +608,10 @@ const readRockLevels = (world: CliffWorld, x: number, z: number) => {
   if (isNearCliffWall(world, x, z)) return [Math.min(behind, ahead), Math.max(behind, ahead)] as const;
   const down = behind <= ahead ? -1 : 1;
   const foot = walkRockLevel(world, x, z, [ux * down, uz * down], -1);
-  return [foot, walkRockLevel(world, x, z, [-ux * down, -uz * down], 1)] as const;
+  // a lip read across a slot far over the ground around its cell is the higher wall's beyond it, not its own
+  const up = [-ux * down, -uz * down] as const, lip = walkRockLevel(world, x, z, up, 1);
+  const top = readAroundTop(world, x, z);
+  return [foot, lip - top > RAMP_ROCK_DROP && isReadAcrossSlot(world, x, z, up) ? top : lip] as const;
 };
 
 const clampToCell = (value: number, cell: number) => Math.min(cell + 1, Math.max(cell, value));

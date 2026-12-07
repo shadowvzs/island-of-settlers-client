@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { RAMP_ROCK_DROP } from "../src/shared/world/cliff-relief";
@@ -6,53 +5,22 @@ import { CLIFF_LEVEL_HEIGHT } from "../src/shared/world/constants";
 import { RAMP_MIN_DROP, RAMP_SLOT_WIDTH } from "../src/shared/world/editing/ramps/constants";
 import { checkRampChange, hasRampSlots } from "../src/shared/world/editing/ramps/ramp-sculpt";
 import { createTerrainEditState } from "../src/shared/world/editing/terrain/terrain-edit-state";
-import type { RampParams } from "../src/shared/world/ramps";
 import type { WorldData } from "../src/shared/world/world-data";
-import { applyRamps, brushStroke, createTestRamp, flatWorld, rampedTierWorld, SHEER } from "./helpers/cliff-world";
+import {
+  applyRamps, brushStroke, createSlotWorld, createTestRamp, flatWorld, rampedTierWorld, readSlotFixture, SHEER
+} from "./helpers/cliff-world";
 
 /**
  * The ramp review's straight width-6 layout (tools/review/ramp-review.ts, straight-w6): a rough +3 plateau whose
  * staircase nose stands a cell off the ramp's side, and the ramp laid by the Straight layout from its lip.
  */
-interface SlotFixture {
-  cliffLift: number[][];
-  cliffStyle: number[][];
-  cliffWall: number[][];
-  ground: number;
-  origin: [number, number];
-  ramp: RampParams;
-}
-
-const readFixture = (name: string) =>
-  JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as SlotFixture;
-
-const FIXTURE = readFixture("ramp-slot-straight");
+const FIXTURE = readSlotFixture("ramp-slot-straight");
 
 /**
  * The ramp review's switchback16 layout (switchback16-w24): a +16 terraced hill the ramp winds up. Its shaping finds
  * slots by the hill's tall walls, all too deep to close, so nothing visible changes there.
  */
-const SWITCHBACK_FIXTURE = readFixture("ramp-slot-switchback16");
-
-/** A fixture's plateau on a flat world of `size` cells (no ramp yet). */
-const createSlotWorld = (fixture = FIXTURE, size = 128) => {
-  const world = flatWorld(size), stride = world.cellsX + 1, [originX, originZ] = fixture.origin;
-  world.heights.fill(fixture.ground);
-  world.cliffLift = new Float32Array(world.heights.length);
-  world.cliffWall = new Uint8Array(world.cellsX * world.cellsZ);
-  world.cliffStyle = new Uint8Array(world.cellsX * world.cellsZ);
-  fixture.cliffLift.forEach((row, dz) => row.forEach((lift, dx) => {
-    const vertex = (originZ + dz) * stride + originX + dx;
-    world.cliffLift![vertex] = lift;
-    world.heights[vertex] = fixture.ground + lift;
-  }));
-  fixture.cliffWall.forEach((row, dz) => row.forEach((wall, dx) => {
-    const cell = (originZ + dz) * world.cellsX + originX + dx;
-    world.cliffWall![cell] = wall;
-    world.cliffStyle![cell] = fixture.cliffStyle[dz]![dx]!;
-  }));
-  return world;
-};
+const SWITCHBACK_FIXTURE = readSlotFixture("ramp-slot-switchback16");
 
 /** The two ways along each axis and diagonal. */
 const AXES = [[[1, 0], [-1, 0]], [[0, 1], [0, -1]], [[1, 1], [-1, -1]], [[1, -1], [-1, 1]]] as const;
@@ -88,19 +56,19 @@ const findRockSlots = (world: WorldData) => {
 
 describe("ramp slots (owner 2026-12-05: no crevice between a ramp's rock and a cliff)", () => {
   it("leaves no rock-faced slot beside the straight layout's ramp", () => {
-    const world = createSlotWorld();
+    const world = createSlotWorld(FIXTURE);
     applyRamps(world, createTerrainEditState(), [FIXTURE.ramp]);
     expect(findRockSlots(world)).toEqual([]);
   });
 
   it("grades the slot under the plateau's nose up to the ramp instead of leaving it at the meadow", () => {
-    const world = createSlotWorld(), stride = world.cellsX + 1;
+    const world = createSlotWorld(FIXTURE), stride = world.cellsX + 1;
     applyRamps(world, createTerrainEditState(), [FIXTURE.ramp]);
     expect(world.heights[40 * stride + 51]! - FIXTURE.ground).toBeGreaterThan(CLIFF_LEVEL_HEIGHT);
   });
 
   it("tells the editor that the ramp left a slot it filled", () => {
-    const world = createSlotWorld(), after = [FIXTURE.ramp];
+    const world = createSlotWorld(FIXTURE), after = [FIXTURE.ramp];
     expect(hasRampSlots(checkRampChange(world, [], after).plan, [], after)).toBe(true);
   });
 
@@ -118,7 +86,7 @@ describe("ramp slots (owner 2026-12-05: no crevice between a ramp's rock and a c
 
 describe("ramp shoulders behind a higher tier (owner 2026-12-05)", () => {
   it("bank down from the graded shoulder beside them instead of a rock step at the wall's end", () => {
-    const world = createSlotWorld(), stride = world.cellsX + 1;
+    const world = createSlotWorld(FIXTURE), stride = world.cellsX + 1;
     applyRamps(world, createTerrainEditState(), [FIXTURE.ramp]);
     // the straight layout's top corner: the shoulder grades down past the plateau's corner, the ground behind it stops
     for (let x = 61; x <= 62; x += 1) {
