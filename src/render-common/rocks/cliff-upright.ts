@@ -82,6 +82,12 @@ const AROUND_STEPS = [[0, 0], ...NEIGHBOURS] as const;
 const isWorldCell = (world: WorldData, x: number, z: number) =>
   x >= 0 && z >= 0 && x < world.cellsX && z < world.cellsZ;
 
+/** Whether a point lies on a ramp rock wall's cell. */
+const isOnRampRockCell = (world: WorldData, x: number, z: number) => {
+  const cellX = Math.floor(x), cellZ = Math.floor(z);
+  return isWorldCell(world, cellX, cellZ) && isRampRockCell(world, cellZ * world.cellsX + cellX);
+};
+
 /** Whether a bend's fill raised a cell within CLIFF_RENDER_REACH of a cell (its drawn rock reaches that far). */
 const isNearFill = (world: WorldData, fill: Uint8Array, cellX: number, cellZ: number) => {
   const reach = CLIFF_RENDER_REACH;
@@ -148,14 +154,15 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     return !isTopAt(nx, nz, sampleSmooth(world, world.heights, nx, nz), low, high);
   });
   /**
-   * Whether a wall vertex borders a ramp's own ground at the wall's foot (a ramp leg running along a retaining wall):
-   * that ground never moves, so the vertex lies down on the foot under the slab, or the step's slope between them
-   * would stand out of the face under the rock.
+   * Whether a vertex on a ramp rock wall borders a ramp's own ground at the wall's foot (a ramp leg running along a
+   * retaining wall): that ground never moves, so the vertex lies down on the foot under the slab, or the step's slope
+   * between them would stand out of the face under the rock.
    */
-  const isOverRampFoot = (x: number, z: number, footTop: number) => NEIGHBOURS.some(([dx, dz]) => {
-    const nx = x + dx * spacing, nz = z + dz * spacing;
-    return sampleSmooth(world, world.heights, nx, nz) <= footTop && isOpenRampPoint(world, nx, nz);
-  });
+  const isOverRampFoot = (x: number, z: number, footTop: number) => isOnRampRockCell(world, x, z) &&
+    NEIGHBOURS.some(([dx, dz]) => {
+      const nx = x + dx * spacing, nz = z + dz * spacing;
+      return sampleSmooth(world, world.heights, nx, nz) <= footTop && isOpenRampPoint(world, nx, nz);
+    });
   const placeOf = (x: number, z: number, groundY: number, low: number, high: number): VertexPlace => {
     if (isTopAt(x, z, groundY, low, high)) return isRim(x, z, low, high) ? "rim" : "top";
     const footTop = low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE);
