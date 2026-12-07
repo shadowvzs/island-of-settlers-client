@@ -118,6 +118,9 @@ export const closeSlots = (grid: SlotGrid) => {
   return raised;
 };
 
+/** Whether the ramp moved a vertex off its ground. */
+const isLifted = (grid: SlotGrid, vertex: number) => grid.shaped[vertex]! > grid.ground[vertex]! + RAMP_CHANGE_EPSILON;
+
 /** The four axis neighbours of a vertex (x step, z step). */
 const AXIS_NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
@@ -128,14 +131,30 @@ const SLOT_BANK_DROP = 0.9 * RAMP_ROCK_DROP;
 const SLOT_BANK_RISE = RAMP_GRADED_STEP;
 
 /**
+ * Highest a slot vertex banks: within SLOT_BANK_DROP over the ground the ramp moved beside it on its own tier, so the
+ * bank meets that shoulder as earth too (a higher bank leaves a rock step out in the shoulder, its own block).
+ */
+const readBankCeiling = (grid: SlotGrid, vertex: number, lift: number) => {
+  let ceiling = Infinity;
+  for (const offset of NEIGHBOURS) {
+    const neighbour = stepVertex(grid, vertex, offset, 1);
+    if (neighbour < 0 || Math.abs(grid.readLift(neighbour) - lift) >= RAMP_MIN_DROP) continue;
+    if (!isLifted(grid, neighbour)) continue;
+    ceiling = Math.min(ceiling, grid.shaped[neighbour]! + SLOT_BANK_DROP);
+  }
+  return ceiling;
+};
+
+/**
  * The graded slot vertices raised to within SLOT_BANK_DROP of a higher tier beside them along an axis: the hidden
  * wall between them is an earth bank, not a short rock step the wall's face breaks off into (owner 2026-12-05: the
- * flanking wall becomes walkable slope), by at most SLOT_BANK_RISE. Only raises: the new height per raised vertex.
+ * flanking wall becomes walkable slope), by at most SLOT_BANK_RISE and never over readBankCeiling. Only raises: the
+ * new height per raised vertex.
  */
 export const bankSlots = (grid: SlotGrid, slotVertices: ReadonlySet<number>) => {
   const raised = new Map<number, number>();
   for (const vertex of slotVertices) {
-    if (!(grid.shaped[vertex]! > grid.ground[vertex]! + RAMP_CHANGE_EPSILON)) continue;
+    if (!isLifted(grid, vertex)) continue;
     const lift = grid.readLift(vertex);
     let bank = -Infinity;
     for (const offset of AXIS_NEIGHBOURS) {
@@ -143,6 +162,7 @@ export const bankSlots = (grid: SlotGrid, slotVertices: ReadonlySet<number>) => 
       if (neighbour < 0 || grid.readLift(neighbour) - lift < RAMP_MIN_DROP) continue;
       bank = Math.max(bank, grid.shaped[neighbour]! - SLOT_BANK_DROP);
     }
+    bank = Math.min(bank, readBankCeiling(grid, vertex, lift));
     const rise = bank - grid.shaped[vertex]!;
     if (!isSlotRise(rise, rise, SLOT_BANK_RISE)) continue;
     raised.set(vertex, bank);

@@ -9,7 +9,7 @@ import {
 import {
   type CentrelineProjection, createRampCentreline, projectOnCentreline, type RampCentreline, readCentrelineHeading
 } from "./ramp-path";
-import { fillBendPockets, type PocketGrid, type PocketRamp } from "./ramp-pocket";
+import { fillBendPockets, type PocketGrid, type PocketRamp, stepVertex } from "./ramp-pocket";
 import { createDropProfile, getDropShare, type RampDropProfile } from "./ramp-profile";
 import { bankSlots, closeSlots, findSlots } from "./ramp-slot";
 import { type RampWindow, readWindowCorners, toWorldVertex } from "./ramp-window";
@@ -251,7 +251,13 @@ const isBehindTier = (context: ShapeContext, window: RampWindow, vertex: number,
   return false;
 };
 
-/** The ramp's height for a window vertex at (x, z) nearest `near`, or null where it leaves the ground as it is. */
+/** What shapeVertex returns for a vertex behind a higher tier (it leaves the ground, but may bank: bankStopped). */
+const BEHIND_TIER = NaN;
+
+/**
+ * The ramp's height for a window vertex at (x, z) nearest `near`, or null where it leaves the ground as it is
+ * (BEHIND_TIER where a higher tier hides it from the ramp).
+ */
 const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, x: number, z: number,
   near: CentrelineProjection) => {
   const { halfWidth } = context;
@@ -262,7 +268,7 @@ const shapeVertex = (context: ShapeContext, window: RampWindow, vertex: number, 
   const target = readTarget(context, along);
   if (distance <= edge) return target;
   const seesRamp = context.seesPastTiers || context.slotVertices.has(vertex);
-  if (!seesRamp && isBehindTier(context, window, vertex, { x, z }, near)) return null;
+  if (!seesRamp && isBehindTier(context, window, vertex, { x, z }, near)) return BEHIND_TIER;
   const between = readShoulderGround(window.heights[vertex]!, legs, edge);
   const ground = between ?? window.heights[vertex]!;
   const reach = getShoulderReach(target - ground,
@@ -377,6 +383,35 @@ const shapeEndShoulders = (context: ShapeContext, window: RampWindow, heights: M
   }
 };
 
+/** Most a vertex stopped behind a tier stays under the shoulder beside it: less than the drop drawn as rock. */
+const STOPPED_BANK_DROP = 0.9 * RAMP_ROCK_DROP;
+
+/** The eight neighbours of a vertex (x step, z step). */
+const VERTEX_NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const;
+
+/**
+ * The vertices stopped behind a higher tier banked down from the shoulder the ramp graded beside them, never more
+ * than STOPPED_BANK_DROP under it: the stop meets that shoulder as an earth bank (a wall's end stands on it), not as
+ * a short rock step torn off at the wall. Only against ground the ramp moved (never up a tier's face); only raises.
+ */
+const bankStopped = (grid: PocketGrid, heights: Map<number, number>, stopped: readonly number[]) => {
+  for (let raised = stopped.length > 0; raised;) {
+    raised = false;
+    for (const vertex of stopped) {
+      let bank = -Infinity;
+      for (const offset of VERTEX_NEIGHBOURS) {
+        const neighbour = stepVertex(grid, vertex, offset, 1);
+        if (neighbour < 0 || !heights.has(neighbour)) continue;
+        bank = Math.max(bank, grid.shaped[neighbour]! - STOPPED_BANK_DROP);
+      }
+      if (!(bank > grid.shaped[vertex]! + RAMP_CHANGE_EPSILON)) continue;
+      heights.set(vertex, bank);
+      grid.shaped[vertex] = bank;
+      raised = true;
+    }
+  }
+};
+
 /**
  * The new heights of the window's vertices the ramp moves, the inside of its bends filled, the shoulders past its
  * ends graded onto a lower tier, the cells with a corner the fill raised and the shaped grid (the slot test reads it).
@@ -387,7 +422,7 @@ const shapeHeights = (context: ShapeContext, window: RampWindow) => {
     along: new Float32Array(count).fill(NaN), ground: window.heights, rows: count / window.stride,
     shaped: Float32Array.from(window.heights), stride: window.stride, surface: new Uint8Array(count)
   };
-  const pastEnds: PastEndVertex[] = [];
+  const pastEnds: PastEndVertex[] = [], stopped: number[] = [];
   for (let vertex = 0; vertex < count; vertex += 1) {
     const point = toVertexPoint(window, vertex);
     const near = projectOnCentreline(context.line, point.x, point.z, reach);
@@ -400,7 +435,8 @@ const shapeHeights = (context: ShapeContext, window: RampWindow) => {
     }
     grid.surface[vertex] = Number(near.distance <= context.halfWidth + SURFACE_EDGE);
     const height = shapeVertex(context, window, vertex, point.x, point.z, near);
-    if (height === null || Math.abs(height - window.heights[vertex]!) <= RAMP_CHANGE_EPSILON) continue;
+    if (Number.isNaN(height)) stopped.push(vertex);
+    if (height === null || !(Math.abs(height - window.heights[vertex]!) > RAMP_CHANGE_EPSILON)) continue;
     heights.set(vertex, height);
     grid.shaped[vertex] = height;
   }
@@ -413,6 +449,7 @@ const shapeHeights = (context: ShapeContext, window: RampWindow) => {
   }
   shapeEndShoulders(context, window, heights, pastEnds);
   for (const { vertex } of pastEnds) grid.shaped[vertex] = heights.get(vertex) ?? window.heights[vertex]!;
+  bankStopped(grid, heights, stopped);
   return { fills, grid, heights };
 };
 

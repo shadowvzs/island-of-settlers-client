@@ -117,6 +117,15 @@ describe("ramp slots (owner 2026-12-05: no crevice between a ramp's rock and a c
 });
 
 describe("ramp shoulders behind a higher tier (owner 2026-12-05)", () => {
+  it("bank down from the graded shoulder beside them instead of a rock step at the wall's end", () => {
+    const world = createSlotWorld(), stride = world.cellsX + 1;
+    applyRamps(world, createTerrainEditState(), [FIXTURE.ramp]);
+    // the straight layout's top corner: the shoulder grades down past the plateau's corner, the ground behind it stops
+    for (let x = 61; x <= 62; x += 1) {
+      expect(world.heights[52 * stride + x]! - world.heights[53 * stride + x]!).toBeLessThan(RAMP_ROCK_DROP);
+    }
+  });
+
   it("leave the meadow behind the plateau's far wall as it was", () => {
     const world = rampedTierWorld(), stride = world.cellsX + 1;
     // the test ramp is cut into a centred +3 tier; the meadow north and south of the tier lies behind its walls
