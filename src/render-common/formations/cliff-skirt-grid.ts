@@ -520,16 +520,27 @@ const ROCK_LEVEL_LIMIT = 6;
 /** Rise per walk step (ROCK_GRADIENT_STEP) the ground still climbs on a rock wall's step (RAMP_ROCK_DROP per cell). */
 const ROCK_STEP_RISE = 0.55;
 
+/** Whether a point lies on a ramp rock wall's cell (a tall fill's retaining step). */
+const isOnRampRock = (world: CliffWorld, x: number, z: number) => {
+  const cellX = Math.floor(x), cellZ = Math.floor(z);
+  if (cellX < 0 || cellZ < 0 || cellX >= world.cellsX || cellZ >= world.cellsZ) return false;
+  return isRampRockCell(world, cellZ * world.cellsX + cellX);
+};
+
 /**
- * The ground a ramp rock wall's foot or lip reads along its steepest direction (sign -1 down, 1 up): ROCK_LEVEL_REACH
- * away, or farther while the step still climbs (a tall fill keeps its full height instead of a two-cell slice).
+ * The ground a ramp rock wall's foot (rise -1) or lip (rise 1) reads along its steepest direction (ux, uz: up it):
+ * ROCK_LEVEL_REACH away, or farther while the read still lies on the wall's rock and the step still climbs that way
+ * (a tall fill keeps its full height instead of a two-cell slice; the walk never runs on into a cliff's own wall).
  */
-const walkRockLevel = (at: (px: number, pz: number) => number, x: number, z: number, ux: number, uz: number) => {
-  let reach = ROCK_LEVEL_REACH, level = at(x + ux * reach, z + uz * reach);
+const walkRockLevel = (world: CliffWorld, x: number, z: number, [ux, uz]: readonly [number, number], rise: number) => {
+  const at = (reach: number) => sampleSmooth(world, world.heights, x + ux * rise * reach, z + uz * rise * reach);
+  let reach = ROCK_LEVEL_REACH, level = at(reach);
   while (reach < ROCK_LEVEL_LIMIT) {
-    const next = at(x + ux * (reach + ROCK_GRADIENT_STEP), z + uz * (reach + ROCK_GRADIENT_STEP));
-    if (Math.abs(next - level) < ROCK_STEP_RISE) break;
-    [reach, level] = [reach + ROCK_GRADIENT_STEP, next];
+    const further = reach + ROCK_GRADIENT_STEP;
+    if (!isOnRampRock(world, x + ux * rise * further, z + uz * rise * further)) break;
+    const next = at(further);
+    if ((next - level) * rise < ROCK_STEP_RISE) break;
+    [reach, level] = [further, next];
   }
   return level;
 };
@@ -544,7 +555,7 @@ const readRockLevels = (world: CliffWorld, x: number, z: number) => {
   const gx = at(x + ROCK_GRADIENT_STEP, z) - at(x - ROCK_GRADIENT_STEP, z);
   const gz = at(x, z + ROCK_GRADIENT_STEP) - at(x, z - ROCK_GRADIENT_STEP);
   const length = Math.hypot(gx, gz) || 1, ux = gx / length, uz = gz / length;
-  const [first, second] = [walkRockLevel(at, x, z, -ux, -uz), walkRockLevel(at, x, z, ux, uz)];
+  const [first, second] = [walkRockLevel(world, x, z, [ux, uz], -1), walkRockLevel(world, x, z, [ux, uz], 1)];
   return [Math.min(first, second), Math.max(first, second)] as const;
 };
 
