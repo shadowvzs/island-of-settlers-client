@@ -212,6 +212,11 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     if (isTop) capHiddenCornerMove(world, x, z, out);
     // levels where the vertex is drawn (the slab's own there: a lower lip a cell along must not leave it outside)
     const drawnX = x + out[0]!, drawnZ = z + out[1]!;
+    // a fill's top moved across a narrow notch onto a higher wall's lip would stand up a terrain sheet: it stays put
+    if (isTop && isOnRampRockCell(world, x, z) && at(grid.lip, drawnX, drawnZ) - at(grid.lip, x, z) > TOP_LIP_JUMP) {
+      out.fill(0);
+      return undefined;
+    }
     // the top runs level over the slab's top; its outermost row dips into the shoulder, where the rock takes over
     const dip = place === "rim" ? EDGE_DIP : 0;
     if (isTop) out[2] = (groundY - at(grid.lip, drawnX, drawnZ) + dip) * band;
@@ -220,6 +225,9 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     return Math.hypot(out[0], out[1]);
   };
 };
+
+/** Rise (world units) of the lip between a top vertex and where it moves from which it is another wall's lip. */
+const TOP_LIP_JUMP = RAMP_ROCK_DROP;
 
 /** Height (world units) under a step's foot or over its lip from which ground of nested tiers is another step's. */
 export const NESTED_SPAN = 0.3;
