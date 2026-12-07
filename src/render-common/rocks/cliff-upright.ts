@@ -1,4 +1,6 @@
-import { hasCliffCells, isCliffFaceCell, isOpenRampPoint, isRampRockCell } from "../../shared/world/cliff-relief";
+import {
+  hasCliffCells, isCliffFaceCell, isOpenRampPoint, isRampRockCell, RAMP_ROCK_DROP
+} from "../../shared/world/cliff-relief";
 import { sampleSmooth } from "../../shared/world/grid-geometry";
 import { RAMP_HIDDEN_WALL } from "../../shared/world/ramps";
 import type { WorldData } from "../../shared/world/world-data";
@@ -31,6 +33,11 @@ const SHEET_OFFSET = 0.06;
 const FOOT_BAND = 0.08;
 /** Share of the wall's rise at its bottom that lies down on the foot level with the ground in front. */
 const FOOT_SHARE = 0.35;
+/**
+ * Least rise (world units) of a step from which its wall vertices beside a ramp's foot ground lie down on the foot: a
+ * tall ramp fill's retaining wall (on a low step the slope's sliver stays under the rock).
+ */
+const TALL_STEP_RISE = 2 * RAMP_ROCK_DROP;
 /** Where foot ground under the face stands outside the curve (cells): inside the slab's thinnest foot. */
 const FOOT_OFFSET = 0.18;
 /** Where the top's ground near the edge stands outside the curve (cells), at the top's own height: near the lip. */
@@ -140,9 +147,20 @@ const createStepUpright = (world: WorldData, grid: SkirtGrid, spacing: number, n
     const nx = x + dx * spacing, nz = z + dz * spacing;
     return !isTopAt(nx, nz, sampleSmooth(world, world.heights, nx, nz), low, high);
   });
+  /**
+   * Whether a wall vertex borders a ramp's own ground at the wall's foot (a ramp leg running along a retaining wall):
+   * that ground never moves, so the vertex lies down on the foot under the slab, or the step's slope between them
+   * would stand out of the face under the rock.
+   */
+  const isOverRampFoot = (x: number, z: number, footTop: number) => NEIGHBOURS.some(([dx, dz]) => {
+    const nx = x + dx * spacing, nz = z + dz * spacing;
+    return sampleSmooth(world, world.heights, nx, nz) <= footTop && isOpenRampPoint(world, nx, nz);
+  });
   const placeOf = (x: number, z: number, groundY: number, low: number, high: number): VertexPlace => {
     if (isTopAt(x, z, groundY, low, high)) return isRim(x, z, low, high) ? "rim" : "top";
-    return groundY <= low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE) ? "foot" : "wall";
+    const footTop = low + Math.max(FOOT_BAND, (high - low) * FOOT_SHARE);
+    if (groundY <= footTop) return "foot";
+    return high - low >= TALL_STEP_RISE && isOverRampFoot(x, z, footTop) ? "foot" : "wall";
   };
   /** Newton steps down the distance field's gradient onto the (curved) line at `target`. */
   const project = (x: number, z: number, target: number) => {
